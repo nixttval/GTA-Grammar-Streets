@@ -157,6 +157,20 @@ export const TOD_LEVEL = {
     },
   },
 };
+// Brisbane (src/data/brisbane): the southern hemisphere, so the sun stands in the north. Midday is an early afternoon
+// in the north-west over dry streets; the sunset goes down a little north of west, behind the Paddington ridge.
+// (azimuth: atan2(z, x) of the direction toward the sun; north is -Z.)
+TOD_LEVEL.brisbane = {
+  midday: {
+    ...TOD_LEVEL.times_square.midday,
+    sun: { azimuth: Math.atan2(-0.8, -0.6), minElevation: 0.98, maxElevation: 1.05, color: 0xfff0d8, intensity: 38 },
+    fog: { density: 0.00055, cool: 0.9, warm: 0.4 },
+    post: { ...TOD_LEVEL.times_square.midday.post, exposure: 1.08, contrast: 1.14 },
+    wetness: 0, glassSky: 0.8,
+  },
+  sunset: { ...TOD_LEVEL.times_square.sunset, sun: { azimuth: Math.atan2(-0.25, -0.97), minElevation: 0.05, maxElevation: 0.09, color: 0xff8a58, intensity: 30 }, wetness: 0.02 },
+  night: { ...TOD_LEVEL.times_square.night, wetness: 0.05 },
+};
 export function todFor(levelId, overcastDay = false) {
   const over = TOD_LEVEL[levelId] || {};
   const out = {};

@@ -12,5 +12,6 @@
   { "source": "polyhaven", "id": "weathered_brown_planks", "kind": "texture", "res": "1k", "maps": ["Diffuse", "nor_gl", "arm"], "format": "jpg" },
   { "source": "polyhaven", "id": "plywood", "kind": "texture", "res": "1k", "maps": ["Diffuse", "nor_gl", "arm"], "format": "jpg" },
   { "source": "polyhaven", "id": "bark_brown_02", "kind": "texture", "res": "1k", "maps": ["Diffuse", "nor_gl", "arm"], "format": "jpg" },
+  { "source": "polyhaven", "id": "sparse_grass", "kind": "texture", "res": "1k", "maps": ["Diffuse", "nor_gl", "arm"], "format": "jpg" },
   { "source": "ambientcg", "id": "Metal009", "res": "1K", "format": "JPG" }
 ]

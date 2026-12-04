@@ -1,6 +1,29 @@
-# GTA Times Square
+# Grammar Streets
 
-An open-world driving and shooting game set in Times Square, New York, that runs in the browser. It is built with [three.js](https://threejs.org/).
+An open-world driving game set in Brisbane: Brisbane Grammar School and Spring Hill, Victoria Park / Barrambin, Roma Street and the CBD down to the river. It runs in the browser and is built with [three.js](https://threejs.org/).
+
+The city comes from real data. The terrain is real elevation, with the climb from Roma Street up to Gregory Terrace and the hills of Victoria Park. Roads, footpaths, buildings, parks, rail lines and trees come from OpenStreetMap. It all uses the same materials and renderer as the original Times Square game, which is still included as a second level.
+
+| Level | Address |
+|---|---|
+| Grammar Streets (Brisbane) | `/` (the default) or `/?level=brisbane` |
+| Times Square | `/?level=city` |
+
+### Rebuilding the Brisbane map
+
+The processed map is checked in under `public/data/brisbane/`, so you only need these steps to refresh it from newer OpenStreetMap data:
+
+```bash
+node tools/brisbane/fetch-dem.mjs                          # elevation tiles (cached in tools/brisbane/cache)
+NODE_USE_ENV_PROXY=1 node tools/brisbane/fetch-osm.mjs     # OpenStreetMap extract (needs: pip install osmium)
+node tools/brisbane/build-map.mjs                          # writes public/data/brisbane/
+```
+
+The map frame is local metres around Roma Street / Spring Hill (−27.4635, 153.0210): +X is east, −Z is north and Y is height above sea level. It covers −27.4780, 153.0120 to −27.4480, 153.0330 (see `tools/brisbane/geo.mjs`).
+
+---
+
+*The original Times Square game:*
 
 ![Driving down 42nd Street](screenshots/driving.jpg)
 ![Times Square at night](screenshots/times-square-night.jpg)

@@ -30,6 +30,7 @@ export const SETS = {
   planks: ph('weathered_brown_planks'),
   plywood: ph('plywood'),
   bark: ph('bark_brown_02'),
+  grass: ph('sparse_grass'),   // (Brisbane's parks and verges)
   steel: { alb: `${PA}Metal009/Metal009_1K-JPG_Color.jpg`, nor: `${PA}Metal009/Metal009_1K-JPG_NormalGL.jpg`, arm: `${PA}Metal009/Metal009_1K-JPG_Roughness.jpg`, roughOnly: true },
 };
 
@@ -41,6 +42,8 @@ export const DEFS = {
   // ---- ground
   asphalt_wet: { set: 'asphalt', kind: 1, scale: 3.0, mul: 0.9, nor: 1.9, detail: 0.8, por: 1, wetHi: 0.31, wetLo: 0.078, relief: 0.55 },
   asphalt_dry: { set: 'asphalt', kind: 1, scale: 3.0, mul: 0.9, nor: 2.1, detail: 1.1, por: 1, wetHi: 0.34, wetLo: 0.08, relief: 0.55, wet: 0 },
+  // Brisbane's sun-bleached but dark bitumen: the same scan, darker (the midday there is far brighter than Manhattan's wet nights)
+  asphalt_sun: { set: 'asphalt', kind: 1, scale: 3.0, mul: 0.58, nor: 2.0, detail: 1.0, por: 1, wetHi: 0.34, wetLo: 0.08, relief: 0.55 },
   asphalt_patch: { set: 'asphalt', kind: 1, scale: 2.2, mul: 0.6, nor: 0.9, rough: [0.92, 0], por: 1, wetHi: 0.45, wetLo: 0.10, relief: 0.4 },
   sidewalk_concrete: { set: 'sidewalk', kind: 2, scale: 2.5, mul: 0.66, nor: 0.7, detail: 0.25, por: 0.95, wetHi: 0.26, wetLo: 0.07, relief: 0.2 },
   curb: { set: 'sidewalk', kind: 3, scale: 2.5, recolor: 0.55, color: 0x8f8f8c, mul: 1.15, nor: 1.0, por: 0.8, macro: 0.35, grime: 0.85 },
@@ -50,6 +53,9 @@ export const DEFS = {
   roof_tar: { set: 'grain', kind: 5, scale: 0.9, color: 0x1c1c1e, rough: [1.7, 0], nor: 1.4, por: 0.5, grime: 0.6, wetHi: 0.4, wetLo: 0.1, relief: 0.2 },
   gravel: { set: 'asphalt', kind: 5, scale: 1.4, recolor: 0.8, color: 0x6a665f, nor: 1.8, por: 0.9, grime: 0, wetHi: 0.55, wetLo: 0.2, relief: 1.2 },
   dirt: { set: 'concrete_floor', kind: 5, scale: 1.7, recolor: 0.9, color: 0x3d3329, nor: 1.4, rough: [1.1, 0.05], por: 1, grime: 0.3, wetHi: 0.55, wetLo: 0.12, relief: 0.6 },
+  // Brisbane: a mown lawn (the scan pulled toward a subtropical green), and the same under trees, darker
+  grass_lawn: { set: 'grass', kind: 5, scale: 2.6, recolor: 0.4, color: 0x58783a, nor: 0.9, rough: [1.0, 0.06], por: 0.45, grime: 0, macro: 0.5, wetHi: 0.6, wetLo: 0.3, relief: 0.15 },
+  grass_shade: { set: 'grass', kind: 5, scale: 2.2, recolor: 0.5, color: 0x3f5a2a, mul: 0.85, nor: 1.0, rough: [1.0, 0.08], por: 0.45, grime: 0, macro: 0.6, wetHi: 0.6, wetLo: 0.3, relief: 0.2 },
   soil_planter: { set: 'concrete_floor', kind: 0, scale: 0.9, recolor: 1, color: 0x2a221b, nor: 1.8, rough: [1.1, 0.1], por: 1, macro: 0.4, grime: 0.2 },
 
   // ---- masonry

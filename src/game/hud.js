@@ -185,7 +185,7 @@ export function makeHud(G) {
     <div class="h" id="h-fade"></div>
     <div class="h" id="h-title">${G.level.brand
       ? `<h1>${brandImage(G.level.brand)}</h1>`
-      : '<h1>GTA Times Square</h1><div class="tag lbl">Port Meridian · after the rain</div>'}
+      : `<h1>${G.level.title?.name || 'GTA Times Square'}</h1><div class="tag lbl">${G.level.title?.tagline || 'Port Meridian · after the rain'}</div>`}
       ${G.level.brand ? `<div class="ts-start"><button type="button">Enter Times Square <span aria-hidden="true">›</span></button></div>` : `<div class="keys">${TITLE_KEYS.map((id) => { const b = BINDINGS.find((x) => x.id === id); return `<b>${capsOf(b).join(' / ')}</b><span>${b.label}</span>`; }).join('')}</div>
       <div class="go">Click to roam free</div>`}</div>`;
   const $ = (id) => root.querySelector(id);
@@ -274,8 +274,9 @@ export function makeHud(G) {
       ctx.rotate(yaw); ctx.scale(scale, scale); ctx.translate(-cx, -cz);
       // A big level (the city: a thousand lots) is drawn once into a picture of the whole map at MAP_PPM pixels a
       // metre, water and piers included, and that picture is laid under the plate each frame.
-      if (G.level.lots.length > 300) {
-        if (!api.mapPic) api.mapPic = drawMap(G);
+      // (a level with a map of its own draws it: Brisbane's real streets, src/world/brisbane/minimap.js)
+      if (G.level.drawMap || G.level.lots.length > 300) {
+        if (!api.mapPic) api.mapPic = G.level.drawMap ? G.level.drawMap() : drawMap(G);
         const m = api.mapPic; ctx.imageSmoothingEnabled = true; ctx.drawImage(m.canvas, m.x0, m.z0, m.w, m.h);
         ctx.restore();
       } else {

@@ -33,8 +33,10 @@ export function makePeds(G, world) {
     cross: (axis === 'x' ? zStreets : xStreets).map((s) => ({ at: s.c, half: s.half, S: undefined, x: axis === 'x' ? s.c : st.c, z: axis === 'x' ? st.c : s.c })),
   });
   // the north sidewalk line keeps to the kerb side, clear of the robber's run along the shopfronts
-  const LN = line('x', mer, mer.c - mer.half - 2.0, 0.45), LS = line('x', mer, mer.c + mer.half + 2.6, 0.8);
-  const LW = line('z', fourth, fourth.c - fourth.half - 2.4, 0.55), LE = line('z', fourth, fourth.c + fourth.half + 2.4, 0.55);
+  // (a level without a street grid, Brisbane, lays out its own crowd or none: then there are no default lines)
+  const grid = !!(mer && fourth);
+  const LN = grid && line('x', mer, mer.c - mer.half - 2.0, 0.45), LS = grid && line('x', mer, mer.c + mer.half + 2.6, 0.8);
+  const LW = grid && line('z', fourth, fourth.c - fourth.half - 2.4, 0.55), LE = grid && line('z', fourth, fourth.c + fourth.half + 2.4, 0.55);
   const latAt = (L, s) => L.lat + (L.k ? L.k * (s - (L.s0 || 0)) : 0);   // where the line is, s metres along it
   const lines = !LP ? [LN, LS, LW, LE] : LP.lines.map((l) => ({
     axis: l.axis, lat: l.lat, k: l.k || 0, s0: l.s0 || 0, w: l.w, stop: l.stop, min: l.min, max: l.max, pool: !!l.pool,
@@ -42,7 +44,7 @@ export function makePeds(G, world) {
     cross: l.park ? [] : (l.axis === 'x' ? zStreets : xStreets).filter((s) => l.at >= s.from - 1 && l.at <= s.to + 1).map((s) => ({ at: s.c, half: s.half, S: undefined, x: l.axis === 'x' ? s.c : l.at, z: l.axis === 'x' ? l.at : s.c })),
   }));
   const inRoad = (x, z) => { for (const s of level.streets) if (Math.abs((s.axis === 'x' ? z : x) - s.c) <= s.half) return true; return false; };
-  const groundY = (x, z) => { if (inRoad(x, z)) return 0; for (const a of level.alleys) if (Math.abs(x - a.c) <= a.half && z >= a.from && z <= a.to) return 0; return level.curbH; };
+  const groundY = (x, z) => { if (G.level.terrainY) return G.groundY(x, z); if (inRoad(x, z)) return 0; for (const a of level.alleys) if (Math.abs(x - a.c) <= a.half && z >= a.from && z <= a.to) return 0; return level.curbH; };
   const nearPath = (x, z) => { // distance to the robber's escape route
     let best = 1e9;
     for (let i = 0; i + 1 < path.length; i++) {

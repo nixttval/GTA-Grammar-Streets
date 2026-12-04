@@ -1,5 +1,7 @@
-// Static world collision and ray queries. The city is axis-aligned, so static solids are
-// AABBs (buildings, barriers) and vertical cylinders (poles, hydrants, trees).
+// Static world collision and ray queries. Static solids are AABBs (buildings, barriers), vertical cylinders (poles,
+// hydrants, trees) and walls: vertical faces on a segment of any angle, with an outward side (the outline of a
+// building on a real street map, src/world/brisbane). A level on hills sets `ground(x, z)`: rays then stop at the
+// terrain instead of the plane y = 0.
 // Dynamic things (people, cars) register as targets so bullets and line-of-sight can find them.
 //
 // Static solids are kept in a uniform grid (CELL metres), so a query only looks at the solids near it:
@@ -15,6 +17,7 @@ export function makeCollision() {
   const boxes = [];   // { minX, maxX, minZ, maxZ, y0, y1, tag, ref }
   const circles = []; // { x, z, r, y0, y1, tag, ref }
   const targets = []; // { tag, ref, shape: () => ({ x, z, r, y0, y1 }) | null }
+  const walls = [];   // { ax, az, bx, bz, nx, nz (outward unit normal), y0, y1, tag, ref }
   const moving = [];  // the boxes tagged 'vehicle'
   let seq = 0, stamp = 0, grid = null;   // grid: Map cell -> [solid], rebuilt after any add or remove
   const cand = [];
@@ -45,6 +48,7 @@ export function makeCollision() {
     };
     for (const b of boxes) if (b.tag !== 'vehicle') put(b, b.minX, b.maxX, b.minZ, b.maxZ);
     for (const c of circles) put(c, c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r);
+    for (const w of walls) put(w, Math.min(w.ax, w.bx), Math.max(w.ax, w.bx), Math.min(w.az, w.bz), Math.max(w.az, w.bz));
   }
   // every solid whose footprint may reach the rectangle, each once, in the order it was added
   function gather(x0, x1, z0, z1, withMoving = true) {
@@ -80,17 +84,25 @@ export function makeCollision() {
   }
 
   const api = {
-    boxes, circles, targets,
+    boxes, circles, targets, walls,
+    ground: null,   // (x, z) -> terrain height, for a level that is not flat
     // tag: 'building' | 'barrier' | 'prop' | 'pole' | ... ; ref: anything you want back from a hit.
     addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
     // once a frame (src/main.js): the moving boxes are re-filed
     tick() { frameNo++; },
     addCircle(c) { const o = { y0: 0, y1: 4, tag: 'pole', ref: null, ...c, _id: seq++ }; circles.push(o); grid = null; return o; },
+    // a wall from (ax, az) to (bx, bz); n is its outward side (default: the left of a -> b in plan, x right, z down)
+    addWall(w) {
+      const dx = w.bx - w.ax, dz = w.bz - w.az, L = Math.hypot(dx, dz) || 1;
+      const o = { y0: 0, y1: 100, tag: 'building', ref: null, nx: dz / L, nz: -dx / L, ...w, len: L, ux: dx / L, uz: dz / L, _id: seq++, _wall: true };
+      walls.push(o); grid = null; return o;
+    },
     addTarget(t) { targets.push(t); return t; },
     removeTarget(t) { const i = targets.indexOf(t); if (i >= 0) targets.splice(i, 1); },
     remove(o) {
       let i = boxes.indexOf(o); if (i >= 0) boxes.splice(i, 1);
       i = circles.indexOf(o); if (i >= 0) circles.splice(i, 1);
+      i = walls.indexOf(o); if (i >= 0) walls.splice(i, 1);
       i = moving.indexOf(o); if (i >= 0) { moving.splice(i, 1); mFrame = -1; } else grid = null;
     },
     // The static solids (and moving boxes) whose footprint may reach within r of (x, z), in the order they were added.
@@ -107,6 +119,22 @@ export function makeCollision() {
         for (let k = 0; k < list.length; k++) {
           const b = list[k];
           if (b.y1 <= y + 0.25 || b.y0 >= y + h) continue;
+          if (b._wall) {
+            // the circle is pushed out to the wall's outward side, if it overlaps the face (or is just behind it)
+            const rx = pos.x - b.ax, rz = pos.z - b.az, t = rx * b.ux + rz * b.uz;
+            if (t < -radius || t > b.len + radius) continue;
+            const sd = rx * b.nx + rz * b.nz;   // signed distance from the face, + outside
+            if (sd >= radius || sd < -radius - 1.2) continue;
+            let pen, ux, uz;
+            if (t < 0 || t > b.len) {   // past an end: round the corner
+              const ex = t < 0 ? b.ax : b.bx, ez = t < 0 ? b.az : b.bz, dx = pos.x - ex, dz = pos.z - ez, d = Math.hypot(dx, dz);
+              if (d >= radius || sd < 0) continue;
+              pen = radius - d; ux = dx / (d || 1); uz = dz / (d || 1);
+            } else { pen = radius - sd; ux = b.nx; uz = b.nz; }
+            pos.x += ux * pen; pos.z += uz * pen; hit = true;
+            if (pen > depth) { depth = pen; nx = ux; nz = uz; tag = b.tag; }
+            continue;
+          }
           if (b._box) {
             const cx = Math.max(b.minX, Math.min(pos.x, b.maxX)), cz = Math.max(b.minZ, Math.min(pos.z, b.maxZ));
             const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
@@ -125,7 +153,7 @@ export function makeCollision() {
         // (circles after boxes, as before: a pole is pushed out of after the walls)
         for (let k = 0; k < list.length; k++) {
           const c = list[k];
-          if (c._box || c.y1 <= y + 0.25 || c.y0 >= y + h) continue;
+          if (c._box || c._wall || c.y1 <= y + 0.25 || c.y0 >= y + h) continue;
           const dx = pos.x - c.x, dz = pos.z - c.z, rr = radius + c.r, d2 = dx * dx + dz * dz;
           if (d2 >= rr * rr) continue;
           const d = Math.sqrt(d2) || 1e-4, pen = rr - d;
@@ -143,7 +171,23 @@ export function makeCollision() {
     raycast(origin, dir, maxDist = 200, opts = {}) {
       let best = maxDist, out = null;
       const set = (dist, nx, ny, nz, tag, ref, kind) => { best = dist; out = { nx, ny, nz, tag, ref, kind }; };
-      if (!opts.noGround && dir.y < -1e-6) { const t = -origin.y / dir.y; if (t > 0 && t < best) set(t, 0, 1, 0, 'ground', null, 'ground'); }
+      if (!opts.noGround && api.ground) {
+        // terrain: march along the ray, then refine the crossing
+        const g = api.ground, step = 1.5;
+        let tp = 0, above = origin.y - g(origin.x, origin.z);
+        if (above > -0.05) for (let t = step; t < best + step; t += step) {
+          const tt = Math.min(t, best), h = origin.y + dir.y * tt - g(origin.x + dir.x * tt, origin.z + dir.z * tt);
+          if (h < 0) {
+            let lo = tp, hi = tt;
+            for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (origin.y + dir.y * m - g(origin.x + dir.x * m, origin.z + dir.z * m) < 0) hi = m; else lo = m; }
+            const px = origin.x + dir.x * hi, pz = origin.z + dir.z * hi, e = 0.5;
+            const nx = g(px - e, pz) - g(px + e, pz), nz = g(px, pz - e) - g(px, pz + e), l = Math.hypot(nx, 2 * e, nz);
+            set(hi, nx / l, 2 * e / l, nz / l, 'ground', null, 'ground'); break;
+          }
+          if (tt >= best) break;
+          tp = tt;
+        }
+      } else if (!opts.noGround && dir.y < -1e-6) { const t = -origin.y / dir.y; if (t > 0 && t < best) set(t, 0, 1, 0, 'ground', null, 'ground'); }
       const o = [origin.x, origin.y, origin.z], d = [dir.x, dir.y, dir.z];
       const hl = Math.hypot(dir.x, dir.z), list = gatherRay(origin.x, origin.z, hl > 1e-9 ? dir.x / hl : 0, hl > 1e-9 ? dir.z / hl : 0, best * hl + 1);
       const cyl = (c, tag, ref, kind) => {
@@ -159,6 +203,14 @@ export function makeCollision() {
       for (let k = 0; k < list.length; k++) {
         const b = list[k];
         if (opts.ignore && opts.ignore(b)) continue;
+        if (b._wall) {
+          // a vertical face: where the ray crosses the wall's line in plan, between its ends and its heights
+          const den = dir.x * b.nx + dir.z * b.nz; if (Math.abs(den) < 1e-9) continue;
+          const t = ((b.ax - origin.x) * b.nx + (b.az - origin.z) * b.nz) / den; if (t <= 0 || t >= best) continue;
+          const px = origin.x + dir.x * t, pz = origin.z + dir.z * t, u = (px - b.ax) * b.ux + (pz - b.az) * b.uz; if (u < 0 || u > b.len) continue;
+          const py = origin.y + dir.y * t; if (py < b.y0 || py > b.y1) continue;
+          const s = den < 0 ? 1 : -1; set(t, b.nx * s, 0, b.nz * s, b.tag, b.ref, 'wall'); continue;
+        }
         if (!b._box) { cyl(b, b.tag, b.ref, 'circle'); continue; }
         const mins = [b.minX, b.y0, b.minZ], maxs = [b.maxX, b.y1, b.maxZ];
         let t0 = 0, t1 = best, axis = -1, sign = 0, miss = false;

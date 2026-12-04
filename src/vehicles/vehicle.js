@@ -6,7 +6,7 @@ import { SPECS } from './specs.js';
 import { initPhysics } from './physics.js';
 import { buildMeshy, meshyLod, meshyLamps } from './meshy.js';
 
-const _v = new THREE.Vector3(), _e = new THREE.Euler();
+const _v = new THREE.Vector3(), _e = new THREE.Euler(), _gy = [0, 0, 0, 0];
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 let glareTex = null;
 function getGlareTex() {
@@ -292,10 +292,12 @@ export class Vehicle {
     g.rotation.y = this.heading;
     if (!this.built) return;
     const k = 1 - Math.exp(-dt * 16);
-    let sum = 0, bump = 0;
+    let sum = 0, bump = 0, mean = 0;
+    // a kerb is a step under one or two wheels; a hill moves all four together, so each wheel's change is measured
+    // against the others' (on flat ground the mean change is zero and this is the plain step test it always was)
+    for (let i = 0; i < 4; i++) { const w = this.wheels[i]; this.toWorld(w.x, 0, w.z, _v); _gy[i] = sys.groundY(_v.x, _v.z); mean += (_gy[i] - this.gy[i]) / 4; }
     for (let i = 0; i < 4; i++) {
-      const w = this.wheels[i]; this.toWorld(w.x, 0, w.z, _v);
-      const gy = sys.groundY(_v.x, _v.z); if (Math.abs(gy - this.gy[i]) > 0.05 && dt > 0) bump += 1; this.gy[i] = gy; sum += gy;
+      const gy = _gy[i]; if (Math.abs(gy - this.gy[i] - mean) > 0.05 && dt > 0) bump += 1; this.gy[i] = gy; sum += gy;
     }
     const target = sum / 4;
     if (bump && Math.abs(p.vx) > 0.5) { this.bobV += 0.9 * bump; p.vx *= 1 - 0.012 * bump; }

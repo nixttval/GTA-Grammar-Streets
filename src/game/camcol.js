@@ -27,11 +27,12 @@ export function makeCamCollide(G) {
         { minX: b.minX - D, maxX: b.minX, minZ: b.minZ, maxZ: b.maxZ, y0: Y0, y1: Y1 }, { minX: b.maxX, maxX: b.maxX + D, minZ: b.minZ, maxZ: b.maxZ, y0: Y0, y1: Y1 });
     }
   }
-  const boxes = [], cyl = [], thin = [];
+  const boxes = [], cyl = [], thin = [], walls = [];   // (walls: building faces at any angle, src/core/collision.js)
   // the solids within NEAR_R of a point, as the camera sees them
   function gather(x, z, ignoreRef) {
     if (!bands) buildBands();
-    boxes.length = 0; cyl.length = 0; thin.length = 0;
+    boxes.length = 0; cyl.length = 0; thin.length = 0; walls.length = 0;
+    if (C.walls.length) for (const w of C.near(x, z, NEAR_R)) if (w._wall && !(ignoreRef && w.ref === ignoreRef)) walls.push(w);
     const near = (b) => x > b.minX - NEAR_R && x < b.maxX + NEAR_R && z > b.minZ - NEAR_R && z < b.maxZ + NEAR_R;
     for (const b of C.boxes) {
       if (!near(b) || (ignoreRef && b.ref === ignoreRef)) continue;
@@ -60,6 +61,15 @@ export function makeCamCollide(G) {
       }
       if (!miss && axis >= 0 && t0 > 0 && t0 < best) best = t0;
     }
+    for (const w of walls) {
+      // the sphere meets the face when its distance on the outward side comes down to r
+      const sd0 = (o.x - w.ax) * w.nx + (o.z - w.az) * w.nz, dn = d.x * w.nx + d.z * w.nz;
+      if (sd0 < r - 0.05 || dn >= -1e-6) continue;
+      const t = (sd0 - r) / -dn; if (t <= 0 || t >= best) continue;
+      const px = o.x + d.x * t, pz = o.z + d.z * t, py = o.y + d.y * t, u = (px - w.ax) * w.ux + (pz - w.az) * w.uz;
+      if (u < -r || u > w.len + r || py < w.y0 - r || py > w.y1 + r) continue;
+      best = t;
+    }
     for (const c of cyl) {
       const ox = o.x - c.x, oz = o.z - c.z, a = d.x * d.x + d.z * d.z, rr = c.r + r; if (a < 1e-9) continue;
       const bq = 2 * (ox * d.x + oz * d.z), cq = ox * ox + oz * oz - rr * rr; if (cq < 0) continue;
@@ -82,6 +92,7 @@ export function makeCamCollide(G) {
   function inside(p, r) {
     for (const b of boxes) if (p.x > b.minX - r && p.x < b.maxX + r && p.z > b.minZ - r && p.z < b.maxZ + r && p.y > b.y0 - r && p.y < b.y1 + r) return true;
     for (const c of cyl) if (p.y > c.y0 - r && p.y < c.y1 + r && Math.hypot(p.x - c.x, p.z - c.z) < c.r + r) return true;
+    for (const w of walls) { const sd = (p.x - w.ax) * w.nx + (p.z - w.az) * w.nz, u = (p.x - w.ax) * w.ux + (p.z - w.az) * w.uz; if (sd < r && sd > -1.5 && u > -r && u < w.len + r && p.y > w.y0 - r && p.y < w.y1 + r) return true; }
     return false;
   }
   // hide people the lens is about to enter (their model, not the character: game logic still sees them)

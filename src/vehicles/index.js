@@ -70,6 +70,7 @@ export async function create(G, opts = {}) {
     G, mats, list, plateRng: G.rng.fork('veh-plate-pick'), aoGeometry: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     groundY: opts.groundY || ((x, z) => G.groundY(x, z)),
     bounds: opts.bounds !== undefined ? opts.bounds : G.level.playable,
+    slopes: !!G.level.terrainY,   // (hills: gravity along the slope in physics.js)
     model(type) {
       let m = models.get(type);
       if (m) return m;

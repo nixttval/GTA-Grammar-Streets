@@ -23,7 +23,7 @@ export async function create(G) {
 
   // No buildings module? Then nothing blocks sight or movement: add plain boxes for every lot and
   // close the streets at the playable limit, so the game rules can be exercised without art.
-  if (!G.collision.boxes.some((b) => b.tag === 'building')) {
+  if (!G.collision.boxes.some((b) => b.tag === 'building') && !G.collision.walls.length) {
     const mat = new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.9 });
     for (const l of G.level.lots) {
       G.collision.addBox({ minX: l.minX, maxX: l.maxX, minZ: l.minZ, maxZ: l.maxZ, y1: l.height, tag: 'building' });
@@ -148,7 +148,7 @@ export async function create(G) {
       if (G.time.frame % 3 === 0) {
         const blips = police.units.filter((u) => u.state !== 'leave').map((u) => ({ x: u.v.pos.x, z: u.v.pos.z, kind: 'police' }));
         const mp = mission.markedPos(); if (mp) blips.push({ x: mp.x, z: mp.z, kind: 'target' });
-        const st = G.level.store?.door; if (st) blips.push({ x: st.x, z: st.z, kind: 'store' });
+        const st = G.level.store?.door; if (st && !G.level.store.hidden) blips.push({ x: st.x, z: st.z, kind: 'store' });
         const lc = player.lastCar; if (lc && player.mode === 'foot' && !lc.wrecked && !lc.removed) blips.push({ x: lc.pos.x, z: lc.pos.z, heading: lc.heading, kind: 'car' });
         // The map turns with the camera, on foot and in a car alike (following the car's heading in a car made
         // it swing round as he got in): ahead on the map is where the camera looks, read from the camera

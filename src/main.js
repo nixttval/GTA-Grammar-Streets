@@ -12,11 +12,12 @@ import { makeVertical } from './core/vertical.js';
 import { keyOf } from './game/bindings.js';   // (the one table of controls)
 import { makeLod } from './world/lod.js';
 import { makePhone } from './phone/link.js';
-// Levels. ?level=<id> picks one; the city (src/data/city.js: Times Square, the west side and the riverfront as one
-// map) is the default, and ?level=times_square is the same city. ?level=times_square_only is the square on its own as
-// it was before the city (for comparisons). Showcases were built on downtown and keep it.
-const LEVELS = { city: () => import('./data/city.js'), times_square: () => import('./data/city.js'), times_square_only: () => import('./data/levels/times_square.js'), downtown: () => import('./data/levels/downtown.js') };
-const LEVEL_DEFAULT = 'city';
+// Levels. ?level=<id> picks one. Grammar Streets (src/data/brisbane: Brisbane, Spring Hill to the river, from real map
+// and elevation data) is the default. ?level=city (or times_square) is the Times Square city (src/data/city.js: Times
+// Square, the west side and the riverfront as one map); ?level=times_square_only is the square on its own as it was
+// before the city (for comparisons). Showcases were built on downtown and keep it.
+const LEVELS = { brisbane: () => import('./data/brisbane/index.js'), city: () => import('./data/city.js'), times_square: () => import('./data/city.js'), times_square_only: () => import('./data/levels/times_square.js'), downtown: () => import('./data/levels/downtown.js') };
+const LEVEL_DEFAULT = 'brisbane';
 
 // ---- harness globals (read by tools/shot.mjs and tools/proof.mjs) ----------------------------
 window.__frames = 0; window.__ready = false; window.__fatal = null; window.__errors = [];
@@ -39,6 +40,7 @@ function fatal(msg) {
 const MODULE_PATHS = {
   materials: './materials/index.js', street: './world/street/index.js', buildings: './world/buildings/index.js',
   props: './world/props/index.js', backdrop: './world/backdrop/index.js', river: './world/river/index.js', vehicles: './vehicles/index.js',
+  brisbane: './world/brisbane/index.js',
   characters: './characters/index.js', fx: './fx/index.js', audio: './audio/index.js', game: './game/index.js',
 };
 const WORLD_ORDER = ['street', 'buildings', 'props', 'backdrop', 'river', 'vehicles', 'characters', 'fx', 'audio', 'game'];
@@ -65,6 +67,7 @@ async function main() {
     document.title = level.brand.name;
     bootTitle.innerHTML = brandImage(level.brand);
   } else {
+    if (level.title) document.title = level.title.name;
     bootTitle.textContent = document.title;
   }
   for (const rel of ["./render/index.js", ...Object.values(MODULE_PATHS)]) { const l = await findModule(rel); if (l) moduleLoaders[rel] = l; }
@@ -78,7 +81,7 @@ async function main() {
     time: { t: 0, dt: 0, frame: 0 },
     quality: pickQuality(params.q || (testMode ? 'test' : 'high')),
     assets: makeAssets(),
-    collision: makeCollision(),
+    collision: makeCollision(),   // (a level on hills hands it its terrain below)
     input: makeInput(canvas, { padLook: params.padlook, phoneSpread: params.phonespread }),
     scene: new THREE.Scene(),
     camera: new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 2500),
@@ -87,6 +90,8 @@ async function main() {
     hud: document.getElementById('hud'),
   };
   window.__G = G;
+  if (level.kind === 'terrain') G.quality.planar = 0;   // (the wet-road mirror reflects about one flat plane: none on hills)
+  if (level.terrainY) G.collision.ground = groundY;   // rays stop at the hills, not at y = 0
   // vertical (portrait) mode: the camera's lens and the layout follow a window taller than wide (src/core/vertical.js)
   G.vertical = makeVertical(G);
   G.tod = makeTod(G);   // time of day: ?tod=midday|sunset|dusk, key T (src/data/tod.js)
@@ -203,11 +208,12 @@ async function main() {
     const only = params.only ? params.only.split(',') : null, skip = params.skip ? params.skip.split(',') : [];
     if (params.noaudio) skip.push('audio');
     let i = 0;
-    for (const name of WORLD_ORDER) {
+    const order = level.modules || WORLD_ORDER;   // (a level may be built from other world modules: Brisbane is)
+    for (const name of order) {
       i++;
       const path = MODULE_PATHS[name];
       if (!moduleLoaders[path] || (only && !only.includes(name)) || skip.includes(name)) continue;
-      await bootStep(name, 0.2 + 0.7 * (i / WORLD_ORDER.length));
+      await bootStep(name, 0.2 + 0.7 * (i / order.length));
       const t0 = performance.now();
       try {
         if (G.render.lightState) G.render.lightState.cat = name;   // lights registered while this module builds belong to it

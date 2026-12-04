@@ -1,5 +1,12 @@
 # Credits
 
+## Grammar Streets (Brisbane)
+
+- **Map data**: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License (ODbL) 1.0, taken from [BBBike's Brisbane extract](https://download.bbbike.org/osm/bbbike/Brisbane/). The processed map in `public/data/brisbane/` (roads, buildings, parks, water, trees) is a derived database and stays under the ODbL.
+- **Elevation**: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen / Linux Foundation), Terrarium encoding at zoom 15. They combine public sources. Their [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) covers Australia's data from Geoscience Australia (CC BY 4.0).
+- **Grass texture** (`public/assets/materials/sparse_grass/`): [sparse_grass](https://polyhaven.com/a/sparse_grass) from Poly Haven, CC0 1.0.
+
+
 ## Port Authority intersection
 
 Patrick supplied the street photograph of West 42nd Street and Eighth Avenue used for the terminal’s printed signs, bakery awning and façade details. The Grand Theft Auto VI campaign artwork is Rockstar Games’ work. The game textures show the two photographed prints corrected for perspective. Branded Cities publishes their dimensions and a view of the installation. [Production drawing](https://brandedcities.com/wp-assets/specsheets/ny/ny_landmark_spec.pdf) · [Installation photosheet](https://brandedcities.com/wp-assets/photosheets/ny/ny_landmark_ps.pdf)

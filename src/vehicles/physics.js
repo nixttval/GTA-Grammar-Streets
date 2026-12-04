@@ -80,6 +80,17 @@ export function stepVehicle(v, h, sys) {
   if (hb) { fBrakeR = Math.max(fBrakeR, 0.95 * p.gripK * wg * fzr); fBrakeF = Math.max(fBrakeF, 0.3 * muF * fzf); }
   const fRes = p.m * (0.22 + (thr === 0 ? 1.1 : 0) + p.cdA * p.vx * p.vx) ;   // (engine braking off the throttle: 0.55 -> 1.1 m/s2, polish round 4, so a car left to roll stops in a few seconds)
   let fx = fDrive - dirx * (fBrakeF + fBrakeR + fRes);
+  // hills (a level with terrain: Brisbane): gravity along the slope under the car, from the ground under each axle, so a
+  // car slows climbing, gathers speed going down and rolls back on a steep street if nothing holds it
+  if (sys.slopes) {
+    const hs = Math.sin(v.heading), hc = Math.cos(v.heading);
+    const gf = sys.groundY(v.pos.x + hs * p.a, v.pos.z + hc * p.a), gr = sys.groundY(v.pos.x - hs * p.b, v.pos.z - hc * p.b);
+    const grade = (gf - gr) / L;
+    p.grade = grade;
+    const fSlope = -p.m * G_ACC * grade / Math.sqrt(1 + grade * grade);
+    // (held still on the footbrake or at a standstill without throttle, the brakes take it; otherwise it acts)
+    if (!(sp < 0.25 && thr === 0)) fx += fSlope;
+  }
 
   // slip angles (valid forward and in reverse) and lateral tyre forces
   const vmin = 2.5;

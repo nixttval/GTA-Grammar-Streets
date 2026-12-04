@@ -152,5 +152,16 @@
    "assets/materials/Metal009/Metal009_1K-JPG_NormalGL.jpg",
    "assets/materials/Metal009/Metal009_1K-JPG_Roughness.jpg"
   ]
+ },
+ {
+  "source": "Poly Haven",
+  "id": "sparse_grass",
+  "url": "https://polyhaven.com/a/sparse_grass",
+  "licence": "CC0 1.0",
+  "files": [
+   "assets/materials/sparse_grass/sparse_grass_diff_1k.jpg",
+   "assets/materials/sparse_grass/sparse_grass_nor_gl_1k.jpg",
+   "assets/materials/sparse_grass/sparse_grass_arm_1k.jpg"
+  ]
  }
 ]

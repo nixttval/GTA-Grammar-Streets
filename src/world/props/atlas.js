@@ -351,12 +351,15 @@ function spray(c, r, x0, y0, T, leaves, palette, twigCol) {
   c.restore();
 }
 
-export function makeFoliage(G, rng) {
+// Brisbane's trees are evergreen and full (season 'summer'): dense sprays of subtropical greens on the same cards
+const SUBTROPIC = ['#2f5a22', '#3b6b28', '#4a7a2e', '#29501f', '#56843a', '#365f25', '#6a8f3c'];
+export function makeFoliage(G, rng, season = 'autumn') {
+  const summer = season === 'summer';
   const T = 1024, cv = document.createElement('canvas'); cv.width = cv.height = T * 2; const c = cv.getContext('2d');
   c.clearRect(0, 0, T * 2, T * 2);
   const r = rng.fork('foliage');
-  spray(c, r.fork('a'), 0, 0, T, 60, AUTUMN, '#0f0c09');        // tile 0: sparse autumn spray
-  spray(c, r.fork('b'), T, 0, T, 7, AUTUMN, '#0f0c09');         // tile 1: bare wet twigs, a few leaves clinging on
+  spray(c, r.fork('a'), 0, 0, T, summer ? 320 : 60, summer ? SUBTROPIC : AUTUMN, summer ? '#2a2016' : '#0f0c09');   // tile 0: sparse autumn spray (summer: dense green)
+  spray(c, r.fork('b'), T, 0, T, summer ? 220 : 7, summer ? SUBTROPIC : AUTUMN, summer ? '#2a2016' : '#0f0c09');    // tile 1: bare wet twigs, a few leaves clinging on (summer: green)
   // tile 2: dense evergreen shrub mass
   { const q = r.fork('g'); c.save(); c.translate(0, T);
     for (let i = 0; i < 1500; i++) {
@@ -364,7 +367,7 @@ export function makeFoliage(G, rng) {
       leaf(c, x, y, T * q.range(0.03, 0.055), q() * Math.PI * 2, q.pick(GREEN), 'rgba(10,20,8,0.5)');
     }
     c.restore(); }
-  spray(c, r.fork('d'), T, T, T, 120, AUTUMN, '#0f0c09');       // tile 3: fuller autumn spray
+  spray(c, r.fork('d'), T, T, T, summer ? 380 : 120, summer ? SUBTROPIC : AUTUMN, summer ? '#2a2016' : '#0f0c09');   // tile 3: fuller autumn spray (summer: fullest green)
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   // Lit only by real light: vertex colour carries the crown's own occlusion (dark interior), the sky
   // fill is turned well down, and the shading normal is the crown's outward direction on BOTH faces
