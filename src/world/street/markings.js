@@ -1,6 +1,15 @@
 // Painted road markings as thin geometry just above the asphalt: centre lines, lane dashes,
 // parking-lane edge lines and bay ticks, stop bars, continental crosswalks, turn arrows.
 // Paint is laid in short cells with jittered edges, and cells drop out where it has worn through.
+//
+// Exported kit (Phase 1):
+//   paintStrip(buf, ax, az, bx, bz, w, wear = 0.06, cell = 0.9, y = 0.006)
+//       y: a number (flat, as on Times Square) or a function (x, z) -> height per vertex, for paint draped on a slope
+//       (e.g. (x, z) => level.terrainY(x, z) + lift + 0.006). The strip is subdivided every max(cell, 1.1) m.
+//   travelSign(s, o, level?) -> +1 / -1   direction along a TS street's axis of the lane at lateral offset o. Right-hand
+//       traffic unless level.driveSide === 'left' (or s.driveSide === 'left'), which mirrors it. Times Square has no
+//       driveSide, so its answer is unchanged.
+//   onStreet(s, t, o), hash2(x, z), vnoise(x, z)   as before
 import { kerbRuns, alleyMouths, CW_IN, CW_OUT } from './layout.js';
 
 export function hash2(x, z) {
@@ -26,13 +35,14 @@ export function paintStrip(buf, ax, az, bx, bz, w, wear = 0.06, cell = 0.9, y = 
   // road-paint material in world space, so a bar reads as one painted shape that has worn unevenly.
   // The edge only wanders by a few millimetres, slowly, the way a hand-guided applicator does.
   const n = Math.max(1, Math.round(len / Math.max(cell, 1.1)));
-  const hw = w / 2, wob = Math.min(0.012, w * 0.06);
+  const hw = w / 2, wob = Math.min(0.012, w * 0.06), fy = typeof y === 'function';
   let prev = null;
   for (let i = 0; i <= n; i++) {
     const t = i / n * len, cx = ax + ux * t, cz = az + uz * t;
     const end = i === 0 || i === n;
     const l = -hw + (end ? 0 : (vnoise(cx * 0.9 + 3.1, cz * 0.9) - 0.5) * 2 * wob), r = hw + (end ? 0 : (vnoise(cx * 0.9, cz * 0.9 + 7.7) - 0.5) * 2 * wob);
-    const a = buf.v(cx + px * l, y, cz + pz * l), b = buf.v(cx + px * r, y, cz + pz * r);
+    const ax_ = cx + px * l, az_ = cz + pz * l, bx_ = cx + px * r, bz_ = cz + pz * r;
+    const a = buf.v(ax_, fy ? y(ax_, az_) : y, az_), b = buf.v(bx_, fy ? y(bx_, bz_) : y, bz_);
     if (prev) buf.quad(prev[0], prev[1], b, a);
     prev = [a, b];
   }
@@ -42,7 +52,8 @@ export function paintStrip(buf, ax, az, bx, bz, w, wear = 0.06, cell = 0.9, y = 
 export const onStreet = (s, t, o) => (s.axis === 'x' ? [t, s.c + o] : [s.c + o, t]);
 // Travel direction (+1 / -1 along the street axis) of a lane at lateral offset o.
 // Which way traffic in the lane at offset o travels along the street's axis (+1 or -1). A one-way street says so itself.
-export const travelSign = (s, o) => s.oneway || (s.axis === 'x' ? (o > 0 ? 1 : -1) : (o > 0 ? -1 : 1));
+// (left-hand traffic, level.driveSide 'left' as in Brisbane, mirrors every two-way lane; a one-way street still says so itself)
+export const travelSign = (s, o, level) => s.oneway || (s.axis === 'x' ? (o > 0 ? 1 : -1) : (o > 0 ? -1 : 1)) * ((level?.driveSide ?? s.driveSide) === 'left' ? -1 : 1);
 
 function arrow(buf, s, t, o, sign, kind) {
   // local frame: forward f, left l
@@ -170,7 +181,7 @@ export function buildMarkings(G, B, L) {
         crossings.push({ street: s, t0: Math.min(t0, t1), t1: Math.max(t0, t1), end: k });
         // stop bar across the lanes that approach the intersection (travel direction = -dir)
         const tb = k + dir * (CW_OUT + 0.85);
-        const os = s.lanes.filter((o) => travelSign(s, o) === -dir);
+        const os = s.lanes.filter((o) => travelSign(s, o, level) === -dir);
         if (!os.length) continue;                                 // a one-way street has no stop bar on its leaving side
         const sgn = Math.sign(os[0]);
         // stop bar: 0.3 m, in two passes, scrubbed thin in the wheel tracks (right across a one-way street)

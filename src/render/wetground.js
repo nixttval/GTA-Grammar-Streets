@@ -2,6 +2,10 @@
 // mirror: it is a MeshStandardMaterial whose specular image-based light is replaced, on up-facing
 // surfaces, by a lookup into G.render.planar (see PLANAR_GLSL in planar.js). The real road and
 // puddle materials belong to the materials module; this shows them how to plug in.
+//
+// installRainRipples(G, { names = RIPPLE_NAMES }) -> uniform { value } (rain strength 0..1), or null. Patches every
+// rf material whose library name is in `names` (now including Brisbane's asphalt_sun), whenever it is built: the
+// shared ones, colour variants and clones (Brisbane's own() copies), through G.mats.addCompileHook.
 import * as THREE from 'three';
 import { PLANAR_GLSL } from './planar.js';
 
@@ -105,25 +109,36 @@ const LIFT_HOOK = 'float pm = max(prA.r, max(prA.g, prA.b)), pmC = uRfCeil;';
 // broken streak (rougher mirror lookup, less of it); the open water of a puddle stays a flat, clear mirror and is
 // the thing that is lifted. That keeps the puddles the most mirror-like thing on a rainy street.
 const ROUGH_HOOK = 'rfRoughM = mix(mix(rough, min(rough, uRfP2.y * 1.6), damp * 0.6), 0.022, water);';
-export function installRainRipples(G) {
+// opts.names: library names to patch (default below). Matched by name on every rf material, built before or after
+// this call, clones (world/brisbane own()) and colour variants included, through G.mats.addCompileHook; a materials
+// module without the hook registry gets the old behaviour (the shared cached materials only).
+export const RIPPLE_NAMES = ['asphalt_wet', 'asphalt_sun', 'sidewalk_concrete', 'curb', 'alley_concrete', 'road_paint_white', 'road_paint_yellow'];
+const installed = new WeakMap();   // G.mats -> uRainRip: a second call (a level reload, a second makeRain) must not patch twice
+export function installRainRipples(G, { names = RIPPLE_NAMES } = {}) {
   if (!G.mats || G.mats.isStub || !G.mats.get) return null;
+  if (installed.has(G.mats)) return installed.get(G.mats);
   const u = { value: 0 }; let ok = true;
-  const names = ['asphalt_wet', 'sidewalk_concrete', 'curb', 'alley_concrete', 'road_paint_white', 'road_paint_yellow'];
+  const patch = (sh) => {
+    if (!sh.fragmentShader.includes(RIPPLE_HOOK) || !sh.fragmentShader.includes(ROUGH_HOOK) || !sh.fragmentShader.includes(LIFT_HOOK)) { if (ok) console.warn('[wetground] road shader changed: no rain rings in puddles'); ok = false; return; }
+    sh.uniforms.uRainRip = u;
+    sh.fragmentShader = (RIPPLE_GLSL + sh.fragmentShader)
+      .replace(RIPPLE_HOOK, RIPPLE_HOOK + '\n    nt.xy += wgRipple(xz, uTime) * 0.22 * water * uRainRip;')
+      .replace(ROUGH_HOOK, ROUGH_HOOK + '\n  rfRoughM = mix(rfRoughM, max(rfRoughM, 0.19), uRainRip * (1.0 - water));')
+      // (wave 3: no lift. The puddles stay the clearest mirror by being flat, not by a gain: the 1.45x saturation and
+      // up to 4.35x brightness they were given in the rain are gone. Between them the pocked film mirrors less.)
+      .replace(LIFT_HOOK, 'pr *= 1.0 - 0.35 * uRainRip * (1.0 - rfWater);\n  ' + LIFT_HOOK);
+  };
+  if (G.mats.addCompileHook) {
+    const want = new Set(names);
+    G.mats.addCompileHook({ match: (m) => want.has(m.userData.rfName), patch, key: '|wgrip' });
+    installed.set(G.mats, u);
+    return u;
+  }
   for (const n of names) {
     if (!G.mats.names?.includes(n)) continue;
     const m = G.mats.get(n), prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
     if (m.userData.wgRipple) continue; m.userData.wgRipple = true;
-    m.onBeforeCompile = (sh, r) => {
-      prev.call(m, sh, r);
-      if (!sh.fragmentShader.includes(RIPPLE_HOOK) || !sh.fragmentShader.includes(ROUGH_HOOK) || !sh.fragmentShader.includes(LIFT_HOOK)) { if (ok) console.warn('[wetground] road shader changed: no rain rings in puddles'); ok = false; return; }
-      sh.uniforms.uRainRip = u;
-      sh.fragmentShader = (RIPPLE_GLSL + sh.fragmentShader)
-        .replace(RIPPLE_HOOK, RIPPLE_HOOK + '\n    nt.xy += wgRipple(xz, uTime) * 0.22 * water * uRainRip;')
-        .replace(ROUGH_HOOK, ROUGH_HOOK + '\n  rfRoughM = mix(rfRoughM, max(rfRoughM, 0.19), uRainRip * (1.0 - water));')
-        // (wave 3: no lift. The puddles stay the clearest mirror by being flat, not by a gain: the 1.45x saturation and
-        // up to 4.35x brightness they were given in the rain are gone. Between them the pocked film mirrors less.)
-        .replace(LIFT_HOOK, 'pr *= 1.0 - 0.35 * uRainRip * (1.0 - rfWater);\n  ' + LIFT_HOOK);
-    };
+    m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); patch(sh); };
     m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|wgrip';
     m.needsUpdate = true;
   }

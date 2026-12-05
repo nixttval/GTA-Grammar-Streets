@@ -1,6 +1,18 @@
 // What makes the far streets look lived in: lamps (with posts near the level), signals, cars
 // standing at the closures with their lights on, parked cars, and moving traffic further out.
 //
+// Grid levels: buildStreetLife (downtown) and buildStreetLifeGrid (level.backdrop) lay these on the grid.
+// Any other level (Brisbane) uses the non-grid generators at the bottom, which write the same point
+// records along arbitrary polylines and at arbitrary nodes, each standing on groundAt(x, z):
+//   lampsAlong(point, lines, { spacing = 30, offset = 5.6, height = 8.25, col = SODIUM, size = 1.1, groundAt, keep })
+//   signalsAt(point, r, nodes, { height = 5.7, size = 0.42, groundAt, streak = 0 })
+//   trafficAlong(point, r, lines, { lanes = [1.75], speed = [8.5, 13], density = 0.6, height = 0.7, groundAt, keep, driveLeft = false,
+//                tol = 1, minRun = 20 })   runs cut where the ground bends by more than tol m; cars climb at the grade
+//   lines: [[[x, z], ...], ...]; nodes: [[x, z], ...] or [{ x, z }, ...]; keep(x, z) -> false drops a point.
+// point(o) is any sink (footprint.js makeSink(rng).point, or a plain push); every record carries `ground`.
+// Draw them with ground.js makePointsLayer(points, U, sceneFog, { ground: true }): moving lamps then run
+// along their segment in any direction (bdTravelDir) and haze and reflections use height above ground.
+//
 // Point types (see the vertex shader in ground.js):
 //   0 lamp   1 moving car (head or tail lamp, decided by which way it is going relative to the camera)
 //   2 traffic signal   3 aircraft beacon   4 train window   5 fixed lamp that only shines one way
@@ -243,4 +255,89 @@ export function buildStreetLifeGrid(G, r, ctx) {
     if (inside) { if (XW === -Infinity) run('x', c, 0, way, -EXTENT, B.minX - OUT, 0.8); run('x', c, 0, way, B.maxX + OUT, EXTENT, 0.8); }
     else if (Math.abs(c) < 700) run('x', c, 0, way, Math.max(-EXTENT, XW + 14), EXTENT, 0.4);
   });
+}
+
+// ---- non-grid far lights (see the top of the file) -----------------------------------------------------------
+export const SODIUM = [1.0, 0.60, 0.25], WARM_WHITE = [1.0, 0.84, 0.64], LED = [0.88, 0.93, 1.0];
+const flat = () => 0;
+
+// Lamps on both kerbs, staggered by half the spacing (as the grid streets are), `offset` m either side of the line.
+export function lampsAlong(point, lines, { spacing = 30, offset = 5.6, height = 8.25, col = SODIUM, size = 1.1, groundAt = flat, keep = () => true } = {}) {
+  for (const line of lines) {
+    let s0 = 0, next = 0, k = 0;              // arc length at the segment start, of the next lamp; lamp count
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [ax, az] = line[i], [bx, bz] = line[i + 1], ex = bx - ax, ez = bz - az, len = Math.hypot(ex, ez);
+      if (len < 1e-3) continue;
+      const ux = ex / len, uz = ez / len;
+      for (; next < s0 + len; next += spacing / 2, k++) {
+        const t = next - s0, side = k % 2 ? 1 : -1;
+        const x = ax + ux * t - uz * offset * side, z = az + uz * t + ux * offset * side;
+        if (!keep(x, z)) continue;
+        const g = groundAt(x, z);
+        point({ x, y: g + height, z, type: 0, size, r: col[0], g: col[1], b: col[2], ground: g });
+      }
+      s0 += len;
+    }
+  }
+}
+
+// Two signal heads per node, half a cycle apart (the two directions of a crossing).
+export function signalsAt(point, r, nodes, { height = 5.7, size = 0.42, groundAt = flat, streak = 0 } = {}) {
+  for (const n of nodes) {
+    const x = n.x ?? n[0], z = n.z ?? n[1], ph = r();
+    for (const s of [-1, 1]) {
+      const a = [x + s * 6, z + s * 3], b = [x + s * 3, z - s * 6];
+      for (const [q, f] of [[a, 0], [b, 0.5]]) { const g = groundAt(q[0], q[1]); point({ x: q[0], y: g + height, z: q[1], type: 2, phase: ph + f, size, streak, ground: g }); }
+    }
+  }
+}
+
+// Head and tail lamps moving in platoons along every segment, both ways, a pair of lamps per car.
+// Each segment is cut into runs over which the ground is straight to within tol (1 m; at least minRun (20) m long); a car
+// climbs its run at the run's grade (vy), so it stays on a hill road. (A run's ends fade the lamps over 12 m, so a
+// long segment over a crest shows the dip there, as a car turning off and another turning in.)
+export function trafficAlong(point, r, lines, { lanes = [1.75], speed = [8.5, 13], density = 0.6, height = 0.7, groundAt = flat, keep = () => true, driveLeft = false, tol = 1, minRun = 20 } = {}) {
+  // [t0, t1, g0, g1] runs along x(t) = ox + ux t, z(t) = oz + uz t, split at the worst sample until straight enough
+  const runs = (ox, oz, ux, uz, len) => {
+    const gAt = (t) => groundAt(ox + ux * t, oz + uz * t), out = [];
+    const split = (t0, t1, g0, g1) => {
+      if (t1 - t0 >= 2 * minRun) {
+        let worst = 0, tw = 0;
+        const n = Math.max(4, Math.ceil((t1 - t0) / 15));
+        for (let k = 1; k < n; k++) {
+          const t = t0 + (t1 - t0) * k / n, d = Math.abs(gAt(t) - (g0 + (g1 - g0) * k / n));
+          if (d > worst) { worst = d; tw = t; }
+        }
+        if (worst > tol) {
+          tw = Math.min(t1 - minRun, Math.max(t0 + minRun, tw));
+          const gw = gAt(tw); split(t0, tw, g0, gw); split(tw, t1, gw, g1); return;
+        }
+      }
+      out.push([t0, t1, g0, g1]);
+    };
+    split(0, len, gAt(0), gAt(len));
+    return out;
+  };
+  for (const line of lines) for (let i = 0; i + 1 < line.length; i++) for (const dir of [1, -1]) {
+    const A = dir > 0 ? line[i] : line[i + 1], B = dir > 0 ? line[i + 1] : line[i];
+    const ex = B[0] - A[0], ez = B[1] - A[1], len = Math.hypot(ex, ez);
+    if (len < 40) continue;
+    const ux = ex / len, uz = ez / len, sp = r.range(speed[0], speed[1]);
+    // right-hand of the heading is (-uz, ux) in x-z; drive on the left: lanes on the other side
+    const sx = (driveLeft ? uz : -uz), sz = (driveLeft ? -ux : ux);
+    for (const lane of lanes) {
+      const ox = A[0] + sx * lane, oz = A[1] + sz * lane;
+      if (!keep(ox + ux * len / 2, oz + uz * len / 2)) continue;
+      const R = runs(ox, oz, ux, uz, len);
+      for (let t = r.range(0, 40); t < len - 2; t += r.range(26, 120) / density) {
+        const n = r.int(1, 4);
+        for (let c = 0; c < n && t < len - 2; c++, t += r.range(8, 13)) {
+          const [t0, t1, g0, g1] = R.find((q) => t < q[1]) || R[R.length - 1], rl = t1 - t0, x0 = ox + ux * t0, z0 = oz + uz * t0;
+          for (const lat of [-0.66, 0.66]) {
+            point({ x: x0 + sx * lat, y: g0 + height, z: z0 + sz * lat, vx: ux * sp, vy: (g1 - g0) / rl * sp, vz: uz * sp, type: 1, phase: (t - t0) / rl, range: rl, size: 0.36, ground: g0 });
+          }
+        }
+      }
+    }
+  }
 }

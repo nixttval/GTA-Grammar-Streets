@@ -1,6 +1,12 @@
 // Canvas atlases and the module's own materials: shop signs, blade signs, posters, neon,
 // shop interiors (painted as emissive "baked light"), awning stripes, roller shutters, the wall advert.
 // All wording is invented.
+//
+// makeAtlases(G, o = {}): o.guard (or G.level.signAtlasGuard) stops the small fascia region from wrapping round
+// and painting over signs already placed: once it is full, a new fascia reuses an already drawn small cell
+// (picked by a hash of its text) instead. Off by default because Times Square overflows that region
+// (826 small fascias in 96 cells, 8 wraps) and its look includes the overwritten cells.
+// stats() reports allocations per packer region ('n/fullW' = full after W wraps).
 import * as THREE from 'three';
 
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -9,13 +15,14 @@ function canvas(w, h) { const c = document.createElement('canvas'); c.width = w;
 function shelfPacker(W, H, x0 = 0, y0 = 0, rw = W, rh = H) {
   let x = 0, y = 0, rowH = 0;
   const alloc = (w, h) => {
+    alloc.n++;
     if (x + w > rw) { x = 0; y += rowH; rowH = 0; }
-    if (y + h > rh) { x = 0; y = 0; rowH = 0; alloc.full = true; }
+    if (y + h > rh) { x = 0; y = 0; rowH = 0; alloc.full = true; alloc.wraps++; }
     const X = x0 + x, Y = y0 + y;
     const cell = { x: X, y: Y, w, h, uv: [(X + 1) / W, 1 - (Y + h - 1) / H, (X + w - 1) / W, 1 - (Y + 1) / H] };
     x += w; rowH = Math.max(rowH, h); return cell;
   };
-  alloc.full = false;
+  alloc.full = false; alloc.n = 0; alloc.wraps = 0;
   alloc.room = (w, h) => !alloc.full && !(y + (x + w > rw ? rowH : 0) + h > rh);
   return alloc;
 }
@@ -33,8 +40,9 @@ const FONTS = [
 ];
 const NEON_COLORS = ['#ff3b30', '#35e06a', '#ffd23a', '#38d6ff', '#ff4fd0', '#ff8a1e', '#b48cff'];
 
-export function makeAtlases(G) {
+export function makeAtlases(G, o = {}) {
   const r = G.rng.fork('bld_atlas');
+  const guard = o.guard ?? !!G.level?.signAtlasGuard, drawnSmall = [];
   // ---------------------------------------------------------------- sign atlas
   // Shop fascias carry the lettering a player reads from the pavement, so they get most of the
   // atlas: 1600 x 200 px for a sign about 9 m long (180 px per metre; it was 640 x 80), and twice
@@ -69,6 +77,10 @@ export function makeAtlases(G) {
   function fasciaDraw(text, rr, opts) {
     const hero = !opts.small && opts.hero && allocHero.room(HERO_W, HERO_H);
     const big = !hero && !opts.small && allocBig.room(BIG_W, BIG_H);
+    if (guard && !hero && !big && !allocSmall.room(320, 40) && drawnSmall.length) {
+      const h = [...text].reduce((q, ch) => (q * 31 + ch.charCodeAt(0)) >>> 0, 11);
+      return drawnSmall[h % drawnSmall.length];
+    }
     const c = hero ? allocHero(HERO_W, HERO_H) : big ? allocBig(BIG_W, BIG_H) : allocSmall(320, 40), type = opts.type || rr.pick(['lit', 'lit', 'goose', 'goose', 'neon', 'channel']);
     const pal = opts.pal || rr.pick(PALETTES), font = opts.font || rr.pick(FONTS);
     sx.save(); sx.beginPath(); sx.rect(c.x, c.y, c.w, c.h); sx.clip();
@@ -111,7 +123,9 @@ export function makeAtlases(G) {
       }
     }
     sx.restore();
-    return { uv: c.uv, type, pal, glow };
+    const out = { uv: c.uv, type, pal, glow };
+    if (guard && !hero && !big) drawnSmall.push(out);
+    return out;
   }
   function blade(text, rr, pal) {
     if (++blades > 12) return null;
@@ -466,7 +480,9 @@ export function makeAtlases(G) {
   const I = { backs: Object.fromEntries(Object.entries(backs).map(([k, c]) => [k, uvOf(c)])), strips: strips.map((c) => uvOf(c)), floors: Object.fromEntries(Object.entries(floors).map(([k, c]) => [k, uvOf(c)])),
     ceils: Object.fromEntries(Object.entries(ceils).map(([k, c]) => [k, uvOf(c)])), counter: uvOf(counter), wall: uvOf(wallPlain), lamp: uvOf(lampCell), dark: uvOf(darkCell), hang: hang.map((c) => uvOf(c)) };
 
+  const packers = { hero: allocHero, T: allocT, big: allocBig, small: allocSmall, S: allocS, N: allocN, I: allocI };
   return {
+    stats: () => Object.fromEntries(Object.entries(packers).map(([k, a]) => [k, a.n + (a.full ? '/full' + a.wraps : '')])),
     fascia, blade, number, posters, neon, swatches, interior: I, awningRow, billUv,
     materials: {
       '@sign': { material: signMat, colors: true }, '@neon': { material: neonMat, order: 6 }, '@int': { material: intMat, colors: true }, '@spill': { material: spillMat, colors: true, order: 3 }, '@refl': { material: reflMat, order: 4 }, '@bill': { material: billMat },

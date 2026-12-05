@@ -10,13 +10,20 @@
 //   iPar: seed, floor height, bay width, fraction of windows lit
 //   iExt: ground-floor height (0 = none), top taper (1 = box, 0 = pyramid), height below which the
 //         low sun is blocked by the city to the west, spare
+//   iGnd: (only with makeFacadeMaterial(..., { ground: true }), define BD_GROUND_Y) the terrain y under the
+//         box. The terms that assume the street is at y = 0 then use height above it instead: the west-sun
+//         shadow line (iExt.z), the street-level occlusion (0..80 m), the street-lamp wash and the low mist
+//         in the haze. Off by default: Times Square compiles exactly the shader it always did.
 import * as THREE from 'three';
 import { TOWER_SURFACE, TOWER_MATERIALS, TOWER_ROOMS } from './tower-surface.js';
-import { COMMON, HAZE, OUTPUT, TRAVEL, hazeDefines } from './glsl.js';
+import { COMMON, HAZE, OUTPUT, TRAVEL, hazeDefines, groundDefines } from './glsl.js';
 
 const VERT = /* glsl */`
 attribute vec4 iCol; attribute vec4 iPar; attribute vec4 iExt; attribute vec4 iMov;
 uniform float uTime;
+#ifdef BD_GROUND_Y
+attribute float iGnd; varying float vGnd;
+#endif
 varying vec3 vW; varying vec3 vL; varying vec3 vNl; varying vec3 vN; varying vec3 vSc;
 varying vec4 vCol; varying vec4 vPar; varying vec4 vExt;
 ${TRAVEL}
@@ -36,6 +43,9 @@ void main() {
   vW = w.xyz;
   vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * (normal / vSc));
   vCol = iCol; vPar = iPar; vExt = iExt;
+  #ifdef BD_GROUND_Y
+  vGnd = iGnd;
+  #endif
   vec4 mvPosition = viewMatrix * w;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -47,6 +57,9 @@ ${COMMON}
 uniform float uWinGain;
 varying vec3 vW; varying vec3 vL; varying vec3 vNl; varying vec3 vN; varying vec3 vSc;
 varying vec4 vCol; varying vec4 vPar; varying vec4 vExt;
+#ifdef BD_GROUND_Y
+varying float vGnd;
+#endif
 
 #ifdef TOWER_FACADE
 ${TOWER_SURFACE}
@@ -73,6 +86,10 @@ void main() {
   float along = sideX ? vL.z : vL.x;
   float faceId = sideX ? (vNl.x > 0.0 ? 1.0 : 2.0) : (vNl.z > 0.0 ? 3.0 : 4.0);
   float h = vL.y, yW = vW.y, H = vSc.y;
+  float yG = yW;                     // height above the street the lighting terms below assume (y = 0 unless iGnd)
+  #ifdef BD_GROUND_Y
+  yG = yW - vGnd;
+  #endif
 
   // ---- wall: breakup at two scales, damp streaks from the parapet, darker toward the pavement
   vec3 albedo = vCol.rgb;
@@ -241,12 +258,12 @@ void main() {
   }
 
   // ---- light on the wall
-  float sunVis = smoothstep(vExt.z, vExt.z + 22.0, yW);
+  float sunVis = smoothstep(vExt.z, vExt.z + 22.0, yG);
   float ndl = max(dot(N, normalize(uSunDir)), 0.0);
-  float occ = isRoof ? 1.0 : mix(0.42, 1.0, smoothstep(0.0, 80.0, yW));
+  float occ = isRoof ? 1.0 : mix(0.42, 1.0, smoothstep(0.0, 80.0, yG));
   vec3 irr = bdEnv(N, uEnvP.z) * occ + uAmb;
   vec3 light = uSunCol * ndl * sunVis + irr;
-  light += vec3(1.0, 0.56, 0.26) * 0.42 * exp(-max(yW, 0.0) / 6.5) * (isRoof ? 0.0 : 1.0);   // street-lamp wash
+  light += vec3(1.0, 0.56, 0.26) * 0.42 * exp(-max(yG, 0.0) / 6.5) * (isRoof ? 0.0 : 1.0);   // street-lamp wash
   vec3 col = albedo * light;
 
   if (isRoof) {
@@ -352,14 +369,15 @@ void main() {
     col = mix(mix(col, vec3(.12)*light, rim),face*light,disk);
     emis += disk * face * min(uWinGain,.9);
   }
-  vec3 bdLit = col, bdEmis = emis; float bdDist = d, bdY = yW, bdUp = -V.y;
+  vec3 bdLit = col, bdEmis = emis; float bdDist = d, bdY = yG, bdUp = -V.y;
   ${HAZE}
   ${OUTPUT}
 }`;
 
-export function makeFacadeMaterial(uniforms, sceneFog, tower = false) {
+// opts.ground: read the per-instance terrain y (iGnd, written by index.js boxMesh from each box's `ground`).
+export function makeFacadeMaterial(uniforms, sceneFog, tower = false, { ground = false } = {}) {
   return new THREE.ShaderMaterial({
-    name: tower ? 'tower_facade' : 'backdrop_facade', uniforms, defines: {...hazeDefines(sceneFog), ...(tower ? {TOWER_FACADE:1} : {})},
+    name: tower ? 'tower_facade' : 'backdrop_facade', uniforms, defines: {...hazeDefines(sceneFog), ...(tower ? {TOWER_FACADE:1} : {}), ...groundDefines(ground)},
     vertexShader: VERT, fragmentShader: FRAG,
     transparent: true, premultipliedAlpha: true, depthWrite: true, fog: !!sceneFog,
   });

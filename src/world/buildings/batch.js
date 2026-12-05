@@ -2,6 +2,24 @@
 // Everything static is appended to per-material buffers and turned into one mesh per material.
 // A Frame maps facade-local coordinates (u along the wall left-to-right as seen from outside,
 // y up, d out of the wall) to world space, so facade code never thinks about N/S/E/W.
+//
+// API for levels that are not an axis-aligned grid on y = 0 (Brisbane, Phase 2):
+//   new Frame(B, ox, oz, rx, rz, nx, nz, len, gy = 0, oy = 0)
+//     oy: world y of the frame's local y = 0 (the building datum). Every local y the kit writes is relative
+//     to it, so GROUND_H/FLOOR_H/parapet maths need no change off the ground. Times Square leaves it 0.
+//   edgeFrame(B, ax, az, bx, bz, depth = 0, oy = 0, gy = 0) -> Frame for one polygon edge.
+//     u runs a -> b, outward normal n = (-rz, rx): i.e. a is the wall's LEFT end seen from outside. For a ring
+//     in x/z whose signed area sum(x0*z1 - x1*z0) is NEGATIVE (clockwise seen from above with +z toward the
+//     viewer, i.e. the TS lot order S,E,N,W) the edges i -> i+1 are already left-to-right from outside; for a
+//     positive ring pass (b, a) instead (see ringSign). Brisbane's world/brisbane/buildings.js uses sgn > 0
+//     with origin Bp -> that is edgeFrame(B, b, a) for its a->b edges.
+//     depth: building depth behind the wall (stored as F.depth; ground.js uses it for shop room depth).
+//   ringSign(ring) -> +1 / -1, the sign of the signed area of [[x,z],...]. -1: use edges as given.
+//   F.walkW (optional): footpath width outside the wall (ground.js light spill / garage apron); else the TS grid rule.
+//   F.roadSpill === false: skip the second (road-level, flat) light-spill decal (it would float on a slope).
+//   F.at(oy, gy) -> the same wall line with another datum and pavement lift (per-unit frames on a slope).
+//   F.matrix(target?) -> THREE.Matrix4 local (u, y, d) -> world; premultiply addGeom matrices with it.
+//   F.isIdentity() -> true for worldFrame (callers skip the premultiply so TS output stays bit-identical).
 import * as THREE from 'three';
 
 export class Batch {
@@ -31,19 +49,30 @@ const UV0 = [0, 0, 1, 1];
 
 export class Frame {
   // (ox, oz) is the wall's left end at ground level, (rx, rz) the unit vector along the wall,
-  // (nx, nz) the outward normal. len is the wall length, gy the ground height outside it.
-  constructor(B, ox, oz, rx, rz, nx, nz, len, gy = 0) {
-    this.B = B; this.ox = ox; this.oz = oz; this.rx = rx; this.rz = rz; this.nx = nx; this.nz = nz; this.len = len; this.gy = gy;
+  // (nx, nz) the outward normal. len is the wall length, gy the ground height outside it (relative to oy),
+  // oy the world y of local y = 0.
+  constructor(B, ox, oz, rx, rz, nx, nz, len, gy = 0, oy = 0) {
+    this.B = B; this.ox = ox; this.oz = oz; this.rx = rx; this.rz = rz; this.nx = nx; this.nz = nz; this.len = len; this.gy = gy; this.oy = oy;
   }
   wx(u, d) { return this.ox + u * this.rx + d * this.nx; }
   wz(u, d) { return this.oz + u * this.rz + d * this.nz; }
-  world(u, y, d) { return [this.wx(u, d), y, this.wz(u, d)]; }
+  // (oy is only added when non-zero, so a TS frame writes exactly the numbers it always did)
+  world(u, y, d) { return [this.wx(u, d), this.oy ? y + this.oy : y, this.wz(u, d)]; }
+  // Copy of this wall line with its own datum / pavement lift (and the optional walkW, depth, roadSpill carried over).
+  at(oy, gy = this.gy) {
+    const F = new Frame(this.B, this.ox, this.oz, this.rx, this.rz, this.nx, this.nz, this.len, gy, oy);
+    for (const k of ['walkW', 'depth', 'roadSpill']) if (this[k] !== undefined) F[k] = this[k];
+    return F;
+  }
+  matrix(m = new THREE.Matrix4()) { return m.set(this.rx, 0, this.nx, this.ox, 0, 1, 0, this.oy, this.rz, 0, this.nz, this.oz, 0, 0, 0, 1); }
+  isIdentity() { return this.ox === 0 && this.oz === 0 && this.oy === 0 && this.rx === 1 && this.rz === 0 && this.nx === 0 && this.nz === 1; }
   // p0..p3 counter-clockwise seen from the side the local normal nl = [nu, ny, nd] points to.
   // uv = [s0, t0, s1, t1] is mapped p0=(s0,t0) p1=(s1,t0) p2=(s1,t1) p3=(s0,t1). Returns the buffer.
   quad(key, p0, p1, p2, p3, nl, uv = UV0) {
     const b = this.B.buf(key), i = b.n;
     const nx = nl[0] * this.rx + nl[2] * this.nx, ny = nl[1], nz = nl[0] * this.rz + nl[2] * this.nz;
-    for (const p of [p0, p1, p2, p3]) { b.pos.push(this.wx(p[0], p[2]), p[1], this.wz(p[0], p[2])); b.nor.push(nx, ny, nz); }
+    const oy = this.oy;
+    for (const p of [p0, p1, p2, p3]) { b.pos.push(this.wx(p[0], p[2]), oy ? p[1] + oy : p[1], this.wz(p[0], p[2])); b.nor.push(nx, ny, nz); }
     b.uv.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]);
     b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); b.n += 4;
     return b;
@@ -93,7 +122,25 @@ export class Frame {
     for (let i = 0; i < 4; i++) { b.c1.push(c1[0], c1[1], c1[2], c1[3]); b.c2.push(c2[0], c2[1], c2[2], c2[3]); b.c3.push(c3[0], c3[1], c3[2], c3[3]); }
   }
   // A sub-frame shifted along the wall (so unit builders can work from u = 0).
-  sub(u0, len) { return new Frame(this.B, this.wx(u0, 0), this.wz(u0, 0), this.rx, this.rz, this.nx, this.nz, len, this.gy); }
+  sub(u0, len) {
+    const F = new Frame(this.B, this.wx(u0, 0), this.wz(u0, 0), this.rx, this.rz, this.nx, this.nz, len, this.gy, this.oy);
+    for (const k of ['walkW', 'depth', 'roadSpill']) if (this[k] !== undefined) F[k] = this[k];
+    return F;
+  }
+}
+
+// A frame on one edge of a polygon footprint: a is the left end seen from outside (see the header).
+export function edgeFrame(B, ax, az, bx, bz, depth = 0, oy = 0, gy = 0) {
+  const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1e-9, rx = dx / len, rz = dz / len;
+  const F = new Frame(B, ax, az, rx, rz, -rz, rx, len, gy, oy);
+  if (depth) F.depth = depth;
+  return F;
+}
+// Sign of a ring's signed area in x/z ([[x, z], ...] or [{x, z}, ...]); -1 means its edges i -> i+1 go left to right seen from outside.
+export function ringSign(ring) {
+  let s = 0; const X = (p) => (Array.isArray(p) ? p[0] : p.x), Z = (p) => (Array.isArray(p) ? p[1] : p.z);
+  for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length]; s += X(p) * Z(q) - X(q) * Z(p); }
+  return s < 0 ? -1 : 1;
 }
 
 // Frames for the four faces of a footprint. right x up = outward normal.

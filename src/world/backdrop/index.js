@@ -23,6 +23,20 @@ import { makeTowerHeights } from './tower-reflections.js';
 // Round 2: office floors lit whole or in runs, plant-floor bands, several lamp colours, name boards,
 // blade signs and advertising screens (facade styles 7 and 8), far traffic in platoons with bodies
 // that move in the vertex shader (iMov), and a reflection smear under every car lamp and signal.
+//
+// Exported for levels that do not run this module (Brisbane), so they can draw backdrop-style towers and lights:
+//   makeBackdropUniforms(G) -> U          the uniforms all backdrop shaders read (needs G.level.sun, G.level.bounds)
+//   backdropSceneFog(G) -> bool           haze source: the renderer's fog ('full' pipeline) or the backdrop's own
+//   makeBackdropSync(G, U) -> sync()      copy fog, environment, sun and view height into U; call every frame
+//   backdropTodGains(U) -> (p) => void    window / lamp / traffic gains from G.tod params (G.tod.on(fn, key))
+//   boxMesh(list, { geo = unit box, material }) -> InstancedMesh (writes iGnd from b.ground when the material
+//                                         was made with makeFacadeMaterial(U, sceneFog, tower, { ground: true }))
+//     The caller then does what create() does: mesh.frustumCulled = false (or compute bounds), renderOrder = -12
+//     (transparent queue, before the level's glass), sync() every frame and U.uTime.value = G.time.t (screens,
+//     moving traffic, steam).
+// With: city.js makeTowerBuilder / towerLook, footprint.js (towers on any footprint at any ground y),
+// facade.js makeFacadeMaterial, ground.js makePointsLayer, streetlife.js lampsAlong / signalsAt / trafficAlong.
+// Nothing here changes what create() builds for Times Square.
 import * as THREE from 'three';
 import { buildCity } from './city.js';
 import { makeFacadeMaterial, makeUnitBox } from './facade.js';
@@ -32,31 +46,8 @@ export async function create(G) {
   const group = new THREE.Group(); group.name = 'backdrop';
   const P = G.params || {};
 
-  // ---- shared uniforms ---------------------------------------------------------------------
-  const U = {
-    uFogCol: { value: new THREE.Color(0x6e6478) },
-    uFog: { value: new THREE.Vector4(0.0042, 200, 760, 1.6) },
-    uSkyFade: { value: new THREE.Vector2(260, 1250) },
-    uSunDir: { value: new THREE.Vector3(...G.level.sun.dir).normalize() },
-    uSunCol: { value: new THREE.Color(G.level.sun.color).multiplyScalar(G.level.sun.intensity / Math.PI) },
-    uAmb: { value: new THREE.Color(0.035, 0.035, 0.045) },
-    uEnv: { value: null },
-    uEnvP: { value: new THREE.Vector3(0, 1, 8) },
-    uTime: { value: 0 },
-    uWinGain: { value: Number(P.bdwin || 1.0) },
-    uLightGain: { value: Number(P.bdlights || 1.0) },
-    uCarGain: { value: new THREE.Vector3(9.0, 4.2, Number(P.bdstreak ?? 0.4)) },   // head lamps, tail lamps, their reflections on the road
-    uViewH: { value: 1080 },
-    uBounds: { value: new THREE.Vector4(G.level.bounds.minX, G.level.bounds.maxX, G.level.bounds.minZ, G.level.bounds.maxZ) },
-    // three's fog uniforms (filled in by the renderer each frame when a material has fog: true)
-    fogColor: { value: new THREE.Color(0x6e6478) }, fogDensity: { value: 0.0034 }, fogNear: { value: 1 }, fogFar: { value: 2000 },
-    // the pipeline's time-of-day fog uniforms (sun direction, warm in-scatter colour)
-    ...(G.render?.fogUniforms || { fogSun: { value: new THREE.Vector3(...G.level.sun.dir).normalize() }, fogWarm: { value: new THREE.Color(0.3, 0.2, 0.15) } }),
-  };
-  // Haze source. 'scene': run the renderer's own fog shader (the full pipeline's fog is built for
-  // long range and matches its sky). 'own': the backdrop's haze model in glsl.js (the baseline
-  // renderer's exp2 fog would erase everything past 500 m).
-  const sceneFog = P.bdhaze ? P.bdhaze === 'scene' : G.render?.kind === 'full';
+  const U = makeBackdropUniforms(G);
+  const sceneFog = backdropSceneFog(G);
 
   // ---- city ------------------------------------------------------------------------------------
   const city = buildCity(G);
@@ -68,30 +59,7 @@ export async function create(G) {
   city.boxes.sort((a, b) => a._d - b._d || a._i - b._i);
   const n = city.boxes.length;
   const facadeMat = makeFacadeMaterial(U, sceneFog);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), scl = new THREE.Vector3();
-  const boxMesh = (list, geo = makeUnitBox(), material = facadeMat) => {
-    const n = list.length;
-    const iCol = new Float32Array(n * 4), iPar = new Float32Array(n * 4), iExt = new Float32Array(n * 4), iMov = new Float32Array(n * 4);
-    const mesh = new THREE.InstancedMesh(geo, material, n);
-    list.forEach((b, i) => {
-      if (b.leanX) q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.atan(b.leanX));
-      else q.setFromAxisAngle(up, b.yaw);
-      pos.set(b.x, b.y, b.z); scl.set(b.sx, b.sy, b.sz);
-      mesh.setMatrixAt(i, m4.compose(pos, q, scl));
-      iCol.set([b.col[0], b.col[1], b.col[2], b.style], i * 4);
-      iPar.set([b.seed, b.fH, b.bW, b.lit], i * 4);
-      iExt.set([b.gH, b.taper, b.shadowH, b.towerProfile || 0], i * 4);
-      if (b.mov) iMov.set(b.mov, i * 4);
-    });
-    geo.setAttribute('iMov', new THREE.InstancedBufferAttribute(iMov, 4));
-    geo.setAttribute('iCol', new THREE.InstancedBufferAttribute(iCol, 4));
-    geo.setAttribute('iPar', new THREE.InstancedBufferAttribute(iPar, 4));
-    geo.setAttribute('iExt', new THREE.InstancedBufferAttribute(iExt, 4));
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.castShadow = false; mesh.receiveShadow = false;
-    return mesh;
-  };
-  const mesh = boxMesh(city.boxes.filter(b => !b.round && !b.towerProfile));
+  const mesh = boxMesh(city.boxes.filter(b => !b.round && !b.towerProfile), { material: facadeMat });
   const upperWalls = city.boxes.filter(b => b.towerProfile);
   if (upperWalls.length) {
     const sky = G.render?.sky?.uniforms;
@@ -100,7 +68,7 @@ export async function create(G) {
       uTowerSkyGain:sky?.uIntensity ?? {value:0}, uTowerOvercast:sky?.uMap2 ?? {value:null},
       uTowerRot2:sky?.uRot2 ?? {value:0}, uTowerFlip2:sky?.uFlipV2 ?? {value:0},
       uTowerCloud:sky?.uMix ?? {value:0}, uTowerOvercastGain:sky?.uK2 ?? {value:1}};
-    const towers = boxMesh(upperWalls, makeUnitBox(), makeFacadeMaterial(towerUniforms, sceneFog, true));
+    const towers = boxMesh(upperWalls, { material: makeFacadeMaterial(towerUniforms, sceneFog, true) });
     towers.name = 'times_square_tower_walls';
     towers.renderOrder = -12;
     group.add(towers);
@@ -108,13 +76,13 @@ export async function create(G) {
   const globes = city.boxes.filter(b => b.round);
   if (globes.length) {
     const sphere = new THREE.SphereGeometry(.5,16,10).translate(0,.5,0);
-    group.add(boxMesh(globes,sphere));
+    group.add(boxMesh(globes, { geo: sphere, material: facadeMat }));
   }
   mesh.name = 'backdrop_city'; mesh.frustumCulled = false; mesh.renderOrder = -12;
   // the stand-ins for a far cell's buildings (drawn only while that cell's own are not)
   for (const [k, list] of city.proxies || []) {
     list.sort((a, b) => (a.x - b.x) || (a.z - b.z));
-    const pm = boxMesh(list); pm.name = 'backdrop_proxies@' + G.lod.cells[k].id; pm.renderOrder = -12;
+    const pm = boxMesh(list, { material: facadeMat }); pm.name = 'backdrop_proxies@' + G.lod.cells[k].id; pm.renderOrder = -12;
     pm.geometry.computeBoundingSphere(); pm.computeBoundingSphere(); pm.visible = false;
     G.lod.track(pm, k, 'far'); group.add(pm);
   }
@@ -152,9 +120,73 @@ export async function create(G) {
   G.scene.add(group);
 
   // ---- follow the renderer: fog, environment map, sun ------------------------------------------
+  const sync = makeBackdropSync(G, U);
+  // Time of day: the distant city's windows, lamps and traffic, and the afterglow behind it.
+  {
+    const gains = backdropTodGains(U), glow0 = glow.material.uniforms.uGlow.value;
+    G.tod?.on((p) => {
+      gains(p);
+      glow.material.uniforms.uGlow.value = glow0 * (p.sky.glow ?? 1); glow.visible = (p.sky.glow ?? 1) > 0.001;
+    }, 'backdrop');
+  }
+  if (P.bdfog) { const v = String(P.bdfog).split(',').map(Number); U.uFog.value.set(v[0] ?? 0.0042, v[1] ?? 200, v[2] ?? 760, v[3] ?? 1.6); }
+  sync();
+
+  const tris = (n - globes.length) * 10 + globes.length * (16 * 2 * 9) + 8 + 2;
+  return {
+    group,
+    uniforms: U,                       // tune haze / window gain / light gain from outside if needed
+    counts: { instances: n, buildings: city.stats.buildings, points: city.points.length, triangles: tris, drawCalls: 4 + Number(upperWalls.length > 0) + Number(globes.length > 0) },
+    haze: sceneFog ? 'scene' : 'own',
+    update(dt) {
+      U.uTime.value = G.time ? G.time.t : U.uTime.value + dt;
+      sync();
+    },
+  };
+}
+
+// ---- shared pieces, exported so a level without the grid backdrop can draw backdrop-style towers and lights ----
+
+// The uniforms every backdrop shader reads (facades, ground, light points). URL params bdwin, bdlights, bdstreak.
+export function makeBackdropUniforms(G) {
+  const P = G.params || {};
+  const U = {
+    uFogCol: { value: new THREE.Color(0x6e6478) },
+    uFog: { value: new THREE.Vector4(0.0042, 200, 760, 1.6) },
+    uSkyFade: { value: new THREE.Vector2(260, 1250) },
+    uSunDir: { value: new THREE.Vector3(...G.level.sun.dir).normalize() },
+    uSunCol: { value: new THREE.Color(G.level.sun.color).multiplyScalar(G.level.sun.intensity / Math.PI) },
+    uAmb: { value: new THREE.Color(0.035, 0.035, 0.045) },
+    uEnv: { value: null },
+    uEnvP: { value: new THREE.Vector3(0, 1, 8) },
+    uTime: { value: 0 },
+    uWinGain: { value: Number(P.bdwin || 1.0) },
+    uLightGain: { value: Number(P.bdlights || 1.0) },
+    uCarGain: { value: new THREE.Vector3(9.0, 4.2, Number(P.bdstreak ?? 0.4)) },   // head lamps, tail lamps, their reflections on the road
+    uViewH: { value: 1080 },
+    uBounds: { value: new THREE.Vector4(G.level.bounds.minX, G.level.bounds.maxX, G.level.bounds.minZ, G.level.bounds.maxZ) },
+    // three's fog uniforms (filled in by the renderer each frame when a material has fog: true)
+    fogColor: { value: new THREE.Color(0x6e6478) }, fogDensity: { value: 0.0034 }, fogNear: { value: 1 }, fogFar: { value: 2000 },
+    // the pipeline's time-of-day fog uniforms (sun direction, warm in-scatter colour)
+    ...(G.render?.fogUniforms || { fogSun: { value: new THREE.Vector3(...G.level.sun.dir).normalize() }, fogWarm: { value: new THREE.Color(0.3, 0.2, 0.15) } }),
+  };
+  return U;
+}
+
+// Haze source. 'scene': run the renderer's own fog shader (the full pipeline's fog is built for
+// long range and matches its sky). 'own': the backdrop's haze model in glsl.js (the baseline
+// renderer's exp2 fog would erase everything past 500 m).
+export function backdropSceneFog(G) {
+  const P = G.params || {};
+  return P.bdhaze ? P.bdhaze === 'scene' : G.render?.kind === 'full';
+}
+
+// Follow the renderer: fog, environment map, sun, view height. Call the returned sync() every frame.
+export function makeBackdropSync(G, U) {
+  const P = G.params || {};
   const size = new THREE.Vector2();
   let lastEnv = undefined;
-  function sync() {
+  return function sync() {
     const fog = G.scene.fog;
     if (fog && !P.bdfog) {
       U.uFogCol.value.copy(fog.color);
@@ -174,30 +206,45 @@ export async function create(G) {
     if (sun && sun.isLight) U.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI);
     if (G.render?.sunDir) U.uSunDir.value.copy(G.render.sunDir);
     if (G.renderer) { G.renderer.getDrawingBufferSize(size); U.uViewH.value = size.y; }
-  }
-  // Time of day: the distant city's windows, lamps and traffic, and the afterglow behind it.
-  {
-    const win0 = U.uWinGain.value, light0 = U.uLightGain.value, car0 = U.uCarGain.value.clone(), glow0 = glow.material.uniforms.uGlow.value;
-    G.tod?.on((p) => {
-      const g = p.glow;
-      U.uWinGain.value = win0 * g.skyline; U.uLightGain.value = light0 * g.skylineLamps;
-      const k = g.skylineLamps > 0.001 ? g.skylineCars / g.skylineLamps : 0;
-      U.uCarGain.value.set(car0.x * k, car0.y * k, car0.z);
-      glow.material.uniforms.uGlow.value = glow0 * (p.sky.glow ?? 1); glow.visible = (p.sky.glow ?? 1) > 0.001;
-    }, 'backdrop');
-  }
-  if (P.bdfog) { const v = String(P.bdfog).split(',').map(Number); U.uFog.value.set(v[0] ?? 0.0042, v[1] ?? 200, v[2] ?? 760, v[3] ?? 1.6); }
-  sync();
-
-  const tris = (n - globes.length) * 10 + globes.length * (16 * 2 * 9) + 8 + 2;
-  return {
-    group,
-    uniforms: U,                       // tune haze / window gain / light gain from outside if needed
-    counts: { instances: n, buildings: city.stats.buildings, points: city.points.length, triangles: tris, drawCalls: 4 + Number(upperWalls.length > 0) + Number(globes.length > 0) },
-    haze: sceneFog ? 'scene' : 'own',
-    update(dt) {
-      U.uTime.value = G.time ? G.time.t : U.uTime.value + dt;
-      sync();
-    },
   };
+}
+
+// Time of day for the distant city's windows, lamps and traffic: returns (p) => void for G.tod.on.
+// Gains scale whatever the uniforms hold now (their URL-param values).
+export function backdropTodGains(U) {
+  const win0 = U.uWinGain.value, light0 = U.uLightGain.value, car0 = U.uCarGain.value.clone();
+  return (p) => {
+    const g = p.glow;
+    U.uWinGain.value = win0 * g.skyline; U.uLightGain.value = light0 * g.skylineLamps;
+    const k = g.skylineLamps > 0.001 ? g.skylineCars / g.skylineLamps : 0;
+    U.uCarGain.value.set(car0.x * k, car0.y * k, car0.z);
+  };
+}
+
+// One InstancedMesh of boxes (see facade.js for the per-instance attributes). list items:
+// { x, y, z, sx, sy, sz, yaw | leanX, col, style, seed, fH, bW, lit, gH, taper, shadowH, towerProfile?, mov?, ground? }.
+// With a material built with { ground: true } (define BD_GROUND_Y) each box's `ground` (default 0) is written to iGnd.
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _pos = new THREE.Vector3(), _scl = new THREE.Vector3();
+export function boxMesh(list, { geo = makeUnitBox(), material } = {}) {
+  const n = list.length;
+  const iCol = new Float32Array(n * 4), iPar = new Float32Array(n * 4), iExt = new Float32Array(n * 4), iMov = new Float32Array(n * 4);
+  const mesh = new THREE.InstancedMesh(geo, material, n);
+  list.forEach((b, i) => {
+    if (b.leanX) _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.atan(b.leanX));
+    else _q.setFromAxisAngle(_up, b.yaw);
+    _pos.set(b.x, b.y, b.z); _scl.set(b.sx, b.sy, b.sz);
+    mesh.setMatrixAt(i, _m4.compose(_pos, _q, _scl));
+    iCol.set([b.col[0], b.col[1], b.col[2], b.style], i * 4);
+    iPar.set([b.seed, b.fH, b.bW, b.lit], i * 4);
+    iExt.set([b.gH, b.taper, b.shadowH, b.towerProfile || 0], i * 4);
+    if (b.mov) iMov.set(b.mov, i * 4);
+  });
+  geo.setAttribute('iMov', new THREE.InstancedBufferAttribute(iMov, 4));
+  geo.setAttribute('iCol', new THREE.InstancedBufferAttribute(iCol, 4));
+  geo.setAttribute('iPar', new THREE.InstancedBufferAttribute(iPar, 4));
+  geo.setAttribute('iExt', new THREE.InstancedBufferAttribute(iExt, 4));
+  if (material?.defines?.BD_GROUND_Y) geo.setAttribute('iGnd', new THREE.InstancedBufferAttribute(Float32Array.from(list, (b) => b.ground || 0), 1));
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = false; mesh.receiveShadow = false;
+  return mesh;
 }

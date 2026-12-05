@@ -1,5 +1,16 @@
 // The things that sell it: fire escapes, downpipes, grime streaks, roofs (tar, bulkheads, water
 // tanks, AC plant, vents, masts) and the painted wall advert.
+//
+// roof(frames, kinds, o = {}) works in a roof frame, so it also serves a rotated footprint off the ground:
+//   o.frame  Frame whose (u, d) span the roof and whose oy is the building datum (default worldFrame: u = x, d = z)
+//   o.rect   { minX, maxX, minZ, maxZ } in that frame's (u, d) (default the lot AABB); for a polygon, the largest
+//            rectangle inside it in the frame of its oriented bounding box
+//   o.deck   false: no tar/gravel deck over the rect (the caller drew the polygon roof at lot.height - PARAPET)
+//   o.billboard  false: no lit roof billboard on the street parapet (TS default: 45% of lots up to 9 floors)
+// frames / kinds are keyed by face ('S','N','E','W' first, in that order, then any other key in insertion order:
+// a polygon adapter keys them by edge); the first 'street' face may carry a roof billboard.
+// All roof furniture is placed relative to the frame, addGeom meshes are premultiplied by frame.matrix(),
+// and the bulkhead light and steam vents are reported in world space.
 import * as THREE from 'three';
 import { GROUND_H, FLOOR_H } from './styles.js';
 import { worldFrame } from './batch.js';
@@ -132,13 +143,20 @@ export function makeExtras(ctx) {
         }
       }
     },
-    roof(frames, kinds) {
-      const W = worldFrame(B), yR = lot.height - 1.1, G = geos();
+    roof(frames, kinds, o = {}) {
+      const W = o.frame || worldFrame(B), yR = lot.height - 1.1, G = geos();
+      // the roof rectangle in W's (u, d); named as the lot AABB it replaces
+      const R = o.rect || lot;
+      // meshes placed by matrix: through the frame unless it is the identity (TS output stays bit-identical)
+      const FM = W.isIdentity() ? null : W.matrix(), _mw = new THREE.Matrix4();
+      const geom = (key, g, m) => B.addGeom(key, g, FM ? _mw.multiplyMatrices(FM, m) : m);
+      const wpos = (u, y, d) => W.world(u, y, d);
       // Round 2 (independent stream): a lit billboard on a steel frame at the street parapet of some
       // lower buildings, a red obstruction light on the tall ones, satellite dishes, a standing puddle or two.
       if (frames && kinds && atl) {
-        const rs = r.fork('roof2'), mf = ['S', 'N', 'E', 'W'].find((f) => kinds[f] === 'street');
-        if (mf && !lot.outer && !lot.hero && lot.floors <= 9 && frames[mf].len > 12 && rs.chance(0.45)) {
+        const order = ['S', 'N', 'E', 'W'].filter((f) => f in kinds).concat(Object.keys(kinds).filter((f) => !'SNEW'.includes(f) || f.length !== 1));
+        const rs = r.fork('roof2'), mf = order.find((f) => kinds[f] === 'street');
+        if (mf && !lot.outer && !lot.hero && lot.floors <= 9 && frames[mf].len > 12 && rs.chance(0.45) && o.billboard !== false) {
           const F = frames[mf], L = F.len, w = Math.min(9, L - 4), hh = w / 2, u0 = rs.range(1.5, L - w - 1.5), by = lot.height + 1.3;
           for (const u of [u0 + 0.5, u0 + w / 2, u0 + w - 0.5]) {
             F.box('metal_dark', u - 0.08, u + 0.08, yR, by + hh, -1.0, -0.86, '');
@@ -151,27 +169,27 @@ export function makeExtras(ctx) {
           for (let i = 0, n = Math.max(2, Math.round(w / 2.2)); i < n; i++) { const u = u0 + (i + 0.5) * w / n; F.box('metal_dark', u - 0.12, u + 0.12, by - 0.35, by - 0.25, -0.2, 0.08, 't'); F.faceY('emissive_warm', by - 0.25, u - 0.1, u + 0.1, -0.18, 0.06, 1); }
         }
         if (lot.floors >= 9) {
-          const px = lot.minX + 1.2 + rs() * (lot.maxX - lot.minX - 2.4), pz = lot.minZ + 1.2 + rs() * (lot.maxZ - lot.minZ - 2.4), h = rs.range(3.5, 6);
+          const px = R.minX + 1.2 + rs() * (R.maxX - R.minX - 2.4), pz = R.minZ + 1.2 + rs() * (R.maxZ - R.minZ - 2.4), h = rs.range(3.5, 6);
           W.box('metal_dark', px - 0.04, px + 0.04, yR, yR + h, pz - 0.04, pz + 0.04, 'b');
           W.box('@em:0xff1a0c:14', px - 0.11, px + 0.11, yR + h, yR + h + 0.24, pz - 0.11, pz + 0.11, 'b');
         }
         if (!lot.outer) {
           for (let i = 0, n = rs.int(1, 3); i < n; i++) {
-            const px = lot.minX + 1 + rs() * (lot.maxX - lot.minX - 2), pz = lot.minZ + 0.7 + rs() * 0.5 + (rs.chance(0.5) ? 0 : lot.maxZ - lot.minZ - 2), s = rs.range(0.5, 0.9);
+            const px = R.minX + 1 + rs() * (R.maxX - R.minX - 2), pz = R.minZ + 0.7 + rs() * 0.5 + (rs.chance(0.5) ? 0 : R.maxZ - R.minZ - 2), s = rs.range(0.5, 0.9);
             W.box('metal_galvanized', px - 0.03, px + 0.03, yR, yR + 1.0 + s, pz - 0.03, pz + 0.03, 'b');
-            B.addGeom('plastic_white', G.dish, _m.makeRotationX(rs.chance(0.5) ? 1.1 : -1.1).scale(_v.set(s, s, s)).setPosition(px, yR + 1.0 + s, pz));
+            geom('plastic_white', G.dish, _m.makeRotationX(rs.chance(0.5) ? 1.1 : -1.1).scale(_v.set(s, s, s)).setPosition(px, yR + 1.0 + s, pz));
           }
           for (let i = 0, n = rs.int(1, 3); i < n; i++) {
-            const sx = rs.range(1.6, 4.5), sz = rs.range(1.2, 3.5), px = lot.minX + 0.8 + rs() * Math.max(0.1, lot.maxX - lot.minX - sx - 1.6), pz = lot.minZ + 0.8 + rs() * Math.max(0.1, lot.maxZ - lot.minZ - sz - 1.6);
-            B.addGeom('glass_dark', G.puddle, _m.makeScale(sx / 2, 1, sz / 2).setPosition(px + sx / 2, yR + 0.02 + i * 0.003, pz + sz / 2));
+            const sx = rs.range(1.6, 4.5), sz = rs.range(1.2, 3.5), px = R.minX + 0.8 + rs() * Math.max(0.1, R.maxX - R.minX - sx - 1.6), pz = R.minZ + 0.8 + rs() * Math.max(0.1, R.maxZ - R.minZ - sz - 1.6);
+            geom('glass_dark', G.puddle, _m.makeScale(sx / 2, 1, sz / 2).setPosition(px + sx / 2, yR + 0.02 + i * 0.003, pz + sz / 2));
           }
         }
       }
-      const x0 = lot.minX + 0.3, x1 = lot.maxX - 0.3, z0 = lot.minZ + 0.3, z1 = lot.maxZ - 0.3, w = x1 - x0, d = z1 - z0;
-      W.faceY(r.chance(0.3) ? 'gravel' : 'roof_tar', yR, lot.minX, lot.maxX, lot.minZ, lot.maxZ, 1);
+      const x0 = R.minX + 0.3, x1 = R.maxX - 0.3, z0 = R.minZ + 0.3, z1 = R.maxZ - 0.3, w = x1 - x0, d = z1 - z0;
+      { const k = r.chance(0.3) ? 'gravel' : 'roof_tar'; if (o.deck !== false) W.faceY(k, yR, R.minX, R.maxX, R.minZ, R.maxZ, 1); }
       const rr = r.fork('roof');
       // membrane seams across the roof
-      for (let x = x0 + 1.2 + rr() * 1.5; x < x1 - 0.5; x += rr.range(2.2, 3.4)) W.faceY('gravel', yR + 0.006, x, x + 0.1, lot.minZ + 0.3, lot.maxZ - 0.3, 1);
+      for (let x = x0 + 1.2 + rr() * 1.5; x < x1 - 0.5; x += rr.range(2.2, 3.4)) W.faceY('gravel', yR + 0.006, x, x + 0.1, R.minZ + 0.3, R.maxZ - 0.3, 1);
       // stair bulkhead
       const bx = x0 + 1.2 + rr() * Math.max(0, w - 6), bz = z0 + 1.2 + rr() * Math.max(0, d - 7);
       W.box(P.sideWall, bx, bx + 3.2, yR, yR + 2.7, bz, bz + 4.2, 'b'); W.faceD(P.sideWall, bz, bx, bx + 3.2, yR, yR + 2.7, -1);
@@ -182,7 +200,7 @@ export function makeExtras(ctx) {
         const lx = bx + 1.07, ly = yR + 2.35, lz = bz + 4.2, sod = rr.chance(0.6);
         W.box('metal_dark', lx - 0.07, lx + 0.07, ly, ly + 0.1, lz, lz + 0.13, 'k');
         W.box(sod ? 'emissive_sodium' : 'emissive_cool', lx - 0.06, lx + 0.06, ly - 0.15, ly, lz + 0.02, lz + 0.14, 'k');
-        const h = ctx.G.render.addLight({ type: 'point', pos: [lx, ly - 0.1, lz + 0.4], color: sod ? 0xffa850 : 0xd4e6ff, intensity: 26, distance: 11, halo: true, haloSize: 0.4 });
+        const h = ctx.G.render.addLight({ type: 'point', pos: wpos(lx, ly - 0.1, lz + 0.4), color: sod ? 0xffa850 : 0xd4e6ff, intensity: 26, distance: 11, halo: true, haloSize: 0.4 });
         if (h) state.lights.push(h);
       }
       // keep roof objects clear of each other (and of the path from the bulkhead door)
@@ -207,9 +225,9 @@ export function makeExtras(ctx) {
           for (const [dx, dz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) W.box(k, cx + dx - 0.07, cx + dx + 0.07, yR, yR + legH, cz + dz - 0.07, cz + dz + 0.07, 'tb' + '');
           W.box(k, cx - 1.35, cx + 1.35, yR + legH * 0.5, yR + legH * 0.5 + 0.08, cz - 1.27, cz - 1.19, ''); W.box(k, cx - 1.35, cx + 1.35, yR + legH * 0.5, yR + legH * 0.5 + 0.08, cz + 1.19, cz + 1.27, '');
           W.box(k, cx - 1.5, cx + 1.5, yR + legH, yR + legH + 0.14, cz - 1.5, cz + 1.5, '');
-          B.addGeom(rr.chance(0.75) ? 'wood_plank' : 'metal_rusty', G.tank, _m.makeTranslation(cx, yR + legH + 0.14 + 1.55, cz));
-          B.addGeom('metal_dark', G.cone, _m.makeTranslation(cx, yR + legH + 0.14 + 3.1 + 0.45, cz));
-          for (const h of [0.5, 1.5, 2.6]) B.addGeom('metal_rusty', G.band, _m.makeTranslation(cx, yR + legH + 0.14 + h, cz));
+          geom(rr.chance(0.75) ? 'wood_plank' : 'metal_rusty', G.tank, _m.makeTranslation(cx, yR + legH + 0.14 + 1.55, cz));
+          geom('metal_dark', G.cone, _m.makeTranslation(cx, yR + legH + 0.14 + 3.1 + 0.45, cz));
+          for (const h of [0.5, 1.5, 2.6]) geom('metal_rusty', G.band, _m.makeTranslation(cx, yR + legH + 0.14 + h, cz));
         }
       }
       if (S.roof === 'plant' || rr.chance(0.4)) {
@@ -218,7 +236,7 @@ export function makeExtras(ctx) {
           const sx = rr.range(1.8, 3.2), sz = rr.range(1.2, 2.0), p = place(sx, sz); if (!p) continue;
           const h = rr.range(1.1, 1.8);
           W.box('metal_galvanized', p[0], p[0] + sx, yR + 0.15, yR + 0.15 + h, p[1], p[1] + sz, '');
-          for (let fx = 0.55; fx < sx - 0.4; fx += 1.0) B.addGeom('metal_dark', G.fan, _m.makeTranslation(p[0] + fx, yR + 0.15 + h + 0.07, p[1] + sz / 2));
+          for (let fx = 0.55; fx < sx - 0.4; fx += 1.0) geom('metal_dark', G.fan, _m.makeTranslation(p[0] + fx, yR + 0.15 + h + 0.07, p[1] + sz / 2));
           W.box('metal_dark', p[0] + 0.1, p[0] + 0.25, yR, yR + 0.15, p[1] + 0.1, p[1] + sz - 0.1, 'tb'); W.box('metal_dark', p[0] + sx - 0.25, p[0] + sx - 0.1, yR, yR + 0.15, p[1] + 0.1, p[1] + sz - 0.1, 'tb');
           if (rr.chance(0.6)) W.box('metal_galvanized', p[0] + sx, Math.min(x1 - 0.3, p[0] + sx + rr.range(2, 6)), yR + 0.3, yR + 0.75, p[1] + 0.3, p[1] + 0.8, 'l');
         }
@@ -227,12 +245,12 @@ export function makeExtras(ctx) {
       for (let i = 0, n = rr.int(3, 7); i < n; i++) { const pz = bz + 4.4 + i * 0.75; if (pz + 0.6 > z1) break; W.box('concrete_dirty', bx + 0.75, bx + 1.4, yR, yR + 0.05, pz, pz + 0.62, 'b'); }
       for (let i = 0, n = rr.int(3, 6); i < n; i++) { const sx = rr.range(1.5, 5), sz = rr.range(2, 7), px = x0 + rr() * Math.max(0.1, w - sx), pz = z0 + rr() * Math.max(0.1, d - sz), q = rr() * 3; W.faceY('@grime', yR + 0.012 + i * 0.002, px, px + sx, pz, pz + sz, 1, [q, 0, q + sx / 4, 1]); }
       if (rr.chance(0.7)) { const cz = bz + rr.range(0.5, 3.5); W.box('metal_galvanized', bx + 3.2, x1 - 0.1, yR + 0.07, yR + 0.11, cz, cz + 0.04, 'b'); W.box('metal_galvanized', bx + 3.2, x1 - 0.1, yR + 0.07, yR + 0.11, cz + 0.12, cz + 0.16, 'b'); }
-      for (let i = 0, n = rr.int(2, 6); i < n; i++) { const p = place(0.3, 0.3); if (p) B.addGeom(rr.chance(0.5) ? 'cast_iron' : 'metal_galvanized', G.vent, _m.makeScale(0.35, rr.range(0.5, 1.4), 0.35).setPosition(p[0], yR + 0.2, p[1])); }
+      for (let i = 0, n = rr.int(2, 6); i < n; i++) { const p = place(0.3, 0.3); if (p) geom(rr.chance(0.5) ? 'cast_iron' : 'metal_galvanized', G.vent, _m.makeScale(0.35, rr.range(0.5, 1.4), 0.35).setPosition(p[0], yR + 0.2, p[1])); }
       const nv = rr.int(1, 4);
       for (let i = 0; i < nv; i++) {
         const p = place(0.6, 0.6); if (!p) continue;
-        B.addGeom('metal_galvanized', G.vent, _m.makeTranslation(p[0], yR + 0.375, p[1])); B.addGeom('metal_galvanized', G.cap, _m.makeTranslation(p[0], yR + 0.82, p[1]));
-        if (!lot.outer && rr.chance(0.35)) state.steamVents.push({ x: p[0], y: yR + 0.9, z: p[1], lot: lot.id });
+        geom('metal_galvanized', G.vent, _m.makeTranslation(p[0], yR + 0.375, p[1])); geom('metal_galvanized', G.cap, _m.makeTranslation(p[0], yR + 0.82, p[1]));
+        if (!lot.outer && rr.chance(0.35)) { const q = wpos(p[0], yR + 0.9, p[1]); state.steamVents.push({ x: q[0], y: q[1], z: q[2], lot: lot.id }); }
       }
       if (rr.chance(0.5)) { const p = place(0.3, 0.3); if (p) { const h = rr.range(2.5, 5); W.box('metal_dark', p[0], p[0] + 0.05, yR, yR + h, p[1], p[1] + 0.05, 'b'); for (const q of [0.7, 0.85]) W.box('metal_dark', p[0] - 0.5, p[0] + 0.55, yR + h * q, yR + h * q + 0.025, p[1] + 0.01, p[1] + 0.035, ''); } }
       // skylights: some are lit from the room below

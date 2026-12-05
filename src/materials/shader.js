@@ -6,6 +6,54 @@
 //   4 road paint over asphalt    5 generic ground   6 glass
 // Other defines: RF_PLANAR (sample the wet-road mirror), RF_OBJECT (map in object space, for
 // things that move), RF_GLASS_T (see-through glass with full-strength reflections).
+//
+// Terrain levels (all off unless materials/index.js configure() turns them on; Times Square compiles none of them,
+// and every site keeps its original expression in the #else, so its pictures are unchanged):
+//   RF_GROUND     kinds 0/3/6. The vertex shader reads the ground height under each vertex from tRfGround (the
+//                 level's 2 m field, R32F, interpolated 'tri2' exactly as level.terrainY) into vRfGy. Heights that
+//                 were absolute become relative: rfHR above the road (lift.x), rfHW above the footpath (lift.y);
+//                 Times Square's are wp.y and wp.y - 0.15. Used by the glass grime film, the low paint wear, the
+//                 splash zone, and the kerb's gutter and arris. Exact on draped surfaces and kerbs (their vertices
+//                 are on the field's triangles); on a long wall quad it is the straight line between its corners
+//                 (Brisbane outlines: median 3 cm, p90 0.43 m, p99 2.2 m off). RF_GROUND_FRAG reads it per pixel on
+//                 side faces instead (4 texel fetches per pixel, one more fragment sampler).
+//   RF_FLOORS     per material variant (get(name, { floors: true })): attribute aRfFloor = (datum y, first floor
+//                 height, floor pitch) puts the streaks under each floor's ledge on the building's own floor grid.
+//                 Required on every mesh drawn with a floors material. Without it the material's defaultAttributeValues
+//                 give (0, 0, 0) -> Times Square's (0, 4.6, 3.5), but only best effort: WebGL's generic attribute value is
+//                 context-global and another program can overwrite it later.
+//   RF_ANYANGLE   walls, kerbs and ground at any heading and slope: on flat faces the side-face noise coordinate
+//                 follows the nearer of two fixed directions (no smear on walls running near 128 deg); curved faces
+//                 (posts, columns, car bodies: the normal turns faster than 0.004 rad/m) keep the single fixed one,
+//                 which is continuous on them (a per-pixel switch would cut 4 seams round every cylinder). Kerb joints
+//                 run along the kerb, ground tangents are orthogonalised against a sloped normal.
+//   RF_STREETTEX  rfStreet() reads the baked street field (noise.js makeStreetField) instead of the generated
+//                 per-street code; also sets rfStreetDir. Side faces of ground kinds see no street; pavement slabs
+//                 lie along the street (u = dot(xz, dir), v = e) and asphalt patches and cracks follow it
+//                 (u, dLane). RF_STREET2 reads the field's second layer: per-texel wheel-track threshold and pondable.
+//                 Sampler budget: one array sampler for both layers. A kind 1/2 program with 4 sun cascades and 4
+//                 spot shadows uses 16 fragment units with it (the WebGL2 minimum, and ANGLE's actual limit on
+//                 D3D11 / Metal); a kerb with RF_GROUND_FRAG as well also 16 (tRfFeat is not used there). Any
+//                 further fragment sampler on these programs needs a spot shadow less.
+//   RF_TRACKP     the wheel-track / parking threshold is a parameter (rfTrackE, from uRfTrackE or RF_STREET2)
+//                 instead of Times Square's 2.3 m parking lane.
+
+// tRfGround and its lookup: in the vertex shader under RF_GROUND, also in the fragment shader under RF_GROUND_FRAG
+const GROUND_GLSL = /* glsl */`
+uniform highp sampler2D tRfGround;   // the level's height field, R32F, one texel per lattice point
+uniform vec4 uRfGroundXf;            // x0, z0, 1 / cell, 0
+uniform vec2 uRfGroundN;             // nx, nz (lattice points)
+// level.terrainY on the GPU: the plane of one of the cell's two triangles, split on (i,j)-(i+1,j+1) when i+j is
+// even, else on (i+1,j)-(i,j+1) (ground.json interp 'tri2'). Exact texel reads, no filtering.
+float rfGroundY(vec2 xz) {
+  vec2 f = clamp((xz - uRfGroundXf.xy) * uRfGroundXf.z, vec2(0.0), uRfGroundN - 1.0001);
+  ivec2 ij = ivec2(f); vec2 uv = f - vec2(ij);
+  float a = texelFetch(tRfGround, ij, 0).r, b = texelFetch(tRfGround, ij + ivec2(1, 0), 0).r;
+  float c = texelFetch(tRfGround, ij + ivec2(1, 1), 0).r, d = texelFetch(tRfGround, ij + ivec2(0, 1), 0).r;
+  if (((ij.x + ij.y) & 1) == 1) return uv.x + uv.y <= 1.0 ? a + (b - a) * uv.x + (d - a) * uv.y : c + (d - c) * (1.0 - uv.x) + (b - c) * (1.0 - uv.y);
+  return uv.x >= uv.y ? a + (b - a) * uv.x + (c - b) * uv.y : a + (d - a) * uv.y + (c - d) * uv.x;
+}
+`;
 
 export const VERT_PARS = /* glsl */`
 varying vec3 vRfWp;
@@ -14,6 +62,14 @@ varying vec3 vRfWn;
 varying vec3 vRfOp;
 varying vec3 vRfOn;
 varying mat3 vRfO2W;
+#endif
+#ifdef RF_FLOORS
+attribute vec3 aRfFloor;
+varying vec3 vRfFloor;
+#endif
+#ifdef RF_GROUND
+varying float vRfGy;
+${GROUND_GLSL}
 #endif
 `;
 
@@ -27,6 +83,12 @@ vRfWn = inverseTransformDirection(transformedNormal, viewMatrix);
   #else
     vRfO2W = mat3(modelMatrix);
   #endif
+#endif
+#ifdef RF_FLOORS
+vRfFloor = aRfFloor;
+#endif
+#ifdef RF_GROUND
+vRfGy = rfGroundY(vRfWp.xz);
 #endif
 `;
 
@@ -66,6 +128,29 @@ uniform mat4 uPlanarMatrix;
 uniform float uPlanarOn;
 uniform float uRfCeil;
 #endif
+#ifdef RF_FLOORS
+varying vec3 vRfFloor;
+#endif
+#ifdef RF_GROUND
+varying float vRfGy;
+uniform vec2 uRfGroundLift;
+#ifdef RF_GROUND_FRAG
+${GROUND_GLSL}
+#endif   // road, footpath: their height above the ground field (Times Square: 0, 0.15)
+#endif
+#ifdef RF_STREETTEX
+// layer 0: e, dLane, cos 2θ, sin 2θ; layer 1 (RF_STREET2): wheel-track threshold / 4 m, pondable, code (RGBA16F, linear)
+// (one array sampler for both: ground programs are at 15 of WebGL2's guaranteed 16 fragment texture units without it)
+uniform highp sampler2DArray tRfStreet;
+uniform vec4 uRfStreetXf;            // x0, z0, 1 / width m, 1 / height m
+#endif
+#ifdef RF_TRACKP
+uniform float uRfTrackE;
+#endif
+vec2 rfStreetDir = vec2(1.0, 0.0);    // heading of the street (sin h, cos h): set by rfStreet() under RF_STREETTEX
+float rfTrackE = 2.3;                // wheel tracks start this far in from the kerb (RF_TRACKP)
+float rfPond = 1.0;                  // standing water allowed (RF_STREET2: 0 on steep road)
+float rfStreetK = 0.0;               // |(cos 2θ, sin 2θ)|: 1 inside one street, less where texels of different headings blend
 
 vec3 rfAlb; vec3 rfNW; vec3 rfNG; float rfRough; float rfMetal; float rfAO; float rfWater; float rfAlpha; float rfSpecK; float rfRoughM; float rfFilmK; vec3 rfFilmSpec; float rfNVar; float rfSteer = 1.0;
 
@@ -82,7 +167,23 @@ float rfVNoise(vec2 p) {
   float a = rfHash(i), b = rfHash(i + ivec2(1, 0)), c = rfHash(i + ivec2(0, 1)), d = rfHash(i + ivec2(1, 1));
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
+#ifdef RF_STREETTEX
+void rfStreet(vec2 xz, out float e, out float d, out float axis) {
+  vec2 uv = (xz - uRfStreetXf.xy) * uRfStreetXf.zw;
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { e = 1000.0; d = 0.0; axis = 0.0; rfStreetDir = vec2(1.0, 0.0); return; }
+  vec4 s = textureLod(tRfStreet, vec3(uv, 0.0), 0.0);   // (level 0: never blend the field across a kerb)
+  e = s.r; d = s.g;
+  rfStreetK = length(s.ba);
+  float th = abs(s.a) + abs(s.b) < 1e-4 ? 0.0 : 0.5 * atan(s.a, s.b);
+  rfStreetDir = vec2(sin(th), cos(th));
+  axis = abs(rfStreetDir.x) > abs(rfStreetDir.y) ? 0.0 : 1.0;
+  #ifdef RF_STREET2
+    vec4 s2 = textureLod(tRfStreet, vec3(uv, 1.0), 0.0); rfTrackE = s2.r * 4.0; rfPond = s2.g;
+  #endif
+}
+#else
 ${streetGLSL}
+#endif
 float rfPuddleNoise(vec2 xz) {
   return rfVNoise(xz * 0.13 + vec2(3.7, 9.1)) * 0.5 + rfVNoise(xz * 0.41 + vec2(17.3, 4.9)) * 0.32 + rfVNoise(xz * 1.27 + vec2(31.0, 8.0)) * 0.18;
 }
@@ -92,7 +193,11 @@ float rfPuddleRaw(vec2 xz, float e, float d) {
   float gut = e < 0.0 ? smoothstep(-0.9, -0.1, e) : 0.0;
   float lane = abs(mod(d, 3.3) - 1.65);
   float q = (lane - 0.8) / 0.25;
-  float rut = e < -2.4 ? exp(-q * q) : 0.0;
+  #ifdef RF_TRACKP
+    float rut = e < -rfTrackE - 0.1 ? exp(-q * q) : 0.0;
+  #else
+    float rut = e < -2.4 ? exp(-q * q) : 0.0;
+  #endif
   return rfPuddleNoise(xz) * 0.62 + 0.14 + gut * 0.30 + rut * 0.11;
 }
 vec4 rfN(vec2 uv) { return texture2D(tRfNoise, uv); }
@@ -138,12 +243,38 @@ void rfSurface() {
     if (!gl_FrontFacing) ng = -ng;
   #endif
   rfNG = ng;
+  #ifdef RF_TRACKP
+    rfTrackE = uRfTrackE;
+  #endif
+  // height above the road and above the footpath (the ground's own, on a terrain level)
+  #ifdef RF_GROUND
+    #ifdef RF_GROUND_FRAG
+      // (per pixel on side faces, where a long wall's corners do not describe the hill between them)
+      float rfGy = abs(ng.y) < 0.5 ? rfGroundY(wp.xz) : vRfGy;
+    #else
+      float rfGy = vRfGy;
+    #endif
+    float rfHR = wp.y - (rfGy + uRfGroundLift.x), rfHW = wp.y - (rfGy + uRfGroundLift.y);
+  #else
+    float rfHR = wp.y, rfHW = wp.y - 0.15;
+  #endif
   float wet = uWetness * uRfP3.w;
   float camD = distance(cameraPosition, wp);
   float wy = smoothstep(0.45, 0.8, abs(ng.y));
   vec2 ht = normalize(vec2(-ng.z, ng.x) + vec2(1e-5, 0.0));
   // side-face coordinate: continuous on any orientation (no seams on columns), exact on axis-aligned walls
-  vec2 uvS = vec2(wp.x * 0.9 + wp.z * 0.7, wp.y);
+  #ifdef RF_ANYANGLE
+    // (the fixed projection degenerates on walls running across it, near 128 deg: a flat face takes the nearer of it
+    // and its normal. A curved one keeps the fixed projection: switching per pixel as its normal turns would cut 4
+    // seams round every post, where uvS.x jumps by about the post's distance from the origin. Curvature = how fast
+    // the normal turns per metre, from screen derivatives; 0.004 rad/m is a 250 m radius.)
+    float rfCurv = length(fwidth(ng)) / max(length(fwidth(wp)), 1e-6);
+    vec2 rfPj = rfCurv > 0.004 || abs(dot(ht, vec2(0.9, 0.7))) >= abs(dot(ht, vec2(-0.7, 0.9))) ? vec2(0.9, 0.7) : vec2(-0.7, 0.9);
+    vec2 uvS = vec2(dot(wp.xz, rfPj), wp.y);
+  #else
+    const vec2 rfPj = vec2(0.9, 0.7);
+    vec2 uvS = vec2(wp.x * 0.9 + wp.z * 0.7, wp.y);
+  #endif
   vec2 uvT = wp.xz;
   vec3 tanT = vec3(ht.x, 0.0, ht.y);
   rfWater = 0.0; rfAlpha = 1.0; rfSpecK = 1.0; rfFilmK = 0.0; rfFilmSpec = vec3(0.0); rfNVar = 0.0;
@@ -177,7 +308,7 @@ void rfSurface() {
     vec2 wv = (rfN(uvS / 1.9).rg - 0.5) * 0.034 + (rfN(uvS / 0.41 + 0.3).gb - 0.5) * 0.007;
     vec3 tanB = cross(ng, tanT);
     nrm = normalize(ng + tanT * wv.x + tanB * wv.y);
-    float film = uRfP1.z * (0.3 + 0.7 * nzS.b) * (0.6 + 0.6 * smoothstep(2.4, 0.2, wp.y));
+    float film = uRfP1.z * (0.3 + 0.7 * nzS.b) * (0.6 + 0.6 * smoothstep(2.4, 0.2, rfHR));
     float beads = smoothstep(0.70, 0.82, rfN(vec2(uvS.x * 5.1, uvS.y * 0.09)).b) * smoothstep(0.4, 0.7, nzM.g) * wet;
     vec4 dz = rfN(uvS * 5.7 + 0.13);
     float drops = smoothstep(0.13, 0.06, dz.a) * smoothstep(0.55, 0.8, nzM.r) * wet;
@@ -196,7 +327,7 @@ void rfSurface() {
 
   // ---- optional paint layer over the base (painted brick, painted metal, painted wood)
   if (uRfP1.w > 0.0) {
-    float lowWear = smoothstep(1.6, 0.1, wp.y - 0.15) * 0.16;      // paint fails first near the ground
+    float lowWear = smoothstep(1.6, 0.1, rfHW) * 0.16;      // paint fails first near the ground
     float q = clamp(0.55 + (nzM.b - 0.5) * 0.62 + (nzS.r - 0.5) * 0.42 + (nzS.b - 0.5) * 0.22 + (nzL.r - 0.5) * 0.3 - lowWear - (1.0 - arm.r) * 0.25, 0.0, 1.0);
     float t = 1.0 - uRfP1.w;
     float cover = smoothstep(t - 0.035, t + 0.035, q);
@@ -223,7 +354,7 @@ void rfSurface() {
       float h0 = textureGrad(tRfNoise, uvD, dDx, dDy).b;
       float hx = textureGrad(tRfNoise, uvD + vec2(de, 0.0), dDx, dDy).b - h0;
       float hy = textureGrad(tRfNoise, uvD + vec2(0.0, de), dDx, dDy).b - h0;
-      vec3 dT = wy > 0.5 ? vec3(1.0, 0.0, 0.0) : tanT * sign(dot(vec2(tanT.x, tanT.z), vec2(0.9, 0.7)));
+      vec3 dT = wy > 0.5 ? vec3(1.0, 0.0, 0.0) : tanT * sign(dot(vec2(tanT.x, tanT.z), rfPj));
       vec3 dB = wy > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
       nrm = normalize(nrm - (dT * hx + dB * hy) * (2.0 * dK));
       base *= 1.0 + (h0 - 0.5) * 0.20 * dK;
@@ -234,8 +365,15 @@ void rfSurface() {
 
   // ---- grime: splash zone at the foot of walls, streaks under ledges, dirt in crevices
   float side = 1.0 - wy;
-  float splash = smoothstep(1.4, 0.05, wp.y - 0.15) * side;
-  float ledge = wp.y > 4.6 ? fract((wp.y - 4.6) / 3.5) : wp.y / 4.6;
+  float splash = smoothstep(1.4, 0.05, rfHW) * side;
+  #ifdef RF_FLOORS
+    // the building's own floor grid: datum, first floor, pitch (a mesh without the attribute: Times Square's)
+    vec3 rfFl = vRfFloor.z > 0.0 ? vRfFloor : vec3(0.0, 4.6, 3.5);
+    float rfFy = wp.y - rfFl.x;
+    float ledge = rfFy > rfFl.y ? fract((rfFy - rfFl.y) / rfFl.z) : rfFy / rfFl.y;
+  #else
+    float ledge = wp.y > 4.6 ? fract((wp.y - 4.6) / 3.5) : wp.y / 4.6;
+  #endif
   float drip = smoothstep(0.2, 1.0, ledge);
   float shelter = smoothstep(0.93, 0.985, ledge);                 // just under an overhang stays dry
   // narrow runs a few centimetres wide and a metre or two long, gathered into wetter zones
@@ -250,13 +388,22 @@ void rfSurface() {
   #if RF_KIND == 3
     // ---- kerb: dark and wet at the gutter, scuffed arris, a joint every 2.4 m
     float sE; float sD; float sAx; rfStreet(wp.xz, sE, sD, sAx);
-    float gut = smoothstep(0.14, 0.0, wp.y) * side;
+    float gut = smoothstep(0.14, 0.0, rfHR) * side;
     base *= mix(1.0, 0.42, gut);
-    float arris = smoothstep(0.085, 0.15, wp.y) * side + wy * smoothstep(0.06, 0.0, abs(sE));
+    float arris = smoothstep(0.085, 0.15, rfHR) * side + wy * smoothstep(0.06, 0.0, abs(sE));
     float scuff = smoothstep(0.55, 0.8, rfN(vec2(uvS.x * 0.31, 0.37)).g + (nzS.b - 0.5) * 0.4) * arris;
     base = mix(base, vec3(0.03), scuff * 0.55);
     base *= 1.0 + 0.18 * arris * (1.0 - scuff) * nzS.g;
-    float run = mix(abs(ng.x) > abs(ng.z) ? wp.z : wp.x, sAx < 0.5 ? wp.x : wp.z, wy);
+    #ifdef RF_ANYANGLE
+      // along the kerb: the face's own run on the sides, the street's heading on top
+      #ifdef RF_STREETTEX
+        float run = mix(dot(wp.xz, ht), dot(wp.xz, rfStreetDir), wy);
+      #else
+        float run = mix(dot(wp.xz, ht), sAx < 0.5 ? wp.x : wp.z, wy);
+      #endif
+    #else
+      float run = mix(abs(ng.x) > abs(ng.z) ? wp.z : wp.x, sAx < 0.5 ? wp.x : wp.z, wy);
+    #endif
     float jt = abs(fract(run / 2.4) - 0.5) * 2.4;
     float joint = 1.0 - smoothstep(0.003, 0.008, jt);
     base *= 1.0 - 0.8 * joint; rough = mix(rough, 0.95, joint);
@@ -283,7 +430,20 @@ void rfSurface() {
   vec2 xz = top ? wp.xz : uvS + vec2(733.0, 0.0);              // side faces: unwrap, away from any street
   vec3 tanB = top ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
   vec3 tanA = top ? vec3(1.0, 0.0, 0.0) : tanT;
-  float sE; float sD; float sAx; rfStreet(xz, sE, sD, sAx);
+  float sE; float sD; float sAx;
+  #ifdef RF_STREETTEX
+    // (a baked field holds real streets everywhere: the unwrapped side faces must not sample it)
+    if (top) rfStreet(xz, sE, sD, sAx); else { sE = 1000.0; sD = 0.0; sAx = 0.0; }
+    // the street's own frame for slabs and patches: along it, and across it (lane coordinate on the road, kerb
+    // distance on the footpath). Not a rotation of xz about the origin, which would slide by |xz| per radian.
+    // (only where the heading is one street's: where two headings blend, u = dot(xz, dir) would sweep |xz| metres
+    // per radian and draw contour bands; there the frame falls back to world xz, a clean seam instead)
+    bool rfInS = sE < 100.0 && rfStreetK > 0.985;
+    vec2 rfFx = rfInS ? vec2(dot(xz, rfStreetDir), sD) : xz;
+  #else
+    rfStreet(xz, sE, sD, sAx);
+    vec2 rfFx = xz;
+  #endif
   vec4 nzL = rfN(xz / 37.0); vec4 nzM = rfN(xz / 6.3 + 0.21); vec4 nzS = rfN(xz / 1.07 + 0.57);
 
   // two copies of the scan at different scale and rotation, blended by noise: no visible tile
@@ -325,7 +485,12 @@ void rfSurface() {
     base *= 0.74 + 0.52 * nzL.r;
     base = mix(base, base * vec3(1.10, 1.03, 0.90), nzM.g * 0.45);
     float lane = abs(mod(sD, 3.3) - 1.65);
-    float trackZone = smoothstep(-2.3, -2.7, sE);
+    #ifdef RF_TRACKP
+      float trackZone = 1.0 - smoothstep(-rfTrackE - 0.4, -rfTrackE, sE);
+    #else
+      // (edges in order: edge0 >= edge1 is undefined in GLSL; 1 - s(a, b) is the mirrored ramp, the same on any driver)
+      float trackZone = 1.0 - smoothstep(-2.7, -2.3, sE);
+    #endif
     float tq = (lane - 0.80) / 0.30;
     float track = exp(-tq * tq) * trackZone * (0.55 + 0.45 * nzM.r);
     // wheel tracks: polished, a little lower, so they hold the water longest and read darker and glossier
@@ -334,7 +499,12 @@ void rfSurface() {
     // the crown between the tracks (and the strip between lanes) drains and dries first: lighter, rougher
     float lq = (lane - 1.65) / 0.42;
     crownDry = max(exp(-(lane / 0.42) * (lane / 0.42)), exp(-lq * lq)) * trackZone * (0.45 + 0.55 * nzM.g);
-    float park = smoothstep(-2.35, -2.0, sE) * smoothstep(-0.25, -0.7, sE);
+    #ifdef RF_TRACKP
+      // (a parking strip only where the tracks start far enough out for one)
+      float park = smoothstep(-rfTrackE - 0.05, -rfTrackE + 0.3, sE) * (1.0 - smoothstep(-0.7, -0.25, sE)) * smoothstep(1.2, 1.8, rfTrackE);
+    #else
+      float park = smoothstep(-2.35, -2.0, sE) * (1.0 - smoothstep(-0.7, -0.25, sE));
+    #endif
     float blot = smoothstep(0.50, 0.74, nzS.r * 0.55 + nzM.b * 0.5);
     float blot2 = smoothstep(0.55, 0.8, nzS.a * 0.5 + nzM.a * 0.6);
     oil = clamp(centre * (0.2 + 0.6 * blot) + park * (blot * 0.6 + blot2 * 0.7), 0.0, 1.0);
@@ -343,8 +513,8 @@ void rfSurface() {
     float gutz = smoothstep(-0.6, -0.04, sE) * step(sE, 0.0) * (0.45 + 0.55 * nzS.r);
     base = mix(base, base * vec3(0.62, 0.56, 0.48), gutz * 0.7);
     rough += 0.08 * gutz;
-    vec4 ft = texture2D(tRfFeat, xz / 16.0);
-    vec4 ft2 = texture2D(tRfFeat, vec2(xz.y, -xz.x) / 21.7 + 0.31);
+    vec4 ft = texture2D(tRfFeat, rfFx / 16.0);
+    vec4 ft2 = texture2D(tRfFeat, vec2(rfFx.y, -rfFx.x) / 21.7 + 0.31);
     vec4 nzG = rfN(xz / 47.0 + 0.3);
     float pgate = smoothstep(0.56, 0.60, nzG.g);
     float psd = (ft.g - 0.5) * 0.625;
@@ -386,7 +556,7 @@ void rfSurface() {
       float wearZ = (nzW.r - 0.5) * 0.75 + (nzW.b - 0.5) * 0.4 + (nzL.a - 0.5) * 0.3;
       float pq = clamp(0.60 + wearZ + (nzM.b - 0.5) * 0.4 + (nzW2.g - 0.5) * 0.3 + (nzS.r - 0.5) * 0.2 - (hgt - 0.7) * 1.7 - (lum - 0.1) * 1.8 - track * 0.5, 0.0, 1.0);
       float cover = smoothstep(0.30, 0.56, pq) * (1.0 - crack) * (1.0 - tar);
-      float craze = texture2D(tRfFeat, xz / 2.3 + 0.61).a;
+      float craze = texture2D(tRfFeat, rfFx / 2.3 + 0.61).a;
       cover *= 0.4 + 0.6 * smoothstep(0.0, 0.05, craze);
       #ifdef RF_TERMINAL_X
         cover = mix(cover,max(cover,.78+.13*nzS.g),resurfaced);
@@ -402,7 +572,12 @@ void rfSurface() {
     #endif
   #elif RF_KIND == 2
     // ---- sidewalk: poured slabs 1.5 m square, each a little different, with gum and stains
-    vec2 sl = xz / 1.5; vec2 sc = floor(sl); vec2 sf = sl - sc;
+    #ifdef RF_STREETTEX
+      vec2 rfSx = rfInS ? vec2(rfFx.x, sE) : xz;          // slabs along the street, rows from the kerb line
+    #else
+      vec2 rfSx = xz;
+    #endif
+    vec2 sl = rfSx / 1.5; vec2 sc = floor(sl); vec2 sf = sl - sc;
     float sh1 = rfHash(ivec2(sc)); float sh2 = rfHash(ivec2(sc) + ivec2(57, 113)); float sh3 = rfHash(ivec2(sc) + ivec2(211, 19));
     vec2 jv = min(sf, 1.0 - sf) * 1.5; float jd = min(jv.x, jv.y);
     base *= 0.74 + 0.44 * sh1;
@@ -425,6 +600,18 @@ void rfSurface() {
     base *= 1.0 + 0.07 * margin * (1.0 - groove); rough -= 0.06 * margin; normK *= 1.0 - 0.5 * margin;
     base = mix(base, vec3(0.022, 0.021, 0.02), groove * 0.92);
     vec2 jdir = jv.x < jv.y ? vec2(sign(sf.x - 0.5), 0.0) : vec2(0.0, sign(sf.y - 0.5));
+    #ifdef RF_STREETTEX
+      // (derivatives outside the branch: rfInS changes per pixel at field seams, and dFdx in non-uniform control
+      // flow is undefined)
+      vec2 qx = dFdx(xz), qy = dFdy(xz), ev = vec2(dFdx(sE), dFdy(sE));
+      if (rfInS) {
+        // slab frame -> world: u is along rfStreetDir, v (= e) across it, its sign taken from e's own gradient
+        float qd = qx.x * qy.y - qx.y * qy.x;
+        vec2 eg = abs(qd) > 1e-9 ? vec2(qy.y * ev.x - qx.y * ev.y, -qy.x * ev.x + qx.x * ev.y) / qd : vec2(0.0);
+        vec2 pv = vec2(-rfStreetDir.y, rfStreetDir.x); pv *= dot(pv, eg) < 0.0 ? -1.0 : 1.0;
+        jdir = jdir.x * rfStreetDir + jdir.y * pv;
+      }
+    #endif
     nt.xy += jdir * (1.0 - smoothstep(0.003, 0.022, jd)) * 0.55;
     hgt = mix(hgt, 0.0, groove);
     vec2 gc = floor(xz / 0.37); ivec2 gi = ivec2(gc);
@@ -435,7 +622,7 @@ void rfSurface() {
     base = mix(base, vec3(0.045, 0.043, 0.04) * (0.6 + 1.2 * gh * 5.0 * 0.2), gum * 0.88);
     rough = mix(rough, 0.55, gum); normK *= 1.0 - 0.7 * gum;
     vec2 cuv = xz / 9.0; vec2 cgx = dFdx(cuv); vec2 cgy = dFdy(cuv);
-    float cdS = textureGrad(tRfFeat, cuv + sc * 0.37, cgx, cgy).a * 0.1758;
+    float cdS = textureGrad(tRfFeat, cuv + sc * 0.37, cgx, cgy).a * 0.1758;   // (cuv stays world: cracks are isotropic)
     float crack = sh3 < 0.34 ? 1.0 - smoothstep(0.0012, 0.0032, cdS) : 0.0;
     base *= 1.0 - 0.75 * crack; hgt = mix(hgt, 0.0, crack);
     extraDamp = (sh3 < 0.34 ? (1.0 - smoothstep(0.0, 0.05, cdS)) * 0.4 : 0.0) + (1.0 - smoothstep(0.0, 0.06, jd)) * 0.35;
@@ -467,6 +654,9 @@ void rfSurface() {
   // open water fades into damp ground over a wide soft margin (a hard edge reads as a cut-out mirror)
   float water = smoothstep(-0.35, 0.75, pd - (hn - 0.5) * uRfP2.z); water *= water * waterK * step(0.001, wet);
   float sat = smoothstep(-1.1, 0.2, pd) * waterK;
+  #ifdef RF_STREET2
+    water *= rfPond; sat *= rfPond;                          // no standing water on a steep road (damp and film stay)
+  #endif
   float dry = smoothstep(0.35, 0.75, nzM.a * 0.55 + nzL.b * 0.45);        // patches that have started to dry
   #if RF_KIND == 2
     // pavement dries in patches: the damp ones are clearly darker and glossier than the ones that have begun to dry
@@ -502,6 +692,9 @@ void rfSurface() {
     vec2 rip = textureGrad(tRfNoise, xz * 0.55 + vec2(uTime * 0.021, uTime * 0.013), rx * 0.55, ry * 0.55).rg + textureGrad(tRfNoise, xz * 1.9 - vec2(uTime * 0.017, uTime * 0.03), rx * 1.9, ry * 1.9).gb - 1.0;
     nt.xy += rip * 0.006 * water;
   }
+  #ifdef RF_ANYANGLE
+    tanA = normalize(tanA - ng * dot(tanA, ng)); tanB = normalize(tanB - ng * dot(tanB, ng) - tanA * dot(tanB, tanA));
+  #endif
   rfNW = normalize(tanA * nt.x + tanB * nt.y + ng * nt.z);
   rfWater = water;
   // where the bumps get smaller than a pixel, fold them into roughness instead of letting them sparkle

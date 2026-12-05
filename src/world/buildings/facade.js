@@ -1,9 +1,18 @@
 // Upper floors, cornices and parapets. Walls are assembled from pier and spandrel faces around
 // real openings, so every window sits in a reveal with a sill, lintel and frame.
+//
+// All y here is local to the frame (F.oy is the building datum), so the same code builds on a slope.
+// Guards for footprints that are not TS lots (never hit by Times Square, whose lots have >= 3 floors and faces >= 11 m):
+//   - lot.floors <= 1: no upper floors, but the parapet (GROUND_H .. lot.height) is still built, with a plain
+//     cornice (bracket/classical mouldings reach 1 m below the roof line, into the shop fascia).
+//   - a face too short for a window (ww < MIN_WIN, about L < 2 m): a plain wall with courses and cornice.
+//   - buildBlank(F, lot, key, drop = 0): drop extends the wall below local y = 0 (a downhill skirt / plinth).
 import { GROUND_H, FLOOR_H } from './styles.js';
 import { lightPattern } from './windows.js';
 
 // Frame bars round an opening: four fronts and four inner returns.
+const MIN_WIN = 0.5;
+
 export function frameBars(F, key, u0, u1, y0, y1, d, w = 0.05, t = 0.05) {
   F.faceD(key, d + t, u0, u0 + w, y0, y1); F.faceU(key, u0 + w, y0, y1, d, d + t, 1);
   F.faceD(key, d + t, u1 - w, u1, y0, y1); F.faceU(key, u1 - w, y0, y1, d, d + t, -1);
@@ -18,12 +27,13 @@ export function buildUpper(ctx, F, lot, S, P, opt = {}) {
   const nUp = lot.floors - 1, y0 = GROUND_H, yR = GROUND_H + nUp * FLOOR_H;
   const wall = opt.service ? P.sideWall : P.wall;
   const eL = opt.extL ? 1 : 0, eR = opt.extR ? 1 : 0;
-  if (nUp <= 0) return { bays: [], yR };
-  if (S.curtain) return buildCurtain(ctx, F, lot, S, P, opt);
+  if (nUp <= 0) { cornice(ctx, F, lot, S, P, { ...opt, plain: true }, yR, 0, 0, L); return { bays: [], yR, n: 0, cw: 0, bw: L }; }
+  if (S.curtain) return L < 1.2 ? plainUpper(ctx, F, lot, S, P, opt, yR) : buildCurtain(ctx, F, lot, S, P, opt);
 
   const cw = L > 9 ? 0.5 : 0.3;
   const n = Math.max(1, Math.round((L - 2 * cw) / P.bayW)), bw = (L - 2 * cw) / n;
   const ww = S.ribbon ? bw - S.ribbon : Math.min(opt.service ? r.range(S.winW[0], S.winW[1]) : P.winW, bw - 0.75);
+  if (ww < MIN_WIN) return plainUpper(ctx, F, lot, S, P, opt, yR);
   const g = (bw - ww) / 2, rev = S.rev, spRec = S.spRec, winH = S.winH;
   const spKey = (!opt.service && P.spandrel) || wall;
   const pat = lightPattern(r, nUp, n, S.lit, S.litP);
@@ -68,6 +78,15 @@ export function buildUpper(ctx, F, lot, S, P, opt = {}) {
   return { bays, yR, n, cw, bw, ww, g };
 }
 
+// A face too short for a window: plain wall, the ground-floor course, cornice.
+function plainUpper(ctx, F, lot, S, P, opt, yR) {
+  const L = F.len, wall = opt.service ? P.sideWall : P.wall, eL = opt.extL ? 1 : 0, eR = opt.extR ? 1 : 0;
+  F.faceD(wall, 0, 0, L, GROUND_H, yR);
+  if (!opt.service) F.box(P.trim, -eL * 0.1, L + eR * 0.1, GROUND_H, GROUND_H + 0.26, 0, 0.1);
+  cornice(ctx, F, lot, S, P, { ...opt, plain: S.curtain || opt.plain }, yR, 0, 0, L);
+  return { bays: [], yR, n: 0, cw: 0, bw: L };
+}
+
 function buildCurtain(ctx, F, lot, S, P, opt) {
   const L = F.len, r = ctx.r, nUp = lot.floors - 1, y0 = GROUND_H, yR = GROUND_H + nUp * FLOOR_H;
   const n = Math.max(2, Math.round(L / P.bayW)), bw = L / n, tk = P.trim;
@@ -97,7 +116,7 @@ function buildCurtain(ctx, F, lot, S, P, opt) {
 function cornice(ctx, F, lot, S, P, opt, yR, n, cw, bw) {
   const L = F.len, top = lot.height, wall = opt.service ? P.sideWall : P.wall, ck = P.cornice;
   const eL = opt.extL ? 1 : 0, eR = opt.extR ? 1 : 0, lod = opt.lod || 0;
-  const type = opt.service ? 'none' : S.cornice;
+  const type = opt.service ? 'none' : opt.plain && (S.cornice === 'bracket' || S.cornice === 'classical') ? 'flat' : S.cornice;
   const ext = (p) => [-eL * p, L + eR * p];
   let ptop = top;
   if (type === 'bracket') {
@@ -137,9 +156,9 @@ function cornice(ctx, F, lot, S, P, opt, yR, n, cw, bw) {
 }
 
 // Party walls and level-edge walls: one plain face, with a parapet so the roof is enclosed.
-export function buildBlank(F, lot, key) {
+export function buildBlank(F, lot, key, drop = 0) {
   const L = F.len, yR = lot.height - 1.1, top = lot.height;
-  F.faceD(key, 0, 0, L, 0, top);
+  F.faceD(key, 0, 0, L, drop > 0 ? -drop : 0, top);
   F.faceD(key, -0.3, 0, L, yR, top, -1);
   F.box('concrete_dirty', 0, L, top, top + 0.08, -0.34, 0.0, 'b');
 }

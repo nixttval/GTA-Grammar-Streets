@@ -4,8 +4,14 @@
 //    world position, so the wet streets run on for a kilometre for eight triangles.
 //  - Lights: one THREE.Points for every lamp, signal, aircraft beacon, train window and every
 //    head / tail lamp of the far traffic. Cars are moved in the vertex shader.
+//
+// API: makeLightPoints(points, U, sceneFog) is the Times Square layer; makePointsLayer(src, U, sceneFog,
+// { ground = false, name = 'backdrop_lights', renderOrder = -8 }) takes any list of points (objects or flat
+// arrays of positions + colours; see above the function). ground: true adds a per-point terrain y (define
+// BD_GROUND_Y): haze and the wet-road reflection are taken above it, and moving lamps run along their velocity in
+// any direction. Off, the layer is bit-identical to before. U is index.js makeBackdropUniforms(G).
 import * as THREE from 'three';
-import { COMMON, HAZE, OUTPUT, TRAVEL, hazeDefines } from './glsl.js';
+import { COMMON, HAZE, OUTPUT, TRAVEL, hazeDefines, groundDefines } from './glsl.js';
 import { EXTENT } from './city.js';
 
 const GROUND_FRAG = /* glsl */`
@@ -203,6 +209,9 @@ const POINT_VERT = /* glsl */`
 ${COMMON}
 ${TRAVEL}
 attribute vec3 aVel; attribute vec4 aInfo; attribute vec3 aCol;
+#ifdef BD_GROUND_Y
+attribute float aGnd;   // terrain y under the point: haze and the road reflection are taken from it
+#endif
 uniform float uViewH; uniform float uLightGain;
 uniform vec3 uCarGain;     // head lamp, tail lamp, road-reflection gains
 uniform vec4 uBounds;      // the level: min x, max x, min z, max z
@@ -210,10 +219,19 @@ varying vec3 vCol; varying float vSoft; varying float vStreak; varying float vPe
 void main() {
   vSoft = 0.0; vStreak = 0.0; vPeak = 0.5; vDz = vec2(0.0);
   vec3 p = position; float type = aInfo.x; vec3 col = aCol; float I = 3.4; float size = aInfo.w;
+  float gY = 0.0;
+  #ifdef BD_GROUND_Y
+  gY = aGnd;
+  #endif
   // types 10 and up: not the lamp itself but the smear of its reflection on the wet road
   bool streak = type > 9.5; if (streak) type -= 10.0;
   if ((type > 0.5 && type < 1.5) || (type > 3.5 && type < 4.5)) {
+    #ifdef BD_GROUND_Y
+    vec4 tr = bdTravelDir(aVel, aInfo.y, aInfo.z);
+    gY += tr.y;   // the ground climbs with the car: haze and the road reflection stay measured from under it
+    #else
     vec4 tr = bdTravel(aVel.xz, aInfo.y, aInfo.z);
+    #endif
     p += tr.xyz;
     if (type < 1.5) {
       float facing = dot(normalize(aVel), normalize(cameraPosition - p));
@@ -250,9 +268,9 @@ void main() {
   float ps = clamp(want, 2.4, vSoft > 0.5 ? 220.0 : 64.0);
   I *= max(pow(clamp(want / ps, 0.0, 1.0), 1.6), 0.1);
   #ifdef BD_SCENE_FOG
-    I *= mix(exp(-uFog.x * dist * (0.4 + 0.6 * exp(-max(p.y, 0.0) / 60.0))), 1.0, 0.55);
+    I *= mix(exp(-uFog.x * dist * (0.4 + 0.6 * exp(-max(p.y - gY, 0.0) / 60.0))), 1.0, 0.55);
   #else
-    I *= 1.0 - 0.6 * bdHaze(dist, p.y);
+    I *= 1.0 - 0.6 * bdHaze(dist, p.y - gY);
   #endif
   vCol = col * I * uLightGain;
   gl_PointSize = ps;
@@ -261,13 +279,14 @@ void main() {
     // The mirror image of the lamp lies on the road at G; wet asphalt smears it toward the viewer as
     // far as K. The sprite spans G..K on screen and takes K's depth, so the road never cuts it off
     // while anything standing nearer still hides it.
-    float camY = cameraPosition.y;
-    vec2 toG = (p.xz - cameraPosition.xz) * (camY / max(camY + p.y, 0.01));
+    // (the road is at the point's ground: y = 0 unless BD_GROUND_Y)
+    float camY = cameraPosition.y - gY;
+    vec2 toG = (p.xz - cameraPosition.xz) * (camY / max(camY + p.y - gY, 0.01));
     float dg = length(toG);
     float len = min(4.0 + 0.085 * dg, dg * 0.5);
-    vec4 cG = projectionMatrix * viewMatrix * vec4(cameraPosition.x + toG.x, 0.06,cameraPosition.z + toG.y, 1.0);
+    vec4 cG = projectionMatrix * viewMatrix * vec4(cameraPosition.x + toG.x, gY + 0.06, cameraPosition.z + toG.y, 1.0);
     vec2 toK = toG * (1.0 - len / max(dg, 0.01));
-    vec4 cK = projectionMatrix * viewMatrix * vec4(cameraPosition.x + toK.x, 0.06,cameraPosition.z + toK.y, 1.0);
+    vec4 cK = projectionMatrix * viewMatrix * vec4(cameraPosition.x + toK.x, gY + 0.06, cameraPosition.z + toK.y, 1.0);
     // only on the backdrop's own road: the level's road has the renderer's mirror for this
     vec2 gW = cameraPosition.xz + toG, kW = cameraPosition.xz + toK;
     float outG = max(max(uBounds.x - gW.x, gW.x - uBounds.y), max(uBounds.z - gW.y, gW.y - uBounds.w));
@@ -276,7 +295,7 @@ void main() {
     if (camY < 0.4 || cG.w < 0.5 || cK.w < 0.5 || outG < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); }
     else {
       // on screen the smear runs from the road under the lamp (B), through the mirror image (G), to K
-      vec4 cB = projectionMatrix * viewMatrix * vec4(p.x, 0.06,p.z, 1.0);
+      vec4 cB = projectionMatrix * viewMatrix * vec4(p.x, gY + 0.06, p.z, 1.0);
       vec2 nB = cB.xy / max(cB.w, 0.5), nG = cG.xy / cG.w, nK = cK.xy / cK.w;
       float hpx = abs(nB.y - nK.y) * 0.5 * uViewH;
       float sps = clamp(hpx * 1.1, 3.0, 64.0);
@@ -310,7 +329,27 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function makeLightPoints(src, uniforms, sceneFog) {
+export function makeLightPoints(src, uniforms, sceneFog) { return makePointsLayer(src, uniforms, sceneFog); }
+
+// A layer of far light points, anywhere (not tied to the grid). src is either
+//   an array of { x, y, z, vx?, vy?, vz?, type?, phase?, range?, size?, r?, g?, b?, streak?, ground? }, or
+//   { positions: [x, y, z, ...], colors: [r, g, b, ...], sizes?, types?, phases?, ranges?, vels?: [vx, vy, vz, ...], ground?: [y, ...] }
+// Types: 0 lamp, 1 moving car lamp (head or tail by its heading), 2 traffic signal (phase), 3 aircraft
+// beacon, 4 train window, 5 one-way lamp (vel = facing, phase = intensity), 6 steam; see POINT_VERT.
+// opts.ground: per-point terrain y (aGnd, define BD_GROUND_Y) for the haze and the road reflection
+// (streak), and runs of type 1 and 4 go from the point along vel in any direction (bdTravelDir).
+// Without opts.ground the layer is exactly the Times Square one (types 1 and 4 then run along +-x/+-z
+// from the run's low-coordinate end, and the road reflection is on y = 0.06).
+export function makePointsLayer(src, uniforms, sceneFog, { ground = false, name = 'backdrop_lights', renderOrder = -8 } = {}) {
+  if (!Array.isArray(src)) {
+    const P = src, n = P.positions.length / 3, at = (a, i, d) => (a ? a[i] : d);
+    const list = [];
+    for (let i = 0; i < n; i++) list.push({ x: P.positions[i * 3], y: P.positions[i * 3 + 1], z: P.positions[i * 3 + 2],
+      vx: at(P.vels, i * 3, 0), vy: at(P.vels, i * 3 + 1, 0), vz: at(P.vels, i * 3 + 2, 0),
+      type: at(P.types, i, 0), phase: at(P.phases, i, 0), range: at(P.ranges, i, 1), size: at(P.sizes, i, 1),
+      r: P.colors[i * 3], g: P.colors[i * 3 + 1], b: P.colors[i * 3 + 2], ground: at(P.ground, i, 0) });
+    src = list;
+  }
   // a point with `streak` set also gets a twin that draws its reflection on the wet road
   const points = [];
   for (const p of src) { points.push(p); if (p.streak) points.push({ ...p, type: p.type + 10, size: p.size * p.streak }); }
@@ -325,12 +364,13 @@ export function makeLightPoints(src, uniforms, sceneFog) {
   g.setAttribute('aVel', new THREE.BufferAttribute(vel, 3));
   g.setAttribute('aInfo', new THREE.BufferAttribute(info, 4));
   g.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
+  if (ground) g.setAttribute('aGnd', new THREE.BufferAttribute(Float32Array.from(points, (p) => p.ground || 0), 1));
   const m = new THREE.ShaderMaterial({
-    name: 'backdrop_lights', uniforms, defines: hazeDefines(sceneFog), vertexShader: POINT_VERT, fragmentShader: POINT_FRAG,
+    name, uniforms, defines: { ...hazeDefines(sceneFog), ...groundDefines(ground) }, vertexShader: POINT_VERT, fragmentShader: POINT_FRAG,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   });
   const pts = new THREE.Points(g, m);
-  pts.name = 'backdrop_lights'; pts.frustumCulled = false; pts.renderOrder = -8;
+  pts.name = name; pts.frustumCulled = false; pts.renderOrder = renderOrder;
   // point sizes are in pixels of whatever is being drawn into (the screen, the mirror, a scaled target)
   const sz = new THREE.Vector2();
   pts.onBeforeRender = (renderer) => {

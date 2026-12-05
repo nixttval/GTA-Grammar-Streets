@@ -9,12 +9,40 @@
 //   G.mats.emissive(0xff8040, 6)                   lamp / sign / lit window
 //   G.mats.uniforms.uWetness.value = 0..1          global rain state (default 0.85)
 //   G.mats.puddleAt(x, z)                          standing water 0..1 (same field the shader draws)
+//
+// Terrain levels (everything below is off by default; Times Square sets none of it and draws as before):
+//   G.mats.get(name, { floors: true })             variant whose ledge streaks follow the per-vertex attribute
+//                                                  aRfFloor = vec3(datum y, first floor height, floor pitch)
+//                                                  (itemSize 3; required on every mesh using the variant: without it
+//                                                  the fallback 0, 4.6, 3.5 is best effort, see shader.js)
+//   setGroundField(G, field)  /  G.mats.configure({ ground: field })
+//       field = level.groundField: { x0, z0, nx, nz, cell, data: Float32Array nx*nz (row-major from x0, z0),
+//       interp: 'tri2', lift: { road, walk } }. Walls, kerbs and glass (kinds 0/3/6) measure their splash zone,
+//       paint wear, gutter and kerb arris from the ground under them instead of from y = 0. Pass null to turn off.
+//       Lift defaults: road 0.02, walk 0.17 (Brisbane's ground.json). Needs nx, nz <= the GPU's max texture size.
+//       Read per vertex (exact on draped surfaces and kerbs); configure({ groundFrag: true }) reads it per pixel on
+//       walls too (a long wall over a hill: p90 0.43 m off per vertex on Brisbane's outlines).
+//   setStreetField(G, field)  /  G.mats.configure({ street: field })
+//       field = level.streetField (format in noise.js makeStreetField). Turned on automatically at create when the
+//       level has one. rfStreet() and puddleAt() then read it: gutters, wheel tracks, oil, kerb wear, slabs and
+//       patches along the street, pondable (data2), per-texel wheel-track threshold (data2).
+//   G.mats.configure({ anyAngle: true })            walls and kerbs at any heading, ground tangents on slopes
+//   G.mats.configure({ trackE: 0.4 })               wheel tracks start 0.4 m in from the kerb (default 2.3,
+//                                                  Times Square's parking lane); undefined = off
+//   level.rfShading = { ground, street, anyAngle, trackE }   the same options, applied at create (ground: true
+//                                                  means level.groundField)
+//   G.mats.addCompileHook({ match(m), patch(shader, m), key })   extra shader patch for every rf material it
+//                                                  matches, built before or after, clones and colour variants
+//                                                  included (render/wetground.js installRainRipples uses it)
+//   puddleAt also follows the kind 5 ground (path, lawn, lot, ballast, alley) and the street field's pondable,
+//   but only while a ground or street field is configured (Times Square keeps its old answers).
 import * as THREE from 'three';
-import { makeNoiseTexture, makeFeatureTexture, makeProcSets, makeStreetLookup, puddleRaw, sidewalkRaw, puddleLevel, PUDDLE_SPAN } from './noise.js';
+import { makeNoiseTexture, makeFeatureTexture, makeProcSets, makeStreetLookup, makeStreetField, puddleRaw, sidewalkRaw, groundRaw, puddleLevel, PUDDLE_SPAN } from './noise.js';
 import { fragPars, patchShader } from './shader.js';
 import { SETS, DEFS } from './defs.js';
 
 const GROUND_KINDS = new Set([1, 2, 4, 5]);
+const KIND5_SURF = new Set(['path', 'grass', 'lot', 'ballast', 'alley', 'sand', 'gravel', 'dirt']);   // surfaceAt names drawn in kind 5 materials
 
 function averageColor(img) {
   try {
@@ -40,6 +68,14 @@ export async function create(G) {
   // Flag the mirror pass, so walls seen only as a blurred reflection skip their normal / roughness maps.
   const markPass = planarApi ? () => { shared.uRfLow.value = planarApi.rendering ? 1 : 0; } : null;
   if (planar) { shared.tPlanar = planar.tPlanar; shared.uPlanarMatrix = planar.uPlanarMatrix; shared.uPlanarOn = planar.uPlanarOn; }
+  // terrain-level uniforms: present in every material's set from the start (a program that does not declare them
+  // ignores them), so configure() only changes values and defines
+  Object.assign(shared, {
+    tRfGround: { value: null }, uRfGroundXf: { value: new THREE.Vector4() }, uRfGroundN: { value: new THREE.Vector2(1, 1) }, uRfGroundLift: { value: new THREE.Vector2(0.02, 0.17) },
+    tRfStreet: { value: null }, uRfStreetXf: { value: new THREE.Vector4() }, uRfTrackE: { value: 2.3 },
+  });
+  const cfg = { ground: null, groundFrag: false, street: null, anyAngle: false, trackE: undefined };
+  let streetTex = null;   // makeStreetField() result while a street field is on
 
   // ---- texture sets ------------------------------------------------------------------------
   const sets = makeProcSets();
@@ -100,6 +136,13 @@ export async function create(G) {
     }
     if (def.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; }
     m.defines = { ...(m.defines || {}), ...defines };
+    if (opts && opts.floors) {
+      m.defines.RF_FLOORS = '';
+      // a mesh without aRfFloor must read (0,0,0) -> the shader's fallback; without this a disabled attribute keeps
+      // whatever generic value a ShaderMaterial last left at that location (three sets e.g. color = 1,1,1)
+      m.defaultAttributeValues = { aRfFloor: [0, 0, 0] };
+    }
+    terrainDefines(m, kind);
     const paintHex = opts && opts.color !== undefined && (def.paint || kind === 4) ? opts.color : def.paintColor;
     const pc = col(paintHex ?? 0xffffff);
     const rough = def.rough || [1, 0];
@@ -115,8 +158,9 @@ export async function create(G) {
       uRfP3: { value: new THREE.Vector4(set.roughOnly ? 1 : 0, def.opacity ?? 1, def.texMetal || 0, def.wet ?? 1) },
     };
     m.userData.rf = u; m.userData.rfKind = kind; m.userData.rfName = name; m.userData.rfOpts = opts || null;
-    m.onBeforeCompile = (shader) => { Object.assign(shader.uniforms, u); patchShader(shader, pars); };
-    m.customProgramCacheKey = () => 'rf1';
+    m.onBeforeCompile = (shader, r) => { Object.assign(shader.uniforms, u); patchShader(shader, pars); for (const h of hooks) if (h.match(m)) h.patch(shader, m, r); };
+    m.customProgramCacheKey = () => { let k = 'rf1'; for (const h of hooks) if (h.match(m)) k += h.key; return k; };
+    live.push(new WeakRef(m));
     if (markPass) m.onBeforeRender = markPass;
     // three's Material.clone() drops onBeforeCompile and the defines, which would leave a plain white
     // material. A clone of a library material is a fresh library material with the render state copied.
@@ -129,6 +173,53 @@ export async function create(G) {
     return m;
   }
 
+  // ---- terrain options: defines on every live material (clones included), recompiled on change ------------------
+  const live = [], hooks = [];
+  const each = (fn) => { let j = 0; for (let i = 0; i < live.length; i++) { const m = live[i].deref(); if (m) { fn(m); live[j++] = live[i]; } } live.length = j; };
+  function terrainDefines(m, kind) {
+    const d = m.defines, set = (k, on) => { if (on) d[k] = ''; else delete d[k]; };
+    set('RF_GROUND', !!cfg.ground && !GROUND_KINDS.has(kind));    // (ground kinds never read the height)
+    set('RF_GROUND_FRAG', !!cfg.ground && cfg.groundFrag && !GROUND_KINDS.has(kind));
+    set('RF_ANYANGLE', cfg.anyAngle);
+    set('RF_STREETTEX', !!streetTex);
+    set('RF_STREET2', !!(streetTex && streetTex.layers > 1));
+    set('RF_TRACKP', !!streetTex || cfg.trackE !== undefined);
+  }
+  function configure(o = {}) {
+    if ('ground' in o) {
+      const f = o.ground === true ? G.level.groundField : o.ground || null;
+      if (shared.tRfGround.value) shared.tRfGround.value.dispose();
+      shared.tRfGround.value = null; cfg.ground = null;
+      if (f) {
+        const max = G.renderer?.capabilities?.maxTextureSize ?? 4096;
+        if (f.nx > max || f.nz > max) console.warn(`[mats] ground field ${f.nx}x${f.nz} exceeds max texture size ${max}: ground-relative shading off`);
+        else {
+          const data = f.data instanceof Float32Array ? f.data : Float32Array.from(f.data);
+          const t = new THREE.DataTexture(data, f.nx, f.nz, THREE.RedFormat, THREE.FloatType);
+          // (texelFetch only; nearest and no mipmaps, or an incomplete float texture reads 0 without a word)
+          t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+          shared.tRfGround.value = t;
+          shared.uRfGroundXf.value.set(f.x0, f.z0, 1 / f.cell, 0); shared.uRfGroundN.value.set(f.nx, f.nz);
+          shared.uRfGroundLift.value.set(f.lift?.road ?? 0.02, f.lift?.walk ?? 0.17);
+          cfg.ground = f;
+        }
+      }
+    }
+    if ('street' in o) {
+      const f = o.street === true ? G.level.streetField : o.street || null;
+      streetTex?.tex.dispose();
+      streetTex = f ? makeStreetField(f) : null; cfg.street = f;
+      shared.tRfStreet.value = streetTex ? streetTex.tex : null;
+      if (streetTex) shared.uRfStreetXf.value.copy(streetTex.xf);
+    }
+    if ('anyAngle' in o) cfg.anyAngle = !!o.anyAngle;
+    if ('groundFrag' in o) cfg.groundFrag = !!o.groundFrag;
+    if ('trackE' in o) cfg.trackE = o.trackE === null ? undefined : o.trackE;
+    shared.uRfTrackE.value = cfg.trackE ?? 2.3;
+    each((m) => { const before = JSON.stringify(m.defines); terrainDefines(m, m.userData.rfKind); if (JSON.stringify(m.defines) !== before) m.needsUpdate = true; });
+    return { ...cfg };
+  }
+
   const emissiveCache = new Map();
   let fixtureGain = 1;   // time of day: lamp lenses and light fittings (preset.glow.fixtures)
   const api = {
@@ -138,8 +229,8 @@ export async function create(G) {
     // get(name) -> shared material; get(name, { color, object }) -> cached variant.
     get(name, opts) {
       if (!DEFS[name]) { console.warn('[mats] unknown material: ' + name); name = 'concrete_panel'; }
-      const o = opts && (opts.color !== undefined || opts.object) ? opts : null;
-      const key = name + (o ? '|' + (o.color !== undefined ? new THREE.Color(o.color).getHexString() : '') + (o.object ? '|o' : '') : '');
+      const o = opts && (opts.color !== undefined || opts.object || opts.floors) ? opts : null;
+      const key = name + (o ? '|' + (o.color !== undefined ? new THREE.Color(o.color).getHexString() : '') + (o.object ? '|o' : '') + (o.floors ? '|f' : '') : '');
       let m = cache.get(key);
       if (!m) { m = build(name, o); cache.set(key, m); }
       return m;
@@ -158,9 +249,21 @@ export async function create(G) {
     // Standing water 0..1 at a ground position (0 = none, about 0.5 and up = open water).
     puddleAt(x, z) {
       const wet = uniforms.uWetness.value; if (wet <= 0.001) return 0;
-      const sw = G.surfaceAt ? G.surfaceAt(x, z) === 'sidewalk' : false;
-      const raw = sw ? sidewalkRaw(x, z) : puddleRaw(x, z, street.js(x, z));
-      return Math.min(1, Math.max(0, (raw - puddleLevel(wet)) / PUDDLE_SPAN));
+      const surf = G.surfaceAt ? G.surfaceAt(x, z) : null, sw = surf === 'sidewalk';
+      if (!streetTex && !cfg.ground) {   // (Times Square: exactly the old answers)
+        const raw = sw ? sidewalkRaw(x, z) : puddleRaw(x, z, street.js(x, z));
+        return Math.min(1, Math.max(0, (raw - puddleLevel(wet)) / PUDDLE_SPAN));
+      }
+      let raw, pond = 1;
+      if (KIND5_SURF.has(surf)) raw = groundRaw(x, z);
+      else {
+        const st = streetTex ? streetTex.js(x, z) : street.js(x, z);
+        if (streetTex) { pond = st.pond; if (st.tE === undefined) st.tE = shared.uRfTrackE.value; }
+        else if (cfg.trackE !== undefined) st.tE = cfg.trackE;
+        // (slabs along the street, as the shader lays them: u along the heading, v = e)
+        raw = sw ? (streetTex && st.e < 100 && st.k > 0.985 ? sidewalkRaw(x, z, x * st.dx + z * st.dz, st.e) : sidewalkRaw(x, z)) : puddleRaw(x, z, st);
+      }
+      return Math.min(1, Math.max(0, (raw - puddleLevel(wet)) / PUDDLE_SPAN)) * pond;
     },
     // The object-space twin of a library material, for anything that moves (wheels, car trim, props that
     // get knocked over): its texture, grime and droplets then travel with the object instead of sliding over it.
@@ -169,6 +272,11 @@ export async function create(G) {
       return api.get(n, { ...(mat.userData.rfOpts || {}), object: true });
     },
     update(dt) { uniforms.uTime.value += dt; },
+    configure,
+    // the street lookup puddleAt uses: { e, d, axis, [dx, dz, tE, pond] }
+    streetAt(x, z) { return streetTex ? streetTex.js(x, z) : street.js(x, z); },
+    addCompileHook(h) { hooks.push(h); each((m) => { if (h.match(m)) m.needsUpdate = true; }); return h; },
+    get config() { return { ...cfg }; },
     // diagnostics
     sets, defs: DEFS,
   };
@@ -178,5 +286,11 @@ export async function create(G) {
     fixtureGain = p.glow.fixtures;
     for (const m of emissiveCache.values()) m.emissiveIntensity = m.userData.todBase * fixtureGain;
   }, 'materials');
+  if (G.level?.streetField) configure({ street: G.level.streetField });
+  if (G.level?.rfShading) configure(G.level.rfShading);
   return api;
 }
+
+// Helpers for level builders (Phase 2: world/brisbane calls setGroundField(G, G.level.groundField)).
+export const setGroundField = (G, field) => G.mats?.configure?.({ ground: field });
+export const setStreetField = (G, field) => G.mats?.configure?.({ street: field });

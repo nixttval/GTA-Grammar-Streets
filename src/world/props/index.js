@@ -3,6 +3,11 @@
 //
 // Kerb-zone furniture sits 0.45 to 1.25 m in from the kerb and never in: an intersection corner
 // zone (bollards only), an alley mouth, the store door zone, a spawn point, or the robber's path.
+//
+// Phase 1 note for other levels: clear() reads level.spawn.{player, robber, getawayCar, robberPath}, level.store.door,
+// level.alleys and level.anchors.player_car, and every one of them may now be missing (a level with no robber, no
+// store, no alleys: e.g. Brisbane) without throwing; a missing point simply keeps nothing clear. Times Square has them
+// all, so its placement is unchanged. The AU furniture kit is ./furniture_au.js (not used here).
 import { makeContext } from './context.js';
 import { frame, addClosure, alleyCluster, addTree, addWorksArea } from './place.js';
 import { xf } from './kit.js';
@@ -24,14 +29,16 @@ export async function create(G) {
   // every pole, mast and post the street module already registered as a collider
   for (const c of G.collision.circles) if (Number.isFinite(c.x) && Number.isFinite(c.z)) avoid.push(c.x, c.z);
   const hasPits = Array.isArray(G.street?.treePits) && G.street.treePits.length > 0;
-  const sp = L.spawn, door = L.store.door, path = sp.robberPath || [];
+  // (safe defaults: a level without a store, a robber or alleys keeps nothing clear for them)
+  const FAR = { x: 1e9, z: 1e9 }, sp = L.spawn || {}, door = L.store?.door || FAR, path = sp.robberPath || [], alleys = L.alleys || [];
+  const player = sp.player || FAR, robber = sp.robber || FAR;
   const segDist = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
   function clear(x, z, r) {
     if (!ctx.free(x, z, r)) return false;
     { const c = L.anchors?.player_car; if (c && Math.abs(x - c.x) < 3.1 + r && Math.abs(z - c.z) < 4.5 + r) return false; }   // (a 2 m apron round the lead's car: both doors open onto clear ground)
-    for (const a of L.alleys) if (Math.abs(x - a.c) < a.half + 1.1 + r && (Math.abs(z - a.from) < 6.5 || Math.abs(z - a.to) < 6.5)) return false;
+    for (const a of alleys) if (Math.abs(x - a.c) < a.half + 1.1 + r && (Math.abs(z - a.from) < 6.5 || Math.abs(z - a.to) < 6.5)) return false;
     if (Math.abs(x - door.x) < 2.3 + r && Math.abs(z - door.z) < 6) return false;
-    if (Math.hypot(x - sp.player.x, z - sp.player.z) < 2.2 + r || Math.hypot(x - sp.robber.x, z - sp.robber.z) < 2 + r) return false;
+    if (Math.hypot(x - player.x, z - player.z) < 2.2 + r || Math.hypot(x - robber.x, z - robber.z) < 2 + r) return false;
     if (sp.getawayCar && Math.hypot(x - sp.getawayCar.x, z - sp.getawayCar.z) < 2.6 + r) return false;
     for (let i = 0; i < path.length - 1; i++) if (segDist(x, z, path[i], path[i + 1]) < 0.8 + r) return false;
     for (let i = 0; i < avoid.length; i += 2) if (Math.hypot(x - avoid[i], z - avoid[i + 1]) < 0.9 + r) return false;

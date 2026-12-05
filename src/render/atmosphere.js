@@ -10,6 +10,15 @@
 // reference when three clones a material's uniforms). A custom ShaderMaterial that includes the
 // fog chunks must add them itself from G.render.fogUniforms. The post passes only use the fog
 // amount, which does not depend on either, so there they stay constants.
+//
+// API (Phase 1, for terrain levels):
+//   fogRef  shared { x: datum, y: 0 } (vec2 uniform `fogRef` in every fogged material, also in G.render.fogUniforms).
+//           x is the fog's reference ground height in metres: the haze thins with height above it, not above y = 0.
+//           render/index.js writes it once a frame (G.level.fogDatumAt(camX, camZ), or G.render.setFogDatum());
+//           0 on a flat level, which reproduces the old fog exactly. (An {x,y} object, not a float: three uploads a
+//           float uniform from a number only, and copies numbers when it clones a material's uniforms.)
+//   fogGLSL(opts, dynamic)  defines runoffFog( ray, camY, baseCol, dens, datum ). Non-dynamic users (post passes,
+//           halos) pass their own datum uniform.
 import * as THREE from 'three';
 
 // The glow of the place itself in the air (wave 2): after dark the haze between the eye and anything far
@@ -17,21 +26,26 @@ import * as THREE from 'three';
 // instead of sinking everything into black. One shared array, written by whoever knows the colour (the
 // Times Square screens: src/world/billboards/air.js) and read by every fogged material as `fogGlow`.
 export const airGlow = new Float32Array(3);
+export const fogRef = { x: 0, y: 0 };
 
 const f3 = (v) => `vec3( ${v[0].toFixed(5)}, ${v[1].toFixed(5)}, ${v[2].toFixed(5)} )`;
 
 // GLSL shared by the material fog and the post passes (halos, AO fade).
 // ray: world-space vector from the camera to the point. camY: camera world height (negative for the
-// mirrored camera of the planar pass; the maths below is mirror-safe). Returns rgb = in-scattered
+// mirrored camera of the planar pass; the maths below is mirror-safe). datum: the ground the haze
+// thins above (0 on a flat level). Heights are taken above it: camY + ray.y is the point's world height in both
+// passes (the mirrored camera looks at real geometry), |camY| the real camera's. Returns rgb = in-scattered
 // colour, a = fog amount 0..1.
 export function fogGLSL({ sunDir, warm, falloff = 0.03, base = 0.3, near = 70 }, dynamic = false) {
   const SUN = dynamic ? 'fogSun' : f3(sunDir), WARM = dynamic ? 'fogWarm' : f3(warm), GLOW = dynamic ? '\tcol += fogGlow;\n' : '';
   return /* glsl */`
-vec4 runoffFog( vec3 ray, float camY, vec3 baseCol, float dens ) {
+vec4 runoffFog( vec3 ray, float camY, vec3 baseCol, float dens, float datum ) {
 	float d = length( ray );
 	vec3 dir = ray / max( d, 1e-4 );
-	float y0 = abs( camY );
-	float t = ${falloff.toFixed(5)} * ( ( camY + ray.y ) - y0 );
+	// (a camera in a cutting below the smoothed datum counts as standing on it: the density stays bounded)
+	float y0 = max( abs( camY ) - datum, 0.0 );
+	float yP = camY + ray.y - datum;
+	float t = ${falloff.toFixed(5)} * ( yP - y0 );
 	float hInt = abs( t ) > 1e-3 ? ( 1.0 - exp( - t ) ) / t : 1.0 - 0.5 * t;
 	// the air right in front of the lens is clear: haze builds with distance (little over the first
 	// 60 m, full strength down the street canyon), so it gives depth without veiling the foreground
@@ -43,7 +57,7 @@ vec4 runoffFog( vec3 ray, float camY, vec3 baseCol, float dens ) {
 	vec3 col = mix( baseCol, ${WARM}, w * 0.9 );
 	col += ${WARM} * pow( clamp( mu, 0.0, 1.0 ), 12.0 ) * 0.9;
 	// haze low over the street is denser and catches more of the ground lights than haze up high
-	col *= 1.0 - 0.25 * clamp( ( camY + ray.y ) / 120.0, 0.0, 1.0 );
+	col *= 1.0 - 0.25 * clamp( yP / 120.0, 0.0, 1.0 );
 ${GLOW}	return vec4( col, f );
 }
 `;
@@ -53,7 +67,7 @@ export function patchFogChunks(opts) {
   const C = THREE.ShaderChunk;
   // The two time-of-day uniforms, shared by every material (see the note at the top of this file).
   const fogSun = new Float32Array(opts.sunDir), fogWarm = new Float32Array(opts.warm);
-  const extra = () => ({ fogSun: { value: fogSun }, fogWarm: { value: fogWarm }, fogGlow: { value: airGlow } });
+  const extra = () => ({ fogSun: { value: fogSun }, fogWarm: { value: fogWarm }, fogGlow: { value: airGlow }, fogRef: { value: fogRef } });
   Object.assign(THREE.UniformsLib.fog, extra());
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) Object.assign(u, extra()); }
   C.fog_pars_vertex = /* glsl */`
@@ -82,18 +96,19 @@ export function patchFogChunks(opts) {
 	uniform vec3 fogSun;
 	uniform vec3 fogWarm;
 	uniform vec3 fogGlow;
+	uniform vec2 fogRef;
 	${fogGLSL(opts, true)}
 #endif
 `;
   C.fog_fragment = /* glsl */`
 #ifdef USE_FOG
 	#ifdef FOG_EXP2
-		vec4 runoffFogV = runoffFog( vFogRay, cameraPosition.y, fogColor, fogDensity );
+		vec4 runoffFogV = runoffFog( vFogRay, cameraPosition.y, fogColor, fogDensity, fogRef.x );
 	#else
-		vec4 runoffFogV = runoffFog( vFogRay, cameraPosition.y, fogColor, 3.0 / max( fogFar, 1.0 ) );
+		vec4 runoffFogV = runoffFog( vFogRay, cameraPosition.y, fogColor, 3.0 / max( fogFar, 1.0 ), fogRef.x );
 	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, runoffFogV.rgb, runoffFogV.a );
 #endif
 `;
-  return { fogSun, fogWarm, uniforms: extra() };
+  return { fogSun, fogWarm, fogRef, uniforms: extra() };
 }

@@ -1,5 +1,10 @@
 // What years of use leave on the ground: tar-sealed cracks, utility-cut patches, oil under the
 // parked cars, silt along the gutters, stains and patches in the alleys. All thin decal geometry.
+//
+// Exported kit (Phase 1, for levels without the TS street grid, e.g. Brisbane on its hills):
+//   ribbon(buf, pts, wf, yf)    strip along a polyline of [x, z]; wf(i) width at point i, yf(x, z) height per vertex
+//   blob(buf, x, z, rx, rz, rot, rgb, alpha, yf, seed)   soft-edged stain ('@patch'-style buffer with vertex colour)
+// Both take the height as a function, so a caller drapes them on any surface: yf = (x, z) => surfY(x, z) + 0.0035.
 import * as THREE from 'three';
 import { kerbRuns, alleyMouths, BAND } from './layout.js';
 import { onStreet, vnoise } from './markings.js';
@@ -36,7 +41,7 @@ export function makeWaterFilm(G) {
 }
 
 // Ribbon along a polyline of [x, z] points. wf(i) = width at point i, yf(x, z) = height.
-function ribbon(buf, pts, wf, yf) {
+export function ribbon(buf, pts, wf, yf) {
   let prev = null;
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)];
@@ -49,7 +54,7 @@ function ribbon(buf, pts, wf, yf) {
   }
 }
 // Soft-edged blob: opaque-ish centre fading to nothing at an irregular rim.
-function blob(buf, x, z, rx, rz, rot, rgb, alpha, yf, seed) {
+export function blob(buf, x, z, rx, rz, rot, rgb, alpha, yf, seed) {
   const n = 9, c = Math.cos(rot), s = Math.sin(rot);
   buf.col = [rgb[0], rgb[1], rgb[2], alpha];
   const ctr = buf.v(x, yf(x, z), z);

@@ -1,6 +1,23 @@
 import { makeRng } from '../../core/util.js';
 // Ground floors: shopfronts with lit interiors, lobbies, garages, plain street walls, service
 // (alley) walls, and the hero corner store. Everything is built per "unit" along a face.
+//
+// Options for non-grid levels (all off / identical for Times Square):
+//   street(F, opt): opt.depth      building depth behind the face (else F.depth, else the TS lot AABB by face letter)
+//                   opt.unitFrame  (u0, u1, F) -> Frame: each ground-floor unit (about 10 m) is built in the frame
+//                                  returned (normally F.at(roadY, kerbLift)); the wall above the unit is filled from
+//                                  its fascia up to GROUND_H of F (the building datum), so the units of a sloping
+//                                  street step down under one level upper facade. Return F for a unit on the datum.
+//                   opt.drop       metres of base course drawn below each unit's local y = 0 (a plinth where the
+//                                  ground under the facade falls away; 0 = none)
+//                   opt.verandah   (or S.verandah) a continuous cantilevered footpath awning over every unit, the
+//                                  Queensland street awning (replaces the per-shop fabric awnings); depth is
+//                                  F.walkW - 0.6 (min 1.6; walkW undefined -> 3.2 m). Built at any pavement lift
+//                                  (F.gy may be 0); F.walkW = 0 turns it off and the shops keep their awnings.
+//   F.walkW        footpath width for light spill and the garage apron (else the TS grid rule |oz| = 14 -> 5 m, else 4)
+//   F.roadSpill === false  no road-level spill decal (the flat 9 m decal floats or sinks on a slope)
+//   service(F, opt, up): opt.drop as above (skirt below the wall). Slots under 3 m get no roll door, under 1.4 m nothing.
+//   Units narrower than a shop (3.2 m), lobby (3.6 m) or garage (4.2 m) fall back to a plain wall unit.
 import * as THREE from 'three';
 import { GROUND_H } from './styles.js';
 import { frameBars } from './facade.js';
@@ -51,11 +68,11 @@ export function makeGround(ctx) {
   const _sc = new THREE.Color(), _sg = new THREE.Color();
   function spill(F, a, b, hex, k, glow) {
     if (!(F.gy > 0) || k <= 0) return;
-    const swk = Math.abs(Math.abs(F.oz) - 14) < 0.01 && F.rz === 0 ? 5 : 4, tot = swk + 4.2;
+    const swk = F.walkW ?? (Math.abs(Math.abs(F.oz) - 14) < 0.01 && F.rz === 0 ? 5 : 4), tot = swk + 4.2;
     _sc.set(hex); if (glow) { _sg.set(glow); _sc.lerp(_sg, 0.28); }
     const cr = _sc.r * k, cg = _sc.g * k, cb = _sc.b * k;
     F.faceY('@spill', F.gy + 0.016, a - 0.5, b + 0.5, 0.03, swk - 0.03, 1, [0, swk / tot, 1, 0]); F.tint('@spill', cr, cg, cb);
-    F.faceY('@spill', 0.022, a - 0.5, b + 0.5, swk + 0.03, tot, 1, [0, 1, 1, swk / tot]); F.tint('@spill', cr * 0.75, cg * 0.75, cb * 0.75);
+    if (F.roadSpill !== false) { F.faceY('@spill', 0.022, a - 0.5, b + 0.5, swk + 0.03, tot, 1, [0, 1, 1, swk / tot]); F.tint('@spill', cr * 0.75, cg * 0.75, cb * 0.75); }
   }
 
   // ---- lit interior room behind a shopfront ----------------------------------------------------
@@ -366,7 +383,7 @@ export function makeGround(ctx) {
     const gText = r.pick(['PARKING', 'PUBLIC PARKING', 'GARAGE ENTRANCE', 'PARK & LOCK · 24 HR']), gPi = r.int(0, 2);
     const sg = atl.fascia(gText, r, { type: 'lit', small: lod === 1, pal: [['#184f8a', '#ffffff'], ['#101010', '#ffd23a'], ['#0d5a34', '#ffffff']][gPi], cacheKey: lot.neonP !== undefined ? 'garage|' + gText + '|' + gPi + (lod === 1 ? '|s' : '') : undefined });
     F.faceD('@sign', 0.045, c - 1.7, c + 1.7, gy + h + 0.32, gy + h + 0.745, 1, sg.uv); F.tint('@sign', 2.2, 2.2, 2.2);
-    const swk = Math.abs(Math.abs(F.oz) - 14) < 0.01 && F.rz === 0 ? 5 : 4;
+    const swk = F.walkW ?? (Math.abs(Math.abs(F.oz) - 14) < 0.01 && F.rz === 0 ? 5 : 4);
     F.faceY('alley_concrete', gy + 0.014, u0 - 0.25, u1 + 0.25, 0, swk - 0.05, 1);
     light({ type: 'spot', pos: F.world(c, gy + h + 0.2, 0.3), dir: [F.nx * 0.4, -0.9, F.nz * 0.4], color: 0xdfeaff, intensity: 200, distance: 12, angle: 1.0, penumbra: 0.9 });
   }
@@ -408,6 +425,21 @@ export function makeGround(ctx) {
     }
   }
 
+  // ---- Queensland footpath awning: steel cantilever over the whole footpath, tie rods to the wall ----
+  // (the soffit sits just over the shop fascia band, which like the rest of the unit is measured from the frame's y = 0)
+  function verandah(F, a, b, eA = 0, eB = 0) {
+    const yb = FAS + 0.02, yt = yb + 0.12, D = Math.max(1.6, (F.walkW ?? 3.8) - 0.6), fk = P.trim;
+    F.box('metal_galvanized', a + eA, b + eB, yb, yt, 0, D, 'k');                                  // deck with roof sheet
+    F.box(fk, a + eA, b + eB, yb - 0.32, yt + 0.06, D - 0.06, D, 'k');                            // fascia board
+    for (let u = a + 0.25; u < b - 0.1; u += 3.3) {
+      // tie rods from the wall high above to the fascia
+      F.quadN('metal_dark', [u - 0.02, yt, D - 0.1], [u + 0.02, yt, D - 0.1], [u + 0.02, yt + 1.7, 0.02], [u - 0.02, yt + 1.7, 0.02]);
+      F.quadN('metal_dark', [u + 0.02, yt, D - 0.1], [u - 0.02, yt, D - 0.1], [u - 0.02, yt + 1.7, 0.02], [u + 0.02, yt + 1.7, 0.02]);
+    }
+    // under-awning downlights
+    if (lod === 0) for (let u = a + 1.2; u < b - 0.6; u += 2.6) { F.faceY('emissive_warm', yb - 0.005, u - 0.18, u + 0.18, D * 0.55 - 0.18, D * 0.55 + 0.18, -1); }
+  }
+
   // ---- hero corner store -----------------------------------------------------------------------
   function hero(F, opt) {
     const L = F.len, D = 9.0, common = { hero: true, top: 3.25, fas: 4.32, signType: 'lit', pal: ['#a8141c', '#fff1cf'], font: '900 %px Impact, "Arial Narrow", sans-serif', awning: true, awnRow: 0, awnOut: 1.25,
@@ -436,13 +468,18 @@ export function makeGround(ctx) {
     street(F, opt) {
       const L = F.len;
       if (lot.hero) return hero(F, opt);
-      const fd = (opt.face === 'N' || opt.face === 'S') ? lot.maxZ - lot.minZ : lot.maxX - lot.minX;
+      const fd = opt.depth ?? F.depth ?? (lot.maxZ === undefined ? 12 : (opt.face === 'N' || opt.face === 'S') ? lot.maxZ - lot.minZ : lot.maxX - lot.minX);
       const depth = Math.min(5.4, fd * 0.42);
+      // per-unit frame (sloping street) and the wall from its fascia up to the building's GROUND_H
+      const unit = opt.unitFrame ? (u0, u1) => opt.unitFrame(u0, u1, F) || F : () => F;
+      const fill = (U, u0, u1) => { const top = U === F ? GROUND_H : GROUND_H + F.oy - U.oy; if (top > FAS + 1e-3) U.faceD(P.wall, 0, u0, u1, FAS, top); if (opt.drop > 0) U.faceD(P.base, 0, u0, u1, -opt.drop, 0); };
+      // (a verandah needs a footpath under it: F.walkW = 0 says there is none, and the shops keep their own awnings)
+      const ver = (opt.verandah ?? ctx.S?.verandah) && (F.walkW ?? 1) > 0;
       let a = 0, b = L;
       if (!opt.isMain) {
         const adj = adjoinEnd(F, opt.mainFrame), res = Math.min(L * 0.5, Math.min(6.5, L * 0.42) + 0.5);
-        if (adj === 'L') { wallUnit(F, 0, res, { windows: false }); F.faceD(P.wall, 0, 0, res, FAS, GROUND_H); a = res; }
-        else if (adj === 'R') { wallUnit(F, L - res, L, { windows: false }); F.faceD(P.wall, 0, L - res, L, FAS, GROUND_H); b = L - res; }
+        if (adj === 'L') { const U = unit(0, res); wallUnit(U, 0, res, { windows: false }); fill(U, 0, res); a = res; }
+        else if (adj === 'R') { const U = unit(L - res, L); wallUnit(U, L - res, L, { windows: false }); fill(U, L - res, L); b = L - res; }
       }
       const span = b - a, k = Math.max(1, Math.round(span / 10)), w = span / k, mainIdx = opt.isMain ? Math.floor(k / 2) : -1;
       for (let i = 0; i < k; i++) {
@@ -451,11 +488,15 @@ export function makeGround(ctx) {
         else if (lot.groundFloor === 'garage') type = r.chance(0.35) ? 'retail' : 'wall';
         else if (lot.groundFloor === 'lobby') type = r.chance(0.6) ? 'retail' : 'office';
         else type = opt.isMain ? 'retail' : (r.chance(0.65) ? 'retail' : 'wall');
-        if (type === 'retail') shop(F, u0, u1, { name: i === mainIdx && lot.sign ? lot.sign : EXTRA_NAMES[extraI++ % EXTRA_NAMES.length], depth });
-        else if (type === 'lobby') lobby(F, u0, u1, { depth });
-        else if (type === 'garage') garage(F, u0, u1);
-        else wallUnit(F, u0, u1, { windows: true, lit: type === 'office' });
-        F.faceD(P.wall, 0, u0, u1, FAS, GROUND_H);
+        // too narrow for that kind of front (never on a TS lot: its units are >= 5.5 m)
+        if ((type === 'retail' && w < 3.2) || (type === 'lobby' && w < 3.6) || (type === 'garage' && w < 4.2)) type = 'office';
+        const U = unit(u0, u1);
+        if (type === 'retail') shop(U, u0, u1, { name: i === mainIdx && lot.sign ? lot.sign : EXTRA_NAMES[extraI++ % EXTRA_NAMES.length], depth, ...(ver ? { awning: false } : null) });
+        else if (type === 'lobby') lobby(U, u0, u1, { depth });
+        else if (type === 'garage') garage(U, u0, u1);
+        else wallUnit(U, u0, u1, { windows: true, lit: type === 'office' });
+        fill(U, u0, u1);
+        if (ver) verandah(U, u0, u1, i === 0 && !opt.extL ? 0 : -0.01, i === k - 1 && !opt.extR ? 0 : 0.01);
       }
     },
     // Alley side: plain wall, steel doors, roll-up doors, vents, meter boxes, pipes, caged lights.
@@ -465,6 +506,8 @@ export function makeGround(ctx) {
       let haveDoor = false;
       for (let i = 0; i < ns; i++) { const q = r(); const t = q < 0.25 ? 'door' : q < 0.45 ? 'vent' : q < 0.6 ? 'meter' : q < 0.72 ? 'roll' : q < 0.86 ? 'lamp' : 'blank'; if (t === 'door') haveDoor = true; items.push(t); }
       if (!haveDoor) items[Math.min(1, ns - 1)] = 'door';
+      // short walls (slots under 3 m; a TS alley slot is >= 3.6 m): no roll door, and no door or vent under 1.4 m
+      if (sw < 3) for (let i = 0; i < ns; i++) if (items[i] === 'roll' || (sw < 1.4 && (items[i] === 'door' || items[i] === 'vent'))) items[i] = sw < 1.4 ? 'blank' : 'door';
       items.forEach((t, i) => {
         const c = (i + 0.5) * sw;
         if (t === 'door') ops.push({ t, u0: c - 0.5, u1: c + 0.5, y0: gy + 0.14, y1: gy + 2.24 });
@@ -517,6 +560,7 @@ export function makeGround(ctx) {
         if (r.chance(0.55)) { const u = i * sw + 0.25, k = r.pick(['cast_iron', 'metal_galvanized', 'metal_rusty']); F.box(k, u - 0.055, u + 0.055, 0.1, up.yR, 0.03, 0.14, 'kb'); for (let y = 2; y < up.yR; y += 3.2) F.box(k, u - 0.09, u + 0.09, y, y + 0.05, 0, 0.15, 'k'); }
       });
       if (r.chance(0.7)) F.box('metal_galvanized', 0.4, L - 0.4, gy + 3.72, gy + 3.76, 0, 0.04, 'k');
+      if (opt.drop > 0) F.faceD(w, 0, 0, L, -opt.drop, 0);
     },
   };
 }

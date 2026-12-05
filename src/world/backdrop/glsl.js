@@ -1,6 +1,14 @@
 // Shared GLSL for the backdrop: hashing, the sky/environment lookup and the haze model.
 // Everything in the backdrop is shaded by these three shaders (facades, ground, light points),
 // so aerial perspective is identical across them.
+//
+// Ground y (for levels on terrain): groundDefines(true) adds BD_GROUND_Y. The facade and point shaders then
+// read a per-instance / per-point terrain y and pass bdHaze (below) and their own near-street terms the
+// height above it, not world y. Without the define every shader is unchanged.
+//   groundDefines(on) -> {} | { BD_GROUND_Y: 1 }
+//   TRAVEL also has bdTravelDir(vec3 vel, phase, range): a run in any direction from the instance's position,
+//   range metres horizontally, climbing at the grade vel.y / |vel.xz| (returns the offset in xyz, and in w the
+//   distance to the nearer end). bdTravel only handles flat runs along +-x / +-z from their low-coordinate end.
 
 import * as THREE from 'three';
 
@@ -10,6 +18,9 @@ export function hazeDefines(sceneFog) {
   const onePass = /runoffFogV/.test(THREE.ShaderChunk.fog_fragment || '');
   return onePass ? { BD_SCENE_FOG: 1, BD_FOG_ONEPASS: 1 } : { BD_SCENE_FOG: 1 };
 }
+
+// BD_GROUND_Y: the facade and point shaders read a terrain y per instance / point (see the top of the file).
+export function groundDefines(on) { return on ? { BD_GROUND_Y: 1 } : {}; }
 
 export const COMMON = /* glsl */`
 uniform vec3 uFogCol;      // colour near geometry fades to (the level's own fog colour)
@@ -42,7 +53,8 @@ vec3 bdEnv(vec3 d, float lod) {
   return c * uEnvP.y;
 }
 
-// Haze amount 0..1 for a point at distance d and height y. Follows the level's own fog up to
+// Haze amount 0..1 for a point at distance d and height y (world y; with BD_GROUND_Y the callers pass the
+// height above the terrain under it, so the low mist lies on the ground, not at sea level). Follows the level's own fog up to
 // d0 (so the join with the real buildings is seamless), then a slow exponential tail so the
 // skyline keeps some contrast out to a kilometre. A low mist layer thickens it near the ground.
 float bdHaze(float d, float y) {
@@ -72,6 +84,15 @@ vec4 bdTravel(vec2 vel, float phase, float range) {
   float along = (dir.x + dir.y) > 0.0 ? s : range - s;
   return vec4(abs(dir.x) * along, 0.0, abs(dir.y) * along, min(along, range - along));
 }
+#ifdef BD_GROUND_Y
+// A run of range metres from the instance's position along vel, any direction.
+vec4 bdTravelDir(vec3 vel, float phase, float range) {
+  // range and the run are horizontal; vel.y / |vel.xz| is the run's grade, so a car climbs with the road
+  float sp = length(vel.xz); vec2 dir = vel.xz / max(sp, 1e-5);
+  float s = fract(phase + sp * uTime / range) * range;
+  return vec4(dir.x * s, vel.y / max(sp, 1e-5) * s, dir.y * s, min(s, range - s));
+}
+#endif
 `;
 
 // Paste into a fragment main(). Inputs: vec3 bdLit, bdEmis; float bdDist, bdY, bdUp (y of the view

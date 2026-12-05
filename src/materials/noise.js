@@ -2,6 +2,15 @@
 // bit-for-bit (so puddleAt() agrees with what is drawn), the street lookup generated from the
 // level, and the small procedural textures (noise, crack distance field, procedural sets).
 // Everything here is deterministic: no Math.random.
+//
+// Terrain-level API (Phase 1; Times Square uses none of it and gets the same numbers as before):
+//   makeStreetField(level.streetField) -> { js(x, z) -> { e, d, axis, dx, dz, tE?, pond }, tex (RGBA16F array: layer 0 the
+//                                         field, layer 1 data2 / 255 if given), layers (1 | 2), xf, field }
+//       the baked street field (format at the function) as textures plus its CPU twin (same half-float values,
+//       same bilinear rule). materials/index.js configure({ street }) uses it.
+//   sidewalkRaw(x, z, su = x, sv = z)   slab frame (su, sv) optional: the shader's street-aligned slabs
+//   puddleRaw(x, z, { e, d, tE? })      tE: wheel-track threshold (m in from the kerb); unset = 2.3 (rut below -2.4)
+//   groundRaw(x, z)                     the kind 5 (generic ground) puddle field, twin of the shader's kind 5 branch
 import * as THREE from 'three';
 
 // ---- integer hash + value noise (mirrored in GLSL: rfHash / rfVNoise) ------------------------
@@ -45,20 +54,78 @@ export const puddleLevel = (wet) => 0.86 + (0.60 - 0.86) * Math.min(1, Math.max(
 export function puddleNoise(x, z) {
   return vnoise(x * 0.13 + 3.7, z * 0.13 + 9.1) * 0.5 + vnoise(x * 0.41 + 17.3, z * 0.41 + 4.9) * 0.32 + vnoise(x * 1.27 + 31.0, z * 1.27 + 8.0) * 0.18;
 }
-// GLSL twin: the RF_KIND 2 branch (slab tilt and joints decide where the pavement ponds)
-export function sidewalkRaw(x, z) {
-  const sx = x / 1.5, sz = z / 1.5, cx = Math.floor(sx), cz = Math.floor(sz), fx = sx - cx, fz = sz - cz;
+// GLSL twin: the RF_KIND 2 branch (slab tilt and joints decide where the pavement ponds). (su, sv) is the slab
+// frame: world x, z by default; with a street field (RF_STREETTEX) the shader lays the slabs along the street,
+// su = dot(xz, dir), sv = e (rows parallel to the kerb), and st.slab gives the same pair here.
+export function sidewalkRaw(x, z, su = x, sv = z) {
+  const sx = su / 1.5, sz = sv / 1.5, cx = Math.floor(sx), cz = Math.floor(sz), fx = sx - cx, fz = sz - cz;
   const sh1 = hash2(cx, cz), sh2 = hash2(cx + 57, cz + 113), jd = Math.min(fx, 1 - fx, fz, 1 - fz) * 1.5;
   const pb = (1 - sstep(0, 0.16, jd)) * 0.07 + ((sh1 - 0.5) * (fx - 0.5) + (sh2 - 0.5) * (fz - 0.5)) * 0.30 - 0.13;
   return puddleNoise(x * 2.1 + 40, z * 2.1 + 11) + pb;
 }
+// st.tE (optional): where the wheel tracks start, metres in from the kerb (RF_TRACKP; Times Square's 2.3 when unset)
 export function puddleRaw(x, z, st) {
   const n = puddleNoise(x, z);
   const gut = st.e < 0 ? sstep(-0.9, -0.1, st.e) : 0;
   const lane = Math.abs((((st.d % 3.3) + 3.3) % 3.3) - 1.65);
   const q = (lane - 0.8) / 0.25;
-  const rut = st.e < -2.4 ? Math.exp(-q * q) : 0;
+  const rut = st.e < (st.tE === undefined ? -2.4 : -st.tE - 0.1) ? Math.exp(-q * q) : 0;
   return n * 0.62 + 0.14 + gut * 0.30 + rut * 0.11;
+}
+// GLSL twin: the RF_KIND 5 branch (generic ground: alley slab, path, gravel, lawn)
+export const groundRaw = (x, z) => puddleNoise(x * 1.3 + 7, z * 1.3 + 90) + 0.02;
+
+// ---- street field: the street lookup baked into a texture (levels drawn from map data) -------------------------
+// level.streetField = {
+//   x0, z0     world corner of texel (0, 0); texel (i, j) holds the value at its centre (x0 + (i + .5) res, ...)
+//   w, h, res  texels across, down; metres per texel (both w, h within the GPU's max texture size)
+//   data       RGBA per texel, row-major from (x0, z0): e (m to the nearest kerb line, negative on the carriageway),
+//              dLane (m across the road from its left kerb, scaled so lanes are 3.3 apart: the shader's mod(d, 3.3)),
+//              cos 2θ, sin 2θ (θ = heading of the road, atan2(dx, dz); doubled so it filters without sign flips).
+//              Uint16Array of half-float bits, or Float32Array (rounded to half here, so the CPU twin and the
+//              GPU read the same numbers).
+//   data2      optional Uint8Array RGBA: R the wheel-track threshold (m in from the kerb = R / 255 * 4; Times
+//              Square's parking lanes are 2.3, a road without kerbside parking about 0.4; 255 = no tracks: use it at
+//              junctions and wherever dLane is not one road's, or the lane terms draw contour bands), G pondable (1 = water
+//              may stand, 0 = too steep: bake it from the longitudinal grade), B surface code, A unused.
+// }
+// Read with linear filtering at texel centres (as the GPU does); outside the field e = 1000 (no street).
+export function makeStreetField(f) {
+  const n = f.w * f.h * 4;
+  // One RGBA16F array texture: layer 0 the field, layer 1 data2 (as v / 255). One sampler, not two: road and kerb
+  // programs already use 15 of the 16 fragment texture units WebGL2 guarantees (ANGLE D3D11 / Metal report exactly 16).
+  const L = f.data2 ? 2 : 1, half = new Uint16Array(n * L);
+  if (f.data instanceof Float32Array) for (let i = 0; i < n; i++) half[i] = THREE.DataUtils.toHalfFloat(f.data[i]);
+  else half.set(f.data.subarray(0, n));
+  if (f.data2) for (let i = 0; i < n; i++) half[n + i] = THREE.DataUtils.toHalfFloat(f.data2[i] / 255);
+  const vals = new Float32Array(n * L); for (let i = 0; i < n * L; i++) vals[i] = THREE.DataUtils.fromHalfFloat(half[i]);
+  const tex = new THREE.DataArrayTexture(half, f.w, f.h, L);
+  tex.format = THREE.RGBAFormat; tex.type = THREE.HalfFloatType;
+  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
+  const vals2 = f.data2 ? vals.subarray(n) : null;
+  const W = f.w * f.res, H = f.h * f.res;
+  const xf = new THREE.Vector4(f.x0, f.z0, 1 / W, 1 / H);
+  // bilinear at texel centres, clamped to the edge texels: what textureLod(.., 0) with LinearFilter returns
+  const sample = (arr, x, z, out, scale) => {
+    let fx = (x - f.x0) / f.res - 0.5, fz = (z - f.z0) / f.res - 0.5;
+    const i = Math.floor(fx), j = Math.floor(fz); fx -= i; fz -= j;
+    const i0 = Math.min(f.w - 1, Math.max(0, i)), i1 = Math.min(f.w - 1, Math.max(0, i + 1)), j0 = Math.min(f.h - 1, Math.max(0, j)), j1 = Math.min(f.h - 1, Math.max(0, j + 1));
+    const a = (j0 * f.w + i0) * 4, b = (j0 * f.w + i1) * 4, c = (j1 * f.w + i0) * 4, d = (j1 * f.w + i1) * 4;
+    for (let k = 0; k < 4; k++) { const p = arr[a + k] + (arr[b + k] - arr[a + k]) * fx, q = arr[c + k] + (arr[d + k] - arr[c + k]) * fx; out[k] = (p + (q - p) * fz) * scale; }
+    return out;
+  };
+  const s4 = [0, 0, 0, 0], t4 = [0, 0, 0, 0];
+  // -> { e, d, axis, dx, dz (heading), k (heading confidence: the shader uses the street frame only above 0.985), tE (if data2), pond }
+  const js = (x, z) => {
+    const u = (x - f.x0) / W, v = (z - f.z0) / H;
+    if (u < 0 || v < 0 || u > 1 || v > 1) return { e: 1e3, d: 0, axis: 0, dx: 1, dz: 0, k: 0, pond: 1 };
+    sample(vals, x, z, s4, 1);
+    const th = Math.abs(s4[2]) + Math.abs(s4[3]) < 1e-4 ? 0 : 0.5 * Math.atan2(s4[3], s4[2]), dx = Math.sin(th), dz = Math.cos(th);
+    const r = { e: s4[0], d: s4[1], axis: Math.abs(dx) > Math.abs(dz) ? 0 : 1, dx, dz, k: Math.hypot(s4[2], s4[3]), pond: 1 };
+    if (vals2) { sample(vals2, x, z, t4, 1); r.tE = t4[0] * 4; r.pond = t4[1]; }
+    return r;
+  };
+  return { js, tex, layers: L, xf, field: f };
 }
 
 // ---- small helpers for generated textures ----------------------------------------------------

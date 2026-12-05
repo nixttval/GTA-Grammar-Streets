@@ -11,6 +11,32 @@
 //
 // halo: true lights also get a camera-facing glow (instanced quads, drawn by the post chain after
 // the scene so they can test the scene depth for occlusion): the glare of a lamp in damp air.
+//
+// API for levels (Phase 1; all off by default, so Times Square scores exactly as before):
+//   addLight({ ..., cat, grid })
+//     cat   time-of-day category: the preset's lights[cat] gain scales it (src/data/tod.js). Defaults to
+//           state.cat, which main.js sets to the building module's name. A category the preset has no gain for runs
+//           at 1 day and night: right for 'signal', 'vehicle', 'dynamic'; wrong for lamps built inside a module
+//           named 'brisbane'. So builders use 'street' (lamps), 'buildings' (shop, door, lobby lights), 'props',
+//           'billboards', 'signal' (always on), or a level maps its module name with level.lightCats.
+//     grid  true: a light that stays put (a lamp, a shop spot). It is kept in a spatial hash and only the cells
+//           within state.gridRadius (default 400 m) of the camera are scored for the pool, and those within
+//           state.haloRadius (default 900 m) are offered halos (still the nearest MAX_HALOS), so a level can register
+//           thousands without a per-frame pass over all of them. Moving one through
+//           h.set({ pos }) re-files it; writing h.pos directly does not (don't, for a grid light).
+//   G.level.lightCats  { moduleName: cat }: categories renamed at registration (e.g. { brisbane: 'street' }).
+//   state (G.render.lightState)
+//     .cat                 plain writable property (main.js assigns it per module)
+//     .push(cat, { grid }?) / .pop()   set a category (null: keep it) and optionally the grid default for a builder,
+//                          and put the previous pair back
+//     .with(cat, fn, { grid }?)  run fn with that category (and grid default), restoring both even if fn throws;
+//                          returns fn's result. The kits (street/lamps.js, buildings/*) pass no grid flag, so
+//                          wrapping a whole static builder in with('street', fn, { grid: true }) files every light
+//                          it registers in the hash. (A grid light must only move through h.set({ pos }).)
+//     .grid                the default for addLight's grid (false; o.grid overrides it per light)
+//     .gridRadius          metres of grid cells scored around the camera (FAR_CUT 260 + a long reach)
+//     .haloRadius          metres of grid cells whose lights may draw a halo
+//   lights.gains[cat]      the active preset's gains (applyLook in render/index.js refills it on a time-of-day switch)
 import * as THREE from 'three';
 import { fogGLSL } from './atmosphere.js';
 import { prepareShadowTarget } from './shadows.js';
@@ -183,11 +209,23 @@ export function createLights(G, scene, { points = 24, spots = 8, fog, shadowSpot
   // names one) and each category has a gain, so "street lamps off at midday" is one number in
   // src/data/tod.js. Categories without a gain run at 1 (signals, vehicle lamps, muzzle flashes).
   const gains = {};
-  const api = { cat: 'boot' }, trim = G.params.headtrim !== '0', fwdTerm = G.params.poolfwd === '1';
+  const stack = [];
+  const api = {
+    cat: 'boot', grid: false, gridRadius: 400, haloRadius: 900,
+    push(cat, o) { stack.push([api.cat, api.grid]); if (cat != null) api.cat = cat; if (o && 'grid' in o) api.grid = !!o.grid; return api; },
+    pop() { if (stack.length) [api.cat, api.grid] = stack.pop(); return api.cat; },
+    with(cat, fn, o) { api.push(cat, o); try { return fn(); } finally { api.pop(); } },
+  }, trim = G.params.headtrim !== '0', fwdTerm = G.params.poolfwd === '1';
   const gainOf = (h) => gains[h.cat] ?? 1;
+  // static lights in a spatial hash (opt-in, `grid: true`): GRID m square buckets keyed by integer cell
+  const GRID = 64, buckets = new Map(), dyn = [], near = [], nearHalo = [];
+  const keyOf = (x, z) => (Math.floor(x / GRID) + 32768) * 65536 + (Math.floor(z / GRID) + 32768);
+  const file = (h) => { const k = keyOf(h.pos.x, h.pos.z); let b = buckets.get(k); if (!b) buckets.set(k, b = []); b.push(h); h._k = k; };
+  const unfile = (h) => { const b = buckets.get(h._k); const i = b ? b.indexOf(h) : -1; if (i >= 0) b.splice(i, 1); };
   function addLight(o = {}) {
+    const cat0 = o.cat || api.cat, cats = G.level?.lightCats;
     const h = {
-      cat: o.cat || api.cat, _i: 0,
+      cat: (cats && cats[cat0]) || cat0, _i: 0, grid: !!(o.grid ?? api.grid),
       type: o.type === 'spot' ? 'spot' : 'point',
       pos: new THREE.Vector3(...(o.pos || [0, 3, 0])),
       dir: new THREE.Vector3(...(o.dir || [0, -1, 0])).normalize(),
@@ -200,16 +238,21 @@ export function createLights(G, scene, { points = 24, spots = 8, fog, shadowSpot
       weight: 0, _s: 0,
       set(p) {
         for (const k in p) {
-          if (k === 'pos') h.pos.set(p.pos[0], p.pos[1], p.pos[2]);
+          if (k === 'pos') { h.pos.set(p.pos[0], p.pos[1], p.pos[2]); if (h.grid && keyOf(h.pos.x, h.pos.z) !== h._k) { unfile(h); file(h); } }
           else if (k === 'dir') h.dir.set(p.dir[0], p.dir[1], p.dir[2]).normalize();
           else if (k === 'color') h.color.set(p.color);
           else h[k] = p[k];
         }
         return h;
       },
-      remove() { const i = registered.indexOf(h); if (i >= 0) registered.splice(i, 1); },
+      remove() {
+        const i = registered.indexOf(h); if (i < 0) return;
+        registered.splice(i, 1);
+        if (h.grid) unfile(h); else { const j = dyn.indexOf(h); if (j >= 0) dyn.splice(j, 1); }
+      },
     };
     registered.push(h);
+    if (h.grid) file(h); else dyn.push(h);
     return h;
   }
 
@@ -236,15 +279,36 @@ export function createLights(G, scene, { points = 24, spots = 8, fog, shadowSpot
     const band = Math.max(5, Math.abs(cut) * 0.18);
     for (let i = 0; i < list.length; i++) list[i].weight = i < n ? Math.min(1, Math.max(0, (cut - list[i]._s) / band)) : 0;
   }
+  // The lights considered this frame: every non-grid light (in registration order, as before) and the grid lights
+  // in cells within gridRadius (pool) / haloRadius (halos) of the camera. Without grid lights both are `dyn`, i.e.
+  // all registered lights, as before.
+  let cand = dyn, haloSrc = dyn;
+  function gather(cp) {
+    if (!buckets.size) { cand = haloSrc = dyn; return; }
+    near.length = 0; nearHalo.length = 0;
+    for (let i = 0; i < dyn.length; i++) { near.push(dyn[i]); nearHalo.push(dyn[i]); }
+    const pad = GRID * 0.7072, R2 = (api.gridRadius + pad) ** 2, H2 = (api.haloRadius + pad) ** 2, R = Math.max(api.gridRadius, api.haloRadius);
+    const i0 = Math.floor((cp.x - R) / GRID), i1 = Math.floor((cp.x + R) / GRID), j0 = Math.floor((cp.z - R) / GRID), j1 = Math.floor((cp.z + R) / GRID);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const dx = (i + 0.5) * GRID - cp.x, dz = (j + 0.5) * GRID - cp.z, d2 = dx * dx + dz * dz;
+      if (d2 > R2 && d2 > H2) continue;
+      const b = buckets.get((i + 32768) * 65536 + (j + 32768));
+      if (!b) continue;
+      if (d2 <= R2) for (let k = 0; k < b.length; k++) near.push(b[k]);
+      if (d2 <= H2) for (let k = 0; k < b.length; k++) if (b[k].halo) nearHalo.push(b[k]);
+    }
+    cand = near; haloSrc = nearHalo;
+  }
   function update(camera) {
     const cp = camera.position;
     camera.getWorldDirection(fwd);
     pts.length = 0; sps.length = 0;
+    gather(cp);
     // (a light further than FAR_CUT beyond its own reach scores far worse than any of the pool's nearest: it is left
     // out of the sort, unless so few lights are near that every one counts)
     let far = 0;
-    for (let i = 0; i < registered.length; i++) {
-      const h = registered[i];
+    for (let i = 0; i < cand.length; i++) {
+      const h = cand[i];
       h._i = h.intensity * gainOf(h);
       if (!h.on || !(h._i > 0) || h.haloOnly) { h.weight = 0; continue; }
       h._s = score(h, cp);
@@ -319,13 +383,13 @@ export function createLights(G, scene, { points = 24, spots = 8, fog, shadowSpot
   quad.setAttribute('iPos', aPos); quad.setAttribute('iCol', aCol); quad.setAttribute('iDir', aDir); quad.setAttribute('iSize', aSize);
   quad.instanceCount = 0;
   const haloUniforms = {
-    tDepth: { value: null }, uNearFar: { value: new THREE.Vector2(0.1, 2500) },
+    tDepth: { value: null }, uNearFar: { value: new THREE.Vector2(0.1, 2500) }, uFogDatum: { value: 0 },
     uFogColor: { value: new THREE.Color(0x6e6478) }, uFogDensity: { value: 0.004 }, uGain: { value: 1 },
   };
   const haloMat = new THREE.ShaderMaterial({
     uniforms: haloUniforms, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
     vertexShader: /* glsl */`
-      uniform sampler2D tDepth; uniform vec2 uNearFar; uniform vec3 uFogColor; uniform float uFogDensity; uniform float uGain;
+      uniform sampler2D tDepth; uniform vec2 uNearFar; uniform vec3 uFogColor; uniform float uFogDensity; uniform float uGain; uniform float uFogDatum;
       attribute vec3 iPos; attribute vec3 iCol; attribute vec4 iDir; attribute float iSize;
       varying vec2 vUv; varying vec3 vCol; varying float vFog; varying float vCore;
       ${fogGLSL(fog)}
@@ -358,7 +422,7 @@ export function createLights(G, scene, { points = 24, spots = 8, fog, shadowSpot
           float dc = dot( iDir.xyz, toCam );
           facing = 0.04 + 0.96 * smoothstep( cos( min( iDir.w * 1.25 + 0.25, 3.1 ) ), cos( iDir.w * 0.6 ), dc );
         }
-        vec4 fg = runoffFog( iPos - cameraPosition, cameraPosition.y, uFogColor, uFogDensity );
+        vec4 fg = runoffFog( iPos - cameraPosition, cameraPosition.y, uFogColor, uFogDensity, uFogDatum );
         vFog = fg.a;
         vCol = iCol * vis * facing * uGain * ( 1.0 - 0.75 * fg.a );
         mv.xy += position.xy * size;
@@ -397,7 +461,7 @@ export function createLights(G, scene, { points = 24, spots = 8, fog, shadowSpot
     let n = 0;
     const P = aPos.array, C = aCol.array, D = aDir.array, S = aSize.array;
     haloCand.length = 0;
-    for (let i = 0; i < registered.length; i++) { const h = registered[i]; if (h.halo && h.on && h.intensity * gainOf(h) > 0) haloCand.push(h); }
+    for (let i = 0; i < haloSrc.length; i++) { const h = haloSrc[i]; if (h.halo && h.on && h.intensity * gainOf(h) > 0) haloCand.push(h); }
     // (a halo drawn last frame keeps its place against one a little nearer, so lamps on a moving car at the cut do not
     // swap with a static lamp every frame: the choice only changes when distances change by more than a fifth)
     if (haloCand.length > MAX_HALOS) { for (const h of haloCand) h._hd = ((h.pos.x - cp.x) ** 2 + (h.pos.y - cp.y) ** 2 + (h.pos.z - cp.z) ** 2) * (h._hs ? 0.64 : 1); haloCand.sort(byHaloD); for (let i = 0; i < haloCand.length; i++) haloCand[i]._hs = i < MAX_HALOS; }

@@ -7,6 +7,25 @@
 //   view=ao|planar|shadow|depth|bloom|rays|hdr|combine   debug views of single stages
 //   exposure= sky= env= fog= tm=agx|aces|neutral|filmic bloom= bthresh= vig= grain= ca= grade=
 //   planar=0 ao=0 rays=0 halo=0 smaa=0 sharp= msaa= lights=<points>,<spots>
+//   fogdatum=0 shadowground=0   (terrain levels: the old y = 0 fog datum / cascade centring, for comparison)
+//
+// Terrain levels (Phase 1). Nothing here changes a flat level (Times Square): each needs a level field or a call.
+//   Fog datum: the height fog and the post haze thin with height above a reference ground, not above y = 0.
+//     Taken once a frame at the camera from G.level.fogDatumAt(x, z) (or level.fogDatum, a function or a number);
+//     G.render.setFogDatum(v) overrides it: a number, a function (x, z) -> y, or null for the level's again.
+//     G.render.fogDatum is the value used this frame.
+//   Shadow cascades: shadows.js centres each sun cascade at min(camY, 30) / 2, i.e. on ground at y = 0. On a level
+//     with G.level.kind === 'terrain' and G.level.terrainY the centre is moved after each cascade update to
+//     terrainY(centre) + min(camY - terrainY(camera), 30) / 2 (re-snapped to the cascade's texel grid), so the tight
+//     cascades sit on the player. G.render.shadowGround = fn (x, z) -> y | null overrides. (The proper fix is one line
+//     in shadows.js update(): c.y = ground + Math.min(c.y - ground, 30) * 0.5; this stands in until its owner does it.)
+//     followSun(G, group) (world/sunshadow.js) only needs G.tod, so a terrain level can call it as Times Square does.
+//   Environment map: p.sky.envOpen = [lo, hi] (default [0.03, 0.45]): the band of elevation sin over which the
+//     reflected "city" ring at the horizon gives way to open sky; lower both for open hillsides and parkland.
+//     p.sky.envGroundEdge (default -0.08): where the dark ground starts below the horizon. G.level.skyEnv supplies
+//     level defaults for any p.sky env key a preset leaves out (presets set envCity, envFloor, ... themselves).
+//   Lights: G.render.lightState (.cat, .push/.pop/.with, .gridRadius), addLight({ cat, grid }), G.render.lightGains,
+//     G.level.lightCats: see the header of lights.js.
 import * as THREE from 'three';
 import { createSky } from '../core/sky.js';
 import { patchShadowChunks, createCascades, DETAIL_LAYER } from './shadows.js';
@@ -39,14 +58,16 @@ function skyPatch(sky, az, out) {
 // toward a dim "city" tone, the sun disc clamped (the DirectionalLight is the sun) and a dark
 // ground. Reflections on glass and car paint then show sky above and dusk-dark city at the horizon.
 function buildStreetEnv(renderer, sky, warmRaw, coolRaw, k) {
+  const open = k.envOpen || [0.03, 0.45];
   const city = coolRaw.clone().multiplyScalar(k.envCity).add(warmRaw.clone().multiplyScalar(k.envCityWarm));
   const ground = coolRaw.clone().multiplyScalar(k.envGround).add(warmRaw.clone().multiplyScalar(k.envGroundWarm || 0));
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
-    uniforms: { uMap: sky.uniforms.uMap, uRot: sky.uniforms.uRot, uFlipV: sky.uniforms.uFlipV, uCity: { value: city }, uGround: { value: ground }, uFloor: { value: k.envFloor }, uClamp: { value: k.sunClamp } },
+    uniforms: { uMap: sky.uniforms.uMap, uRot: sky.uniforms.uRot, uFlipV: sky.uniforms.uFlipV, uCity: { value: city }, uGround: { value: ground }, uFloor: { value: k.envFloor }, uClamp: { value: k.sunClamp },
+      uOpen: { value: new THREE.Vector2(open[0], open[1]) }, uGroundEdge: { value: k.envGroundEdge ?? -0.08 } },
     vertexShader: /* glsl */`varying vec3 vDir; void main() { vDir = normalize( position ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D uMap; uniform float uRot; uniform float uFlipV; uniform vec3 uCity; uniform vec3 uGround; uniform float uFloor; uniform float uClamp;
+      uniform sampler2D uMap; uniform float uRot; uniform float uFlipV; uniform vec3 uCity; uniform vec3 uGround; uniform float uFloor; uniform float uClamp; uniform vec2 uOpen; uniform float uGroundEdge;
       varying vec3 vDir;
       void main() {
         vec3 d = normalize( vDir );
@@ -54,9 +75,9 @@ function buildStreetEnv(renderer, sky, warmRaw, coolRaw, k) {
         float v = asin( clamp( max( d.y, 0.0 ), -1.0, 1.0 ) ) / 3.14159265359 + 0.5;
         v = mix( v, 1.0 - v, uFlipV );
         vec3 c = min( texture2D( uMap, vec2( u, clamp( v, 0.0, 1.0 ) ) ).rgb, vec3( uClamp ) );
-        float open = smoothstep( 0.03, 0.45, d.y );
+        float open = smoothstep( uOpen.x, uOpen.y, d.y );
         c = mix( uCity, c, mix( uFloor, 1.0, open ) );
-        c = mix( c, uGround, 1.0 - smoothstep( -0.08, 0.0, d.y ) );
+        c = mix( c, uGround, 1.0 - smoothstep( uGroundEdge, 0.0, d.y ) );
         gl_FragColor = vec4( c, 1.0 );
       }`,
   });
@@ -122,7 +143,7 @@ export async function create(G, canvas) {
     sky.uniforms.uIntensity.value = skyGain;
     skyPatch(sky, sunAz, warmRaw); skyPatch(sky, sunAz + Math.PI, coolRaw);
     let env = envCache.get(name);
-    if (!env) { env = buildStreetEnv(renderer, sky, warmRaw, coolRaw, p.sky); envCache.set(name, env); }
+    if (!env) { env = buildStreetEnv(renderer, sky, warmRaw, coolRaw, { ...(G.level.skyEnv || {}), ...p.sky }); envCache.set(name, env); }
     scene.environment = env;
     scene.environmentIntensity = num('env', p.sky.env);
     warm.copy(warmRaw).multiplyScalar(skyGain * p.fog.warm);
@@ -196,7 +217,34 @@ export async function create(G, canvas) {
   planar.enabled = planarOn;
   if (!planarOn) planar.uniforms.uPlanarOn.value = 0;
   planar.lightMode = lights.mirrorMode;
-  const post = createPost(G, renderer, { fog: fogOpts, sunDir, halo: lights.halo });
+  const post = createPost(G, renderer, { fog: fogOpts, sunDir, halo: lights.halo, fogRef: fogU.fogRef });
+
+  // ---- terrain: fog datum and ground-following cascades (see the header) ---------------------------
+  const lvl = G.level || {};
+  const levelDatum = P.fogdatum === '0' ? 0 : (lvl.fogDatumAt || lvl.fogDatum || 0);
+  let datumSrc = levelDatum;
+  function setDatum(cam) {
+    const d = typeof datumSrc === 'function' ? datumSrc(cam.x, cam.z) : +datumSrc || 0;
+    fogU.fogRef.x = Number.isFinite(d) ? d : 0;
+  }
+  const Y_UP = new THREE.Vector3(0, 1, 0), _cr = new THREE.Vector3(), _cu = new THREE.Vector3();
+  // Re-centre the cascades shadows.js has just moved: the same centre in x/z, at the ground under it plus half the
+  // camera's height above its own ground. (A target whose y is still the one written here has not been moved since:
+  // correcting it again would creep, as the re-snap shifts x/z a little.)
+  function groundCascades(camera) {
+    const gy = api.shadowGround; if (!gy) return;
+    _cr.crossVectors(Y_UP, sunDir).normalize(); _cu.crossVectors(sunDir, _cr).normalize();
+    const cp = camera.position, above = Math.min(Math.max(cp.y - gy(cp.x, cp.z), 0), 30) * 0.5;
+    for (const l of cascades.lights) {
+      const c = l.target.position, texel = l.userData.texel;
+      if (c.y === l.userData.groundY) continue;
+      c.y = gy(c.x, c.z) + above;
+      const v = c.dot(_cu); c.addScaledVector(_cu, Math.round(v / texel) * texel - v);
+      l.position.copy(c).addScaledVector(sunDir, l.userData.dist);
+      l.userData.groundY = c.y;
+      l.target.updateMatrixWorld(); l.updateMatrixWorld();
+    }
+  }
   // The rest of a preset: haze, sun light, local-light gains, exposure and grade.
   function applyLook(p) {
     fogU.fogSun.set([sunDir.x, sunDir.y, sunDir.z]); fogU.fogWarm.set([warm.r, warm.g, warm.b]);
@@ -412,7 +460,11 @@ export async function create(G, canvas) {
     kind: 'full', renderer, casterLayer: DETAIL_LAYER, sun: cascades.sun, sunDir, sky, cascades, post,
     planar: planarOn ? planar : null,
     addLight: lights.addLight, lights: lights.lights,
-    lightState: lights.state,          // .cat: the category given to lights registered from now on
+    lightState: lights.state,          // .cat: the category given to lights registered from now on; .push/.pop/.with (lights.js)
+    lightGains: lights.gains,          // the active preset's gain per light category
+    fogDatum: 0,                       // the fog's reference ground this frame (terrain levels; 0 on a flat one)
+    setFogDatum(v) { datumSrc = v === null || v === undefined ? levelDatum : v; },
+    shadowGround: P.shadowground !== '0' && lvl.kind === 'terrain' && typeof lvl.terrainY === 'function' ? lvl.terrainY : null,
     fogUniforms: fogU.uniforms,        // for custom shaders that include the fog chunks
     // Switch the time of day (called by G.tod.set). Loads the sky image the first time it is used.
     async setTod(p, name) { await applySky(p, name); applyLook(p); },
@@ -515,7 +567,9 @@ export async function create(G, canvas) {
       camera.updateMatrixWorld();
       if (wu.on) warmScan();
       sky.dome.position.copy(camera.position);
+      setDatum(camera.position); api.fogDatum = fogU.fogRef.x;
       cascades.update(camera, G.time.frame);
+      groundCascades(camera);
       lights.update(camera);
       // one pass over the scene graph's transforms a frame, not one per render of it (mirror, then picture);
       // after everything above has put its lights and the sky dome where they belong

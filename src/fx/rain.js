@@ -5,12 +5,23 @@
 // on car roofs and pavements near the camera. Everything follows G.weather (src/core/tod.js), which eases.
 //
 //   Y toggles rain in play; G.weather.set('rain' | 'clear') does the same from anywhere.
+//
+// Levels with ground that is not flat (G.level.terrainY and G.groundY, e.g. Brisbane; Times Square has neither: its
+// shader gets fxGround() = 0.0 and FX_FLOOR0 = 0.0 constants, so the same output as before):
+//   - the road splashes and the mist band stand on the ground: a GROUND_N x GROUND_N R32F texture of G.groundY at
+//     GROUND_CELL m spacing (+-32 m) round the camera, refilled on the CPU when the camera moves GROUND_STEP m from
+//     its centre (snapped to that grid), read bilinearly in the vertex shader (fxGround). Beyond it, the edge value;
+//   - the falling columns are not clamped to y >= 0 (the ground may be below sea level);
+//   - CPU splashes (hooks.splash): on cars, and off the road (G.surfaceAt not 'road'), instead of "y > 0.05";
+//   - puddle rings: surfaces 'road', 'sidewalk', 'alley', 'walk', 'path' (any level).
+//   makeRain(G, shared, hooks).ground = { tex, refill(x, z) } (null on flat levels), for tools that move the camera.
 import * as THREE from 'three';
 import { GLSL_LIGHTS, GLSL_FOG_V, GLSL_QUAD, GLSL_PLIT, quadGeometry, fxMaterial } from './shared.js';
 import { installRainRipples } from '../render/wetground.js';
 
 // kinds: 0 near streaks, 1 mid, 2 far, 3 road splashes, 4 ground mist, 5 rings on puddles (fixed in the world)
 const COUNTS = [600, 10000, 9000, 2600, 160];
+const GROUND_N = 128, GROUND_CELL = 0.5, GROUND_STEP = 4;   // 64 m square, 16 K groundY calls per refill
 const OVERCAST = '/assets/world/kloofendal_overcast_puresky/kloofendal_overcast_puresky_2k.hdr';
 
 const VERT = /* glsl */`
@@ -18,6 +29,7 @@ const VERT = /* glsl */`
   uniform float uTime; uniform vec3 uWind; uniform float uRain; uniform float uWet; uniform vec3 uFall; uniform float uStreaksOnly;
   varying vec2 vUv; varying vec4 vColor; varying vec4 vMisc; varying vec4 vExtra; varying vec4 vPlane; varying vec3 vWorld; varying vec3 vLit; varying float vFog;
   ${GLSL_LIGHTS} ${GLSL_FOG_V} ${GLSL_QUAD} ${GLSL_PLIT}
+  ${'/*GROUND*/'}
   float rh(float n) { return fract(sin(n * 127.1) * 43758.5453); }
   void hideIt() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vColor = vec4(0.0); vLit = vec3(0.0); vUv = vec2(0.0); vMisc = vec4(0.0); vExtra = vec4(0.0); vPlane = vec4(0.0, 0.0, 0.0, 1e4); vWorld = vec3(0.0); vFog = 0.0; }
   // a world-locked position that wraps round the camera in a square of half-size R
@@ -33,7 +45,7 @@ const VERT = /* glsl */`
       R = kind < 0.5 ? 5.0 : kind < 1.5 ? 15.0 : 42.0;
       float Hh = kind < 0.5 ? 7.0 : kind < 1.5 ? 14.0 : 30.0;
       vec2 xz = wrapXZ(aSeed.xy * 2.0 * R + uFall.xz * uTime, R);
-      float y0 = max(0.0, cameraPosition.y - Hh * 0.3);
+      float y0 = max(FX_FLOOR0, cameraPosition.y - Hh * 0.3);
       // height above the bottom of the column, falling: uFall.y is negative, so the phase must DECREASE with time
       // (it used to add the fall speed, and every drop rose from the ground into the sky)
       float y = y0 + Hh * fract(aSeed.z + uTime * uFall.y / Hh);
@@ -49,14 +61,14 @@ const VERT = /* glsl */`
       float period = 0.45 + 0.3 * aSeed.z, TT = uTime / period + aSeed.z * 7.0, cyc = floor(TT); k = TT - cyc;
       R = 16.0;
       vec2 xz = wrapXZ((aSeed.xy + vec2(rh(cyc + aSeed.x * 91.0), rh(cyc * 1.7 + aSeed.y * 53.0))) * 2.0 * R, R);
-      c = vec3(xz.x, 0.014, xz.y);
+      c = vec3(xz.x, fxGround(xz) + 0.014, xz.y);
       orient = 2.0; shape = 3.0; addMix = 0.85; size = mix(0.012, 0.075, sqrt(k)); alpha = (1.0 - k) * 0.55 * step(k, 0.6) * (1.0 - smoothstep(0.7 * R, R, length(xz - cameraPosition.xz)));
       k = clamp(k / 0.6, 0.0, 1.0);
     } else if (kind < 4.5) {
       // the mist band heavy rain throws up off the ground, lit like steam by the lamps and screens
       R = 45.0;
       vec2 xz = wrapXZ(aSeed.xy * 2.0 * R + uWind.xz * uTime * 1.5, R);
-      c = vec3(xz.x, 0.35 + 0.9 * aSeed.z, xz.y);
+      c = vec3(xz.x, fxGround(xz) + 0.35 + 0.9 * aSeed.z, xz.y);
       shape = 0.0; orient = 0.0; addMix = 0.0; emis = -2.0; soft = 1.0; erode = -0.25; size = 3.5 + 3.0 * aSeed.z;
       axis = vec3(1.6, 0.55, 0.0); rot = aSeed.x * 0.3;
       float dd = length(xz - cameraPosition.xz);
@@ -103,7 +115,7 @@ export function makeRain(G, shared, hooks = {}) {
     const k = Math.min(3.2, Math.max(1, (Lp.maxX - Lp.minX) * (Lp.maxZ - Lp.minZ) / (624 * 634))), want = Math.round(22000 * k);
     for (let i = 0; i < 160000 * k && rings.length < want; i++) {
       const x = Lp.minX + rng() * (Lp.maxX - Lp.minX), z = Lp.minZ + rng() * (Lp.maxZ - Lp.minZ), surf = G.surfaceAt(x, z);
-      if (surf !== 'road' && surf !== 'sidewalk' && surf !== 'alley') continue;
+      if (surf !== 'road' && surf !== 'sidewalk' && surf !== 'alley' && surf !== 'walk' && surf !== 'path') continue;
       u.value = 1; const d1 = G.mats.puddleAt(x, z); if (d1 < 0.35) continue;
       u.value = 0.75; const d2 = G.mats.puddleAt(x, z);
       // the wetness at which this spot fills: 1 if only at full wetness, lower if it is a deep hollow
@@ -121,7 +133,38 @@ export function makeRain(G, shared, hooks = {}) {
   geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 4)); geo.setAttribute('aKind', new THREE.InstancedBufferAttribute(kind, 4));
   geo.instanceCount = total;
   const uStreaksOnly = { value: 0 }, uRain = { value: 0 }, uWet = { value: 0 }, uFall = { value: new THREE.Vector3(0.6, -8.5, 0.3) };
-  const mat = fxMaterial({ ...shared.uniforms, uRain, uWet, uFall, uStreaksOnly }, VERT);
+  // ground under the splashes and mist (terrain levels only; flat levels keep y = 0 as constants)
+  const terrain = !!(G.level?.terrainY && G.groundY);
+  let ground = null, gData = null;
+  const uGround = { value: null }, uGroundO = { value: new THREE.Vector2(1e9, 1e9) };
+  if (terrain) {
+    gData = new Float32Array(GROUND_N * GROUND_N);
+    const tex = new THREE.DataTexture(gData, GROUND_N, GROUND_N, THREE.RedFormat, THREE.FloatType);
+    tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    uGround.value = tex;
+    const H = GROUND_N * GROUND_CELL / 2;
+    const refill = (cx, cz) => {
+      cx = Math.round(cx / GROUND_STEP) * GROUND_STEP; cz = Math.round(cz / GROUND_STEP) * GROUND_STEP;
+      if (cx === uGroundO.value.x + H && cz === uGroundO.value.y + H) return;
+      const x0 = cx - H, z0 = cz - H;
+      for (let j = 0; j < GROUND_N; j++) for (let i = 0; i < GROUND_N; i++) gData[j * GROUND_N + i] = G.groundY(x0 + i * GROUND_CELL, z0 + j * GROUND_CELL);
+      uGroundO.value.set(x0, z0); tex.needsUpdate = true;
+    };
+    ground = { tex, refill };
+  }
+  const GROUND = terrain ? /* glsl */`
+  uniform sampler2D uGround; uniform vec2 uGroundO;
+  const float FX_FLOOR0 = -1e4;
+  float fxGround(vec2 p) {
+    vec2 g = clamp((p - uGroundO) / ${GROUND_CELL.toFixed(3)}, vec2(0.0), vec2(${(GROUND_N - 1.001).toFixed(3)}));
+    ivec2 i = ivec2(floor(g)); vec2 f = g - floor(g);
+    float a = texelFetch(uGround, i, 0).r, b = texelFetch(uGround, i + ivec2(1, 0), 0).r;
+    float c = texelFetch(uGround, i + ivec2(0, 1), 0).r, d = texelFetch(uGround, i + ivec2(1, 1), 0).r;
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }` : /* glsl */`
+  const float FX_FLOOR0 = 0.0;
+  float fxGround(vec2 p) { return 0.0; }`;
+  const mat = fxMaterial({ ...shared.uniforms, uRain, uWet, uFall, uStreaksOnly, ...(terrain ? { uGround, uGroundO } : {}) }, VERT.replace('/*GROUND*/', GROUND));
   const ripples = installRainRipples(G);   // rings in the puddles' own mirror (the road material, patched)
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'fx_rain'; mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.visible = false;
   mesh.layers.set(0);
@@ -165,6 +208,7 @@ export function makeRain(G, shared, hooks = {}) {
     if (ripples) ripples.value = rain;
     uRain.value = rain; uWet.value = Math.max(wet, G.tod?.cur?.wetness ?? 0);
     mesh.visible = rain > 0.003;
+    if (ground && mesh.visible) ground.refill(G.camera.position.x, G.camera.position.z);
     uFall.value.set(0.22, -8.5, 0.12);   // straight down: a lean of under two degrees, the same for every layer
     // the ground: as wet as the hour or the weather makes it (?wet= still overrides)
     if (G.mats?.uniforms?.uWetness && G.params.wet === undefined) G.mats.uniforms.uWetness.value = Math.max(G.tod?.cur?.wetness ?? 0, wet);
@@ -186,9 +230,10 @@ export function makeRain(G, shared, hooks = {}) {
           const h = v.heading || 0, s = Math.sin(h), cc = Math.cos(h), dx = x - v.pos.x, dz = z - v.pos.z, dm = v.dims || { length: 4.6, width: 1.8, height: 1.4 };
           if (Math.abs(dx * s + dz * cc) < dm.length * 0.32 && Math.abs(dx * cc - dz * s) < dm.width * 0.42) { y = v.pos.y + dm.height; onCar = true; break; }
         }
-        if (onCar || y > 0.05) hooks.splash(_v.set(x, y, z), onCar);
+        // (the GPU field draws the road; flat levels: the road is the ground at y = 0)
+        if (onCar || (terrain ? G.surfaceAt?.(x, z) !== 'road' : y > 0.05)) hooks.splash(_v.set(x, y, z), onCar);
       }
     }
   }
-  return { mesh, update, rings: nRings, instances: total };
+  return { mesh, update, rings: nRings, instances: total, ground };
 }

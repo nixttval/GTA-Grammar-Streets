@@ -15,6 +15,10 @@
 // sign and a dark wall still steps after the tone curve; SMAA finds exactly those edges and blends
 // along them with sub-pixel coverage, leaving everything that is not an edge untouched. (It replaced
 // FXAA, which softened lettering, brick joints and wires along with the edges.)
+//
+// Terrain levels (Phase 1): createPost(G, renderer, { ..., fogRef }) takes the shared fog datum (atmosphere.js,
+// { x: metres }). The AO fade, the aerial-perspective haze (uCamY / wy) and the halos measure height above fogRef.x
+// instead of above y = 0. Omitted or 0 on a flat level: the same picture as before.
 import * as THREE from 'three';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { fogGLSL } from './atmosphere.js';
@@ -41,7 +45,7 @@ function rt(type = THREE.HalfFloatType, filter = THREE.LinearFilter, format = TH
   return t;
 }
 
-export function createPost(G, renderer, { fog, sunDir, halo }) {
+export function createPost(G, renderer, { fog, sunDir, halo, fogRef = { x: 0 } }) {
   const q = G.quality, P = G.params;
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -158,7 +162,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
   const FARDEF = HZ ? '#define FAR_A 120.0\n#define FAR_B 420.0\n#define FAR_TAPS 8\n#define FAR_LUM 0.9\n' : '#define FAR_A 150.0\n#define FAR_B 500.0\n#define FAR_TAPS 4\n#define FAR_LUM 0.0\n';
   const combineMat = mat(FARDEF + DEPTH + fogGLSL(fog) + /* glsl */`
     uniform sampler2D tScene; uniform sampler2D tAO; uniform sampler2D tRays; uniform vec2 uAOTexel; uniform vec2 uRaysTexel;
-    uniform bool uHasRays; uniform float uAOOn; uniform float uAOPower; uniform vec3 uCamR; uniform vec3 uCamU; uniform vec3 uCamF; uniform float uCamY;
+    uniform bool uHasRays; uniform float uAOOn; uniform float uAOPower; uniform vec3 uCamR; uniform vec3 uCamU; uniform vec3 uCamF; uniform float uCamY; uniform float uFogDatum;
     uniform vec3 uFogColor; uniform float uFogDensity; uniform vec4 uFar; uniform vec3 uHaze; uniform vec3 uHazeGlow;
     void main() {
       vec3 c = texture2D( tScene, vUv ).rgb;
@@ -177,7 +181,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
         float ao = pow( sum / w, uAOPower );
         vec2 ndc = vUv * 2.0 - 1.0 + uProjOff;
         vec3 ray = ( uCamF + uCamR * ndc.x * uInvProj.x + uCamU * ndc.y * uInvProj.y ) * L;
-        float fogA = runoffFog( ray, uCamY, uFogColor, uFogDensity ).a;
+        float fogA = runoffFog( ray, uCamY, uFogColor, uFogDensity, uFogDatum ).a;
         ao = mix( ao, 1.0, fogA );
         // occlusion belongs to ambient light: let strongly lit and emissive pixels keep more of their light
         ao = mix( ao, 1.0, clamp( luma( c ) * 0.6 - 0.15, 0.0, 0.7 ) );
@@ -204,7 +208,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
         // height, in the colour of the sky's haze for the hour (the fog colour) plus, after dark, the glow
         // of the lit screens and signs (uHazeGlow, from the lights registered around the camera).
         vec2 ndcH = vUv * 2.0 - 1.0 + uProjOff;
-        float wy = uCamY + ( uCamF.y + uCamR.y * ndcH.x * uInvProj.x + uCamU.y * ndcH.y * uInvProj.y ) * L;
+        float wy = uCamY - uFogDatum + ( uCamF.y + uCamR.y * ndcH.x * uInvProj.x + uCamU.y * ndcH.y * uInvProj.y ) * L;
         float hz = ( 1.0 - exp( - max( L - 80.0, 0.0 ) * uHaze.x ) ) * exp( - max( wy, 0.0 ) * uHaze.y ) * uHaze.z;
         c = mix( c, uFogColor + uHazeGlow, hz );
       }
@@ -215,7 +219,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
     }`, {
     ...shared, tScene: { value: null }, tAO: { value: aoA.texture }, tRays: { value: raysRT.texture }, uAOTexel: { value: new THREE.Vector2() }, uRaysTexel: { value: new THREE.Vector2() },
     uHasRays: { value: false }, uAOOn: { value: q.ao ? 1 : 0 }, uAOPower: { value: Number(P.aopow || 1.35) },
-    uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uCamY: { value: 1.7 },
+    uCamR: { value: new THREE.Vector3() }, uCamU: { value: new THREE.Vector3() }, uCamF: { value: new THREE.Vector3() }, uCamY: { value: 1.7 }, uFogDatum: { value: 0 },
     uFogColor: { value: new THREE.Color() }, uFogDensity: { value: 0.004 },
     // ?farblur=<max radius in 1x pixels> (0 off, default 1.4)   ?haze=<density per m>,<height falloff per m>,<most it may cover> (0 off)
     uFar: { value: new THREE.Vector4(P.farblur !== undefined ? Number(P.farblur) : HZ ? 2.4 : 1.4, 0, 0, 0) },
@@ -673,7 +677,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       const cu = combineMat.uniforms, me = camera.matrixWorld.elements;
       cu.tScene.value = sceneRT.texture;
       cu.uCamR.value.set(me[0], me[1], me[2]); cu.uCamU.value.set(me[4], me[5], me[6]); cu.uCamF.value.set(-me[8], -me[9], -me[10]);
-      cu.uCamY.value = camera.position.y;
+      cu.uCamY.value = camera.position.y; cu.uFogDatum.value = fogRef.x;
       if (fogC) cu.uFogColor.value.copy(fogC); cu.uFogDensity.value = fogD;
       draw(combineMat, hdrA);
 
@@ -681,7 +685,7 @@ export function createPost(G, renderer, { fog, sunDir, halo }) {
       if (halo && halo.count() > 0 && G.params.halo !== '0') {
         const hu = halo.uniforms;
         hu.tDepth.value = sceneRT.depthTexture; hu.uNearFar.value.set(camera.near, camera.far);
-        if (fogC) hu.uFogColor.value.copy(fogC); hu.uFogDensity.value = fogD;
+        if (fogC) hu.uFogColor.value.copy(fogC); hu.uFogDensity.value = fogD; if (hu.uFogDatum) hu.uFogDatum.value = fogRef.x;
         const ac = renderer.autoClear; renderer.autoClear = false;
         renderer.setRenderTarget(hdrA); renderer.render(halo.scene, camera);
         renderer.autoClear = ac;

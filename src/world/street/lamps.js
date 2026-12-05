@@ -1,16 +1,30 @@
 // Street lamps: 8.5 m cobra-head lamps staggered along every street, luminaires on some signal
 // poles, shorter post-top lamps on Meridian's sidewalks, and wall packs in the alleys.
 // Every lamp registers a managed light with a halo through G.render.addLight.
+//
+// Exported kit (Phase 1). ctx = { G, B: Bufs, lamps: [] }; heights are absolute (pass the ground y on a hill).
+//   luminaire(ctx, px, pz, y0, dx, dz, reach, rise = 0.75, o = {}) -> lamp record { x, y, z, light, kind, pole }
+//       arm from the pole axis (px, pz) at height y0 over the road along unit (dx, dz), head at its tip.
+//       o.color = LAMP_COLOR (2600 K; AU LED roadway ~ LAMP_COLOR_LED 4000 K), o.cat (light category for the
+//       time-of-day gains: 'street' on Brisbane; default: the building module's own, as on Times Square),
+//       o.head = 'cobra' | 'flat' (flat LED roadway head), o.intensity = 560, o.distance = 32, o.kind = 'street',
+//       o.halo = true, o.haloSize = 1.5
+//   lampPole(ctx, x, y, z, dx, dz, o = {}) -> { x, z, r, lamp }   whole street-light column standing at ground y:
+//       o.style = 'cobra' (TS: flange, transformer base with access door, tapered shaft) | 'au' (plain base plate and
+//       a slimmer octagonal-look shaft), o.h = 7.35 shaft length (arm leaves at y + h + 0.6), o.reach = 2.65,
+//       o.ry = 0 (base turn), o.collide = { y0, y1 } collider span (default y - 0.3 .. y + h + 1.7; TS passes 0 .. 9),
+//       o.collide = false for none, o.light = {...} options for luminaire()
 import * as THREE from 'three';
 import { T, mat, taper, tubeAlong, V3 } from './geom.js';
 import { kerbRuns, alleyMouths, distToRobberPath, inShotLine } from './layout.js';
 
 export const LAMP_COLOR = 0xffb469;      // about 2600 K: warm LED retrofit in an old sodium head
+export const LAMP_COLOR_LED = 0xffe2c4;  // about 4000 K: the flat LED roadway heads of an Australian city
 const POLE = 'metal_galvanized';
 
 // Curved arm + cobra head + light. (px, pz) pole axis, y0 where the arm leaves the pole,
 // (dx, dz) unit direction over the road, reach in metres. Returns the lamp record.
-export function luminaire(ctx, px, pz, y0, dx, dz, reach, rise = 0.75) {
+export function luminaire(ctx, px, pz, y0, dx, dz, reach, rise = 0.75, o = {}) {
   const { G, B } = ctx;
   const steel = B.get(POLE), lens = B.get('@lamp_lens');
   const P = (u, y) => V3(px + dx * u, y, pz + dz * u);
@@ -20,18 +34,49 @@ export function luminaire(ctx, px, pz, y0, dx, dz, reach, rise = 0.75) {
   steel.addGeo(tubeAlong([P(0, y0 - 0.55), P(reach * 0.3, y0 + rise * 0.78)], 0.018, 5, 1), null);
   const ry = Math.atan2(dx, dz);
   const hx = px + dx * (reach + 0.33), hz = pz + dz * (reach + 0.33), hy = yt + 0.01;
-  // cobra head: a flattened teardrop with a drop lens underneath
-  steel.addGeo(T.sphereLo, mat(hx, hy, hz, ry, 0.17, 0.085, 0.4));
-  steel.addGeo(T.box, mat(px + dx * (reach + 0.02), yt, pz + dz * (reach + 0.02), ry, 0.1, 0.09, 0.2));
-  lens.addGeo(T.sphereLo, mat(hx + dx * 0.03, hy - 0.055, hz + dz * 0.03, ry, 0.115, 0.05, 0.25));
+  if (o.head === 'flat') {
+    // flat LED roadway head: a slim tray in line with the arm, the light panel flush underneath
+    steel.addGeo(T.box, mat(hx - dx * 0.05, hy, hz - dz * 0.05, ry, 0.3, 0.07, 0.68, -0.05));
+    steel.addGeo(T.box, mat(hx - dx * 0.05, hy + 0.045, hz - dz * 0.05, ry, 0.24, 0.03, 0.5, -0.05));   // finned top
+    lens.addGeo(T.box, mat(hx - dx * 0.02, hy - 0.038, hz - dz * 0.02, ry, 0.22, 0.012, 0.44, -0.05));
+  } else {
+    // cobra head: a flattened teardrop with a drop lens underneath
+    steel.addGeo(T.sphereLo, mat(hx, hy, hz, ry, 0.17, 0.085, 0.4));
+    steel.addGeo(T.box, mat(px + dx * (reach + 0.02), yt, pz + dz * (reach + 0.02), ry, 0.1, 0.09, 0.2));
+    lens.addGeo(T.sphereLo, mat(hx + dx * 0.03, hy - 0.055, hz + dz * 0.03, ry, 0.115, 0.05, 0.25));
+  }
   const ly = hy - 0.12;
   const light = G.render.addLight({
-    type: 'spot', pos: [hx, ly, hz], dir: [dx * 0.12, -1, dz * 0.12], color: LAMP_COLOR, intensity: 560, distance: 32,
-    angle: 1.2, penumbra: 0.9, halo: true, haloSize: 1.5,
+    type: 'spot', pos: [hx, ly, hz], dir: [dx * 0.12, -1, dz * 0.12], color: o.color ?? LAMP_COLOR, intensity: o.intensity ?? 560, distance: o.distance ?? 32,
+    angle: 1.2, penumbra: 0.9, halo: o.halo ?? true, haloSize: o.haloSize ?? 1.5, cat: o.cat,
   });
-  const rec = { x: hx, y: ly, z: hz, light, kind: 'street', pole: [px, pz] };
+  const rec = { x: hx, y: ly, z: hz, light, kind: o.kind || 'street', pole: [px, pz] };
   ctx.lamps.push(rec);
   return rec;
+}
+
+export function lampPole(ctx, px, y, pz, dx, dz, o = {}) {
+  const { G, B } = ctx, steel = B.get(POLE), ry = o.ry || 0;
+  // (the TS numbers are kept as literals when o.h is not given, so Times Square builds bit for bit as before)
+  const h = o.h ?? 7.35, top = o.h == null ? 8.33 : 0.98 + h, arm = o.h == null ? 7.95 : h + 0.6;
+  if (o.style === 'au') {
+    steel.addGeo(T.box, mat(px, y + 0.02, pz, ry, 0.36, 0.04, 0.36));                               // base plate
+    steel.addGeo(taper(0.11, 0.1, 0.98, 8, true), mat(px, y, pz, ry));                               // base sleeve
+    steel.addGeo(taper(0.1, 0.06, h, 8), mat(px, y + 0.98, pz, ry));                                 // shaft
+    steel.addGeo(T.cyl8c, mat(px, y + top, pz, 0, 0.065, 0.04, 0.065));
+  } else {
+    steel.addGeo(T.cyl8c, mat(px, y, pz, ry, 0.27, 0.035, 0.27));                    // flange
+    steel.addGeo(taper(0.2, 0.165, 0.95, 8, true), mat(px, y + 0.03, pz, ry));        // transformer base
+    steel.addGeo(T.box, mat(px - dx * 0.17, y + 0.5, pz - dz * 0.17, Math.atan2(dx, dz), 0.16, 0.26, 0.03)); // access door
+    steel.addGeo(taper(0.118, 0.068, h, 10), mat(px, y + 0.98, pz));                // shaft
+    steel.addGeo(T.cyl8c, mat(px, y + top, pz, 0, 0.075, 0.05, 0.075));              // cap
+  }
+  const lamp = luminaire(ctx, px, pz, y + arm, dx, dz, o.reach ?? 2.65, 0.75, o.light);
+  if (o.collide !== false) {
+    const c = o.collide || { y0: y - 0.3, y1: y + top + 0.7 };
+    G.collision.addCircle({ x: px, z: pz, r: 0.2, y0: c.y0, y1: c.y1, tag: 'pole' });
+  }
+  return { x: px, z: pz, r: 0.2, lamp };
 }
 
 export function buildLamps(ctx) {
@@ -61,15 +106,8 @@ export function buildLamps(ctx) {
         const lat = side * (s.half + 0.62);
         const px = s.axis === 'x' ? t : s.c + lat, pz = s.axis === 'x' ? s.c + lat : t;
         const dx = s.axis === 'x' ? 0 : -side, dz = s.axis === 'x' ? -side : 0;
-        const ry = (si * 7 + i * 3) * 0.37;
-        steel.addGeo(T.cyl8c, mat(px, H, pz, ry, 0.27, 0.035, 0.27));                    // flange
-        steel.addGeo(taper(0.2, 0.165, 0.95, 8, true), mat(px, H + 0.03, pz, ry));        // transformer base
-        steel.addGeo(T.box, mat(px - dx * 0.17, H + 0.5, pz - dz * 0.17, Math.atan2(dx, dz), 0.16, 0.26, 0.03)); // access door
-        steel.addGeo(taper(0.118, 0.068, 7.35, 10), mat(px, H + 0.98, pz));              // shaft
-        steel.addGeo(T.cyl8c, mat(px, H + 8.33, pz, 0, 0.075, 0.05, 0.075));              // cap
-        luminaire(ctx, px, pz, H + 7.95, dx, dz, 2.65);
+        lampPole(ctx, px, H, pz, dx, dz, { ry: (si * 7 + i * 3) * 0.37, collide: { y0: 0, y1: 9 } });
         poles.push({ x: px, z: pz, r: 0.2, street: s, t, side });
-        G.collision.addCircle({ x: px, z: pz, r: 0.2, y0: 0, y1: 9, tag: 'pole' });
       }
     });
   });
