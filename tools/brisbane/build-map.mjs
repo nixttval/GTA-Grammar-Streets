@@ -1,11 +1,40 @@
 // Builds the Brisbane map the game loads, from the cached elevation (fetch-dem.mjs) and OpenStreetMap
-// (fetch-osm.mjs) data. Writes public/data/brisbane/:
+// (fetch-osm.mjs, extract_osm.py) data. Writes public/data/brisbane/:
 //   ground.bin / ground.json   the ground height, every 2 m, with roads graded flat across and smooth along
 //   class.bin                  what covers the ground in each 2 m cell (paving, grass, water, ballast, sand)
-//   surfaces.bin               draped triangles for roads, footpaths, paths and rail ballast, plus kerb walls
-//   map.json                   road centre lines, buildings, trees, water, parks and names
+//   surfaces.bin               road, footpath, path and rail-ballast triangles, plus kerb edges, indexed per 64 m tile
+//                              (format: tools/brisbane/surfaces-format.md)
+//   map.json                   roads, paths, rails, buildings, trees, furniture, walls, bridges, water, parks, names
 // Usage: node tools/brisbane/build-map.mjs
 // Map data © OpenStreetMap contributors (ODbL 1.0); elevation from AWS Terrain Tiles.
+//
+// GROUND. ground.json interp 'tri2': inside each 2 m cell (i, j) the height is the plane of one of its two triangles,
+// split on (i,j)-(i+1,j+1) when i + j is even and on (i+1,j)-(i,j+1) when odd (the near terrain mesh's diagonals).
+// The surfaces are cut on those triangles, so terrainY + lift is the drawn surface to the millimetre when terrainY
+// interpolates the same way (a bilinear terrainY is off by up to the cell's twist, p99 5 cm on roads).
+//
+// BUILDINGS (map.buildings; heights in metres, y absolute like the ground):
+//   base    lowest ground under the ring - 0.6: walls start here so nothing floats on a slope
+//   y0      datum + minH. The datum is the mean ground under the ring (a part: its building's outline), but at most
+//           max(2 m, 8% of the footprint's width) above the ring's lowest ground (the DEM has the CBD towers baked in
+//           as bumps)
+//   top     datum + height, raised if need be to clear the ground inside the footprint by 0.5 m; then bump = the
+//           metres added (height and levels stay the building's own, so floors are not invented to fill a DEM bump)
+//   height, minH       from OSM (height, min_height), else levels x the class's floor pitch (PITCH below: 4.0 m
+//                      offices and civic, 3.3 apartments, 3.2 houses; plus roof:height, else 1.2 m on flat roofs and
+//                      2 m on pitched), else the median of tagged buildings of the same class within 120 m, else a
+//                      default by type. hSrc says which: height | levels | outline | neighbours | default.
+//   levels, minLevel   floors: building:levels / building:min_level when tagged, else derived from height with the same
+//                      pitch, so levels and height agree
+//   part, outline      building:part areas, and whole buildings 90% inside a bigger one, are their own extrusions
+//                      (outline = their building's id); an outline 90% covered by its parts is dropped; the rest is the
+//                      podium, cut back (several entries with one id) where ground-standing parts stand, as a part
+//                      is where its taller siblings stand; parts that hang in the air (canopies) go to map.canopies
+//   minH > 0           the walls start at y0 (stacked or raised parts), not at base
+// Decided constants (docs/brisbane/critique.md A1): kit-built facades use the facade kit's own grid, authoritative:
+// ground floor 4.6 m, upper floors 3.5 m, parapet 1.1 m (height = 4.6 + (floors - 1) * 3.5 + 1.1); they re-derive
+// their floors from height and their own datum. The pitch here only sets heights from levels; the flat builder keeps
+// its 3.4 m floor from y0.
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 import earcut from 'earcut';
 import { toLocal, EXTENT, ORIGIN, BBOX } from './geo.mjs';
@@ -46,7 +75,18 @@ const PATHS = { footway: 2.4, path: 2.2, cycleway: 2.6, steps: 2.4, bridleway: 2
 const levelOf = (t) => num(t.layer) || 0;
 const elevated = (t) => (t.bridge && t.bridge !== 'no') || (t.tunnel && t.tunnel !== 'no') || t.covered === 'yes' || t.indoor === 'yes' || levelOf(t) !== 0;
 
-const roads = [], paths = [], rails = [];
+// sidewalk tags -> [left, right] of the way's direction, each 'yes', 'no', 'separate' (drawn as its own footway) or '' (untagged)
+const sidewalks = (t) => {
+  const v = (s) => (/^(no|none)$/.test(s) ? 'no' : s === 'separate' ? 'separate' : 'yes');
+  const sw = t.sidewalk || '';
+  let l = sw === 'both' || sw === 'yes' || sw === 'left' ? 'yes' : sw === 'right' || sw === 'no' || sw === 'none' ? 'no' : sw === 'separate' ? 'separate' : '';
+  let r = sw === 'both' || sw === 'yes' || sw === 'right' ? 'yes' : sw === 'left' || sw === 'no' || sw === 'none' ? 'no' : sw === 'separate' ? 'separate' : '';
+  if (t['sidewalk:both']) l = r = v(t['sidewalk:both']);
+  if (t['sidewalk:left']) l = v(t['sidewalk:left']);
+  if (t['sidewalk:right']) r = v(t['sidewalk:right']);
+  return [l, r];
+};
+const roads = [], paths = [], rails = [], elevatedPaths = [];
 for (const w of osm.ways) {
   const t = w.tags, pts = w.coords.map(P);
   if (pts.length < 2) continue;
@@ -60,17 +100,23 @@ for (const w of osm.ways) {
     width = Math.max(3.5, Math.min(26, width));
     const walk = t.sidewalk === 'no' || t.sidewalk === 'none' ? 0 : walk0;
     roads.push({ id: w.id, cls: hw, name: t.name || t.ref || '', width, walk, oneway: t.oneway === '-1' ? -1 : oneway ? 1 : 0, lanes: lanes || null,
-      maxspeed: num(t.maxspeed), bridge: !!(t.bridge && t.bridge !== 'no'), tunnel: !!(t.tunnel && t.tunnel !== 'no'), layer: levelOf(t), atGrade: !elevated(t), pts, nodes: w.nodes });
+      maxspeed: num(t.maxspeed), bridge: !!(t.bridge && t.bridge !== 'no'), tunnel: !!(t.tunnel && t.tunnel !== 'no'), layer: levelOf(t), atGrade: !elevated(t), pts, nodes: w.nodes,
+      ref: t.ref || '', roundabout: t.junction === 'roundabout' || t.junction === 'circular', sidewalk: sidewalks(t), lit: t.lit || '', surface: t.surface || '',
+      bridgeName: t['bridge:name'] || '', tunnelName: t['tunnel:name'] || '', structure: t['bridge:structure'] || '' });
   } else if (hw === 'pedestrian') {
-    if (!elevated(t)) paths.push({ id: w.id, cls: 'pedestrian', width: num(t.width) || 8, raised: true, pts });
+    if (!elevated(t)) paths.push({ id: w.id, cls: 'pedestrian', name: t.name || '', width: num(t.width) || 8, raised: true, pts });
+    else elevatedPaths.push({ id: w.id, cls: hw, name: t.name || '', width: num(t.width) || 8, t, pts });
   } else if (hw && PATHS[hw]) {
     if (/sidewalk|crossing/.test(t.footway || '')) continue;
-    if (!elevated(t)) paths.push({ id: w.id, cls: hw, width: num(t.width) || PATHS[hw], pts });
+    if (!elevated(t)) paths.push({ id: w.id, cls: hw, name: t.name || '', width: num(t.width) || PATHS[hw], pts });
+    // footbridges, underpasses and covered walks are not draped; they go out as their own list for structures to build
+    else elevatedPaths.push({ id: w.id, cls: hw, name: t.name || '', width: num(t.width) || PATHS[hw], t, pts });
   } else if (t.railway === 'rail' || t.railway === 'light_rail') {
-    rails.push({ id: w.id, name: t.name || '', bridge: !!(t.bridge && t.bridge !== 'no'), tunnel: !!(t.tunnel && t.tunnel !== 'no'), atGrade: !elevated(t), service: t.service || '', pts });
+    rails.push({ id: w.id, name: t.name || '', bridge: !!(t.bridge && t.bridge !== 'no'), tunnel: !!(t.tunnel && t.tunnel !== 'no'), atGrade: !elevated(t), service: t.service || '', pts,
+      layer: levelOf(t), bridgeName: t['bridge:name'] || '', tunnelName: t['tunnel:name'] || '' });
   }
 }
-log('roads', roads.length, 'at grade', roads.filter((r) => r.atGrade).length, 'paths', paths.length, 'rails', rails.length);
+log('roads', roads.length, 'at grade', roads.filter((r) => r.atGrade).length, 'paths', paths.length, 'elevated paths', elevatedPaths.length, 'rails', rails.length);
 
 // ---- polygons: offsetting and union (clipper works in integer centimetres) --------------------------
 const S = 100;
@@ -150,9 +196,10 @@ for (const [test, c] of PRI) for (const a of osm.areas) {
 for (const a of osm.areas) {
   const t = a.tags; if (t.building) continue;
   const polys = areaPolys(a);
-  if (isWater(t)) water.push(...polys.map((p) => ({ ...p, name: t.name || '' })));
+  // rivers and creeks (tidal here) lie at WATER_Y; ponds, pools and basins at their own level, set from their banks below
+  if (isWater(t)) water.push(...polys.map((p) => ({ ...p, name: t.name || '', river: t.water === 'river' || t.waterway === 'riverbank' || t.water === 'canal' || t.water === 'stream' })));
   else if (t.leisure === 'pitch') pitches.push(...polys.map((p) => ({ ...p, sport: t.sport || '' })));
-  else if (grassy(t) || wooded(t)) parks.push(...polys.map((p) => ({ ...p, kind: wooded(t) ? 'wood' : t.leisure || t.landuse || t.natural })));
+  else if (grassy(t) || wooded(t)) parks.push(...polys.map((p) => ({ ...p, kind: wooded(t) ? 'wood' : t.leisure || t.landuse || t.natural, name: t.name || '', layer: levelOf(t) })));
   if (t.name && (t.leisure === 'park' || t.amenity || t.landuse === 'railway' || t.public_transport || t.railway)) namedAreas.push({ name: t.name, kind: t.leisure || t.amenity || t.railway || t.public_transport || t.landuse, polys });
 }
 log('cover classes done; water', water.length, 'parks', parks.length, 'pitches', pitches.length);
@@ -160,10 +207,8 @@ log('cover classes done; water', water.length, 'parks', parks.length, 'pitches',
 // ---- grading: the ground under every road is set to a smoothed profile of that road ------------------------
 const F = new Float32Array(NX * NZ);
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) F[j * NX + i] = dem(FX0 + i * CELL, FZ0 + j * CELL);
-// river bed under the water polygons (the water surface is drawn at WATER_Y)
+// the river's surface is drawn at WATER_Y (its bed is cut after grading, below)
 const WATER_Y = 0.3;
-const wet = new Uint8Array(NX * NZ);
-for (const pl of water) fillRings([pl.outer, ...pl.inner], (i, j) => { for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) wet[(j + b) * NX + i + a] = 1; });
 // a smoothed height profile along each at-grade road, resampled every 2 m
 const segs = [];   // [ax, az, ah, bx, bz, bh, reach, core]
 for (const r of grade) {
@@ -203,108 +248,408 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   G2[j * NX + i] = F[j * NX + i] * (1 - bw) + target * bw;
 }
 F.set(G2);
-for (let i = 0; i < F.length; i++) if (wet[i]) F[i] = Math.min(F[i], -2.5);
+// each water's surface height, from its banks before the bed is cut. The river's bed goes to -2.5 under WATER_Y; a pond
+// (Roma Street Parklands' sit 20-40 m up) is drawn at its own level and dug 1.5 m below that, not into a pit under the
+// river's level that pulled the footpaths round it down with it
+const bed = new Float32Array(NX * NZ).fill(Infinity);
+for (const w of water) {
+  const hs = w.outer.map(([x, z]) => F[Math.max(0, Math.min(NZ - 1, Math.round((z - FZ0) / CELL))) * NX + Math.max(0, Math.min(NX - 1, Math.round((x - FX0) / CELL)))]).sort((a, b) => a - b);
+  w.level = w.river ? WATER_Y : +Math.max(WATER_Y, hs[Math.floor(hs.length * 0.05)] - 0.3).toFixed(2);
+  const d = w.river ? -2.5 : w.level - 1.5;
+  fillRings([w.outer, ...w.inner], (i, j) => { for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const k = (j + b) * NX + i + a; bed[k] = Math.min(bed[k], d); } });
+}
+for (let i = 0; i < F.length; i++) F[i] = Math.min(F[i], bed[i]);
 log('graded');
 
-// ---- surfaces: polygons cut into 4 m grid pieces, triangulated and draped --------------------------------
+// ---- surfaces: polygons cut along the 2 m lattice of the field, triangulated and draped ---------------------------
 const Hf = (x, z) => {   // the field, bilinear
   const fx = Math.max(0, Math.min(NX - 1.0001, (x - FX0) / CELL)), fz = Math.max(0, Math.min(NZ - 1.0001, (z - FZ0) / CELL));
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
   return F[j * NX + i] * (1 - u) * (1 - v) + F[j * NX + i + 1] * u * (1 - v) + F[(j + 1) * NX + i] * (1 - u) * v + F[(j + 1) * NX + i + 1] * u * v;
 };
 const LIFT = { road: 0.02, walk: 0.17, path: 0.05, ballast: 0.06 };
-const TILE = 64, PIECE = 8;
-// Surfaces are clipped to the map (plus a little), cut into 8 m grid pieces so they follow the ground, and
-// stored as x, z pairs only: the game takes each vertex's height from ground.bin (plus the surface's lift).
+const TILE = 64, PIECE = 8, UNIT = 0.001;
+// Surfaces are clipped to the map (plus a little) and cut so that no triangle crosses a line of the 2 m field
+// lattice or the diagonal the terrain mesh draws in that cell ((i + j) even: (i, j)-(i+1, j+1); odd: (i+1, j)-(i, j+1),
+// as world/brisbane/index.js chunkGeo). Every piece then lies in one triangle of the ground's triangulation, so a
+// surface draped at its corners (the game takes each vertex's height from ground.bin, plus the surface's lift) is
+// exactly that triangle's plane + lift: it agrees with the drawn terrain and with a terrainY that interpolates the
+// same triangles (ground.json interp 'tri2'), to the millimetre. (Against a bilinear terrainY it is off by the cell's
+// twist: p99 5 cm on roads. Cut at 8 m the triangles sagged up to a metre below the ground on crests.)
+// Clipper cuts 8 m pieces; earcut triangulates them; the triangles are split on the lattice and diagonal lines
+// (convex clips, no clipper calls); a ground triangle the pieces fill is written as that one triangle.
+// Stored indexed per 64 m tile in millimetres (tools/brisbane/surfaces-format.md).
 const CORE = { minX: EXTENT.minX - 60, maxX: EXTENT.maxX + 60, minZ: EXTENT.minZ - 60, maxZ: EXTENT.maxZ + 60 };
 const rectCL = (x0, z0, x1, z1) => [{ X: Math.round(x0 * S), Y: Math.round(z0 * S) }, { X: Math.round(x1 * S), Y: Math.round(z0 * S) }, { X: Math.round(x1 * S), Y: Math.round(z1 * S) }, { X: Math.round(x0 * S), Y: Math.round(z1 * S) }];
 const cut = (subj, rect) => { const c = new CL.Clipper(); c.AddPaths(subj, CL.PolyType.ptSubject, true); c.AddPath(rect, CL.PolyType.ptClip, true); const t = new CL.PolyTree(); c.Execute(CL.ClipType.ctIntersection, t, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero); return CL.JS.PolyTreeToExPolygons(t); };
 const exPaths = (e) => [e.outer, ...e.holes];
-function drape(paths) {
-  const xz = [];
+// a convex polygon split by the line g(p) = 0; the crossing point is computed from the edge's ends in a fixed order,
+// so the two triangles sharing an edge get the same point (no cracks once welded)
+function splitConvex(poly, g) {
+  const lo = [], hi = [];
+  for (let k = 0; k < poly.length; k++) {
+    const p = poly[k], q = poly[(k + 1) % poly.length], dp = g(p), dq = g(q);
+    if (dp <= 0) lo.push(p); if (dp >= 0) hi.push(p);
+    if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) {
+      const [a, b, ga, gb] = p[0] < q[0] || (p[0] === q[0] && p[1] < q[1]) ? [p, q, dp, dq] : [q, p, dq, dp], t = ga / (ga - gb);
+      const m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      lo.push(m); hi.push(m);
+    }
+  }
+  return [lo, hi];
+}
+// the ground's triangulation as four families of lines, in cell units u = (x - x0) / 2, w = (z - z0) / 2:
+// u = k, w = k, u - w = 2k and u + w = 2k (the diagonals of the even and odd cells)
+const LINES = [[(p) => (p[0] - FX0) / CELL, 1], [(p) => (p[1] - FZ0) / CELL, 1], [(p) => (p[0] - FX0 - p[1] + FZ0) / CELL, 2], [(p) => (p[0] - FX0 + p[1] - FZ0) / CELL, 2]];
+function latticeSplit(tri) {   // -> convex polygons, each inside one triangle of the ground
+  let polys = [tri];
+  for (const [f, step] of LINES) {
+    const next = [];
+    for (let poly of polys) {
+      const vs = poly.map(f), k0 = Math.floor(Math.min(...vs) / step) + 1, k1 = Math.ceil(Math.max(...vs) / step) - 1;
+      for (let k = k0; k <= k1; k++) { const [a, b] = splitConvex(poly, (p) => f(p) - k * step); if (a.length > 2) next.push(a); poly = b; if (poly.length < 3) break; }
+      if (poly.length > 2) next.push(poly);
+    }
+    polys = next;
+  }
+  return polys;
+}
+// which ground triangle a point is in, and that triangle's corners
+const groundTri = (x, z) => {
+  const fu = (x - FX0) / CELL, fw = (z - FZ0) / CELL, i = Math.floor(fu), j = Math.floor(fw), u = fu - i, w = fw - j, odd = (i + j) & 1;
+  return { key: (i * 4096 + j) * 2 + (odd ? (u + w <= 1 ? 0 : 1) : (u >= w ? 0 : 1)), i, j, odd, half: odd ? (u + w <= 1 ? 0 : 1) : (u >= w ? 0 : 1) };
+};
+const triCorners = ({ i, j, odd, half }) => {
+  const P = (a, b) => [FX0 + (i + a) * CELL, FZ0 + (j + b) * CELL];
+  return odd ? (half ? [P(1, 0), P(1, 1), P(0, 1)] : [P(0, 0), P(1, 0), P(0, 1)]) : half ? [P(0, 0), P(1, 1), P(0, 1)] : [P(0, 0), P(1, 0), P(1, 1)];
+};
+// per kind and 64 m tile: welded vertices (mm from the tile's corner) and indices
+const KINDS = ['road', 'walk', 'path', 'ballast', 'kerb'], stiles = new Map();
+const stile = (kind, tx, tz) => { const k = kind + '|' + tx + '|' + tz; let t = stiles.get(k); if (!t) stiles.set(k, (t = { kind: KINDS.indexOf(kind), tx, tz, v: [], idx: [], weld: new Map() })); return t; };
+const vid = (t, x, z) => {
+  const qx = Math.round((x - t.tx * TILE) / UNIT), qz = Math.round((z - t.tz * TILE) / UNIT), key = qx * 65536 + qz;
+  if (qx < 0 || qz < 0 || qx > 65535 || qz > 65535) throw new Error('vertex outside its tile ' + x + ',' + z);
+  let k = t.weld.get(key); if (k === undefined) { k = t.v.length / 2; t.v.push(qx, qz); t.weld.set(key, k); } return k;
+};
+const stat = { tris: {}, area: {} };
+function drape(paths, kind) {
   paths = CL.Clipper.CleanPolygons(paths, 0.05 * S);
   // nested: 512 m blocks, then 64 m tiles, then 8 m pieces, each clipped from its parent's piece only
   const split = (subj, x0, z0, x1, z1, size, leaf) => {
     for (let gx = Math.floor(x0 / size); gx * size < x1; gx++) for (let gz = Math.floor(z0 / size); gz * size < z1; gz++) {
       const a0 = Math.max(x0, gx * size), b0 = Math.max(z0, gz * size), a1 = Math.min(x1, (gx + 1) * size), b1 = Math.min(z1, (gz + 1) * size);
       if (a1 - a0 < 0.01 || b1 - b0 < 0.01) continue;
-      const part = cut(subj, rectCL(a0, b0, a1, b1)); if (part.length) leaf(part, a0, b0, a1, b1);
+      const part = cut(subj, rectCL(a0, b0, a1, b1)); if (part.length) leaf(part, a0, b0, a1, b1, gx, gz);
     }
   };
+  let n = 0, area = 0;
   split(paths, CORE.minX, CORE.minZ, CORE.maxX, CORE.maxZ, 512, (blk, x0, z0, x1, z1) =>
-    split(blk.flatMap(exPaths), x0, z0, x1, z1, TILE, (tile, a0, b0, a1, b1) =>
+    split(blk.flatMap(exPaths), x0, z0, x1, z1, TILE, (tile, a0, b0, a1, b1, tx, tz) => {
+      const t = stile(kind, tx, tz);
       split(tile.flatMap(exPaths), a0, b0, a1, b1, PIECE, (pieces) => {
         for (const pe of pieces) {
           const flat = [], holes = [];
           for (const p of pe.outer) flat.push(p.X / S, p.Y / S);
           for (const h of pe.holes) { holes.push(flat.length / 2); for (const p of h) flat.push(p.X / S, p.Y / S); }
-          for (const i of earcut(flat, holes)) xz.push(+flat[i * 2].toFixed(2), +flat[i * 2 + 1].toFixed(2));
+          const ix = earcut(flat, holes), groups = new Map();
+          for (let k = 0; k < ix.length; k += 3) for (const poly of latticeSplit([0, 1, 2].map((q) => [flat[ix[k + q] * 2], flat[ix[k + q] * 2 + 1]]))) {
+            let ar = 0, cx = 0, cz = 0;
+            for (let q = 0; q < poly.length; q++) { const p = poly[q], r = poly[(q + 1) % poly.length]; ar += p[0] * r[1] - r[0] * p[1]; cx += p[0]; cz += p[1]; }
+            const g = groundTri(cx / poly.length, cz / poly.length); let e = groups.get(g.key);
+            if (!e) groups.set(g.key, (e = { g, area: 0, polys: [] }));
+            e.area += Math.abs(ar) / 2; e.polys.push(poly);
+          }
+          // a ground triangle (2 m²) the pieces fill is written whole; in one they only part fill, the piece of the polygon
+          // inside it is cut again (clipper) and triangulated afresh, which is a third as many triangles as earcut's
+          // slivers chopped by the lattice. Edges meet in T-junctions, which are not cracks: the height is linear along
+          // a ground triangle's edge.
+          const subj = exPaths(pe), polysOf = (e) => {
+            if (e.area > CELL * CELL / 2 - 1e-3) return [triCorners(e.g)];
+            const out = [];
+            for (const x of cut(subj, toCL(triCorners(e.g)))) {
+              const fl = [], hl = [];
+              for (const p of x.outer) fl.push(p.X / S, p.Y / S);
+              for (const h of x.holes) { hl.push(fl.length / 2); for (const p of h) fl.push(p.X / S, p.Y / S); }
+              const ix2 = earcut(fl, hl); for (let k = 0; k < ix2.length; k += 3) out.push([0, 1, 2].map((q) => [fl[ix2[k + q] * 2], fl[ix2[k + q] * 2 + 1]]));
+            }
+            return out.length ? out : e.polys;
+          };
+          for (const e of groups.values()) for (const poly of polysOf(e)) {
+            const ids = poly.map(([x, z]) => vid(t, x, z));
+            for (let q = 1; q + 1 < ids.length; q++) {
+              let a = ids[0], b = ids[q], c = ids[q + 1]; if (a === b || b === c || a === c) continue;
+              const cr = (t.v[b * 2] - t.v[a * 2]) * (t.v[c * 2 + 1] - t.v[a * 2 + 1]) - (t.v[b * 2 + 1] - t.v[a * 2 + 1]) * (t.v[c * 2] - t.v[a * 2]);
+              if (Math.abs(cr) < 2) continue;   // (slivers under a square millimetre)
+              if (cr > 0) [b, c] = [c, b];   // front face up: a negative cross product in plan (x east, z south)
+              t.idx.push(a, b, c); n++; area += Math.abs(cr) / 2 * UNIT * UNIT;
+            }
+          }
         }
-      })));
-  return xz;
+      });
+    }));
+  stat.tris[kind] = n; stat.area[kind] = Math.round(area);
 }
-// kerbs: one quad along every edge of the raised paving (stored as the edge's two ends; the game builds the face)
+// kerbs: one quad along every edge of the raised paving, cut where it crosses the ground's triangles so its top meets the
+// footpath's vertices; stored as the edge's two ends in ring order (the game builds the face; (dz, -dx) faces the road)
 function kerbs(paths) {
-  const xz = [];
+  let n = 0;
   for (const r of CL.Clipper.CleanPolygons(paths, 0.05 * S)) for (let k = 0; k < r.length; k++) {
     const a = r[k], b = r[(k + 1) % r.length], ax = a.X / S, az = a.Y / S, bx = b.X / S, bz = b.Y / S;
     if (Math.max(ax, bx) < CORE.minX || Math.min(ax, bx) > CORE.maxX || Math.max(az, bz) < CORE.minZ || Math.min(az, bz) > CORE.maxZ) continue;
-    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 6));
-    for (let q = 0; q < n; q++) xz.push(+(ax + (bx - ax) * q / n).toFixed(2), +(az + (bz - az) * q / n).toFixed(2), +(ax + (bx - ax) * (q + 1) / n).toFixed(2), +(az + (bz - az) * (q + 1) / n).toFixed(2));
+    const ts = [0, 1];
+    for (const [f, step] of LINES) {
+      const p0 = f([ax, az]), p1 = f([bx, bz]); if (p0 === p1) continue;
+      for (let q = Math.floor(Math.min(p0, p1) / step) + 1; q * step < Math.max(p0, p1); q++) ts.push((q * step - p0) / (p1 - p0));
+    }
+    ts.sort((p, q) => p - q);
+    for (let q = 0; q + 1 < ts.length; q++) {
+      if (ts[q + 1] - ts[q] < 1e-6) continue;
+      const x0 = ax + (bx - ax) * ts[q], z0 = az + (bz - az) * ts[q], x1 = ax + (bx - ax) * ts[q + 1], z1 = az + (bz - az) * ts[q + 1];
+      if (Math.hypot(x1 - x0, z1 - z0) < 0.005) continue;   // a cut a hair from a lattice line: a degenerate face
+      const t = stile('kerb', Math.floor((x0 + x1) / 2 / TILE), Math.floor((z0 + z1) / 2 / TILE)), i0 = vid(t, x0, z0), i1 = vid(t, x1, z1);
+      if (i0 !== i1) { t.idx.push(i0, i1); n++; }
+    }
   }
-  return xz;
+  stat.tris.kerb = n;
 }
-const surf = { road: drape(carriage), walk: drape(walk), path: drape(pathPoly), ballast: drape(ballast), kerb: kerbs(walk) };
-log('draped', Object.entries(surf).map(([k, v]) => k + ' ' + (k === 'kerb' ? v.length / 4 + ' edges' : v.length / 6 + ' tris')).join(', '));
+drape(carriage, 'road'); drape(walk, 'walk'); drape(pathPoly, 'path'); drape(ballast, 'ballast'); kerbs(walk);
+log('draped', Object.entries(stat.tris).map(([k, v]) => k + ' ' + v + (k === 'kerb' ? ' edges' : ' tris, ' + (stat.area[k] / 1e6).toFixed(3) + ' km²')).join('; '));
 
 // ---- buildings ------------------------------------------------------------------------------------------------
+// Height, in order: a sane height tag; building:levels x the class's floor pitch (+ roof:height, or 1.2 m of parapet and
+// plant on flat roofs, 2 m on pitched); for untagged buildings the median of tagged ones of the same class within 120 m;
+// else a default by type. Parts (building:part) are their own extrusions from min_height; an outline whose parts cover
+// 90% of it is dropped (the parts are the building), otherwise it stays as the podium.
 const area2 = (r) => { let a = 0; for (let k = 0; k < r.length; k++) { const p = r[k], q = r[(k + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
 const simplify = (r) => { const o = []; for (const p of r) { const q = o[o.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.25) o.push(p); } if (o.length > 2 && Math.hypot(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1]) < 0.25) o.pop(); return o; };
 const HOUSE = /^(house|detached|semidetached_house|terrace|bungalow|residential|hut|cabin)$/;
 const HERITAGE = /^(church|cathedral|chapel|civic|government|public|school|university|college|train_station|transportation|museum|courthouse)$/;
-const buildings = [];
-let hashSeed = 0; const hash = (n) => { let h = (n * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const SMALL = /garage|shed|carport|kiosk|toilets/;
+// class -> floor-to-floor pitch (m). Offices measured 4.29 median (height/levels over 74 tagged commercial in Brisbane;
+// 4.42 over all with levels > 2), apartments 3.44, houses 3.3.
+const PITCH = { house: 3.2, small: 3.0, apartments: 3.3, civic: 4.0, commercial: 4.0, industrial: 4.5, parking: 3.0, other: 4.0 };
+const classOf = (type) => HOUSE.test(type) ? 'house' : SMALL.test(type) ? 'small' : /^(apartments|dormitory)$/.test(type) ? 'apartments' :
+  HERITAGE.test(type) ? 'civic' : /^(commercial|office|retail|hotel|tower|supermarket|hospital|mixed_use)$/.test(type) ? 'commercial' :
+  /^(industrial|warehouse|manufacture|depot|hangar)$/.test(type) ? 'industrial' : /^(parking|carport)$/.test(type) ? 'parking' : 'other';
+// which tagged neighbours an untagged building may borrow a height from ('yes' and friends borrow from any big class)
+const KIN = { house: ['house'], small: ['small'], apartments: ['apartments', 'other'], civic: ['civic', 'other'], commercial: ['commercial', 'other'],
+  industrial: ['industrial'], parking: ['parking'], other: ['other', 'commercial', 'apartments', 'civic'] };
+const defaultHeight = (type, cls, ar) => cls === 'house' ? 6.5 : cls === 'small' ? 3.2 : type === 'apartments' ? 16 : cls === 'civic' ? 12 :
+  /^(commercial|office|tower)$/.test(type) ? Math.min(40, 10 + Math.sqrt(ar) * 0.4) : 9;
+const okH = (v, lo = 2) => (v !== null && v >= lo && v <= 400 ? v : null);   // height '0', '1' or 9999 is noise
+const okL = (v) => (v !== null && v >= 1 && v <= 120 ? Math.round(v) : null);
+const pitched = (t, cls) => (t['roof:shape'] ? t['roof:shape'] !== 'flat' : cls === 'house');
+const recs = [], byKey = new Map();
 for (const a of osm.areas) {
-  const t = a.tags; if (!t.building || t.building === 'no' || t.location === 'underground' || levelOf(t) < 0) continue;
-  if (t.building === 'roof' && !t.height && !t.min_height) continue;
+  const t = a.tags, part = !t.building && !!t['building:part'];
+  if (!t.building && !part) continue;
+  if (t.building === 'no' || t['building:part'] === 'no' || t.location === 'underground' || levelOf(t) < 0) continue;
+  if ((t.building === 'roof' || t['building:part'] === 'roof') && !t.height && !t.min_height && !t['building:min_level']) continue;
+  const key = (a.from_way ? 'w' : 'r') + a.id;
   for (const pl of areaPolys(a)) {
     const ring = simplify(pl.outer); if (ring.length < 3) continue;
-    const ar = Math.abs(area2(ring)); if (ar < 10) continue;
+    const ar = Math.abs(area2(ring)); if (ar < (part ? 2 : 10)) continue;
     const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
     if (!inField(cx, cz)) continue;
-    const levels = num(t['building:levels']), type = t.building;
-    let height = num(t.height) || (levels ? levels * 3.4 + 1.2 : null);
-    if (!height) height = HOUSE.test(type) ? 6.5 : /garage|shed|carport|kiosk|toilets/.test(type) ? 3.2 : type === 'apartments' ? 16 : HERITAGE.test(type) ? 12 : type === 'commercial' || type === 'office' ? Math.min(40, 10 + Math.sqrt(ar) * 0.4) : 9;
-    const minH = num(t.min_height) || (num(t['building:min_level']) ? num(t['building:min_level']) * 3.4 : 0);
-    const hs = ring.map(([x, z]) => Hf(x, z)), lo = Math.min(...hs), mid = hs.reduce((s, v) => s + v, 0) / hs.length;
-    const r = hash(a.id);
-    const name = t.name || '', mat = (t['building:material'] || t['building:facade:material'] || '').toLowerCase();
-    let style;
-    if (/sand|stone|tuff/.test(mat)) style = 'stone'; else if (/brick/.test(mat)) style = 'brick'; else if (/glass/.test(mat)) style = 'glass';
-    else if (/concrete/.test(mat)) style = 'concrete'; else if (/wood|timber/.test(mat)) style = 'timber'; else if (/metal/.test(mat)) style = 'metal';
-    else if (height >= 45) style = 'glass';
-    else if (HOUSE.test(type)) style = r < 0.7 ? 'timber' : r < 0.85 ? 'render' : 'brick';
-    else if (HERITAGE.test(type)) style = r < 0.55 ? 'brick' : 'stone';
-    else if (/garage|shed|carport|industrial|warehouse|roof/.test(type)) style = 'metal';
-    else style = height > 22 ? (r < 0.5 ? 'concrete' : r < 0.8 ? 'glass' : 'render') : r < 0.35 ? 'brick' : r < 0.7 ? 'render' : 'concrete';
-    // landmarks get their own looks (src/world/brisbane/landmarks.js)
-    let landmark = '';
-    if (/brisbane grammar|great hall/i.test(name)) landmark = 'bgs';
-    if (/city hall/i.test(name)) landmark = 'city_hall';
-    if (/roma street/i.test(name) && /station|transportation|train/.test(type + (t.railway || '') + (t.public_transport || ''))) landmark = 'roma_station';
-    buildings.push({ id: a.id, name, type, style, landmark, colour: t['building:colour'] || '', roof: t['roof:shape'] || (HOUSE.test(type) ? 'hipped' : 'flat'),
-      base: +(lo - 0.6).toFixed(2), y0: +(mid + minH).toFixed(2), top: +(mid + height).toFixed(2), height: +height.toFixed(1),
-      ring: ring.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]), holes: pl.inner.map(simplify).filter((h) => h.length > 2 && Math.abs(area2(h)) > 6).map((h) => h.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)])) });
+    const type = t.building || t['building:part'], rec = { id: a.id, key, t, part, type, cls: classOf(type), ring, inner: pl.inner, ar, cx, cz, parts: [], outline: null };
+    recs.push(rec); if (!byKey.has(key)) byKey.set(key, []); byKey.get(key).push(rec);
+  }
+}
+const inRing = (x, z, r) => { let c = false; for (let k = 0, m = r.length - 1; k < r.length; m = k++) { const a = r[k], b = r[m]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const gridOf = (list) => { const g = new Map(); list.forEach((b, k) => { const xs = b.ring.map((p) => p[0]), zs = b.ring.map((p) => p[1]); for (let gx = Math.floor(Math.min(...xs) / SG); gx <= Math.floor(Math.max(...xs) / SG); gx++) for (let gz = Math.floor(Math.min(...zs) / SG); gz <= Math.floor(Math.max(...zs) / SG); gz++) { const key = gx * 65536 + gz; (g.get(key) || g.set(key, []).get(key)).push(k); } }); return g; };
+// parts to outlines: the type=building relation if there is one, else the smallest outline around the part's centre
+const outlines = recs.filter((r) => !r.part), partsAll = recs.filter((r) => r.part), ogrid = gridOf(outlines);
+for (const rel of osm.relations || []) {
+  const o = rel.members.filter((m) => m.role === 'outline').flatMap((m) => byKey.get(m.type + m.ref) || []).filter((r) => !r.part)[0];
+  if (o) for (const m of rel.members) if (m.role === 'part') for (const p of byKey.get(m.type + m.ref) || []) if (p !== o && !p.outline) { p.outline = o; o.parts.push(p); }
+}
+for (const p of partsAll) if (!p.outline) {
+  let best = null;
+  for (const k of ogrid.get(Math.floor(p.cx / SG) * 65536 + Math.floor(p.cz / SG)) || []) { const o = outlines[k]; if (inRing(p.cx, p.cz, o.ring) && (!best || o.ar < best.ar)) best = o; }
+  if (best) { p.outline = best; best.parts.push(p); }
+}
+// a whole building inside another (a tower mapped as its own building=* within its block's outline) is that block's
+// part: it held 49 pairs, and the block took a neighbour median, e.g. an 80 m slab round Aurora Tower. The block must
+// hold 85% of it and be bigger (of two duplicate outlines the higher id); chains go to the outermost block. A duplicate
+// then covers its block, which is dropped like any outline its parts cover.
+const interArea = (a, b) => boolOp(CL.ClipType.ctIntersection, [toCL(a)], [toCL(b)]).reduce((s, q) => s + Math.abs(CL.Clipper.Area(q)), 0) / (S * S);
+const nestIn = new Map();
+for (const r of outlines) if (!r.parts.length) {
+  let best = null;
+  for (const k of ogrid.get(Math.floor(r.cx / SG) * 65536 + Math.floor(r.cz / SG)) || []) {
+    const o = outlines[k]; if (o === r || o.ar < r.ar || (o.ar === r.ar && o.id <= r.id) || (best && o.ar >= best.ar)) continue;
+    if (interArea(r.ring, o.ring) >= 0.85 * r.ar) best = o;
+  }
+  if (best) nestIn.set(r, best);
+}
+let nested = 0; const nestedIds = new Set();
+for (const [r] of nestIn) {
+  let o = nestIn.get(r); while (nestIn.has(o)) o = nestIn.get(o);
+  r.part = true; r.nested = true; r.outline = o; o.parts.push(r); nested++; nestedIds.add(r.id);
+}
+// own height from tags (null when untagged)
+const tagged = (r) => {
+  const t = r.t, f = PITCH[r.cls] || 4, lv = okL(num(t['building:levels']));
+  let roofH = okH(num(t['roof:height']), 0.3) || (okL(num(t['roof:levels'])) || 0) * f * 0.75;
+  // a roof over half the height of the floors under it is a mistag (185 Wharf St: 30 levels, roof:height 138.25)
+  if (lv && roofH > 0.5 * lv * f) roofH = 0;
+  let h = okH(num(t.height), r.part ? 0.5 : 2);
+  // so is under 2.2 m a floor on a tall building (Heritage Lanes: height 39, 34 levels): the levels win
+  if (h && lv >= 10 && h / lv < 2.2) h = null;
+  if (h) return { h, src: 'height', roofH };
+  if (lv) return { h: lv * f + (roofH || (pitched(t, r.cls) ? 2 : 1.2)), src: 'levels', roofH };
+  return { h: null, src: '', roofH };
+};
+for (const r of recs) Object.assign(r, tagged(r));
+// an outline mostly covered by its parts is dropped; one that is not is the podium, and if its own tag is the tower's
+// height (1 William St tags the outline 179 m) it is treated as untagged so it does not become a 179 m slab
+const covered = (o) => {
+  const inter = boolOp(CL.ClipType.ctIntersection, union(o.parts.map((p) => toCL(p.ring))), [toCL(o.ring)]);
+  return inter.reduce((s, q) => s + CL.Clipper.Area(q), 0) / (S * S) / o.ar;
+};
+let dropped = 0;
+for (const o of outlines) if (o.parts.length) {
+  o.cover = covered(o);
+  const top = Math.max(...o.parts.map((p) => p.h || 0));
+  if (o.cover >= 0.9) { o.drop = true; dropped++; }
+  else if (o.h && top && o.h >= 0.8 * top) { o.h = null; o.src = ''; o.podiumCap = top; }
+}
+// neighbour medians, from tagged whole buildings only (parts are tower pieces, podiums are partial)
+const sources = recs.filter((r) => !r.part && !r.parts.length && r.h), SN = 120, ngrid = new Map();
+sources.forEach((s, k) => { const key = Math.floor(s.cx / SN) * 65536 + Math.floor(s.cz / SN); (ngrid.get(key) || ngrid.set(key, []).get(key)).push(k); });
+for (const r of recs) {
+  if (r.h || r.drop) continue;
+  const def = defaultHeight(r.type, r.cls, r.ar);
+  if (r.parts.length) {
+    // a podium (the part of the outline its parts leave uncovered): its type's default, no taller than the lowest
+    // part standing on the ground, never a neighbour median (that made 60-90 m slabs round 20-60 m towers)
+    const lows = r.parts.map((p) => p.h).filter((h, k) => h && !(num(r.parts[k].t.min_height) > 2.5) && !(num(r.parts[k].t['building:min_level']) > 0));
+    r.h = Math.min(def, lows.length ? Math.min(...lows) : def); r.src = 'default';
+  } else if (!r.part) {
+    const hs = [], gx = Math.floor(r.cx / SN), gz = Math.floor(r.cz / SN);
+    for (let i = gx - 1; i <= gx + 1; i++) for (let j = gz - 1; j <= gz + 1; j++) for (const k of ngrid.get(i * 65536 + j) || []) {
+      const s = sources[k]; if (KIN[r.cls].includes(s.cls) && Math.hypot(s.cx - r.cx, s.cz - r.cz) <= SN) hs.push(s.h);
+    }
+    if (hs.length >= 3) {
+      hs.sort((a, b) => a - b);
+      // a small footprint does not become a tall stick: at most 3x its width (or its type's default)
+      r.h = Math.min(hs[hs.length >> 1], Math.max(def, 3 * Math.sqrt(r.ar))); r.src = 'neighbours';
+    }
+  } else if (r.outline && r.outline.h && r.outline.src !== 'neighbours') { r.h = r.outline.h; r.src = 'outline'; }
+  if (!r.h) { r.h = def; r.src = 'default'; }
+  if (r.podiumCap) r.h = Math.min(r.h, r.podiumCap);
+}
+const buildings = [];
+let hashSeed = 0; const hash = (n) => { let h = (n * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const groundOf = (ring) => { const hs = ring.map(([x, z]) => Hf(x, z)); return { lo: Math.min(...hs), mid: hs.reduce((s, v) => s + v, 0) / hs.length }; };
+// the datum (ground floor level): the mean ground under the ring, but no more than a slope's worth (8% of the
+// footprint's width, at least 2 m) above its lowest point. The DEM is a surface model in the CBD with the towers baked
+// in as 20-50 m bumps (Riverside Centre's ring spans 24.5-73.6 m), and a mean datum drew Riverside 30 m too tall.
+// Where a bump inside a footprint still stands above the roof (a podium round its tower's bump, a low building on
+// one), that piece's top is raised to clear it by 0.5 m rather than the datum, so a tower's pieces keep one datum.
+const hiInside = (rc) => {
+  let hi = -Infinity; for (const [x, z] of rc.ring) hi = Math.max(hi, Hf(x, z));
+  const xs = rc.ring.map((p) => p[0]), zs = rc.ring.map((p) => p[1]);
+  for (let x = Math.min(...xs) + 2; x < Math.max(...xs); x += 4) for (let z = Math.min(...zs) + 2; z < Math.max(...zs); z += 4) if (inRing(x, z, rc.ring) && !rc.inner.some((h) => inRing(x, z, h))) hi = Math.max(hi, Hf(x, z));
+  return hi;
+};
+const datumOf = (rc) => {
+  if (rc.datum === undefined) {
+    const g = groundOf(rc.ring);
+    rc.datum = Math.min(g.mid, g.lo + Math.max(2, 0.08 * Math.sqrt(rc.ar)));
+  }
+  return rc.datum;
+};
+const minHOf = (rc) => okH(num(rc.t.min_height), 0) ?? ((okL(num(rc.t['building:min_level'])) || 0) * (PITCH[rc.cls] || 4));
+// where a building's ground-standing pieces overlap, the lower one is cut back so their walls do not coincide: a podium
+// loses its parts' footprints, a part those of its taller siblings (ties: the higher id wins). Raised parts are not
+// cut and do not cut (they stand on minH). The cut can leave a hole where a tower stands; the tower's walls fill it.
+const standing = (rc) => !(minHOf(rc) > 2.5);
+const above = (a, b) => (a.h || 0) > (b.h || 0) || ((a.h || 0) === (b.h || 0) && a.id > b.id);
+let cutCount = 0, raisedTops = 0;
+const piecesOf = (rc) => {
+  const whole = [{ ring: rc.ring, inner: rc.inner }];
+  if (!standing(rc)) return whole;
+  const cutters = rc.parts.length ? rc.parts.filter(standing) : rc.outline ? rc.outline.parts.filter((p) => p !== rc && standing(p) && above(p, rc)) : [];
+  const box = (r) => { const xs = r.ring.map((p) => p[0]), zs = r.ring.map((p) => p[1]); return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]; };
+  const b0 = box(rc), near = cutters.filter((c) => { const b = box(c); return b[0] < b0[2] && b[2] > b0[0] && b[1] < b0[3] && b[3] > b0[1]; });
+  if (!near.length) return whole;
+  const c = new CL.Clipper(); c.AddPaths([toCL(rc.ring), ...rc.inner.map(toCL)], CL.PolyType.ptSubject, true); c.AddPaths(near.map((p) => toCL(p.ring)), CL.PolyType.ptClip, true);
+  const tree = new CL.PolyTree(); c.Execute(CL.ClipType.ctDifference, tree, CL.PolyFillType.pftEvenOdd, CL.PolyFillType.pftNonZero);
+  const back = (q) => simplify(q.map((p) => [p.X / S, p.Y / S]));
+  const out = CL.JS.PolyTreeToExPolygons(tree).map((e) => ({ ring: back(e.outer), inner: e.holes.map(back) }))
+    // no slivers (under 4 m², or thinner than about 0.6 m) from outlines that do not quite share their parts' nodes
+    .filter((e) => { if (e.ring.length < 3) return false; const a = Math.abs(area2(e.ring)); let per = 0; e.ring.forEach((p, k) => { const q = e.ring[(k + 1) % e.ring.length]; per += Math.hypot(q[0] - p[0], q[1] - p[1]); }); return a >= 4 && a / per >= 0.3; });
+  const net = (e) => Math.abs(area2(e.ring)) - e.inner.reduce((s, h) => s + Math.abs(area2(h)), 0);
+  const same = out.length === 1 && Math.abs(net(out[0]) - net(whole[0])) < 0.5;
+  if (!same) cutCount++;
+  return same ? whole : out;
+};
+for (const rc of recs) {
+  if (rc.drop) continue;
+  const t = rc.t, o = rc.outline, ot = o ? o.t : {}, type = rc.type, height = rc.h, f = PITCH[rc.cls] || 4;
+  // a part stands on its building's datum, so a tower's pieces stack on one level
+  const datum = datumOf(o || rc);
+  let minH = minHOf(rc);
+  if (minH >= height) minH = 0;
+  const roofH = Math.min(rc.roofH || 0, height - minH);
+  const levels = okL(num(t['building:levels'])) || Math.max(1, Math.round((height - (roofH || (pitched(t, rc.cls) ? 2 : 1.2))) / f));
+  const minLevel = okL(num(t['building:min_level'])) || Math.round(minH / f);
+  const r = hash(rc.id);
+  // names and addresses: a part with none takes its building's (so a dropped outline's name lives on in its parts)
+  const inh = (k) => t[k] || (o && o.drop ? ot[k] || '' : '');
+  const name = inh('name');
+  const mat = (t['building:material'] || t['building:facade:material'] || ot['building:material'] || '').toLowerCase();
+  let style;
+  if (/sand|stone|tuff/.test(mat)) style = 'stone'; else if (/brick/.test(mat)) style = 'brick'; else if (/glass/.test(mat)) style = 'glass';
+  else if (/concrete/.test(mat)) style = 'concrete'; else if (/wood|timber/.test(mat)) style = 'timber'; else if (/metal/.test(mat)) style = 'metal';
+  else if (height >= 45) style = 'glass';
+  else if (HOUSE.test(type)) style = r < 0.7 ? 'timber' : r < 0.85 ? 'render' : 'brick';
+  else if (HERITAGE.test(type)) style = r < 0.55 ? 'brick' : 'stone';
+  else if (/garage|shed|carport|industrial|warehouse|roof/.test(type)) style = 'metal';
+  else style = height > 22 ? (r < 0.5 ? 'concrete' : r < 0.8 ? 'glass' : 'render') : r < 0.35 ? 'brick' : r < 0.7 ? 'render' : 'concrete';
+  // landmarks get their own looks (planned: src/world/brisbane/landmarks.js)
+  let landmark = '';
+  if (/brisbane grammar|great hall/i.test(name)) landmark = 'bgs';
+  if (/city hall/i.test(name)) landmark = 'city_hall';
+  if (/roma street/i.test(name) && /station|transportation|train/.test(type + (t.railway || '') + (t.public_transport || ''))) landmark = 'roma_station';
+  for (const pc of piecesOf(rc)) {
+  const g = groundOf(pc.ring), hi = minH > 0 ? -Infinity : hiInside(pc), top = Math.max(datum + height, hi + 0.5);
+  if (top > datum + height) raisedTops++;
+  buildings.push({ id: rc.id, name, type, part: rc.part, outline: o ? o.id : 0, style, landmark,
+    colour: t['building:colour'] || '', roofColour: t['roof:colour'] || '', material: mat,
+    roof: t['roof:shape'] || (HOUSE.test(type) ? 'hipped' : 'flat'), roofHeight: +roofH.toFixed(1),
+    levels, minLevel, hSrc: rc.src, addrStreet: inh('addr:street'), addrNum: inh('addr:housenumber'), shop: inh('shop'), amenity: inh('amenity'),
+    base: +(g.lo - 0.6).toFixed(2), y0: +(datum + minH).toFixed(2), top: +top.toFixed(2), height: +height.toFixed(1), ...(top > datum + height ? { bump: +(top - datum - height).toFixed(1) } : {}), minH: +minH.toFixed(1),
+    ring: pc.ring.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]), holes: pc.inner.map(simplify).filter((h) => h.length > 2 && Math.abs(area2(h)) > 6).map((h) => h.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)])) });
   }
 }
 // buildings inside the Brisbane Grammar School grounds are the school's, whatever they are called
 const school = osm.areas.filter((a) => a.tags.amenity === 'school' && /brisbane grammar/i.test(a.tags.name || '')).flatMap((a) => areaPolys(a));
-const inRing = (x, z, r) => { let c = false; for (let k = 0, m = r.length - 1; k < r.length; m = k++) { const a = r[k], b = r[m]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 for (const b of buildings) {
   const cx = b.ring.reduce((s, p) => s + p[0], 0) / b.ring.length, cz = b.ring.reduce((s, p) => s + p[1], 0) / b.ring.length;
   if (!b.landmark && school.some((pl) => inRing(cx, cz, pl.outer))) { b.landmark = 'bgs'; if (b.style !== 'glass') b.style = hash(b.id + 7) < 0.6 ? 'brick' : 'stone'; }
 }
-log('buildings', buildings.length, 'landmarks', buildings.filter((b) => b.landmark).map((b) => b.landmark + ':' + (b.name || b.id)).slice(0, 30).join(' | '));
+// parts that hang in the air (canopies, roofs on columns) are kept apart: nothing draws map.canopies yet (a later pass: they want columns, not walls)
+const canopies = [];
+for (let k = buildings.length - 1; k >= 0; k--) {
+  // (a whole building nested in a block is a part only by adoption: Kelvin Grove's 12-21 m block over its plaza stays)
+  const b = buildings[k]; if (!b.part || b.minH <= 2.5 || nestedIds.has(b.id)) continue;
+  const cx = b.ring.reduce((s, p) => s + p[0], 0) / b.ring.length, cz = b.ring.reduce((s, p) => s + p[1], 0) / b.ring.length;
+  if (!buildings.some((o) => o !== b && o.height >= b.minH - 1 && inRing(cx, cz, o.ring))) canopies.push(...buildings.splice(k, 1));
+}
+{
+  const count = (list) => { const c = {}; for (const b of list) c[b.hSrc] = (c[b.hSrc] || 0) + 1; return JSON.stringify(c); };
+  log('buildings', buildings.length, '(' + buildings.filter((b) => b.part).length + ' parts, ' + nested + ' of them whole buildings nested in another; ' + dropped + ' outlines dropped under their parts; ' + cutCount + ' cut back under taller pieces; ' + raisedTops + ' tops raised over a bump in the ground); canopies', canopies.length);
+  log('  height sources, whole buildings', count(buildings.filter((b) => !b.part)), 'parts', count(buildings.filter((b) => b.part)));
+  const inf = buildings.filter((b) => b.hSrc === 'neighbours').map((b) => b.height).sort((a, b) => a - b), q = (p) => inf[Math.floor(p * (inf.length - 1))];
+  log('  inferred heights p10/p50/p90/max', q(0.1), q(0.5), q(0.9), q(1));
+  for (const re of [/one residences/i, /aurizon/i, /one william|^1 william/i, /skytower/i, /infinity/i]) {
+    const hit = buildings.filter((b) => re.test(b.name) || re.test(b.addrNum + ' ' + b.addrStreet));
+    log('  ' + re.source + ':', hit.length ? hit.map((b) => (b.part ? 'part ' : '') + b.id + ' ' + b.height + ' m (' + b.hSrc + ')').join(', ') : 'not in the map extract');
+  }
+  log('  landmarks', buildings.filter((b) => b.landmark).map((b) => b.landmark + ':' + (b.name || b.id)).slice(0, 12).join(' | '));
+}
 
 // ---- trees: the mapped ones, and woods and parks filled in -------------------------------------------------
 const blocked = (x, z, r) => {
@@ -318,7 +663,11 @@ const bgrid = new Map();
 buildings.forEach((b, k) => { const xs = b.ring.map((p) => p[0]), zs = b.ring.map((p) => p[1]); for (let gx = Math.floor(Math.min(...xs) / SG); gx <= Math.floor(Math.max(...xs) / SG); gx++) for (let gz = Math.floor(Math.min(...zs) / SG); gz <= Math.floor(Math.max(...zs) / SG); gz++) { const key = gx * 65536 + gz; (bgrid.get(key) || bgrid.set(key, []).get(key)).push(k); } });
 const inBuilding = (x, z) => (bgrid.get(Math.floor(x / SG) * 65536 + Math.floor(z / SG)) || []).some((k) => inRing(x, z, buildings[k].ring));
 const trees = [];
-for (const n of osm.nodes) if (n.tags.natural === 'tree') { const [x, z] = P([n.lat, n.lon]); if (inField(x, z) && !inBuilding(x, z)) trees.push([+x.toFixed(1), +z.toFixed(1), +(num(n.tags.height) || 0)]); }
+// a mapped tree is [x, z, height, id, leaf_type, genus, species, denotation, crown diameter]; a filled-in one just [x, z, 0]
+for (const n of osm.nodes) if (n.tags.natural === 'tree') {
+  const t = n.tags, [x, z] = P([n.lat, n.lon]); if (!inField(x, z) || inBuilding(x, z)) continue;
+  trees.push([+x.toFixed(1), +z.toFixed(1), +(okH(num(t.height), 1) || 0), n.id, t.leaf_type || '', t.genus || '', t.species || t['species:en'] || '', t.denotation || '', +(num(t.diameter_crown) || 0)]);
+}
 const mapped = trees.length;
 let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (const p of parks) {
@@ -334,29 +683,103 @@ for (const p of parks) {
 }
 log('trees', trees.length, '(' + mapped + ' mapped)');
 
+// ---- street furniture, traffic control, walls, structures ----------------------------------------------------
+// Every tagged node the game may place, with its OSM id and the tags that decide its look. Control nodes (signals,
+// crossings, give_way, stop) also say which roads they sit on: on = [[road id, index into that road's pts], ...].
+const FURN = [
+  ['signals', (t) => t.highway === 'traffic_signals'], ['crossing', (t) => t.highway === 'crossing' || t.railway === 'crossing' || t.railway === 'level_crossing'],
+  ['give_way', (t) => t.highway === 'give_way'], ['stop', (t) => t.highway === 'stop'], ['lamp', (t) => t.highway === 'street_lamp'],
+  ['bus_stop', (t) => t.highway === 'bus_stop'], ['bench', (t) => t.amenity === 'bench'], ['bin', (t) => t.amenity === 'waste_basket'],
+  ['recycling', (t) => t.amenity === 'recycling'], ['post_box', (t) => t.amenity === 'post_box'], ['bicycle_parking', (t) => t.amenity === 'bicycle_parking'],
+  ['drinking_water', (t) => t.amenity === 'drinking_water'], ['bollard', (t) => t.barrier === 'bollard'], ['kerb', (t) => t.barrier === 'kerb' || (!!t.kerb && !t.highway)],
+  ['gate', (t) => t.barrier === 'gate' || t.barrier === 'lift_gate'], ['hydrant', (t) => t.emergency === 'fire_hydrant'], ['emergency_phone', (t) => t.emergency === 'phone'],
+  ['defibrillator', (t) => t.emergency === 'defibrillator'], ['cabinet', (t) => t.man_made === 'street_cabinet'], ['camera', (t) => t.man_made === 'surveillance'],
+  ['flagpole', (t) => t.man_made === 'flagpole'], ['manhole', (t) => t.man_made === 'manhole'], ['traffic_calming', (t) => !!t.traffic_calming],
+  ['traffic_sign', (t) => !!t.traffic_sign || t.highway === 'traffic_sign'], ['telephone', (t) => t.amenity === 'telephone'],
+  ['vending', (t) => t.amenity === 'vending_machine'], ['toilets', (t) => t.amenity === 'toilets'], ['fountain', (t) => t.amenity === 'fountain'],
+  ['clock', (t) => t.amenity === 'clock'], ['bbq', (t) => t.amenity === 'bbq'], ['shelter', (t) => t.amenity === 'shelter'], ['picnic_table', (t) => t.leisure === 'picnic_table'],
+  ['artwork', (t) => t.tourism === 'artwork'], ['memorial', (t) => t.historic === 'memorial' || t.historic === 'monument'], ['information', (t) => t.tourism === 'information'],
+  ['subway_entrance', (t) => t.railway === 'subway_entrance' || t.railway === 'train_station_entrance'], ['elevator', (t) => t.highway === 'elevator'],
+  ['parking_entrance', (t) => t.amenity === 'parking_entrance'], ['charging_station', (t) => t.amenity === 'charging_station'], ['taxi', (t) => t.amenity === 'taxi'],
+  ['motorcycle_parking', (t) => t.amenity === 'motorcycle_parking'], ['advertising', (t) => !!t.advertising], ['entrance', (t) => !!t.entrance],
+  ['turning_circle', (t) => t.highway === 'turning_circle' || t.highway === 'mini_roundabout'], ['speed_camera', (t) => t.highway === 'speed_camera'],
+  ['power', (t) => !!t.power],
+];
+const FKEEP = ['name', 'ref', 'direction', 'traffic_signals:direction', 'traffic_signals', 'crossing', 'crossing:markings', 'crossing_ref', 'crossing:island',
+  'button_operated', 'tactile_paving', 'kerb', 'shelter', 'bench', 'bin', 'lit', 'route_ref', 'operator', 'network', 'support', 'lamp_mount', 'lamp_type', 'light:colour',
+  'height', 'colour', 'material', 'backrest', 'seats', 'capacity', 'bicycle_parking', 'covered', 'street_cabinet', 'surveillance:type', 'traffic_calming',
+  'traffic_sign', 'maxspeed', 'stop', 'vending', 'artwork_type', 'memorial', 'information', 'entrance', 'advertising', 'fire_hydrant:type', 'collection_times',
+  'railway', 'highway', 'amenity', 'barrier', 'man_made', 'emergency', 'power', 'level', 'layer'];
+const onRoad = new Map();
+for (const r of roads) r.nodes.forEach((n, k) => { if (!onRoad.has(n)) onRoad.set(n, []); onRoad.get(n).push([r.id, k]); });
+const furniture = [];
+for (const n of osm.nodes) {
+  const t = n.tags, kind = (FURN.find(([, f]) => f(t)) || [])[0]; if (!kind) continue;
+  const [x, z] = P([n.lat, n.lon]); if (!inField(x, z)) continue;
+  const tags = {}; for (const k of FKEEP) if (t[k] !== undefined) tags[k] = t[k];
+  const f = { id: n.id, kind, x: +x.toFixed(2), z: +z.toFixed(2), tags };
+  if (onRoad.has(n.id)) f.on = onRoad.get(n.id);
+  furniture.push(f);
+}
+{ const c = {}; for (const f of furniture) c[f.kind] = (c[f.kind] || 0) + 1; log('furniture', furniture.length, JSON.stringify(c)); }
+// walls, retaining walls, fences, guard rails, hedges, embankments and cliffs as polylines (height when tagged)
+const WALL = (t) => /^(wall|retaining_wall|fence|guard_rail|hedge|jersey_barrier|city_wall|handrail|kerb|railing)$/.test(t.barrier || '') ? t.barrier :
+  t.man_made === 'embankment' || t.embankment === 'yes' ? 'embankment' : t.natural === 'cliff' ? 'cliff' : t.man_made === 'retaining_wall' ? 'retaining_wall' : '';
+const walls = [];
+for (const w of osm.ways) {
+  const t = w.tags, kind = WALL(t); if (!kind) continue;
+  const pts = w.coords.map(P); if (pts.length < 2 || !pts.some(([x, z]) => inField(x, z))) continue;
+  walls.push({ id: w.id, kind, sub: t.wall || t.fence_type || t.retaining_wall || t.guard_rail || '', height: okH(num(t.height), 0.2), material: t.material || '',
+    closed: w.nodes[0] === w.nodes[w.nodes.length - 1], pts: pts.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]) });
+}
+{ const c = {}; for (const f of walls) c[f.kind] = (c[f.kind] || 0) + 1; log('walls', walls.length, JSON.stringify(c)); }
+// bridge decks (man_made=bridge outlines) and the walks that are not on the ground
+const bridges = osm.areas.filter((a) => a.tags.man_made === 'bridge').flatMap((a) => areaPolys(a).map((pl) => ({ id: a.id, name: a.tags.name || a.tags['bridge:name'] || '',
+  layer: levelOf(a.tags), structure: a.tags['bridge:structure'] || '', outer: pl.outer, inner: pl.inner }))).filter((b) => b.outer.some(([x, z]) => inField(x, z)));
+log('bridges', bridges.length, 'elevated or underground walks', elevatedPaths.length);
+
 // ---- write ---------------------------------------------------------------------------------------------------
 fs.mkdirSync(out, { recursive: true });
 let lo = Infinity; for (const v of F) lo = Math.min(lo, v); const base = Math.floor(lo) - 1;
 const q = new Uint16Array(F.length); for (let i = 0; i < F.length; i++) q[i] = Math.round((F[i] - base) * 100);
 fs.writeFileSync(path.join(out, 'ground.bin'), Buffer.from(q.buffer));
 fs.writeFileSync(path.join(out, 'class.bin'), Buffer.from(cls.buffer));
-const order = ['road', 'walk', 'path', 'ballast', 'kerb'], ranges = {}; let off = 0;
-const all = new Float32Array(order.reduce((s, k) => s + surf[k].length, 0));
-for (const k of order) { all.set(surf[k], off); ranges[k] = [off, surf[k].length]; off += surf[k].length; }
-fs.writeFileSync(path.join(out, 'surfaces.bin'), Buffer.from(all.buffer));
-fs.writeFileSync(path.join(out, 'ground.json'), JSON.stringify({ cell: CELL, x0: FX0, z0: FZ0, nx: NX, nz: NZ, base, scale: 0.01, classCols: CW, classRows: CH, waterY: WATER_Y, lift: LIFT, surfaces: ranges }, null, 1));
+// surfaces.bin: a tile table, then every tile's vertices, then every tile's indices (tools/brisbane/surfaces-format.md)
+{
+  const list = [...stiles.values()].filter((t) => t.idx.length).sort((a, b) => a.kind - b.kind || a.tz - b.tz || a.tx - b.tx);
+  const nv = list.reduce((s, t) => s + t.v.length / 2, 0), ni = list.reduce((s, t) => s + t.idx.length, 0);
+  const table = new Int32Array(list.length * 7), verts = new Uint16Array(nv * 2), index = new Uint16Array(ni);
+  let v0 = 0, i0 = 0, maxV = 0;
+  list.forEach((t, k) => {
+    const n = t.v.length / 2; maxV = Math.max(maxV, n); if (n > 65536) throw new Error('tile has too many vertices for Uint16 indices: ' + n);
+    table.set([t.kind, t.tx, t.tz, v0, n, i0, t.idx.length], k * 7); verts.set(t.v, v0 * 2); index.set(t.idx, i0); v0 += n; i0 += t.idx.length;
+  });
+  const tb = table.byteLength, vb = verts.byteLength;
+  fs.writeFileSync(path.join(out, 'surfaces.bin'), Buffer.concat([Buffer.from(table.buffer), Buffer.from(verts.buffer), Buffer.from(index.buffer)]));
+  // (no 'surfaces' key: a loader still reading the old Float32 ranges fails loudly instead of drawing garbage)
+  const surf = { version: 2, file: 'surfaces.bin', tile: TILE, unit: UNIT, kinds: KINDS, table: [0, list.length], verts: [tb, nv], index: [tb + vb, ni] };
+  fs.writeFileSync(path.join(out, 'ground.json'), JSON.stringify({ cell: CELL, x0: FX0, z0: FZ0, nx: NX, nz: NZ, base, scale: 0.01, classCols: CW, classRows: CH, waterY: WATER_Y, lift: LIFT,
+    interp: 'tri2', interpNote: 'height inside a 2 m cell: the plane of its triangle; diagonal (i,j)-(i+1,j+1) when i+j is even, (i+1,j)-(i,j+1) when odd', surf }, null, 1));
+  log('surfaces.bin', list.length, 'tiles,', nv, 'vertices,', ni, 'indices; most vertices in a tile', maxV);
+}
 const r2 = (pts) => pts.map(([x, z]) => [+x.toFixed(1), +z.toFixed(1)]);
 const map = {
   attribution: 'Map data © OpenStreetMap contributors (ODbL 1.0), via BBBike; elevation: AWS Terrain Tiles',
   origin: ORIGIN, bbox: BBOX, extent: EXTENT, built: new Date().toISOString().slice(0, 10),
-  roads: roads.map((r) => ({ id: r.id, cls: r.cls, name: r.name, width: +r.width.toFixed(1), walk: r.walk, oneway: r.oneway, lanes: r.lanes, maxspeed: r.maxspeed, bridge: r.bridge, tunnel: r.tunnel, layer: r.layer, atGrade: r.atGrade, pts: r2(r.pts), nodes: r.nodes })),
-  paths: paths.map((p) => ({ cls: p.cls, width: p.width, pts: r2(p.pts) })),
-  rails: rails.map((r) => ({ name: r.name, bridge: r.bridge, tunnel: r.tunnel, atGrade: r.atGrade, service: r.service, pts: r2(r.pts) })),
-  water: water.map((p) => ({ name: p.name, outer: r2(p.outer), inner: p.inner.map(r2) })),
-  parks: parks.map((p) => ({ kind: p.kind, outer: r2(p.outer), inner: p.inner.map(r2) })),
+  roads: roads.map((r) => ({ id: r.id, cls: r.cls, name: r.name, ref: r.ref, width: +r.width.toFixed(1), walk: r.walk, sidewalk: r.sidewalk, oneway: r.oneway, lanes: r.lanes, maxspeed: r.maxspeed,
+    roundabout: r.roundabout, lit: r.lit, surface: r.surface, bridge: r.bridge, tunnel: r.tunnel, layer: r.layer, bridgeName: r.bridgeName, tunnelName: r.tunnelName, structure: r.structure,
+    atGrade: r.atGrade, pts: r2(r.pts), nodes: r.nodes })),
+  paths: paths.map((p) => ({ id: p.id, cls: p.cls, name: p.name, width: p.width, pts: r2(p.pts) })),
+  elevatedPaths: elevatedPaths.map(({ id, cls, name, width, t, pts }) => ({ id, cls, name, width, layer: levelOf(t), bridge: !!(t.bridge && t.bridge !== 'no'), tunnel: !!(t.tunnel && t.tunnel !== 'no'),
+    covered: t.covered === 'yes', indoor: t.indoor === 'yes', bridgeName: t['bridge:name'] || '', tunnelName: t['tunnel:name'] || '', structure: t['bridge:structure'] || '', pts: r2(pts) })),
+  rails: rails.map((r) => ({ id: r.id, name: r.name, bridge: r.bridge, tunnel: r.tunnel, layer: r.layer, bridgeName: r.bridgeName, tunnelName: r.tunnelName, atGrade: r.atGrade, service: r.service, pts: r2(r.pts) })),
+  bridges: bridges.map((b) => ({ id: b.id, name: b.name, layer: b.layer, structure: b.structure, outer: r2(b.outer), inner: b.inner.map(r2) })),
+  walls, furniture,
+  water: water.map((p) => ({ name: p.name, river: p.river, level: p.level, outer: r2(p.outer), inner: p.inner.map(r2) })),
+  parks: parks.map((p) => ({ kind: p.kind, name: p.name, layer: p.layer, outer: r2(p.outer), inner: p.inner.map(r2) })),
   pitches: pitches.map((p) => ({ sport: p.sport, outer: r2(p.outer), inner: p.inner.map(r2) })),
   places: namedAreas.map((a) => ({ name: a.name, kind: a.kind, outer: r2(a.polys[0].outer) })),
-  buildings, trees,
+  buildings, canopies, trees,
 };
 fs.writeFileSync(path.join(out, 'map.json'), JSON.stringify(map));
 for (const f of fs.readdirSync(out)) log(f, (fs.statSync(path.join(out, f)).size / 1e6).toFixed(2), 'MB');

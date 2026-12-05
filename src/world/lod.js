@@ -5,6 +5,25 @@
 // instanced box per lot, src/world/backdrop/city.js `proxies`). Ground surfaces (roads, pavements, plazas) are
 // split too but always drawn, so the frustum still culls them cell by cell.
 // A level without cells (downtown, Times Square on its own) gets none of this: every call is a no-op.
+//
+// Contract for world modules (G.lod is made in main.js before the world is built; use it as G.lod?.x):
+// - cellAt(x, z): index of the cell holding world point (x, z); cells are half-open [min, max). Where cells
+//   overlap the first listed wins; outside every cell, the nearest by |dx| + |dz| (ties: the first listed).
+//   O(1) when the cells tile a regular grid (found by itself, or declared as level.cellGrid =
+//   { x0, z0, size, nx, nz }), else a linear scan, which is what hand-made cells (Times Square) get.
+// - split(mesh, mode, range): cuts by triangle centroid in the geometry's own coordinates, so only for meshes whose
+//   world matrix is the identity (or a pure y lift). Disposes the old geometry when it cuts; the caller swaps the
+//   returned meshes in for the old one. splitGroup() does the swap for every direct mesh child of a group.
+// - splitInstanced(im, mode, range): cuts by instance position through im.matrixWorld, which must be current
+//   (splitGroup updates it). Static instances only: later setMatrixAt on the old mesh reaches nothing.
+// - track(obj, cell, mode, range): hands visibility of any Object3D (a group too) to the cell: cell is an index
+//   (from cellAt) or an id. Modes: 'detail' visible within range, 'far' visible beyond it (the stand-in drawn
+//   instead of the detail), 'ground' never toggled (only tagged with userData.lodCell). range is capped at the
+//   cell's own. It may be called at any time, before or after the first frame: the next update() sets obj.visible,
+//   and after that only touches it when the object crosses its range (with HYST of hysteresis), so a module
+//   that sets .visible itself is overridden at the next crossing, not every frame.
+// - update() runs every frame (main.js, order 950); the first one after frame 1 draws every tracked object once
+//   off screen (prewarm) to upload buffers and compile shaders.
 import * as THREE from 'three';
 
 const HYST = 24;   // metres of hysteresis, so a camera standing on a cell's range does not flip it every frame
@@ -12,11 +31,31 @@ const HYST = 24;   // metres of hysteresis, so a camera standing on a cell's ran
 export function makeLod(G) {
   const cells = (G.level.cells || []).map((c, i) => ({ ...c, i, near: true, dist: 0, objs: [] }));
   const on = cells.length > 1 && G.params.lod !== '0';
-  const cellAt = (x, z) => {
+  // the linear scan: the rule (first listed holding the point, else the nearest) that the grid lookup must match
+  const scan = (x, z) => {
     for (const c of cells) if (x >= c.minX && x < c.maxX && z >= c.minZ && z < c.maxZ) return c.i;
     let best = 0, bd = Infinity;   // outside every cell: the nearest one
     for (const c of cells) { const d = Math.max(c.minX - x, x - c.maxX, 0) + Math.max(c.minZ - z, z - c.maxZ, 0); if (d < bd) { bd = d; best = c.i; } }
     return best;
+  };
+  const grid = makeGrid(cells, G.level.cellGrid);
+  // On a full grid the cells neither overlap nor leave gaps, so the holding cell is unique and the nearest from
+  // outside is the clamped column and row (|dx| and |dz| are each least there). floor() on
+  // (x - x0) / size can land one off the stored bounds by rounding, so the guess is checked against them.
+  const cellAt = !grid ? scan : (x, z) => {
+    const { x0, z0, sx, sz, nx, nz, at } = grid;
+    let ix = Math.min(nx - 1, Math.max(0, Math.floor((x - x0) / sx))), iz = Math.min(nz - 1, Math.max(0, Math.floor((z - z0) / sz)));
+    if (ix !== ix || iz !== iz) return scan(x, z);   // NaN
+    let c = cells[at[iz * nx + ix]];
+    if (x < c.minX && ix > 0) ix--; else if (x >= c.maxX && ix < nx - 1) ix++;
+    if (z < c.minZ && iz > 0) iz--; else if (z >= c.maxZ && iz < nz - 1) iz++;
+    const k = at[iz * nx + ix]; c = cells[k];
+    // Outside the grid on one axis and exactly on a shared edge on the other, two cells are equally near and the
+    // scan takes the first listed: do the same.
+    const outX = x < c.minX || x >= c.maxX, outZ = z < c.minZ || z >= c.maxZ;
+    if (outX && !outZ && iz > 0 && z === c.minZ) return Math.min(k, at[(iz - 1) * nx + ix]);
+    if (outZ && !outX && ix > 0 && x === c.minX) return Math.min(k, at[iz * nx + ix - 1]);
+    return k;
   };
 
   // Split a merged mesh into one mesh per cell, by triangle centroid. Returns the new meshes (or [mesh] when the
@@ -137,9 +176,40 @@ export function makeLod(G) {
     }
   }
   const api = {
-    on, cells, cellAt, split, splitInstanced, splitGroup, track, update,
+    on, cells, cellAt, grid: !!grid, split, splitInstanced, splitGroup, track, update,
     // (for the checks) which cells are drawn in detail right now
     nearCells() { return cells.filter((c) => c.near).map((c) => c.id); },
   };
   return api;
+}
+
+// Do the cells tile a full nx × nz grid of equal rectangles? Returns { x0, z0, sx, sz, nx, nz, at } (at: grid slot,
+// row-major from (x0, z0), to cell index) or null. A declared level.cellGrid is checked the same way; one that
+// does not match its cells is reported and ignored, so a wrong descriptor costs speed, never correctness.
+function makeGrid(cells, decl) {
+  if (cells.length < 2) return null;
+  const c0 = cells[0], sx = decl ? decl.size : c0.maxX - c0.minX, sz = decl ? decl.size : c0.maxZ - c0.minZ;
+  if (!(sx > 0 && sz > 0)) return null;
+  const eps = 1e-6 * Math.max(sx, sz);
+  const x0 = decl ? decl.x0 : Math.min(...cells.map((c) => c.minX)), z0 = decl ? decl.z0 : Math.min(...cells.map((c) => c.minZ));
+  const nx = decl ? decl.nx : Math.round((Math.max(...cells.map((c) => c.maxX)) - x0) / sx), nz = decl ? decl.nz : Math.round((Math.max(...cells.map((c) => c.maxZ)) - z0) / sz);
+  const fail = (why) => { if (decl) console.warn('[lod] level.cellGrid ignored: ' + why); return null; };
+  if (nx * nz !== cells.length) return fail(nx + 'x' + nz + ' slots for ' + cells.length + ' cells');
+  const at = new Int32Array(nx * nz).fill(-1);
+  for (const c of cells) {
+    const fx = (c.minX - x0) / sx, fz = (c.minZ - z0) / sz, ix = Math.round(fx), iz = Math.round(fz);
+    if (Math.abs(c.maxX - c.minX - sx) > eps || Math.abs(c.maxZ - c.minZ - sz) > eps) return fail('cell ' + c.id + ' is not ' + sx + ' x ' + sz);
+    if (Math.abs(fx - ix) * sx > eps || Math.abs(fz - iz) * sz > eps) return fail('cell ' + c.id + ' is off the grid');
+    if (ix < 0 || ix >= nx || iz < 0 || iz >= nz || at[iz * nx + ix] >= 0) return fail('cell ' + c.id + ' is outside the grid or doubles another');
+    at[iz * nx + ix] = c.i;
+  }
+  // neighbours must share their edge exactly, else a point could fall between two stored bounds
+  for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
+    const c = cells[at[iz * nx + ix]];
+    if (ix + 1 < nx && cells[at[iz * nx + ix + 1]].minX !== c.maxX) return fail('a gap or overlap after cell ' + c.id);
+    if (iz + 1 < nz && cells[at[(iz + 1) * nx + ix]].minZ !== c.maxZ) return fail('a gap or overlap after cell ' + c.id);
+    if (ix > 0 && (cells[at[iz * nx + ix - 1]].minZ !== c.minZ || cells[at[iz * nx + ix - 1]].maxZ !== c.maxZ)) return fail('cell ' + c.id + ' is not level with its row');
+    if (iz > 0 && (cells[at[(iz - 1) * nx + ix]].minX !== c.minX || cells[at[(iz - 1) * nx + ix]].maxX !== c.maxX)) return fail('cell ' + c.id + ' is not in line with its column');
+  }
+  return { x0, z0, sx, sz, nx, nz, at };
 }

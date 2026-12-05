@@ -18,27 +18,50 @@ const [meta, map, groundBuf, classBuf, surfBuf] = await Promise.all([get('ground
 // ---- the ground field (2 m) ---------------------------------------------------------------------------
 const GQ = new Uint16Array(groundBuf), NX = meta.nx, NZ = meta.nz, C = meta.cell, X0 = meta.x0, Z0 = meta.z0;
 const F = new Float32Array(GQ.length); for (let i = 0; i < GQ.length; i++) F[i] = GQ[i] * meta.scale + meta.base;
+// Inside a 2 m cell the height is the plane of one of its two triangles (ground.json interp 'tri2'): the cell is
+// split on (i,j)-(i+1,j+1) when i+j is even, else on (i+1,j)-(i,j+1), the same diagonals the near terrain mesh
+// draws (world/brisbane chunkGeo) and the surfaces are cut on, so road, footpath and ground agree to the millimetre.
+// (A bilinear height disagrees with all three by the cell's twist: 5-20 cm, metres beside the dug pond beds.)
 export function terrainY(x, z) {
   let fx = (x - X0) / C, fz = (z - Z0) / C;
   fx = fx < 0 ? 0 : fx > NX - 1.0001 ? NX - 1.0001 : fx; fz = fz < 0 ? 0 : fz > NZ - 1.0001 ? NZ - 1.0001 : fz;
   const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * NX + i;
-  return F[k] * (1 - u) * (1 - v) + F[k + 1] * u * (1 - v) + F[k + NX] * (1 - u) * v + F[k + NX + 1] * u * v;
+  const a = F[k], b = F[k + 1], c = F[k + NX + 1], d = F[k + NX];   // (i,j) (i+1,j) (i+1,j+1) (i,j+1)
+  if ((i + j) & 1) return u + v <= 1 ? a + (b - a) * u + (d - a) * v : c + (d - c) * (1 - u) + (b - c) * (1 - v);
+  return u >= v ? a + (b - a) * u + (c - b) * v : a + (d - a) * v + (c - d) * u;
 }
 // ground cover per 2 m cell: 0 paving, 1 grass, 2 water, 3 ballast, 4 sand, 5 woodland
 const CLS = new Uint8Array(classBuf), CW = meta.classCols, CH = meta.classRows;
 export const coverAt = (x, z) => { const i = Math.floor((x - X0) / C), j = Math.floor((z - Z0) / C); return i < 0 || j < 0 || i >= CW || j >= CH ? 1 : CLS[j * CW + i]; };
 
-// ---- surfaces: road, footpath, path and ballast triangles; a 1 m raster says which is where ----------------
-const SURF = new Float32Array(surfBuf), LIFT = meta.lift;
-export const surfaces = {};
-for (const [k, [off, len]] of Object.entries(meta.surfaces)) surfaces[k] = SURF.subarray(off, off + len);
+// ---- surfaces: road, footpath, path and ballast triangles and the kerb edges; a 1 m raster says which is where -----
+// surfaces.bin v2 (tools/brisbane/surfaces-format.md): per (kind, 64 m tile) a row of millimetre vertices and Uint16
+// indices. Heights are not stored: a vertex stands at terrainY + lift[kind], which is exact because no triangle
+// crosses a ground triangle. Triangles come wound front face up; kerbs come as edge pairs P0 -> P1, (dz, -dx) toward
+// the road.
+// surfaces.tiles[kind] = [{ tx, tz, x0, z0, xz: Float32Array (x, z pairs), idx: Uint16Array }]; surfaces.kerb is also
+// kept flat, x0 z0 x1 z1 per edge, as the v1 loader gave it (the street data wants the edges, not the tiles).
+const S = meta.surf, LIFT = meta.lift;
+if (!S || S.version !== 2) throw new Error('surfaces.bin is not version 2 (run node tools/brisbane/build-map.mjs)');
+const ST = new Int32Array(surfBuf, S.table[0], S.table[1] * 7), SV = new Uint16Array(surfBuf, S.verts[0], S.verts[1] * 2), SI = new Uint16Array(surfBuf, S.index[0], S.index[1]);
+const stiles = Object.fromEntries(S.kinds.map((k) => [k, []]));
+for (let r = 0; r < S.table[1]; r++) {
+  const o = r * 7, kind = ST[o], tx = ST[o + 1], tz = ST[o + 2], v0 = ST[o + 3], nv = ST[o + 4], i0 = ST[o + 5], ni = ST[o + 6], x0 = tx * S.tile, z0 = tz * S.tile;
+  const xz = new Float32Array(nv * 2);
+  for (let k = 0; k < nv; k++) { xz[k * 2] = x0 + SV[(v0 + k) * 2] * S.unit; xz[k * 2 + 1] = z0 + SV[(v0 + k) * 2 + 1] * S.unit; }
+  stiles[S.kinds[kind]].push({ tx, tz, x0, z0, xz, idx: SI.subarray(i0, i0 + ni) });
+}
+const kerbFlat = new Float32Array(stiles.kerb.reduce((s, t) => s + t.idx.length * 2, 0));
+{ let w = 0; for (const { xz, idx } of stiles.kerb) for (let n = 0; n < idx.length; n++) { kerbFlat[w++] = xz[idx[n] * 2]; kerbFlat[w++] = xz[idx[n] * 2 + 1]; } }
+export const surfaces = { kinds: S.kinds, tile: S.tile, tiles: stiles, kerb: kerbFlat };
 const M = { x0: Math.floor(X0), z0: Math.floor(Z0), w: Math.ceil((NX - 1) * C), h: Math.ceil((NZ - 1) * C) };
 const MASK = new Uint8Array(M.w * M.h);
 const CODE = { road: 1, walk: 2, path: 3, ballast: 4 };
 for (const k of ['path', 'ballast', 'walk', 'road']) {   // (later wins where they touch)
-  const t = surfaces[k], code = CODE[k];
-  for (let n = 0; n + 5 < t.length; n += 6) {
-    const ax = t[n] - M.x0, az = t[n + 1] - M.z0, bx = t[n + 2] - M.x0, bz = t[n + 3] - M.z0, cx = t[n + 4] - M.x0, cz = t[n + 5] - M.z0;
+  const code = CODE[k];
+  for (const { xz: t, idx } of stiles[k]) for (let n = 0; n + 2 < idx.length; n += 3) {
+    const A = idx[n] * 2, B = idx[n + 1] * 2, Cc = idx[n + 2] * 2;
+    const ax = t[A] - M.x0, az = t[A + 1] - M.z0, bx = t[B] - M.x0, bz = t[B + 1] - M.z0, cx = t[Cc] - M.x0, cz = t[Cc + 1] - M.z0;
     const i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), i1 = Math.min(M.w - 1, Math.floor(Math.max(ax, bx, cx)));
     const j0 = Math.max(0, Math.floor(Math.min(az, bz, cz))), j1 = Math.min(M.h - 1, Math.floor(Math.max(az, bz, cz)));
     const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-9) continue;
@@ -46,6 +69,18 @@ for (const k of ['path', 'ballast', 'walk', 'road']) {   // (later wins where th
       const px = i + 0.5, pz = j + 0.5, l1 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / d, l2 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / d;
       if (l1 >= -0.02 && l2 >= -0.02 && l1 + l2 <= 1.02) MASK[j * M.w + i] = code;
     }
+  }
+}
+// a pixel whose centre slips past a concave corner of 2 m pieces (the barycentric slack is relative to the triangle,
+// so smaller triangles catch less) is left 0 inside the surface: fill a 0 with all four neighbours set from them,
+// the later kind winning as above (284 such 1 m pinholes, where groundY dropped by the lift)
+{
+  const RANK = [0, 4, 3, 1, 2];
+  for (let j = 1; j < M.h - 1; j++) for (let i = 1; i < M.w - 1; i++) {
+    const k = j * M.w + i; if (MASK[k]) continue;
+    const a = MASK[k - 1], b = MASK[k + 1], c = MASK[k - M.w], d = MASK[k + M.w]; if (!a || !b || !c || !d) continue;
+    let best = a; for (const v of [b, c, d]) if (RANK[v] > RANK[best]) best = v;
+    MASK[k] = best;
   }
 }
 const maskAt = (x, z) => { const i = Math.floor(x - M.x0), j = Math.floor(z - M.z0); return i < 0 || j < 0 || i >= M.w || j >= M.h ? 0 : MASK[j * M.w + i]; };
@@ -140,6 +175,36 @@ const bounds = { minX: E.minX, maxX: E.maxX, minZ: E.minZ, maxZ: E.maxZ };
 const playable = { minX: E.minX + 12, maxX: E.maxX - 12, minZ: E.minZ + 12, maxZ: E.maxZ - 12 };
 const eye = (p, dx, dz, up = 1.7) => [p.x + dx, terrainY(p.x + dx, p.z + dz) + up, p.z + dz];
 
+// ---- level-of-detail cells (src/world/lod.js): a 256 m grid over the whole field, margin included (814 buildings
+// stand outside `playable`), snapped to multiples of 256 so its edges fall on the buildings' and surfaces' own mesh
+// tiles (buildings.js TILE = 256; the surfaces' 64 m tiles) and nothing has to be cut. 11 x 15 = 165 cells.
+const CELL = 256, CELL_RANGE = 150;
+const cellGrid = { x0: Math.floor(X0 / CELL) * CELL, z0: Math.floor(Z0 / CELL) * CELL, size: CELL };
+cellGrid.nx = Math.ceil((X0 + (NX - 1) * C - cellGrid.x0) / CELL); cellGrid.nz = Math.ceil((Z0 + (NZ - 1) * C - cellGrid.z0) / CELL);
+const cells = [];
+// (bounds from integers, row-major from (x0, z0), so neighbours share edges exactly: lod.js checks them with !==)
+for (let iz = 0; iz < cellGrid.nz; iz++) for (let ix = 0; ix < cellGrid.nx; ix++) {
+  const minX = cellGrid.x0 + ix * CELL, minZ = cellGrid.z0 + iz * CELL;
+  cells.push({ id: 'c' + ix + '_' + iz, minX, maxX: minX + CELL, minZ, maxZ: minZ + CELL, range: CELL_RANGE });
+}
+
+// ---- the height fog's reference ground: terrainY averaged over about 100 m (a box of +-50 m), so the haze follows
+// the hills but not every kerb and cutting. Water beds are dug to -2.5 m, so samples count no lower than the water.
+// Precomputed on 32 m nodes (11 x 11 samples each) and read bilinearly: cheap enough to call every frame.
+const FOG_STEP = 32, FOG_R = 50;
+const fogNx = Math.ceil(((NX - 1) * C) / FOG_STEP) + 1, fogNz = Math.ceil(((NZ - 1) * C) / FOG_STEP) + 1, FOG = new Float32Array(fogNx * fogNz);
+for (let j = 0; j < fogNz; j++) for (let i = 0; i < fogNx; i++) {
+  const cx = X0 + i * FOG_STEP, cz = Z0 + j * FOG_STEP; let s = 0, n = 0;
+  for (let dz = -FOG_R; dz <= FOG_R; dz += 10) for (let dx = -FOG_R; dx <= FOG_R; dx += 10) { s += Math.max(meta.waterY, terrainY(cx + dx, cz + dz)); n++; }
+  FOG[j * fogNx + i] = s / n;
+}
+export function fogDatumAt(x, z) {
+  let fx = (x - X0) / FOG_STEP, fz = (z - Z0) / FOG_STEP;
+  fx = fx < 0 ? 0 : fx > fogNx - 1.0001 ? fogNx - 1.0001 : fx; fz = fz < 0 ? 0 : fz > fogNz - 1.0001 ? fogNz - 1.0001 : fz;
+  const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * fogNx + i;
+  return FOG[k] * (1 - u) * (1 - v) + FOG[k + 1] * u * (1 - v) + FOG[k + fogNx] * (1 - u) * v + FOG[k + fogNx + 1] * u * v;
+}
+
 // a camera at eye height on the left side of a named road, looking along it `ahead` metres
 function streetShot(name, near, ahead) {
   const p = onRoad(name, near.x, near.z, 0.9), fx = Math.sin(p.heading), fz = Math.cos(p.heading);
@@ -153,6 +218,13 @@ export const level = {
   // buildings, props, backdrop and river
   modules: ['brisbane', 'vehicles', 'characters', 'fx', 'audio', 'game'],
   origin: ORIGIN, map, roads, field: { x0: X0, z0: Z0, nx: NX, nz: NZ, cell: C }, maskAt, nearestRoad, terrainY, coverAt, surfaces, places: P,
+  // the 2 m height field itself, for a height texture (a shader must interpolate it 'tri2' as terrainY does, or read
+  // terrainY at vertices); lift: each surface kind's height above it
+  groundField: { x0: X0, z0: Z0, nx: NX, nz: NZ, cell: C, data: F, interp: 'tri2', lift: LIFT },
+  // the street-level data build-map exports (see its header): furniture nodes, walls and fences, bridge decks,
+  // elevated paths, floating roof canopies
+  furniture: map.furniture || [], walls: map.walls || [], bridges: map.bridges || [], elevatedPaths: map.elevatedPaths || [], canopies: map.canopies || [],
+  fogDatumAt, fogDatum: fogDatumAt,
   curbH: CURB_H, waterY: WATER_Y, driveSide: 'left',
   trueNorth: [0, -1],
   districtAt, districts: DISTRICTS.map((d) => d.id),
@@ -160,9 +232,10 @@ export const level = {
   // the sun's light for the modules that read it directly (the time of day sets the rest): early afternoon, north-west
   sun: { dir: [-0.35, 0.82, -0.45], color: 0xfff1dc, intensity: 34 },
   bounds, playable,
-  streets: [], blocks: [], alleys: [], lots: [], intersections: [], cells: [], plazas: [], screens: [],
+  streets: [], blocks: [], alleys: [], lots: [], intersections: [], cells, cellGrid, plazas: [], screens: [],
   parked,
-  spawn: { player, police, release, robberPath: [] },
+  // (no robber on this level: far off the map, as the store door is, so kits that keep clear of him never throw)
+  spawn: { player, police, release, robber: { x: 1e6, z: 1e6, heading: 0 }, robberPath: [] },
   anchors: { player_car, player_start: player },
   store: { door: { x: 1e6, z: 1e6 }, hidden: true },
   peds: { lines: [], walkers: [], groups: [], standers: [], pool: [], count: 0 },

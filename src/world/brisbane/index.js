@@ -86,25 +86,52 @@ export async function create(G) {
     ballast: own(G.mats.get('gravel'), off), kerb: own(G.mats.get('curb'), { side: THREE.DoubleSide }),
   };
   const TILE = 256;
-  const tiles = new Map();   // key -> { [kind]: {pos, nor} }
+  const tiles = new Map();   // key -> { [kind]: {pos, nor} } (the lane paint, built here as triangle soup)
   const tileOf = (x, z) => { const k = Math.floor(x / TILE) * 1000 + Math.floor(z / TILE); let t = tiles.get(k); if (!t) { t = {}; tiles.set(k, t); } return t; };
   const push = (t, kind, x, y, z, nx, ny, nz) => { const b = t[kind] || (t[kind] = { pos: [], nor: [] }); b.pos.push(x, y, z); b.nor.push(nx, ny, nz); };
   const gnorm = (x, z) => { const e = 1.5, nx = Ty(x - e, z) - Ty(x + e, z), nz = Ty(x, z - e) - Ty(x, z + e), l = Math.hypot(nx, 2 * e, nz); return [nx / l, 2 * e / l, nz / l]; };
-  for (const kind of ['road', 'walk', 'path', 'ballast']) {
-    const a = L.surfaces[kind], up = lift[kind];
-    for (let n = 0; n + 5 < a.length; n += 6) {
-      const t = tileOf((a[n] + a[n + 2] + a[n + 4]) / 3, (a[n + 1] + a[n + 3] + a[n + 5]) / 3);
-      // front faces up: in this frame (x east, z south) that is a negative cross product in plan
-      const cr = (a[n + 2] - a[n]) * (a[n + 5] - a[n + 1]) - (a[n + 3] - a[n + 1]) * (a[n + 4] - a[n]);
-      for (const q of cr < 0 ? [0, 2, 4] : [0, 4, 2]) { const x = a[n + q], z = a[n + q + 1], nn = gnorm(x, z); push(t, kind, x, Ty(x, z) + up, z, nn[0], nn[1], nn[2]); }
-    }
-  }
+  // The surfaces (level L.surfaces, surfaces.bin v2) come in 64 m tiles of welded, indexed vertices: they are merged
+  // into one indexed mesh per kind and 256 m tile (the LOD cell), straight into typed arrays (1.6 M triangles and
+  // 0.38 M kerb edges: JS arrays would cost hundreds of MB on the way). Every vertex is draped at terrainY + lift.
+  const surfMeshes = [];
+  const meshOf = (kind, pos, nor, index) => {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    if (index) g.setIndex(new THREE.BufferAttribute(index, 1));
+    g.computeBoundingSphere(); g.computeBoundingBox();
+    const m = new THREE.Mesh(g, surfMats[kind]); m.receiveShadow = true; m.name = 'surface_' + kind; m.renderOrder = kind === 'kerb' ? 0 : -1; surfMeshes.push(m); return m;
+  };
   {
-    const a = L.surfaces.kerb;
-    for (let n = 0; n + 3 < a.length; n += 4) {
-      const x0 = a[n], z0 = a[n + 1], x1 = a[n + 2], z1 = a[n + 3], t = tileOf((x0 + x1) / 2, (z0 + z1) / 2);
-      const h0 = Ty(x0, z0), h1 = Ty(x1, z1), dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l;
-      for (const [x, y, z] of [[x0, h0 - 0.45, z0], [x1, h1 - 0.45, z1], [x1, h1 + lift.walk, z1], [x0, h0 - 0.45, z0], [x1, h1 + lift.walk, z1], [x0, h0 + lift.walk, z0]]) push(t, 'kerb', x, y, z, nx, 0, nz);
+    const S = L.surfaces, PER = TILE / S.tile;
+    for (const kind of ['road', 'walk', 'path', 'ballast', 'kerb']) {
+      const groups = new Map();
+      for (const t of S.tiles[kind] || []) { const k = Math.floor(t.tx / PER) + ',' + Math.floor(t.tz / PER); (groups.get(k) || groups.set(k, []).get(k)).push(t); }
+      for (const rows of groups.values()) {
+        if (kind !== 'kerb') {
+          const up = lift[kind], nv = rows.reduce((s, t) => s + t.xz.length / 2, 0), ni = rows.reduce((s, t) => s + t.idx.length, 0);
+          const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+          let v = 0, w = 0;
+          for (const { xz, idx } of rows) {
+            const base = v;
+            for (let k = 0; k < xz.length; k += 2, v++) { const x = xz[k], z = xz[k + 1], nn = gnorm(x, z); pos[v * 3] = x; pos[v * 3 + 1] = Ty(x, z) + up; pos[v * 3 + 2] = z; nor[v * 3] = nn[0]; nor[v * 3 + 1] = nn[1]; nor[v * 3 + 2] = nn[2]; }
+            for (let k = 0; k < idx.length; k++) index[w++] = base + idx[k];   // (already wound front face up)
+          }
+          meshOf(kind, pos, nor, index);
+        } else {
+          // each edge P0 -> P1 a face from 0.45 m under the ground to the footpath's top, facing (dz, -dx): the road
+          const ne = rows.reduce((s, t) => s + t.idx.length / 2, 0), nv = ne * 4;
+          const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), index = nv > 65535 ? new Uint32Array(ne * 6) : new Uint16Array(ne * 6);
+          let v = 0, w = 0;
+          for (const { xz, idx } of rows) for (let k = 0; k + 1 < idx.length; k += 2) {
+            const x0 = xz[idx[k] * 2], z0 = xz[idx[k] * 2 + 1], x1 = xz[idx[k + 1] * 2], z1 = xz[idx[k + 1] * 2 + 1];
+            const h0 = Ty(x0, z0), h1 = Ty(x1, z1), dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l;
+            pos.set([x0, h0 - 0.45, z0, x1, h1 - 0.45, z1, x1, h1 + lift.walk, z1, x0, h0 + lift.walk, z0], v * 3);
+            for (let c = v; c < v + 4; c++) { nor[c * 3] = nx; nor[c * 3 + 2] = nz; }
+            index[w++] = v; index[w++] = v + 1; index[w++] = v + 2; index[w++] = v; index[w++] = v + 2; index[w++] = v + 3;
+            v += 4;
+          }
+          meshOf(kind, pos, nor, index);
+        }
+      }
     }
   }
   // ---- lane markings: white, Australian style (3 m dashes, 9 m gaps), kept clear of junctions --------------------
@@ -140,11 +167,9 @@ export async function create(G) {
     }
   }
   surfMats.paint = G.mats.get('road_paint_white', { color: 0xf2f0e8 });
-  for (const t of tiles.values()) for (const [kind, b] of Object.entries(t)) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
-    g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, surfMats[kind]); m.receiveShadow = true; m.name = 'surface_' + kind; m.renderOrder = kind === 'kerb' ? 0 : -1; group.add(m);
-  }
+  for (const t of tiles.values()) for (const [kind, b] of Object.entries(t)) meshOf(kind, new Float32Array(b.pos), new Float32Array(b.nor), null);
+  // (each mesh lies in one 256 m LOD cell: tag it there as ground, always drawn, so later cell-aware code finds it)
+  for (const m of surfMeshes) { group.add(m); const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()); G.lod?.track(m, G.lod.cellAt(c.x, c.z), 'ground'); }
 
   // ---- rails: two steel bars per track on the ballast ------------------------------------------------------
   {
@@ -169,25 +194,27 @@ export async function create(G) {
 
   // ---- the river -------------------------------------------------------------------------------------------
   {
-    const shapes = [];
+    // the river at waterY; a pond at its own level (the ground under it is dug to that level - 1.5 by build-map)
+    const shapes = new Map();
     for (const w of L.map.water) {
       if (w.outer.length < 3) continue;
+      const wy = w.river === false ? Math.max(L.waterY, w.level) : L.waterY;
       const sh = new THREE.Shape(w.outer.map(([x, z]) => new THREE.Vector2(x, -z)));
       for (const h of w.inner) if (h.length > 2) sh.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))));
-      shapes.push(sh);
+      (shapes.get(wy) || shapes.set(wy, []).get(wy)).push(sh);
       // a low wall along the bank keeps everyone out of the water (its outward side is the land)
       const area = w.outer.reduce((s, p, k) => { const q = w.outer[(k + 1) % w.outer.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
       for (let k = 0; k < w.outer.length; k++) {
         const a = w.outer[k], b = w.outer[(k + 1) % w.outer.length];
         if (Math.max(Math.abs(a[0]), Math.abs(b[0])) > 4000) continue;
         const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, s = area > 0 ? 1 : -1;
-        const top = Math.max(L.waterY, Ty(a[0], a[1]), Ty(b[0], b[1])) + 1.4;
-        G.collision.addWall({ ax: a[0], az: a[1], bx: b[0], bz: b[1], nx: s * dz / l, nz: -s * dx / l, y0: -10, y1: top, tag: 'barrier' });
+        const top = Math.max(wy, Ty(a[0], a[1]), Ty(b[0], b[1])) + 1.4;
+        G.collision.addWall({ ax: a[0], az: a[1], bx: b[0], bz: b[1], nx: s * dz / l, nz: -s * dx / l, y0: wy - 10, y1: top, tag: 'barrier' });
       }
     }
-    if (shapes.length) {
-      const g = new THREE.ShapeGeometry(shapes); g.rotateX(-Math.PI / 2); g.translate(0, L.waterY, 0);
-      const wm = new THREE.MeshPhysicalMaterial({ color: 0x3b4a36, roughness: 0.07, metalness: 0, envMapIntensity: 1.0, clearcoat: 0.3 });
+    const wm = new THREE.MeshPhysicalMaterial({ color: 0x3b4a36, roughness: 0.07, metalness: 0, envMapIntensity: 1.0, clearcoat: 0.3 });
+    for (const [wy, list] of shapes) {
+      const g = new THREE.ShapeGeometry(list); g.rotateX(-Math.PI / 2); g.translate(0, wy, 0);
       const m = new THREE.Mesh(g, wm); m.name = 'river'; m.receiveShadow = true; group.add(m);
     }
   }

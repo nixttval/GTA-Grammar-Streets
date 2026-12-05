@@ -1,8 +1,8 @@
 // Brisbane's buildings, from their OpenStreetMap outlines and heights (tools/brisbane/build-map.mjs), in the repo's
 // facade materials: red, tan and brown brick, sandstone, concrete panel, stucco in sandstone and cream tones, painted
 // weatherboard for the timber houses of Spring Hill, galvanised iron, and curtain-wall glass with concrete spandrels for
-// the towers. Walls stand from the lowest ground under the outline (so nothing floats on a slope) to the roof; each
-// floor gets windows; houses get a hipped iron roof. Every edge is also a collision wall.
+// the towers. Walls stand from the lowest ground under the outline (so nothing floats on a slope; a raised part from its
+// own minH) to the roof; each floor gets windows; houses get a hipped iron roof. Every edge is also a collision wall.
 // Landmarks get their own looks: the Brisbane Grammar School campus (brick and sandstone), Brisbane City Hall
 // (sandstone, its clock tower, a copper-green roof) and the Roma Street station buildings.
 import * as THREE from 'three';
@@ -34,6 +34,9 @@ export function buildBuildings(G, group) {
     stats.buildings++;
     const r = hash(bd.id), cx = ring.reduce((s, p) => s + p[0], 0) / n, cz = ring.reduce((s, p) => s + p[1], 0) / n;
     let top = bd.top, base = bd.base, y0 = Math.max(base, bd.y0 - (bd.y0 > base + 0.8 ? 0 : 2));
+    // a raised or stacked part (minH: Brisbane Square's upper block from 100 m) starts at its own floor, with an
+    // underside, rather than at the ground inside the piece below it
+    const raised = bd.minH > 0 && bd.y0 > base + 0.8, foot = raised ? bd.y0 : base;
     const lm = bd.landmark, name = bd.name || '';
     // ---- style -> wall material, windows, roof
     let wall, wallKey, glassy = false, roof = 'flat', roofMat = mat('roof_tar'), roofKey = 'roof_tar';
@@ -70,14 +73,14 @@ export function buildBuildings(G, group) {
       if (glassy) {
         // curtain wall: a concrete spandrel band and a glass band each floor
         const wb = bucket(mx, mz, wall, wallKey), gb = bucket(mx, mz, mat('glass_dark'), 'glass_dark');
-        quad(wb, [Bp[0], base, Bp[1]], [A[0], base, A[1]], [A[0], y0 + 4.5, A[1]], [Bp[0], y0 + 4.5, Bp[1]], N);
+        quad(wb, [Bp[0], foot, Bp[1]], [A[0], foot, A[1]], [A[0], y0 + 4.5, A[1]], [Bp[0], y0 + 4.5, Bp[1]], N);
         for (let y = y0 + 4.5; y < top - 0.3; y += FLOOR) {
           const yg = Math.min(top, y + 2.5), yt = Math.min(top, y + FLOOR);
           quad(gb, [Bp[0], y, Bp[1]], [A[0], y, A[1]], [A[0], yg, A[1]], [Bp[0], yg, Bp[1]], N);
           if (yt > yg) quad(wb, [Bp[0], yg, Bp[1]], [A[0], yg, A[1]], [A[0], yt, A[1]], [Bp[0], yt, Bp[1]], N);
         }
       } else {
-        quad(bucket(mx, mz, wall, wallKey), [Bp[0], base, Bp[1]], [A[0], base, A[1]], [A[0], top, A[1]], [Bp[0], top, Bp[1]], N);
+        quad(bucket(mx, mz, wall, wallKey), [Bp[0], foot, Bp[1]], [A[0], foot, A[1]], [A[0], top, A[1]], [Bp[0], top, Bp[1]], N);
         // windows: a glass pane every ~3.3 m along the wall, on each floor (set 4 cm proud of the wall)
         if (len > 2.6 && height > 2.8 && bd.style !== 'metal') {
           const gb = bucket(mx, mz, glass, 'glass_window'), cols = Math.max(1, Math.floor(len / 3.3)), pitch = len / cols;
@@ -95,22 +98,26 @@ export function buildBuildings(G, group) {
           }
         }
       }
-      G.collision.addWall({ ax: a[0], az: a[1], bx: b[0], bz: b[1], nx, nz, y0: base - 2, y1: top, tag: 'building', ref: bd });
+      G.collision.addWall({ ax: a[0], az: a[1], bx: b[0], bz: b[1], nx, nz, y0: raised ? foot : base - 2, y1: top, tag: 'building', ref: bd });
       stats.walls++;
     }
     // ---- roof
     const rb = bucket(cx, cz, roofMat, roofKey), UP = [0, 1, 0];
-    if (roof === 'flat') {
+    // flat: the ring (and its holes) at y, facing up, or down for a raised part's underside
+    const cap = (b, y, up) => {
       const flat = [], holes = [];
       for (const p of ring) flat.push(p[0], p[1]);
       for (const h of bd.holes || []) { holes.push(flat.length / 2); for (const p of h) flat.push(p[0], p[1]); }
       const idx = earcut(flat, holes);
       for (let k = 0; k < idx.length; k += 3) {
-        const P = [0, 1, 2].map((q) => [flat[idx[k + q] * 2], top, flat[idx[k + q] * 2 + 1]]);
+        const P = [0, 1, 2].map((q) => [flat[idx[k + q] * 2], y, flat[idx[k + q] * 2 + 1]]);
         const cr = (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]) - (P[1][2] - P[0][2]) * (P[2][0] - P[0][0]);
-        if (cr < 0) tri(rb, P[0], P[1], P[2], UP); else tri(rb, P[0], P[2], P[1], UP);
+        if ((cr < 0) === up) tri(b, P[0], P[1], P[2], up ? UP : [0, -1, 0]); else tri(b, P[0], P[2], P[1], up ? UP : [0, -1, 0]);
       }
-    } else {
+    };
+    if (raised) cap(bucket(cx, cz, wall, wallKey), foot, false);
+    if (roof === 'flat') cap(rb, top, true);
+    else {
       // hipped (or a spire): every edge slopes up to a ridge point over the centre
       const rise = roof === 'spire' ? 14 : Math.min(3.2, 0.9 + Math.sqrt(Math.abs(area / 2)) * 0.12), apex = [cx, top + rise, cz];
       for (let k = 0; k < n; k++) {

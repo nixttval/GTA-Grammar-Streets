@@ -15,26 +15,31 @@
   "path": 0.05,
   "ballast": 0.06
  },
- "surfaces": {
-  "road": [
+ "interp": "tri2",
+ "interpNote": "height inside a 2 m cell: the plane of its triangle; diagonal (i,j)-(i+1,j+1) when i+j is even, (i+1,j)-(i,j+1) when odd",
+ "surf": {
+  "version": 2,
+  "file": "surfaces.bin",
+  "tile": 64,
+  "unit": 0.001,
+  "kinds": [
+   "road",
+   "walk",
+   "path",
+   "ballast",
+   "kerb"
+  ],
+  "table": [
    0,
-   480300
+   4999
   ],
-  "walk": [
-   480300,
-   543906
+  "verts": [
+   139972,
+   1633938
   ],
-  "path": [
-   1024206,
-   265554
-  ],
-  "ballast": [
-   1289760,
-   52758
-  ],
-  "kerb": [
-   1342518,
-   272496
+  "index": [
+   6675724,
+   5540261
   ]
  }
 }
