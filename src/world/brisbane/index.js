@@ -5,11 +5,26 @@
 //
 // Terrain: 128 m chunks of the 2 m height field, drawn at 2 m near the camera and 8 m beyond NEAR, each quad in the
 // material of the ground cover under it (paving, lawn, gravel, ...), with skirts so the two resolutions never gap.
+//
+// Phase 2 integration, in this order (each later one reads what the earlier ones made):
+//   G.streetData   streetdata.js: kerb runs, corners, junctions, crossings, fronts (pure data)
+//   street         furniture.js: lamps, signals, signs, ironwork, furniture, markings and wear; publishes G.street
+//   buildings      buildings.js: kit facades per cell (own LOD), flat stand-ins, towers; publishes G.buildings
+// Shading: level.rfShading (data/brisbane) turns on the ground field and any-angle walls at materials' create, and
+// level.streetField the street field, so kerbs, gutters, slabs and wear follow the slopes.
+// Lights: each adapter registers its own in lightState.with('street' | 'signal' | 'buildings', fn, { grid: true }).
+// LOD: surfaces and rails are split here per 256 m cell as 'ground' (always drawn, culled per cell); trees as 'detail'
+// within the cell's range with an 8-triangle 'far' stand-in beyond; terrain beyond NEAR draws 512 m blocks; the street
+// adapter tracks its own meshes; the buildings adapter switches its own (do not split its group).
 import * as THREE from 'three';
 import { makeFoliage } from '../props/atlas.js';
 import { makeTree } from '../props/tree.js';
+import { followSun } from '../sunshadow.js';
+import { makeRng } from '../../core/util.js';
 import { makeMinimap } from './minimap.js';
-import { buildBuildings } from './buildings.js';
+import { makeStreetData } from './streetdata.js';
+import { buildBrisbaneStreet } from './furniture.js';
+import { buildBrisbaneBuildings } from './buildings.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
 
@@ -17,23 +32,44 @@ export async function create(G) {
   const L = G.level, F = L.field, Ty = L.terrainY, coverAt = L.coverAt;
   const group = new THREE.Group(); group.name = 'brisbane'; G.scene.add(group);
   const rng = G.rng.fork('brisbane');
-  const updaters = [];
+  const updaters = [], ms = {};
+  let lap = performance.now();
+  const timed = (k) => { const t = performance.now(); ms[k] = Math.round(t - lap); lap = t; };
   const own = (m, props) => { const c = m.clone(); Object.assign(c, props); return c; };
 
   // ---- terrain -----------------------------------------------------------------------------------------
   // cover: 0 paving, 1 grass, 2 river bed, 3 ballast, 4 sand, 5 woodland floor
   const coverMats = [G.mats.get('alley_concrete'), G.mats.get('grass_lawn'), G.mats.get('dirt'), G.mats.get('gravel'), G.mats.get('dirt'), G.mats.get('grass_shade')];
+  // per 2 m field cell: does any surface (road, footpath, path, ballast) touch it (1 m samples)
+  const FC = L.groundField.data, CWc = F.nx - 1, CHc = F.nz - 1, cellMask = new Uint8Array(CWc * CHc);
+  for (let j = 0; j < CHc; j++) for (let i = 0; i < CWc; i++) {
+    const x = F.x0 + i * F.cell, z = F.z0 + j * F.cell;
+    cellMask[j * CWc + i] = L.maskAt(x + 0.5, z + 0.5) || L.maskAt(x + 1.5, z + 0.5) || L.maskAt(x + 0.5, z + 1.5) || L.maskAt(x + 1.5, z + 1.5) ? 1 : 0;
+  }
+  function coarseY(x, z, step) {
+    const i = Math.round((x - F.x0) / F.cell), j = Math.round((z - F.z0) / F.cell); let any = false, mn = Infinity;
+    for (let cj = Math.max(0, j - step); cj < Math.min(CHc, j + step) && !any; cj++) for (let ci = Math.max(0, i - step); ci < Math.min(CWc, i + step); ci++) if (cellMask[cj * CWc + ci]) { any = true; break; }
+    if (!any) return Ty(x, z);
+    for (let nj = Math.max(0, j - step); nj <= Math.min(F.nz - 1, j + step); nj++) for (let ni = Math.max(0, i - step); ni <= Math.min(F.nx - 1, i + step); ni++) mn = Math.min(mn, FC[nj * F.nx + ni]);
+    return Math.min(Ty(x, z), mn) - 0.3;
+  }
   const nCx = Math.ceil(((F.nx - 1) * F.cell) / CHUNK), nCz = Math.ceil(((F.nz - 1) * F.cell) / CHUNK);
-  function chunkGeo(ci, cj, step) {
-    const s = F.cell * step, x0 = F.x0 + ci * CHUNK, z0 = F.z0 + cj * CHUNK;
-    const n = Math.min(Math.round(CHUNK / s), Math.round((F.x0 + (F.nx - 1) * F.cell - x0) / s)), m = Math.min(Math.round(CHUNK / s), Math.round((F.z0 + (F.nz - 1) * F.cell - z0) / s));
+  function chunkGeo(ci, cj, step, span = CHUNK) {
+    const s = F.cell * step, x0 = F.x0 + ci * span, z0 = F.z0 + cj * span;
+    const n = Math.min(Math.round(span / s), Math.round((F.x0 + (F.nx - 1) * F.cell - x0) / s)), m = Math.min(Math.round(span / s), Math.round((F.z0 + (F.nz - 1) * F.cell - z0) / s));
     if (n <= 0 || m <= 0) return null;
     const pos = [], nor = [], idx = coverMats.map(() => []);
     const h = (x, z) => Ty(x, z);
     const vert = (x, z, y) => { const e = s; const nx = h(x - e, z) - h(x + e, z), nz = h(x, z - e) - h(x, z + e), l = Math.hypot(nx, 2 * e, nz); pos.push(x, y, z); nor.push(nx / l, 2 * e / l, nz / l); return pos.length / 3 - 1; };
     // (under a road, footpath or path the ground is sunk out of sight: the surfaces' big flat pieces would otherwise
-    // let the curved ground show through them)
-    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = x0 + i * s, z = z0 + j * s; vert(x, z, h(x, z) - (L.maskAt(x, z) ? 0.45 : 0)); }
+    // let the curved ground show through them). The coarse (8 m) chunks span four field cells a quad, so a sag of the
+    // field between their vertices put the chord above the 2 m draped surfaces (3.1% of the surfaces' area, up to
+    // 20 m by the river banks): there a vertex near any surface goes to the lowest field node of the quads round it,
+    // less 0.3 m, so every quad lies under the field it covers (measured: 0 of 1.6 M masked metres poke through).
+    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+      const x = x0 + i * s, z = z0 + j * s;
+      vert(x, z, step === 1 ? h(x, z) - (L.maskAt(x, z) ? 0.45 : 0) : coarseY(x, z, step));
+    }
     const V = (i, j) => j * (n + 1) + i;
     const cov = (i, j) => coverAt(x0 + (i + 0.5) * s, z0 + (j + 0.5) * s);
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
@@ -62,16 +98,32 @@ export async function create(G) {
     group.add(mesh);
     chunks.push({ ci, cj, mesh, lo, hi: null, cx: F.x0 + (ci + 0.5) * CHUNK, cz: F.z0 + (cj + 0.5) * CHUNK, near: false });
   }
+  // Far blocks: 4 x 4 chunks (512 m) as one coarse mesh, drawn instead of its 16 chunks while none of them is near:
+  // the terrain's draw calls were a third of a street view's (16 chunks x up to 6 cover materials each). Same 8 m
+  // vertices as the chunks' coarse meshes, so nothing moves at the switch.
+  const BLK = 4, blocks = new Map();
+  for (const c of chunks) { const k = Math.floor(c.ci / BLK) + ',' + Math.floor(c.cj / BLK); let b = blocks.get(k); if (!b) blocks.set(k, (b = { bi: Math.floor(c.ci / BLK), bj: Math.floor(c.cj / BLK), list: [], mesh: null, on: null })); b.list.push(c); }
+  for (const b of blocks.values()) {
+    const g = chunkGeo(b.bi, b.bj, 4, CHUNK * BLK); if (!g) continue;
+    b.mesh = new THREE.Mesh(g, coverMats); b.mesh.receiveShadow = true; b.mesh.castShadow = false; b.mesh.name = `terrain_block_${b.bi}_${b.bj}`; b.mesh.visible = false;
+    group.add(b.mesh);
+  }
   // near chunks are built at full resolution on first approach (a few per frame), and swapped by distance
   let hiBudget = 0;
   function updateTerrain() {
-    const cam = G.camera.position; hiBudget = 3;
+    // (one chunk a frame, more only within 3 ms: three at once cost up to 16 ms a frame driving into new ground)
+    const cam = G.camera.position, t0 = performance.now(); hiBudget = 1;
     for (const c of chunks) {
       const d = Math.max(Math.abs(cam.x - c.cx), Math.abs(cam.z - c.cz)) - CHUNK / 2;
       const want = c.near ? d < NEAR + HYST : d < NEAR;
-      if (want && !c.hi && hiBudget-- > 0) c.hi = chunkGeo(c.ci, c.cj, 1);
+      if (want && !c.hi && (hiBudget-- > 0 || performance.now() - t0 < 3)) c.hi = chunkGeo(c.ci, c.cj, 1);
       const near = want && !!c.hi;
       if (near !== c.near) { c.near = near; c.mesh.geometry = near ? c.hi : c.lo; }
+    }
+    for (const b of blocks.values()) {
+      const on = !!b.mesh && !b.list.some((c) => c.near || c.mesh.geometry === c.hi);
+      if (on === b.on) continue;
+      b.on = on; if (b.mesh) b.mesh.visible = on; for (const c of b.list) c.mesh.visible = !on;
     }
   }
   // build the chunks round the start now, so the first frame is not coarse
@@ -86,9 +138,6 @@ export async function create(G) {
     ballast: own(G.mats.get('gravel'), off), kerb: own(G.mats.get('curb'), { side: THREE.DoubleSide }),
   };
   const TILE = 256;
-  const tiles = new Map();   // key -> { [kind]: {pos, nor} } (the lane paint, built here as triangle soup)
-  const tileOf = (x, z) => { const k = Math.floor(x / TILE) * 1000 + Math.floor(z / TILE); let t = tiles.get(k); if (!t) { t = {}; tiles.set(k, t); } return t; };
-  const push = (t, kind, x, y, z, nx, ny, nz) => { const b = t[kind] || (t[kind] = { pos: [], nor: [] }); b.pos.push(x, y, z); b.nor.push(nx, ny, nz); };
   const gnorm = (x, z) => { const e = 1.5, nx = Ty(x - e, z) - Ty(x + e, z), nz = Ty(x, z - e) - Ty(x, z + e), l = Math.hypot(nx, 2 * e, nz); return [nx / l, 2 * e / l, nz / l]; };
   // The surfaces (level L.surfaces, surfaces.bin v2) come in 64 m tiles of welded, indexed vertices: they are merged
   // into one indexed mesh per kind and 256 m tile (the LOD cell), straight into typed arrays (1.6 M triangles and
@@ -134,42 +183,11 @@ export async function create(G) {
       }
     }
   }
-  // ---- lane markings: white, Australian style (3 m dashes, 9 m gaps), kept clear of junctions --------------------
-  {
-    const uses = new Map(); for (const r of L.roads) for (const n of r.nodes || []) uses.set(n, (uses.get(n) || 0) + 1);
-    const LINE = 0.12, ON = 3, PERIOD = 12, CLEAR = 11;
-    const dashes = (pts, offset, clearAt) => {
-      // walk the line, offset to the side (left of travel positive), dashing where it is clear of junction points
-      let s = 0;
-      for (let k = 0; k + 1 < pts.length; k++) {
-        const [ax, az] = pts[k], [bx, bz] = pts[k + 1], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz); if (len < 0.01) continue;
-        const ux = dx / len, uz = dz / len, lx = uz, lz = -ux;   // (left of travel in this frame)
-        for (let t = 0; t < len; t += 1.5) {
-          const t1 = Math.min(len, t + 1.5), sm = s + (t + t1) / 2;
-          if (sm % PERIOD > ON) continue;
-          const x0 = ax + ux * t + lx * offset, z0 = az + uz * t + lz * offset, x1 = ax + ux * t1 + lx * offset, z1 = az + uz * t1 + lz * offset;
-          if (clearAt.some(([cx, cz]) => Math.hypot((x0 + x1) / 2 - cx, (z0 + z1) / 2 - cz) < CLEAR)) continue;
-          const tl = tileOf(x0, z0), wx = lx * LINE / 2, wz = lz * LINE / 2;
-          const P0 = [x0 - wx, z0 - wz], P1 = [x1 - wx, z1 - wz], P2 = [x1 + wx, z1 + wz], P3 = [x0 + wx, z0 + wz];
-          for (const [x, z] of [P0, P1, P2, P0, P2, P3]) { const nn = gnorm(x, z); push(tl, 'paint', x, Ty(x, z) + lift.road + 0.012, z, nn[0], nn[1], nn[2]); }
-        }
-        s += len;
-      }
-    };
-    for (const r of L.roads) {
-      if (r.cls === 'service' || r.width < 6) continue;
-      const junctions = []; (r.nodes || []).forEach((n, k) => { if (uses.get(n) > 1 && r.pts[k]) junctions.push(r.pts[k]); });
-      junctions.push(r.pts[0], r.pts[r.pts.length - 1]);
-      const lanes = r.lanes || Math.max(1, Math.round(r.width / 3.4));
-      if (!r.oneway) dashes(r.pts, 0, junctions);
-      if (r.oneway && lanes > 1) for (let i = 1; i < lanes; i++) dashes(r.pts, -r.width / 2 + i * r.width / lanes, junctions);
-      else if (!r.oneway && lanes >= 4) for (const sgn of [-1, 1]) dashes(r.pts, sgn * r.width / 4, junctions);
-    }
-  }
-  surfMats.paint = G.mats.get('road_paint_white', { color: 0xf2f0e8 });
-  for (const t of tiles.values()) for (const [kind, b] of Object.entries(t)) meshOf(kind, new Float32Array(b.pos), new Float32Array(b.nor), null);
   // (each mesh lies in one 256 m LOD cell: tag it there as ground, always drawn, so later cell-aware code finds it)
-  for (const m of surfMeshes) { group.add(m); const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()); G.lod?.track(m, G.lod.cellAt(c.x, c.z), 'ground'); }
+  // The kerb faces only while their cell is near (0.34-0.6 M triangles and a mesh a cell in every view; the 17 cm step
+  // is under a pixel from 150 m past a cell's edge). (fix round 1)
+  for (const m of surfMeshes) { group.add(m); const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()); G.lod?.track(m, G.lod.cellAt(c.x, c.z), m.name === 'surface_kerb' ? 'detail' : 'ground'); }
+  timed('surfaces');
 
   // ---- rails: two steel bars per track on the ballast ------------------------------------------------------
   {
@@ -188,7 +206,9 @@ export async function create(G) {
     }
     if (pos.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-      const m = new THREE.Mesh(g, G.mats.get('metal_galvanized')); m.name = 'rails'; m.receiveShadow = true; group.add(m);
+      const m = new THREE.Mesh(g, G.mats.get('metal_galvanized')); m.name = 'rails'; m.receiveShadow = true;
+      const rails = new THREE.Group(); rails.name = 'bne_rails'; rails.add(m); group.add(rails);
+      G.lod?.splitGroup(rails, () => 'ground');
     }
   }
 
@@ -219,8 +239,27 @@ export async function create(G) {
     }
   }
 
-  // ---- buildings -------------------------------------------------------------------------------------------
-  const bstats = buildBuildings(G, group);
+  timed('terrain+rails+river');
+
+  // ---- street data, street furniture, buildings (Phase 2 adapters) ----------------------------------------------
+  // G.street, G.buildings and G.props are published here, inside brisbane's create: fx (a later module) reads them
+  // once at its own create.
+  const SD = G.streetData || (G.streetData = makeStreetData(G));
+  timed('streetData');
+  parkCars(G, L, SD);
+  const street = buildBrisbaneStreet(G, L, SD);   // (lights inside lightState.with('signal' | 'street'), grid)
+  for (const g of street.groups) { group.add(g); followSun(G, g); }   // (already LOD-tracked: not split again)
+  G.street = street.publish;
+  updaters.push((dt) => street.publish.update(dt));
+  timed('street');
+  const bres = buildBrisbaneBuildings(G, L, SD);   // (own LOD and followSun; lights inside lightState.with('buildings'))
+  group.add(bres.group);
+  G.buildings = bres.publish;
+  updaters.push((dt) => bres.update(dt));
+  timed('buildings');
+  // no props module on this level: an empty group (render/planar.js reads G.props.group) and no vents of its own
+  const propsGroup = new THREE.Group(); propsGroup.name = 'bne_props'; group.add(propsGroup);
+  G.props = { group: propsGroup, steamVents: [] };
 
   // ---- trees: the repo's street tree, grown green (Brisbane's are evergreen), instanced over the map ---------------
   {
@@ -244,13 +283,39 @@ export async function create(G) {
       lists[k].push(tm.compose(pv, q, sv).clone());
       G.collision.addCircle({ x, z, r: 0.28 * s, y0: Ty(x, z) - 1, y1: Ty(x, z) + 4 * s, tag: 'tree' });
     }
+    const trees = new THREE.Group(); trees.name = 'bne_trees'; group.add(trees);
     variants.forEach((parts, k) => {
-      const ms = lists[k]; if (!ms.length) return;
+      const ml = lists[k]; if (!ml.length) return;
       for (const { geo, mat } of parts) {
-        const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m));
-        im.castShadow = true; im.receiveShadow = true; im.name = 'trees'; im.computeBoundingSphere(); group.add(im);
+        const im = new THREE.InstancedMesh(geo, mat, ml.length); ml.forEach((m, i) => im.setMatrixAt(i, m));
+        im.castShadow = true; im.receiveShadow = true; im.name = 'trees'; im.computeBoundingSphere(); trees.add(im);
       }
     });
+    // Far stand-in: about 1200 triangles a tree is 7 M for the map's 5969, and 5 variants x 2 parts per cell was
+    // ~600 draw calls looking down George St. Within the cell's range the full tree; beyond it three crossed cards of
+    // the dense crown tile and a flat one on top (8 triangles), sized to the variants' mean crown, the same
+    // instance matrices, and the same foliage material, so the switch is a change of detail, not of colour.
+    const far = new THREE.Group(); far.name = 'bne_trees_far'; group.add(far);
+    {
+      const box = new THREE.Box3(), crown = new THREE.Box3();
+      for (const parts of variants) for (const { geo, mat } of parts) if (mat === foliage.mat) { geo.computeBoundingBox(); box.copy(geo.boundingBox); crown.isEmpty() ? crown.copy(box) : crown.union(box); }
+      const w = Math.max(crown.max.x - crown.min.x, crown.max.z - crown.min.z) * 0.85, h = (crown.max.y - crown.min.y) * 0.95, y0 = crown.min.y + (crown.max.y - crown.min.y) * 0.03;
+      const geos = [0, 1, 2].map((a) => { const g = foliage.card(3, w, h).toNonIndexed(); g.rotateY(a * Math.PI / 3); g.translate(0, y0, 0); return g; });
+      const top = foliage.card(3, w * 0.8, w * 0.8).toNonIndexed(); top.translate(0, -w * 0.4, 0); top.rotateX(-Math.PI / 2); top.translate(0, y0 + h * 0.62, 0); geos.push(top);
+      const g = mergeGeos(geos.map((q) => { q.deleteAttribute('normal'); return q; }));
+      // the crown's outward direction as the shading normal and a mid-grey occlusion colour, as the full tree's cards
+      const P = g.attributes.position, nor = new Float32Array(P.count * 3), col = new Float32Array(P.count * 3), cy = y0 + h / 2;
+      for (let i = 0; i < P.count; i++) { const v = new THREE.Vector3(P.getX(i), (P.getY(i) - cy) * 0.6 + h * 0.25, P.getZ(i)).normalize(); nor.set([v.x, v.y, v.z], i * 3); const c = 0.55 + 0.35 * Math.max(0, (P.getY(i) - y0) / h); col.set([c, c, c], i * 3); }
+      g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const all = lists.flat(), im = new THREE.InstancedMesh(g, foliage.mat, all.length);
+      all.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere();
+      im.castShadow = true; im.receiveShadow = true; im.name = 'trees_far'; far.add(im);
+    }
+    G.lod?.splitGroup(trees, () => 'detail');
+    G.lod?.splitGroup(far, () => 'far');
+    if (!G.lod?.on) far.visible = false;   // (?lod=0: the full trees everywhere, no stand-ins inside them)
+    followSun(G, trees); followSun(G, far);   // (after the split: it swaps the meshes)
+    timed('trees');
   }
 
   // ---- the edge of the map: tall invisible walls (the hills go on beyond it) ----------------------------------
@@ -266,8 +331,9 @@ export async function create(G) {
   L.drawMap = () => makeMinimap(L);
 
   return {
-    group, stats: { chunks: chunks.length, ...bstats },
-    update() { for (const u of updaters) u(); },
+    group, streetData: SD, street, buildings: bres,
+    stats: { chunks: chunks.length, ms, street: street.stats, buildings: bres.stats },
+    update(dt) { for (const u of updaters) u(dt); },
   };
 }
 
@@ -284,4 +350,29 @@ export function mergeGeos(geos) {
   }
   out.computeBoundingSphere();
   return out;
+}
+
+// Parked cars (fix round 1: the level had only the hero car): in streetdata's kerbside parking spans (which markings.js
+// draws bays for), a slot every 6.4 m, about one in three taken, facing the traffic of their side (Brisbane: the left
+// kerb's along the road's points, the right kerb's against, both along a one-way road), set into the bay. Capped at
+// 520 (Times Square parks 558; each is a vehicle the vehicles module spawns at its create, which runs after this one),
+// the city's and Roma Street's kerbs first. Clear of the hero car and the player's spawn.
+const CAR_TYPES = ['sedan', 'sedan', 'hatch', 'suv', 'hatch', 'pickup', 'sedan', 'suv', 'taxi'];
+function parkCars(G, L, SD) {
+  if (G.params?.noparked) return;
+  const r = makeRng('bne-parked'), keep = [L.spawn.player, ...L.parked], slots = [];
+  for (const p of SD.parking) {
+    const run = SD.runs[p.run], R = SD.roads[p.ri]; if (!run || !R) continue;
+    for (let s = p.s0 + 3.6; s < p.s1 - 3.2; s += 6.4) {
+      const a = run.at(s, -p.w / 2); if (!Number.isFinite(a.x)) continue;
+      if (keep.some((k) => Math.hypot(a.x - k.x, a.z - k.z) < 9)) continue;
+      const f = SD.laneFrame(p.ri, a.x, a.z); if (!f) continue;
+      const fwd = R.oneway ? R.oneway > 0 : f.side === 'L';
+      const d = L.districtAt(a.x, a.z).id, w = d === 'cbd' || d === 'roma' ? 0.42 : 0.3;
+      slots.push({ x: a.x, z: a.z, heading: f.heading + (fwd ? 0 : Math.PI), w, u: r() });
+    }
+  }
+  // (taken by a hash per slot; past the cap, the least likely go first, so the CBD keeps its density)
+  const taken = slots.filter((q) => q.u < q.w).sort((a, b) => a.u / a.w - b.u / b.w).slice(0, 520);
+  for (const q of taken) L.parked.push({ x: +q.x.toFixed(2), z: +q.z.toFixed(2), heading: q.heading, type: r.pick(CAR_TYPES), color: r.int(0, 11), fewLit: true });
 }

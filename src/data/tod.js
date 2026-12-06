@@ -157,19 +157,64 @@ export const TOD_LEVEL = {
     },
   },
 };
-// Brisbane (src/data/brisbane): the southern hemisphere, so the sun stands in the north. Midday is an early afternoon
-// in the north-west over dry streets; the sunset goes down a little north of west, behind the Paddington ridge.
-// (azimuth: atan2(z, x) of the direction toward the sun; north is -Z.)
+// Brisbane (src/data/brisbane): 27.5 degrees south, so the sun stands in the north. Every key Times Square restates is
+// restated here in full (no spread of TS's tables), so tuning one city never moves the other.
+//   midday  a summer early afternoon: the sun high in the north-north-west (60 degrees up), deep subtropical blue
+//           with fair-weather cumulus, a light humid haze that leaves the CBD skyline crisp from Victoria Park
+//   sunset  golden, in winter: the sun on the Paddington ridge to the west-north-west (bearing 295: a late-June sunset;
+//           December's sets at about 243, in the west-south-west), warm low light down the east-west streets (Ann,
+//           Adelaide, Queen), golden haze toward the sun, lamps coming on
+//   night   deep blue: the dusk sky turned well down (its last peach band low in the west-north-west, where the moon-fill
+//           sun.dir points, since the dome turns to it), lamps, signals and lit rooms carry the street. The image light
+//           (env 0.28) is kept low: pale walls must not out-shine the lamps (env 0.45 left them the brightest thing in the street).
+//           Fix round 1: the ground was the darkest part of the frame (bottom-third p99 53-82 against Times Square's ~150):
+//           street lamps x2 (Brisbane's stand 30-40 m apart, not 27, and a metre higher), shop and door lights x1.35,
+//           a light dew on the ground (wetness 0.2, Times Square's 0.24) so the pools and signals sheen, exposure 1.15
+// The level is open country (hills, parkland, the river), not a canyon: the environment map opens to the sky lower
+// (envOpen) and its "city" ring is lighter, so glass and car paint mirror sky where TS mirrors facades.
+// Below the horizon the sky dome is the sky's horizon patch x sky.horizon x 0.35 (core/sky.js): set by eye on ?shot=overview
+// (about 1.5x fog.cool / 0.35) so the ground past the map edge reads as more haze instead of a dark navy band.
+// Fog densities were tuned after the ground datum (Phase 1): street-level haze now counts from the ground under the
+// camera, so 0.00025 at midday matches the old 0.00055 at 60-90 m (which ran at 0.35-0.45x) and the CBD stays crisp from
+// Victoria Park, 1.5 km off.
+// lights: 'signal' is stated (always 1) so the table lists every category Brisbane registers; 'brisbane' catches a light
+// registered by the level module without a category of its own (lights.js defaults cat to the module name) as a lamp.
+// (sun.azimuth: atan2(z, x) of the direction toward the sun; north is -Z, east +X. Bearing b: atan2(-cos b, sin b).)
+const BNE_BEARING = (deg) => Math.atan2(-Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180));
 TOD_LEVEL.brisbane = {
   midday: {
-    ...TOD_LEVEL.times_square.midday,
-    sun: { azimuth: Math.atan2(-0.8, -0.6), minElevation: 0.98, maxElevation: 1.05, color: 0xfff0d8, intensity: 38 },
-    fog: { density: 0.00055, cool: 0.9, warm: 0.4 },
-    post: { ...TOD_LEVEL.times_square.midday.post, exposure: 1.08, contrast: 1.14 },
+    sky: { hdr: HDR('kloofendal_48d_partly_cloudy_puresky'), gain: 1.74, sat: 1.14, env: 2.6, horizon: 4.5, envCity: 1.7, envCityWarm: 0.5, envGround: 0.9, envGroundWarm: 0.9, envFloor: 0.7, envOpen: [0.0, 0.3], sunClamp: 8, glow: 0 },
+    sun: { azimuth: BNE_BEARING(335), minElevation: 1.0, maxElevation: 1.08, color: 0xfff1da, intensity: 38 },
+    fog: { density: 0.00025, cool: 0.95, warm: 0.38 },
+    post: { exposure: 1.24, bloom: 0.14, bloomThresh: 2.4, vignette: 0.17, black: 0.0006, pivot: 0.40, contrast: 1.12, sat: 1.12, white: 1.02, rays: 0.2, shoulder: 0.44, tone: [0.94, 1, 1.065, 1.045, 1, 0.95] },
+    rainLook: { exposure: 1.09, bloom: 1.20, fog: 2.4, skyMix: 1, skyGain: 0.54 },
     wetness: 0, glassSky: 0.8,
+    lights: { street: 0, buildings: 0, props: 0, billboards: 0, vehicle: 0.12, signal: 1, dynamic: 1, brisbane: 0 },
+    glow: { fixtures: 0, windows: 0, windowsOn: 0, signs: 0.12, neon: 0.1, interiors: 0.6, spill: 0, shopGlass: 0, props: 0.1, skyline: 0, skylineLamps: 0, skylineCars: 0, screens: 0.9 },
+    headlights: false, mist: 0,
   },
-  sunset: { ...TOD_LEVEL.times_square.sunset, sun: { azimuth: Math.atan2(-0.25, -0.97), minElevation: 0.05, maxElevation: 0.09, color: 0xff8a58, intensity: 30 }, wetness: 0.02 },
-  night: { ...TOD_LEVEL.times_square.night, wetness: 0.05 },
+  sunset: {
+    sky: { hdr: HDR('belfast_sunset_puresky'), gain: 1.1, sat: 1.2, contrast: 0.92, env: 1.6, horizon: 3.5, envCity: 1.5, envCityWarm: 0.7, envGround: 0.85, envFloor: 0.45, envOpen: [0.0, 0.3], sunClamp: 5, glow: 1 },
+    sun: { azimuth: BNE_BEARING(295), minElevation: 0.06, maxElevation: 0.1, color: 0xffa048, intensity: 30 },
+    fog: { density: 0.00028, cool: 0.72, warm: 0.42 },
+    post: { exposure: 1.12, bloom: 0.26, bloomThresh: 1.6, vignette: 0.22, black: 0.0008, pivot: 0.42, contrast: 1.1, sat: 1.18, white: 1.04, rays: 0.5, shoulder: 0.46, tone: [0.99, 0.97, 1.02, 1.1, 1.0, 0.86] },
+    rainLook: { exposure: 1.09, bloom: 1.20, fog: 1.4, skyMix: 0.62, skyGain: 0.68 },
+    wetness: 0.02, glassSky: 1.0,
+    lights: { street: 0.75, buildings: 0.8, props: 0.75, billboards: 0.85, vehicle: 0.8, signal: 1, dynamic: 1, brisbane: 0.75 },
+    glow: { fixtures: 0.85, windows: 0.7, windowsOn: 0.55, signs: 0.9, neon: 0.95, interiors: 0.9, spill: 0.55, shopGlass: 0.6, props: 0.8, skyline: 0.7, skylineLamps: 0.8, skylineCars: 0.8, screens: 0.95 },
+    headlights: true, mist: 0.1,
+  },
+  night: {
+    sky: { hdr: '/assets/fx/qwantani_dusk_2_puresky/qwantani_dusk_2_puresky_2k.hdr', gain: 0.085, sat: 1.0, env: 0.28, horizon: 3.0, envCity: 2.5, envCityWarm: 0.3, envGround: 2.2, envFloor: 0.15, sunClamp: 2, glow: 0 },
+    sun: { dir: [-0.45, 0.86, -0.21], color: 0x8eaae6, intensity: 0.3 },
+    fog: { density: 0.00045, cool: 1.1, warm: 0.5 },
+    post: { exposure: 1.15, bloom: 0.34, bloomThresh: 1.6, vignette: 0.28, black: 0.00045, pivot: 0.4, contrast: 1.12, sat: 1.12, white: 1.06, rays: 0.2, shoulder: 0.54, tone: [0.84, 0.95, 1.16, 1.04, 1, 0.95] },
+    rainLook: { exposure: 1.04, bloom: 1.30, fog: 1.7, skyMix: 0.78, skyGain: 0.49 },
+    wetness: 0.2, glassSky: 0.6,
+    lights: { street: 2.0, buildings: 1.35, props: 1, billboards: 1, vehicle: 1, signal: 1, dynamic: 1, brisbane: 2.0 },
+    glow: { fixtures: 1, windows: 1.05, windowsOn: 0.85, signs: 1.1, neon: 1.1, interiors: 1.05, spill: 1.1, shopGlass: 1, props: 1, skyline: 1.15, skylineLamps: 1, skylineCars: 1, screens: 1 },
+    headlights: true, mist: 0.25,
+  },
 };
 export function todFor(levelId, overcastDay = false) {
   const over = TOD_LEVEL[levelId] || {};
