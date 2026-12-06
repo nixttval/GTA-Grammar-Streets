@@ -1,0 +1,34 @@
+{
+  "name": "grammar-streets-unreal-export",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Exports the Grammar Streets Brisbane map (public/data/brisbane) to files Unreal Engine 5 imports. Own node_modules: does not touch the repo root's package.json or lockfile.",
+  "scripts": {
+    "export": "node export-all.mjs",
+    "pack": "node export-all.mjs --zip-only ../../GrammarStreets_UE_export.zip",
+    "export:meshes": "node export-meshes.mjs",
+    "export:terrain": "node export-terrain.mjs --no-lidar",
+    "export:placements": "node export-placements.mjs",
+    "verify": "node lib/u-meshes-verify.mjs",
+    "inventory": "node inventory.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.2.1",
+    "@gltf-transform/extensions": "^4.2.1",
+    "@gltf-transform/functions": "^4.2.1",
+    "clipper-lib": "6.4.2",
+    "earcut": "^3.0.1",
+    "geotiff": "^3.0.5",
+    "meshoptimizer": "^0.22.0",
+    "pngjs": "^7.0.0",
+    "proj4": "^2.23.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "gltf-validator": "^2.0.0-dev.3.10"
+  },
+  "engines": {
+    "node": ">=20.6"
+  }
+}

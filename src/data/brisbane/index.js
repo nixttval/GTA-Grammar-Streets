@@ -18,21 +18,220 @@ const [meta, map, groundBuf, classBuf, surfBuf] = await Promise.all([get('ground
 // ---- the ground field (2 m) ---------------------------------------------------------------------------
 const GQ = new Uint16Array(groundBuf), NX = meta.nx, NZ = meta.nz, C = meta.cell, X0 = meta.x0, Z0 = meta.z0;
 const F = new Float32Array(GQ.length); for (let i = 0; i < GQ.length; i++) F[i] = GQ[i] * meta.scale + meta.base;
+
+// ---- the ground under the towers ----------------------------------------------------------------------------------
+// The elevation source (AWS Terrain Tiles, about 4 m here) is a surface model in the CBD: the towers are baked in as
+// broad bumps, so the streets graded on it climbed 15-40% (Edward St from 25 to 59 m in 120 m, Queen St to 79 m) and
+// left grass banks metres high between the footpaths and the shopfronts. Where tall buildings stand the field is
+// replaced here, at load (everything that reads heights reads terrainY, so it all follows) by its morphological
+// opening (min then max over a 102 m square: bumps narrower than that go, steps, cuttings and valleys stay exactly),
+// box-blurred over about 25 m. The weight is the tallest building of 300 m² or more within about 40 m (10 m: none,
+// 25 m: all). Nodes well below the opening (the rail cutting, the river bed, ponds) keep their own height; nodes up to
+// 1 m below it are raised to it, so the shallow grade cuts of the old streets go too. Buildings' baked base / y0 / top
+// and the ponds' levels follow their ground below.
+// Measured (node, against ?dtm=0): 0.85 M of 2.14 M nodes lowered, 2.8 m on average (up to 57 m), 0.16 M raised (up
+// to 1 m); the steepest 8 m of each at-grade road: over 30% on 190 roads before, 56 after; Edward St 66% -> 14%,
+// George St 52% -> 17%, Ann St 44% -> 23%. Cost: about 1.2 s at load. Known loss: a real hilltop next to tall blocks
+// is cut as well (Wickham Park by the Old Windmill: 59.6 -> 49.3 m).
+// URL: ?dtm=0 off; ?dtmr=<nodes> the opening's half-width (25); ?dtmh=<h0>,<h1> the weight's heights (10,25).
+// (Phase 2 integration; the honest fix is a bare-earth DEM in tools/brisbane/fetch-dem.mjs.)
+const T_DTM = Date.now();
+const F_DSM = (() => {
+  if (typeof location !== 'undefined' && /[?&]dtm=0/.test(location.search)) return null;
+  const n = NX * NZ, R = +(typeof location !== "undefined" && (/[?&]dtmr=(\d+)/.exec(location.search) || [])[1] || 25), floorY = meta.waterY + 1.5;
+  // running min / max over a window of 2r + 1 along rows, then columns (van Herk / Gil-Werman: O(1) a node)
+  function run(src, dst, r, isMin, alongX) {
+    const len = alongX ? NX : NZ, lines = alongX ? NZ : NX, w = 2 * r + 1, L2 = len + 2 * r, pad = isMin ? Infinity : -Infinity;
+    const line = new Float32Array(L2), g = new Float32Array(L2), h = new Float32Array(L2), sx = alongX ? 1 : NX, sl = alongX ? NX : 1;
+    for (let l = 0; l < lines; l++) {
+      for (let k = 0; k < L2; k++) { const q = k - r; line[k] = q < 0 || q >= len ? pad : src[l * sl + q * sx]; }
+      if (isMin) {
+        for (let k = 0; k < L2; k++) g[k] = k % w === 0 ? line[k] : Math.min(g[k - 1], line[k]);
+        for (let k = L2 - 1; k >= 0; k--) h[k] = k % w === w - 1 || k === L2 - 1 ? line[k] : Math.min(h[k + 1], line[k]);
+        for (let q = 0; q < len; q++) dst[l * sl + q * sx] = Math.min(h[q], g[q + 2 * r]);
+      } else {
+        for (let k = 0; k < L2; k++) g[k] = k % w === 0 ? line[k] : Math.max(g[k - 1], line[k]);
+        for (let k = L2 - 1; k >= 0; k--) h[k] = k % w === w - 1 || k === L2 - 1 ? line[k] : Math.max(h[k + 1], line[k]);
+        for (let q = 0; q < len; q++) dst[l * sl + q * sx] = Math.max(h[q], g[q + 2 * r]);
+      }
+    }
+  }
+  const filt = (src, r, isMin) => { const a = new Float32Array(n), b = new Float32Array(n); run(src, a, r, isMin, true); run(a, b, r, isMin, false); return b; };
+  function blur(src, r, passes) {   // box blur, separable, edges clamped
+    let a = src, b = new Float32Array(n); const w = 2 * r + 1;
+    for (let p = 0; p < passes; p++) for (const alongX of [true, false]) {
+      const len = alongX ? NX : NZ, lines = alongX ? NZ : NX, sx = alongX ? 1 : NX, sl = alongX ? NX : 1;
+      for (let l = 0; l < lines; l++) {
+        const o = l * sl, at = (q) => a[o + (q < 0 ? 0 : q >= len ? len - 1 : q) * sx];
+        let sum = 0; for (let q = -r; q <= r; q++) sum += at(q);
+        for (let q = 0; q < len; q++) { b[o + q * sx] = sum / w; sum += at(q + r + 1) - at(q - r); }
+      }
+      const t = a === src ? new Float32Array(n) : a; a = b; b = t;
+    }
+    return a;
+  }
+  // the weight first: nothing to do where no building of 10 m stands within reach
+  const Hb = new Float32Array(n); let tall = 0;
+  for (const b of map.buildings) {
+    const hgt = b.height || 0; if (hgt < 10 || !b.ring || b.ring.length < 3) continue;
+    // (a slender building leaves no bump in a 4 m surface model: the Old Windmill's 10 m drum counted, and its
+    // hill, the real top of Spring Hill, was cut 10 m; only footprints of 300 m² and more count)
+    let area = 0; for (let k = 0; k < b.ring.length; k++) { const p = b.ring[k], q = b.ring[(k + 1) % b.ring.length]; area += p[0] * q[1] - q[0] * p[1]; }
+    if (Math.abs(area) / 2 < 300) continue; tall++;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of b.ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    for (let j = Math.max(0, Math.floor((z0 - Z0) / C)); j <= Math.min(NZ - 1, Math.ceil((z1 - Z0) / C)); j++) for (let i = Math.max(0, Math.floor((x0 - X0) / C)); i <= Math.min(NX - 1, Math.ceil((x1 - X0) / C)); i++) if (Hb[j * NX + i] < hgt) Hb[j * NX + i] = hgt;
+  }
+  if (!tall) return null;
+  const Wr = blur(filt(Hb, 20, false), 8, 2), hq = typeof location !== "undefined" && /[?&]dtmh=(\d+),(\d+)/.exec(location.search), H0 = hq ? +hq[1] : 10, H1 = hq ? +hq[2] : 25;
+  const Fin = new Float32Array(n); for (let i = 0; i < n; i++) Fin[i] = F[i] > floorY ? F[i] : floorY;   // (or the dug river bed spreads inland)
+  const D = blur(filt(filt(Fin, R, true), R, false), 6, 3);
+  const old = Float32Array.from(F);
+  for (let i = 0; i < n; i++) {
+    let w = (Wr[i] - H0) / (H1 - H0); if (w <= 0) continue; if (w > 1) w = 1; w = w * w * (3 - 2 * w);
+    const below = D[i] - F[i];   // > 0: the node lies under the opening (a cutting, a bed, a graded cut)
+    const t = below <= 1 ? 0 : below >= 3 ? 1 : (below - 1) / 2, target = D[i] + (F[i] - D[i]) * t;
+    F[i] += w * (target - F[i]);
+  }
+  return old;
+})();
 // Inside a 2 m cell the height is the plane of one of its two triangles (ground.json interp 'tri2'): the cell is
 // split on (i,j)-(i+1,j+1) when i+j is even, else on (i+1,j)-(i,j+1), the same diagonals the near terrain mesh
 // draws (world/brisbane chunkGeo) and the surfaces are cut on, so road, footpath and ground agree to the millimetre.
 // (A bilinear height disagrees with all three by the cell's twist: 5-20 cm, metres beside the dug pond beds.)
-export function terrainY(x, z) {
+function fieldY(A, x, z) {
   let fx = (x - X0) / C, fz = (z - Z0) / C;
   fx = fx < 0 ? 0 : fx > NX - 1.0001 ? NX - 1.0001 : fx; fz = fz < 0 ? 0 : fz > NZ - 1.0001 ? NZ - 1.0001 : fz;
   const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * NX + i;
-  const a = F[k], b = F[k + 1], c = F[k + NX + 1], d = F[k + NX];   // (i,j) (i+1,j) (i+1,j+1) (i,j+1)
+  const a = A[k], b = A[k + 1], c = A[k + NX + 1], d = A[k + NX];   // (i,j) (i+1,j) (i+1,j+1) (i,j+1)
   if ((i + j) & 1) return u + v <= 1 ? a + (b - a) * u + (d - a) * v : c + (d - c) * (1 - u) + (b - c) * (1 - v);
   return u >= v ? a + (b - a) * u + (c - b) * v : a + (d - a) * v + (c - d) * u;
 }
+export const terrainY = (x, z) => fieldY(F, x, z);
+// The buildings' baked heights (build-map: base = lowest ground under the ring - 0.6; y0 = datum + minH, the datum the
+// mean ground under its building's outline; top = datum + height) follow the repaired ground: base by the change of
+// its lowest ground, y0 and top by the change of the mean ground over all the pieces of its building, so parts still
+// stack on one level and heights stay the building's own.
+if (F_DSM) {
+  const inRing = (ring, x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const groups = new Map();
+  for (const b of map.buildings) {
+    if (!b.ring || b.ring.length < 3) continue;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of b.ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    let lo0 = Infinity, lo1 = Infinity, hi1 = -Infinity, s0 = 0, s1 = 0, n = 0;
+    const take = (x, z) => { const a = fieldY(F_DSM, x, z), c = fieldY(F, x, z); if (a < lo0) lo0 = a; if (c < lo1) lo1 = c; if (c > hi1) hi1 = c; s0 += a; s1 += c; n++; };
+    for (const [x, z] of b.ring) take(x, z);
+    for (let z = Math.ceil(z0 / C) * C; z < z1; z += C) for (let x = Math.ceil(x0 / C) * C; x < x1; x += C) if (inRing(b.ring, x, z)) take(x, z);
+    const key = b.outline || b.id, g = groups.get(key) || groups.set(key, { d: 0, n: 0, list: [] }).get(key);
+    g.d += s1 - s0; g.n += n; g.list.push(b); b._hi = hi1;
+    if (Number.isFinite(b.base)) b.base = +Math.min(b.base + lo1 - lo0, lo1 - 0.6).toFixed(2);   // (never above its lowest ground)
+  }
+  for (const g of groups.values()) {
+    const d = g.d / g.n;
+    for (const b of g.list) {
+      if (Math.abs(d) >= 0.01) { b.y0 = +(b.y0 + d).toFixed(2); b.top = +(b.top + d).toFixed(2); }
+      if (b.minH > 0.5) b.base = Math.min(b.base, +(b.y0 - b.minH).toFixed(2));   // (a raised part's grid starts at its building's datum)
+      else { b.y0 = Math.max(b.y0, b.base + 0.6); b.top = +Math.max(b.top, b._hi + 0.5, b.y0 + 1).toFixed(2); }   // (clear the ground inside, as build-map did)
+      delete b._hi;
+    }
+  }
+}
+// Ponds (build-map: drawn at their own level, their bed dug 1.5 m under it) follow their banks: the median change of
+// the ground 3 m outside the ring moves the level, and the bed is dug again under the new level (12 of 25 ponds moved,
+// 0.3-3.7 m; unmoved, the water stood over its lowered banks).
+if (F_DSM) {
+  for (const w of map.water || []) {
+    if (w.river !== false || !(w.outer?.length > 2)) continue;
+    const R = w.outer; let a2 = 0; for (let k = 0; k < R.length; k++) { const p = R[k], q = R[(k + 1) % R.length]; a2 += p[0] * q[1] - q[0] * p[1]; }
+    const sg = a2 > 0 ? 1 : -1, d = [];
+    for (let k = 0; k < R.length; k++) {
+      const p = R[k], q = R[(k + 1) % R.length], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, x = (p[0] + q[0]) / 2 + sg * dz / l * 3, z = (p[1] + q[1]) / 2 - sg * dx / l * 3;
+      d.push(fieldY(F, x, z) - fieldY(F_DSM, x, z));
+    }
+    d.sort((p, q) => p - q); const med = d[d.length >> 1]; if (!(Math.abs(med) > 0.05)) continue;
+    w.level = +Math.max(meta.waterY, w.level + med).toFixed(2);
+    const bed = w.level - 1.5, rings = [R, ...(w.inner || [])];
+    let zmin = Infinity, zmax = -Infinity; for (const p of R) { zmin = Math.min(zmin, p[1]); zmax = Math.max(zmax, p[1]); }
+    for (let j = Math.max(0, Math.ceil((zmin - Z0) / C - 0.5)); j <= Math.min(NZ - 2, Math.floor((zmax - Z0) / C - 0.5)); j++) {
+      const z = Z0 + (j + 0.5) * C, xs = [];
+      for (const r of rings) for (let k = 0; k < r.length; k++) { const a = r[k], b = r[(k + 1) % r.length]; if ((a[1] <= z) !== (b[1] <= z)) xs.push(a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+      xs.sort((p, q) => p - q);
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil((xs[k] - X0) / C - 0.5)); i <= Math.min(NX - 2, Math.floor((xs[k + 1] - X0) / C - 0.5)); i++)
+        for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const kk = (j + dj) * NX + i + di; if (F[kk] > bed) F[kk] = bed; }
+    }
+  }
+}
+const DTM_MS = Date.now() - T_DTM;
 // ground cover per 2 m cell: 0 paving, 1 grass, 2 water, 3 ballast, 4 sand, 5 woodland
 const CLS = new Uint8Array(classBuf), CW = meta.classCols, CH = meta.classRows;
+// Unmapped ground is lawn (build-map: residential and school land, and anything not tagged as built-up), which put
+// grass between the CBD's footpaths and its shopfronts and in its laneways. Here lawn cells within 10 m of a city
+// building (below), and outside every mapped park, garden, pitch and flowerbed, are paved instead (gardens round the
+// houses and the parks stay green). ?pave=0 turns it off.
+const PAVED_MS = (() => {
+  if (typeof location !== 'undefined' && /[?&]pave=0/.test(location.search)) return 0;
+  const t0 = Date.now(), n = CW * CH, near = new Uint8Array(n), park = new Uint8Array(n);
+  const fill = (rings, cb) => {   // 2 m cells whose centre is inside (even-odd), as build-map's fillRings
+    let zmin = Infinity, zmax = -Infinity; for (const r of rings) for (const p of r) { zmin = Math.min(zmin, p[1]); zmax = Math.max(zmax, p[1]); }
+    const j0 = Math.max(0, Math.ceil((zmin - Z0) / C - 0.5)), j1 = Math.min(CH - 1, Math.floor((zmax - Z0) / C - 0.5)), xs = [];
+    for (let j = j0; j <= j1; j++) {
+      const z = Z0 + (j + 0.5) * C; xs.length = 0;
+      for (const r of rings) for (let k = 0, m = r.length; k < m; k++) { const a = r[k], b = r[(k + 1) % m]; if ((a[1] <= z) !== (b[1] <= z)) xs.push(a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+      xs.sort((p, q) => p - q);
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil((xs[k] - X0) / C - 0.5)); i <= Math.min(CW - 1, Math.floor((xs[k + 1] - X0) / C - 0.5)); i++) cb(j * CW + i);
+    }
+  };
+  for (const p of [...(map.parks || []), ...(map.pitches || [])]) if (p.outer?.length > 2) fill([p.outer, ...(p.inner || [])], (k) => { park[k] = 1; });
+  // (which buildings pave round them: in the CBD and at Roma Street any but houses; elsewhere only those of 10 m and up,
+  // not sheds, garages or car parks, so Spring Hill's and Petrie Terrace's gardens stay lawn)
+  const [cx, cz] = toLocal(-27.4705, 153.0260), [rx, rz] = toLocal(-27.4652, 153.0191);
+  const urban = (b) => { const [x, z] = b.ring[0]; return Math.hypot(x - cx, z - cz) < 650 || Math.hypot(x - rx, z - rz) < 260; };
+  for (const b of map.buildings) {
+    if (!(b.ring?.length > 2) || b.cls === 'house' || b.style === 'timber' || b.minH > 2) continue;
+    if (!urban(b) && (b.height < 10 || /^(small|parking|industrial)$/.test(b.cls) || b.style === 'metal')) continue;
+    fill([b.ring], (k) => { near[k] = 1; });
+  }
+  // dilate by 5 cells (10 m), rows then columns
+  const R = 5, tmp = new Uint8Array(n);
+  for (let j = 0; j < CH; j++) { let last = -1e9; for (let i = 0; i < CW; i++) { if (near[j * CW + i]) last = i; tmp[j * CW + i] = i - last <= R ? 1 : 0; } last = 1e9; for (let i = CW - 1; i >= 0; i--) { if (near[j * CW + i]) last = i; if (last - i <= R) tmp[j * CW + i] = 1; } }
+  for (let i = 0; i < CW; i++) { let last = -1e9; for (let j = 0; j < CH; j++) { if (tmp[j * CW + i]) last = j; near[j * CW + i] = j - last <= R ? 1 : 0; } last = 1e9; for (let j = CH - 1; j >= 0; j--) { if (tmp[j * CW + i]) last = j; if (last - j <= R) near[j * CW + i] = 1; } }
+  let paved = 0; for (let k = 0; k < n; k++) if (CLS[k] === 1 && near[k] && !park[k]) { CLS[k] = 0; paved++; }
+  return { ms: Date.now() - t0, paved, park, fill, urban };
+})();
 export const coverAt = (x, z) => { const i = Math.floor((x - X0) / C), j = Math.floor((z - Z0) / C); return i < 0 || j < 0 || i >= CW || j >= CH ? 1 : CLS[j * CW + i]; };
+
+// ---- the street field (tools/brisbane/bake-street.mjs: street.bin + street.json), for the road, kerb and footpath
+// shaders (materials/noise.js makeStreetField): per 1 m texel the signed kerb distance e, the lane coordinate, the
+// street's heading (cos 2θ, sin 2θ) and data2 (wheel-track threshold, pondable, surface code). Decoded here to the
+// half-float bits the GPU takes, through lookup tables (no per-texel float -> half). Optional: without the files the
+// level loads without a street field (as tools that bake it need), with a warning.
+const F32 = new Float32Array(1), U32 = new Uint32Array(F32.buffer);
+function toHalf(v) {   // float -> IEEE half bits, round to nearest
+  F32[0] = v; const x = U32[0], sign = (x >>> 16) & 0x8000, e = ((x >>> 23) & 0xff) - 112, m = x & 0x7fffff;
+  if (e <= 0) { if (e < -10) return sign; const mm = (m | 0x800000) >> (1 - e); return sign | ((mm + 0x1000) >> 13); }
+  if (e >= 31) return sign | 0x7c00;
+  return (sign | (e << 10) | (m >> 13)) + ((m >> 12) & 1);
+}
+async function loadStreetField() {
+  let meta, gz;
+  try { [meta, gz] = await Promise.all([get('street.json', 'json'), get('street.bin')]); } catch (e) { console.warn('[brisbane] no street field (street.json / street.bin missing: node tools/brisbane/bake-street.mjs)'); return undefined; }
+  const raw = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const W = meta.w, H = meta.h, n = W * H, ch = Object.fromEntries(meta.channels.map((c) => [c.name, c]));
+  const T = { int16: Int16Array, uint16: Uint16Array, uint8: Uint8Array };
+  const chan = (c) => { const A = new T[ch[c].type](raw, ch[c].offset, n); for (let j = 0; j < H; j++) for (let i = 1, o = j * W + 1; i < W; i++, o++) A[o] += A[o - 1]; return A; };   // (undo the row deltas; typed arrays wrap as the encoder did)
+  const e = chan('e'), d = chan('dLane'), th = chan('theta'), tr = chan('track'), pd = chan('pond'), cd = chan('code');
+  const eL = new Uint16Array(65536), dL = new Uint16Array(65536), cL = new Uint16Array(65536), sL = new Uint16Array(65536);
+  for (let k = 0; k < 65536; k++) {
+    const v = k < 32768 ? k : k - 65536; eL[k] = toHalf(v * ch.e.scale); dL[k] = toHalf(v * ch.dLane.scale);
+    const t = k === 0 ? null : ((k - 1) / 65533) * Math.PI; cL[k] = t === null ? 0 : toHalf(Math.cos(2 * t)); sL[k] = t === null ? 0 : toHalf(Math.sin(2 * t));
+  }
+  const data = new Uint16Array(n * 4), data2 = new Uint8Array(n * 4);
+  for (let o = 0, q = 0; o < n; o++, q += 4) {
+    data[q] = eL[e[o] & 0xffff]; data[q + 1] = dL[d[o] & 0xffff]; data[q + 2] = cL[th[o]]; data[q + 3] = sL[th[o]];
+    data2[q] = tr[o]; data2[q + 1] = pd[o]; data2[q + 2] = cd[o];
+  }
+  return { x0: meta.x0, z0: meta.z0, w: W, h: H, res: meta.res, data, data2 };
+}
+const streetField = await loadStreetField();
 
 // ---- surfaces: road, footpath, path and ballast triangles and the kerb edges; a 1 m raster says which is where -----
 // surfaces.bin v2 (tools/brisbane/surfaces-format.md): per (kind, 64 m tile) a row of millimetre vertices and Uint16
@@ -82,6 +281,29 @@ for (const k of ['path', 'ballast', 'walk', 'road']) {   // (later wins where th
     let best = a; for (const v of [b, c, d]) if (RANK[v] > RANK[best]) best = v;
     MASK[k] = best;
   }
+}
+// ---- and the frontages of the shops, offices and flats outside the CBD (Wickham, Gregory and Petrie Terraces): lawn
+// within 8 m of such a building and 6 m of a footpath is paved too (BGS's grounds and every park stay green)
+if (PAVED_MS.park) {
+  const t0 = Date.now(), n = CW * CH, { park, fill, urban } = PAVED_MS, nearB = new Uint8Array(n), nearW = new Uint8Array(n), [bgsX, bgsZ] = toLocal(-27.4592, 153.0170);
+  for (const b of map.buildings) {
+    if (!(b.ring?.length > 2) || urban(b) || b.minH > 2 || b.cls === 'house' || b.style === 'timber' || b.style === 'metal' || b.landmark === 'bgs') continue;
+    if (/^(small|parking|industrial)$/.test(b.cls) || b.height < 4 || Math.hypot(b.ring[0][0] - bgsX, b.ring[0][1] - bgsZ) < 200) continue;
+    fill([b.ring], (k) => { nearB[k] = 1; });
+  }
+  for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {   // (a 2 m cell with a footpath pixel in it)
+    const x = Math.floor(X0 + i * C - M.x0), z = Math.floor(Z0 + j * C - M.z0);
+    if (x >= 0 && z >= 0 && x + 1 < M.w && z + 1 < M.h && (MASK[z * M.w + x] === 2 || MASK[z * M.w + x + 1] === 2 || MASK[(z + 1) * M.w + x] === 2 || MASK[(z + 1) * M.w + x + 1] === 2)) nearW[j * CW + i] = 1;
+  }
+  const dilate = (A, R) => {
+    const tmp = new Uint8Array(n);
+    for (let j = 0; j < CH; j++) { let last = -1e9; for (let i = 0; i < CW; i++) { if (A[j * CW + i]) last = i; tmp[j * CW + i] = i - last <= R ? 1 : 0; } last = 1e9; for (let i = CW - 1; i >= 0; i--) { if (A[j * CW + i]) last = i; if (last - i <= R) tmp[j * CW + i] = 1; } }
+    for (let i = 0; i < CW; i++) { let last = -1e9; for (let j = 0; j < CH; j++) { if (tmp[j * CW + i]) last = j; A[j * CW + i] = j - last <= R ? 1 : 0; } last = 1e9; for (let j = CH - 1; j >= 0; j--) { if (tmp[j * CW + i]) last = j; if (last - j <= R) A[j * CW + i] = 1; } }
+  };
+  dilate(nearB, 4); dilate(nearW, 3);
+  let paved = 0; for (let k = 0; k < n; k++) if (CLS[k] === 1 && nearB[k] && nearW[k] && !park[k]) { CLS[k] = 0; paved++; }
+  PAVED_MS.frontage = { ms: Date.now() - t0, paved };
+  delete PAVED_MS.park; delete PAVED_MS.fill; delete PAVED_MS.urban;
 }
 const maskAt = (x, z) => { const i = Math.floor(x - M.x0), j = Math.floor(z - M.z0); return i < 0 || j < 0 || i >= M.w || j >= M.h ? 0 : MASK[j * M.w + i]; };
 
@@ -206,10 +428,22 @@ export function fogDatumAt(x, z) {
 }
 
 // a camera at eye height on the left side of a named road, looking along it `ahead` metres
-function streetShot(name, near, ahead) {
-  const p = onRoad(name, near.x, near.z, 0.9), fx = Math.sin(p.heading), fz = Math.cos(p.heading);
-  const tx = p.x + fx * ahead, tz = p.z + fz * ahead;
+// (along: start that many metres further on, e.g. past the player's parked car)
+function streetShot(name, near, ahead, along = 0) {
+  let p = onRoad(name, near.x, near.z, 0.9);
+  if (along) p = onRoad(name, p.x + Math.sin(p.heading) * along, p.z + Math.cos(p.heading) * along, 0.9);
+  const fx = Math.sin(p.heading), fz = Math.cos(p.heading), tx = p.x + fx * ahead, tz = p.z + fz * ahead;
   return { cam: [p.x, terrainY(p.x, p.z) + 1.8, p.z], target: [tx, terrainY(tx, tz) + 3, tz], fov: 60 };
+}
+// across a named road from a building (by name), at eye height on the far footpath, looking back at it
+function acrossShot(re, road, fov = 58) {
+  const b = map.buildings.find((q) => re.test(q.name || '')); if (!b) return null;
+  let cx = 0, cz = 0; for (const [x, z] of b.ring) { cx += x / b.ring.length; cz += z / b.ring.length; }
+  const n = nearestRoad(cx, cz, 200, (r) => r.name === road); if (!n) return null;
+  let dx = n.x - cx, dz = n.z - cz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  // (on the far footpath; a building set well back, as the Great Hall is behind its lawn, is seen from 60 m)
+  const out = n.road.width / 2 + Math.max(2, (n.road.walk || 3) / 2), r = Math.min(l + out, 60), x = cx + dx * r, z = cz + dz * r;
+  return { cam: [x, groundY(x, z) + 1.7, z], target: [cx, terrainY(cx, cz) + 7, cz], fov };
 }
 export const level = {
   id: 'brisbane', name: 'Grammar Streets', seed: 4072, kind: 'terrain',
@@ -221,6 +455,15 @@ export const level = {
   // the 2 m height field itself, for a height texture (a shader must interpolate it 'tri2' as terrainY does, or read
   // terrainY at vertices); lift: each surface kind's height above it
   groundField: { x0: X0, z0: Z0, nx: NX, nz: NZ, cell: C, data: F, interp: 'tri2', lift: LIFT },
+  // the baked street field (above; undefined if street.bin is missing). Its presence turns the street shading on
+  // (materials/index.js); src/world/brisbane/streetdata.js holds the kerbs, lanes and junctions it was baked from
+  streetField, groundY, surfaceAt,
+  // the material library's terrain options (materials/index.js), applied at its create, before any material is built:
+  // walls, kerbs and glass measure splash, gutter and arris from the ground field (per vertex: groundFrag would take
+  // the kerb past 16 samplers with the street field), and walls and kerbs shade at any heading and slope
+  rfShading: { ground: true, anyAngle: true },
+  // what the loader repaired (above): the ground under the towers (?dtm=0 off) and the lawn by the buildings (?pave=0)
+  repairs: { dtm: { on: !!F_DSM, ms: DTM_MS }, paved: PAVED_MS },
   // the street-level data build-map exports (see its header): furniture nodes, walls and fences, bridge decks,
   // elevated paths, floating roof canopies
   furniture: map.furniture || [], walls: map.walls || [], bridges: map.bridges || [], elevatedPaths: map.elevatedPaths || [], canopies: map.canopies || [],
@@ -247,13 +490,13 @@ export const level = {
   ],
   shots: {
     street_wide: { cam: eye(player, -12, 12, 3), target: [P.bgs.x, terrainY(P.bgs.x, P.bgs.z) + 10, P.bgs.z], fov: 55 },
-    bgs: { cam: eye(P.gregoryBGS, 30, 45, 6), target: [P.bgs.x, terrainY(P.bgs.x, P.bgs.z) + 12, P.bgs.z], fov: 55 },
+    bgs: acrossShot(/Great Hall/i, 'Gregory Terrace') || { cam: eye(P.gregoryBGS, 30, 45, 6), target: [P.bgs.x, terrainY(P.bgs.x, P.bgs.z) + 12, P.bgs.z], fov: 55 },
     roma: { cam: eye(P.romaSt, 90, -60, 40), target: [P.romaSt.x, terrainY(P.romaSt.x, P.romaSt.z), P.romaSt.z], fov: 55 },
     cbd: { cam: eye(P.cityHall, -120, -160, 70), target: [P.cbd.x, terrainY(P.cbd.x, P.cbd.z) + 20, P.cbd.z], fov: 55 },
     vicpark: { cam: eye(P.vicPark, 160, 150, 60), target: [P.vicPark.x, terrainY(P.vicPark.x, P.vicPark.z), P.vicPark.z], fov: 55 },
     overview: { cam: [-200, 900, 1500], target: [100, 20, -100], fov: 50 },
     // street level: down Gregory Terrace past the school, up George Street in the CBD, Roma Street, Wickham Terrace
-    gregory: streetShot('Gregory Terrace', P.gregoryBGS, 60),
+    gregory: streetShot('Gregory Terrace', P.gregoryBGS, 60, 16),
     george: streetShot('George Street', L(-27.4700, 153.0230), 70),
     roma_st: streetShot('Roma Street', L(-27.4660, 153.0185), 70),
     wickham: streetShot('Wickham Terrace', L(-27.4655, 153.0225), 60),

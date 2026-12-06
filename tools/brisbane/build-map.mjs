@@ -31,6 +31,8 @@
 //                      podium, cut back (several entries with one id) where ground-standing parts stand, as a part
 //                      is where its taller siblings stand; parts that hang in the air (canopies) go to map.canopies
 //   minH > 0           the walls start at y0 (stacked or raised parts), not at base
+//   cls                height class (house, apartments, commercial, civic, industrial, small, parking, other). Only small
+//                      residential buildings are houses: 4+ levels, 12 m+, or an untagged 600 m²+ footprint is apartments
 // Decided constants (docs/brisbane/critique.md A1): kit-built facades use the facade kit's own grid, authoritative:
 // ground floor 4.6 m, upper floors 3.5 m, parapet 1.1 m (height = 4.6 + (floors - 1) * 3.5 + 1.1); they re-derive
 // their floors from height and their own datum. The pitch here only sets heights from levels; the flat builder keeps
@@ -40,7 +42,7 @@ import earcut from 'earcut';
 import { toLocal, EXTENT, ORIGIN, BBOX } from './geo.mjs';
 const require = createRequire(import.meta.url);
 const CL = require('clipper-lib');
-const here = path.dirname(new URL(import.meta.url).pathname), cache = path.join(here, 'cache'), out = path.join(here, '../../public/data/brisbane');
+const here = path.dirname(new URL(import.meta.url).pathname), cache = path.join(here, 'cache'), out = process.env.BNE_OUT || path.join(here, '../../public/data/brisbane');   // (BNE_OUT: write elsewhere, to compare a rebuild)
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6) + 's', ...a);
 
 // ---- elevation ------------------------------------------------------------------------------
@@ -99,7 +101,7 @@ for (const w of osm.ways) {
     let width = num(t.width) || (lanes ? lanes * 3.3 + (oneway ? 0.6 : 1) : oneway ? w0 * 0.62 : w0);
     width = Math.max(3.5, Math.min(26, width));
     const walk = t.sidewalk === 'no' || t.sidewalk === 'none' ? 0 : walk0;
-    roads.push({ id: w.id, cls: hw, name: t.name || t.ref || '', width, walk, oneway: t.oneway === '-1' ? -1 : oneway ? 1 : 0, lanes: lanes || null,
+    roads.push({ id: w.id, cls: hw, name: t.name || t.ref || '', width, widthTagged: !!num(t.width), walk, oneway: t.oneway === '-1' ? -1 : oneway ? 1 : 0, lanes: lanes || null,
       maxspeed: num(t.maxspeed), bridge: !!(t.bridge && t.bridge !== 'no'), tunnel: !!(t.tunnel && t.tunnel !== 'no'), layer: levelOf(t), atGrade: !elevated(t), pts, nodes: w.nodes,
       ref: t.ref || '', roundabout: t.junction === 'roundabout' || t.junction === 'circular', sidewalk: sidewalks(t), lit: t.lit || '', surface: t.surface || '',
       bridgeName: t['bridge:name'] || '', tunnelName: t['tunnel:name'] || '', structure: t['bridge:structure'] || '' });
@@ -137,15 +139,100 @@ const union = (p) => boolOp(CL.ClipType.ctUnion, p);
 const ringsToCL = (polys) => polys.flatMap((pl) => [toCL(pl.outer), ...pl.inner.map(toCL)]);
 
 const grade = roads.filter((r) => r.atGrade);
+
+// ---- the city's streets fitted to their building lines (Phase 2 fix) -----------------------------------------
+// OSM's lanes tag counts travel lanes only, so Queen, Adelaide and Edward St came out 7-8 m wide with a 3 m footpath,
+// and 78% of CBD frontage stood 1.6-15 m behind the footpath across bare lot or grass (no awnings, sunken corner
+// strips). In the CBD and at Roma Street (URBAN) each named street is measured against its building lines: rays from
+// its centre line every 6 m, both sides, to the first building edge within 30 m; per street name, the median of the
+// nearer side's spare room past the carriageway (other roads count as obstacles at their kerb + 3 m, so a dual
+// carriageway's halves never grow into each other). Where it leaves a footpath of 3.5 m or more, a kerbside lane
+// (parking, loading, bus: 2.6 m, else 2.3; laneModel reads `kerbside`) is added on each side; the footpath then takes
+// the rest, up to 6 m. The paving between it and the buildings is filled below (urbanFill).
+const [CBDX, CBDZ] = toLocal(-27.4705, 153.0260), [ROMX, ROMZ] = toLocal(-27.4652, 153.0191);
+const URBAN = (x, z) => Math.hypot(x - CBDX, z - CBDZ) < 650 || Math.hypot(x - ROMX, z - ROMZ) < 260;
+const bldEarly = [];   // [{ ring, house }] ground-standing building outlines, before the buildings are built below
+for (const a of osm.areas) {
+  const t = a.tags; if (!t.building || /^(no|roof|carport)$/.test(t.building) || num(t.min_height) > 0 || num(t['building:min_level']) > 0 || elevated(t)) continue;
+  for (const pl of a.polys) bldEarly.push({ ring: pl.outer.map(P), house: /^(house|detached|semidetached_house|bungalow|hut|cabin)$/.test(t.building), t });
+}
+const BG = 16, bEdges = new Map();
+const addEdge = (a, b, pad, r) => { for (let gx = Math.floor(Math.min(a[0], b[0]) / BG); gx <= Math.floor(Math.max(a[0], b[0]) / BG); gx++) for (let gz = Math.floor(Math.min(a[1], b[1]) / BG); gz <= Math.floor(Math.max(a[1], b[1]) / BG); gz++) { const key = gx * 65536 + gz; (bEdges.get(key) || bEdges.set(key, []).get(key)).push([a[0], a[1], b[0], b[1], pad, r]); } };
+for (const { ring } of bldEarly) for (let k = 0; k < ring.length; k++) addEdge(ring[k], ring[(k + 1) % ring.length], 0, null);
+// other roads count as obstacles too, at their kerb plus 3 m of footpath (the other half of a dual carriageway, a
+// parallel service road): a street is never widened into its neighbour
+for (const r of grade) for (let k = 0; k + 1 < r.pts.length; k++) addEdge(r.pts[k], r.pts[k + 1], r.width / 2 + 3, r);
+function rayHit(x, z, dx, dz, max, self) {   // distance to the first building edge along (dx, dz), or Infinity
+  let best = Infinity; const seen = new Set();
+  for (let s = 0; s <= max + BG; s += BG / 2) {
+    const key = Math.floor((x + dx * s) / BG) * 65536 + Math.floor((z + dz * s) / BG); if (seen.has(key)) continue; seen.add(key);
+    for (const [ax, az, bx, bz, pad, rr] of bEdges.get(key) || []) {
+      if (rr === self) continue;
+      const ex = bx - ax, ez = bz - az, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+      const t = ((ax - x) * ez - (az - z) * ex) / den, u = ((ax - x) * dz - (az - z) * dx) / den;
+      if (t > 0 && u >= 0 && u <= 1 && t - pad < best) best = Math.max(0, t - pad);
+    }
+    if (best < s - BG) break;
+  }
+  return best <= max ? best : Infinity;
+}
+const FIT = /^(primary|secondary|tertiary|unclassified|residential)$/, corridor = new Map();
+for (const r of grade) {
+  if (!r.name || !FIT.test(r.cls) || r.roundabout || r.walk <= 0 || r.widthTagged) continue;
+  const spare = corridor.get(r.name) || corridor.set(r.name, { spare: [], n: 0, roads: [] }).get(r.name);
+  let inZone = 0, n = 0;
+  for (let k = 0; k + 1 < r.pts.length; k++) {
+    const [ax, az] = r.pts[k], [bx, bz] = r.pts[k + 1], L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
+    const ux = (bx - ax) / L, uz = (bz - az) / L;
+    for (let s = 3; s < L - 2; s += 6) {
+      const x = ax + ux * s, z = az + uz * s; n++; if (!URBAN(x, z)) continue; inZone++;
+      const dl = rayHit(x, z, uz, -ux, 30, r), dr = rayHit(x, z, -uz, ux, 30, r);
+      spare.n++; if (dl < Infinity && dr < Infinity) spare.spare.push(Math.min(dl, dr) - r.width / 2);
+    }
+  }
+  if (n && inZone / n > 0.5) spare.roads.push(r);
+}
+let fitted = 0; const fitLog = [];
+for (const [name, c] of corridor) {
+  if (!c.roads.length || c.spare.length < 6 || c.spare.length < c.n * 0.4) continue;
+  c.spare.sort((p, q) => p - q); const med = c.spare[c.spare.length >> 1];
+  const kerb = med - 2.6 >= 3.5 ? 2.6 : med - 2.3 >= 3.5 ? 2.3 : 0, walk = Math.min(6, med - kerb);
+  for (const r of c.roads) { if (kerb) { r.width += 2 * kerb; r.kerbside = kerb; } if (walk > r.walk) r.walk = +walk.toFixed(1); fitted++; }
+  fitLog.push(name + ' ' + med.toFixed(1) + '>' + kerb + '/' + walk.toFixed(1));
+}
+log('streets fitted to their building lines', fitted, 'ways:', fitLog.join(', '));
 const carriage = union(offsetLines(grade.map((r) => ({ pts: r.pts, r: r.width / 2 }))));
 log('carriageway union', carriage.length, 'rings');
 const pedAreas = osm.areas.filter((a) => a.tags['area:highway'] === 'pedestrian' || (a.tags.highway === 'pedestrian' && a.tags.area === 'yes') || a.tags.place === 'square');
+// (an OSM ring comes in either winding: under the non-zero rule a clockwise square or mall cancelled the offset
+// footways over it, which left Queen Street Mall's middle 8 m as bare lot between two kerbs. Each area is filled
+// even-odd on its own first, which gives clipper's own winding; a pedestrian area's holes (kiosks, stair wells to
+// the bus station) are paved over)
+const areaCL = (rings) => { const c = new CL.Clipper(); c.AddPaths(rings.map(toCL), CL.PolyType.ptSubject, true); const sol = new CL.Paths(); c.Execute(CL.ClipType.ctUnion, sol, CL.PolyFillType.pftEvenOdd, CL.PolyFillType.pftEvenOdd); return sol; };
 const walkRaw = union([
   ...offsetLines(grade.filter((r) => r.walk > 0).map((r) => ({ pts: r.pts, r: r.width / 2 + r.walk }))),
   ...offsetLines(paths.filter((p) => p.raised).map((p) => ({ pts: p.pts, r: p.width / 2 }))),
-  ...pedAreas.flatMap((a) => ringsToCL(a.polys.map((pl) => ({ outer: pl.outer.map(P), inner: pl.inner.map((r) => r.map(P)) })))),
+  ...pedAreas.flatMap((a) => a.polys.flatMap((pl) => areaCL([pl.outer.map(P)]))),
 ]);
-const walk = boolOp(CL.ClipType.ctDifference, walkRaw, carriage);
+// The city's paving reaches its buildings (Phase 2 fix): in URBAN, everything within 15 m of a footpath's outer edge
+// is footpath too, up to the building lines (outlines shrunk 0.3 m, so the edge stays under the walls), except parks,
+// gardens, pitches, water, car parks, railway land and other roads. No more lot or grass strips and sunken corner
+// wedges between the footpath and the shopfronts, and the facades' fronts measure about 0 m to the footpath (awnings).
+const URBAN_FILL = 15;
+const circle = (x, z, r) => { const pts = []; for (let k = 0; k < 64; k++) pts.push([x + r * Math.cos(k * Math.PI / 32), z + r * Math.sin(k * Math.PI / 32)]); return toCL(pts); };
+const zone = union([circle(CBDX, CBDZ, 650), circle(ROMX, ROMZ, 260)]);
+const notPaving = (t) => /^(park|garden|pitch|golf_course|common|recreation_ground|playground|dog_park|nature_reserve|village_green)$/.test(t.leisure || '') ||
+  /^(grass|meadow|village_green|cemetery|recreation_ground|allotments|orchard|flowerbed|greenfield|forest|railway|basin|reservoir)$/.test(t.landuse || '') ||
+  /^(grassland|heath|scrub|wood|water)$/.test(t.natural || '') || t.waterway === 'riverbank' || t.amenity === 'parking';
+const urbanRoads = grade.filter((r) => r.walk > 0 && r.cls !== 'service' && r.pts.some(([x, z]) => URBAN(x, z)));
+const keepOut = union([
+  ...carriage,
+  ...osm.areas.filter((a) => !a.tags.building && notPaving(a.tags)).flatMap((a) => a.polys.flatMap((pl) => areaCL([pl.outer.map(P), ...pl.inner.map((r) => r.map(P))]))),
+  ...offsetLines(rails.filter((r) => r.atGrade).map((r) => ({ pts: r.pts, r: 3 }))),
+  ...(() => { const co = new CL.ClipperOffset(2, 0.25 * S), sol = new CL.Paths(); for (const { ring } of bldEarly) co.AddPaths(areaCL([ring]), CL.JoinType.jtMiter, CL.EndType.etClosedPolygon); co.Execute(sol, -0.3 * S); return sol; })(),
+]);
+const urbanFill = boolOp(CL.ClipType.ctDifference, boolOp(CL.ClipType.ctIntersection, union(offsetLines(urbanRoads.map((r) => ({ pts: r.pts, r: r.width / 2 + r.walk + URBAN_FILL })))), zone), keepOut);
+const walk = boolOp(CL.ClipType.ctDifference, union([...walkRaw, ...urbanFill]), carriage);
 const pathPoly = boolOp(CL.ClipType.ctDifference, union(offsetLines(paths.filter((p) => !p.raised).map((p) => ({ pts: p.pts, r: p.width / 2 })))), union([...carriage, ...walk]));
 const ballast = boolOp(CL.ClipType.ctDifference, union(offsetLines(rails.filter((r) => r.atGrade).map((r) => ({ pts: r.pts, r: 2.1 })))), union([...carriage, ...walk]));
 log('walk', walk.length, 'path', pathPoly.length, 'ballast', ballast.length, 'rings');
@@ -431,10 +518,21 @@ const PITCH = { house: 3.2, small: 3.0, apartments: 3.3, civic: 4.0, commercial:
 const classOf = (type) => HOUSE.test(type) ? 'house' : SMALL.test(type) ? 'small' : /^(apartments|dormitory)$/.test(type) ? 'apartments' :
   HERITAGE.test(type) ? 'civic' : /^(commercial|office|retail|hotel|tower|supermarket|hospital|mixed_use)$/.test(type) ? 'commercial' :
   /^(industrial|warehouse|manufacture|depot|hangar)$/.test(type) ? 'industrial' : /^(parking|carport)$/.test(type) ? 'parking' : 'other';
+// building=residential (and house, terrace...) is a class of use, not a form: in Brisbane it tags Spring Hill's
+// Queenslanders and the CBD's apartment towers alike (Phase 0 drew 38-level towers in weatherboard). A house-class
+// building is apartments when it has 4 or more levels or a height of 12 m or more, or, untagged, a footprint of
+// 600 m² or more (houses here: p99 341 m²; residential p90 348 m²). Small untagged ones stay houses. A last pass after
+// the heights are resolved (outline and neighbour heights) moves any house still 12 m or taller to apartments too.
+const FLATS_AREA = 600, FLATS_LEVELS = 4, FLATS_H = 12;
+const houseOrFlats = (cls, t, ar) => {
+  if (cls !== 'house') return cls;
+  const lv = okL(num(t['building:levels'])), h = okH(num(t.height));
+  return lv >= FLATS_LEVELS || h >= FLATS_H || (!lv && !h && ar >= FLATS_AREA) ? 'apartments' : 'house';
+};
 // which tagged neighbours an untagged building may borrow a height from ('yes' and friends borrow from any big class)
 const KIN = { house: ['house'], small: ['small'], apartments: ['apartments', 'other'], civic: ['civic', 'other'], commercial: ['commercial', 'other'],
   industrial: ['industrial'], parking: ['parking'], other: ['other', 'commercial', 'apartments', 'civic'] };
-const defaultHeight = (type, cls, ar) => cls === 'house' ? 6.5 : cls === 'small' ? 3.2 : type === 'apartments' ? 16 : cls === 'civic' ? 12 :
+const defaultHeight = (type, cls, ar) => cls === 'house' ? 6.5 : cls === 'small' ? 3.2 : type === 'apartments' || (cls === 'apartments' && HOUSE.test(type)) ? 16 : cls === 'civic' ? 12 :
   /^(commercial|office|tower)$/.test(type) ? Math.min(40, 10 + Math.sqrt(ar) * 0.4) : 9;
 const okH = (v, lo = 2) => (v !== null && v >= lo && v <= 400 ? v : null);   // height '0', '1' or 9999 is noise
 const okL = (v) => (v !== null && v >= 1 && v <= 120 ? Math.round(v) : null);
@@ -451,7 +549,7 @@ for (const a of osm.areas) {
     const ar = Math.abs(area2(ring)); if (ar < (part ? 2 : 10)) continue;
     const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cz = ring.reduce((s, p) => s + p[1], 0) / ring.length;
     if (!inField(cx, cz)) continue;
-    const type = t.building || t['building:part'], rec = { id: a.id, key, t, part, type, cls: classOf(type), ring, inner: pl.inner, ar, cx, cz, parts: [], outline: null };
+    const type = t.building || t['building:part'], rec = { id: a.id, key, t, part, type, cls: houseOrFlats(classOf(type), t, ar), ring, inner: pl.inner, ar, cx, cz, parts: [], outline: null };
     recs.push(rec); if (!byKey.has(key)) byKey.set(key, []); byKey.get(key).push(rec);
   }
 }
@@ -539,6 +637,8 @@ for (const r of recs) {
   if (!r.h) { r.h = def; r.src = 'default'; }
   if (r.podiumCap) r.h = Math.min(r.h, r.podiumCap);
 }
+let reclassed = 0;
+for (const r of recs) if (r.cls === 'house' && r.h >= FLATS_H) { r.cls = 'apartments'; reclassed++; }
 const buildings = [];
 let hashSeed = 0; const hash = (n) => { let h = (n * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 const groundOf = (ring) => { const hs = ring.map(([x, z]) => Hf(x, z)); return { lo: Math.min(...hs), mid: hs.reduce((s, v) => s + v, 0) / hs.length }; };
@@ -604,7 +704,7 @@ for (const rc of recs) {
   if (/sand|stone|tuff/.test(mat)) style = 'stone'; else if (/brick/.test(mat)) style = 'brick'; else if (/glass/.test(mat)) style = 'glass';
   else if (/concrete/.test(mat)) style = 'concrete'; else if (/wood|timber/.test(mat)) style = 'timber'; else if (/metal/.test(mat)) style = 'metal';
   else if (height >= 45) style = 'glass';
-  else if (HOUSE.test(type)) style = r < 0.7 ? 'timber' : r < 0.85 ? 'render' : 'brick';
+  else if (rc.cls === 'house') style = r < 0.7 ? 'timber' : r < 0.85 ? 'render' : 'brick';
   else if (HERITAGE.test(type)) style = r < 0.55 ? 'brick' : 'stone';
   else if (/garage|shed|carport|industrial|warehouse|roof/.test(type)) style = 'metal';
   else style = height > 22 ? (r < 0.5 ? 'concrete' : r < 0.8 ? 'glass' : 'render') : r < 0.35 ? 'brick' : r < 0.7 ? 'render' : 'concrete';
@@ -612,13 +712,14 @@ for (const rc of recs) {
   let landmark = '';
   if (/brisbane grammar|great hall/i.test(name)) landmark = 'bgs';
   if (/city hall/i.test(name)) landmark = 'city_hall';
+  if (/old windmill/i.test(name)) landmark = 'windmill';   // (1828 convict-built stone tower mill on Wickham Terrace)
   if (/roma street/i.test(name) && /station|transportation|train/.test(type + (t.railway || '') + (t.public_transport || ''))) landmark = 'roma_station';
   for (const pc of piecesOf(rc)) {
   const g = groundOf(pc.ring), hi = minH > 0 ? -Infinity : hiInside(pc), top = Math.max(datum + height, hi + 0.5);
   if (top > datum + height) raisedTops++;
-  buildings.push({ id: rc.id, name, type, part: rc.part, outline: o ? o.id : 0, style, landmark,
+  buildings.push({ id: rc.id, name, type, cls: rc.cls, part: rc.part, outline: o ? o.id : 0, style, landmark,
     colour: t['building:colour'] || '', roofColour: t['roof:colour'] || '', material: mat,
-    roof: t['roof:shape'] || (HOUSE.test(type) ? 'hipped' : 'flat'), roofHeight: +roofH.toFixed(1),
+    roof: t['roof:shape'] || (rc.cls === 'house' ? 'hipped' : 'flat'), roofHeight: +roofH.toFixed(1),
     levels, minLevel, hSrc: rc.src, addrStreet: inh('addr:street'), addrNum: inh('addr:housenumber'), shop: inh('shop'), amenity: inh('amenity'),
     base: +(g.lo - 0.6).toFixed(2), y0: +(datum + minH).toFixed(2), top: +top.toFixed(2), height: +height.toFixed(1), ...(top > datum + height ? { bump: +(top - datum - height).toFixed(1) } : {}), minH: +minH.toFixed(1),
     ring: pc.ring.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]), holes: pc.inner.map(simplify).filter((h) => h.length > 2 && Math.abs(area2(h)) > 6).map((h) => h.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)])) });
@@ -641,6 +742,8 @@ for (let k = buildings.length - 1; k >= 0; k--) {
 {
   const count = (list) => { const c = {}; for (const b of list) c[b.hSrc] = (c[b.hSrc] || 0) + 1; return JSON.stringify(c); };
   log('buildings', buildings.length, '(' + buildings.filter((b) => b.part).length + ' parts, ' + nested + ' of them whole buildings nested in another; ' + dropped + ' outlines dropped under their parts; ' + cutCount + ' cut back under taller pieces; ' + raisedTops + ' tops raised over a bump in the ground); canopies', canopies.length);
+  const cc = {}; for (const b of buildings) cc[b.cls] = (cc[b.cls] || 0) + 1;
+  log('  classes', JSON.stringify(cc), '; house-type buildings made apartments', buildings.filter((b) => b.cls === 'apartments' && HOUSE.test(b.type)).length, '(' + reclassed + ' by resolved height)');
   log('  height sources, whole buildings', count(buildings.filter((b) => !b.part)), 'parts', count(buildings.filter((b) => b.part)));
   const inf = buildings.filter((b) => b.hSrc === 'neighbours').map((b) => b.height).sort((a, b) => a - b), q = (p) => inf[Math.floor(p * (inf.length - 1))];
   log('  inferred heights p10/p50/p90/max', q(0.1), q(0.5), q(0.9), q(1));
@@ -662,10 +765,16 @@ const blocked = (x, z, r) => {
 const bgrid = new Map();
 buildings.forEach((b, k) => { const xs = b.ring.map((p) => p[0]), zs = b.ring.map((p) => p[1]); for (let gx = Math.floor(Math.min(...xs) / SG); gx <= Math.floor(Math.max(...xs) / SG); gx++) for (let gz = Math.floor(Math.min(...zs) / SG); gz <= Math.floor(Math.max(...zs) / SG); gz++) { const key = gx * 65536 + gz; (bgrid.get(key) || bgrid.set(key, []).get(key)).push(k); } });
 const inBuilding = (x, z) => (bgrid.get(Math.floor(x / SG) * 65536 + Math.floor(z / SG)) || []).some((k) => inRing(x, z, buildings[k].ring));
+// (a mapped street tree whose point falls in the carriageway, OSM's or ours widened to the building lines, would stand
+// in a traffic lane: Edward St, Ann St, the Petrie Terrace busway)
+const cgrid = new Map();
+grade.forEach((r) => { for (let k = 0; k + 1 < r.pts.length; k++) { const [ax, az] = r.pts[k], [bx, bz] = r.pts[k + 1], h = r.width / 2; for (let gx = Math.floor((Math.min(ax, bx) - h) / SG); gx <= Math.floor((Math.max(ax, bx) + h) / SG); gx++) for (let gz = Math.floor((Math.min(az, bz) - h) / SG); gz <= Math.floor((Math.max(az, bz) + h) / SG); gz++) { const key = gx * 65536 + gz; (cgrid.get(key) || cgrid.set(key, []).get(key)).push([ax, az, bx, bz, h]); } } });
+const inCarriage = (x, z) => (cgrid.get(Math.floor(x / SG) * 65536 + Math.floor(z / SG)) || []).some(([ax, az, bx, bz, h]) => { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)); return Math.hypot(x - ax - dx * t, z - az - dz * t) < h + 0.3; });
+let treesInRoad = 0;
 const trees = [];
 // a mapped tree is [x, z, height, id, leaf_type, genus, species, denotation, crown diameter]; a filled-in one just [x, z, 0]
 for (const n of osm.nodes) if (n.tags.natural === 'tree') {
-  const t = n.tags, [x, z] = P([n.lat, n.lon]); if (!inField(x, z) || inBuilding(x, z)) continue;
+  const t = n.tags, [x, z] = P([n.lat, n.lon]); if (!inField(x, z) || inBuilding(x, z) || inCarriage(x, z)) continue;
   trees.push([+x.toFixed(1), +z.toFixed(1), +(okH(num(t.height), 1) || 0), n.id, t.leaf_type || '', t.genus || '', t.species || t['species:en'] || '', t.denotation || '', +(num(t.diameter_crown) || 0)]);
 }
 const mapped = trees.length;
@@ -768,8 +877,8 @@ const map = {
   origin: ORIGIN, bbox: BBOX, extent: EXTENT, built: new Date().toISOString().slice(0, 10),
   roads: roads.map((r) => ({ id: r.id, cls: r.cls, name: r.name, ref: r.ref, width: +r.width.toFixed(1), walk: r.walk, sidewalk: r.sidewalk, oneway: r.oneway, lanes: r.lanes, maxspeed: r.maxspeed,
     roundabout: r.roundabout, lit: r.lit, surface: r.surface, bridge: r.bridge, tunnel: r.tunnel, layer: r.layer, bridgeName: r.bridgeName, tunnelName: r.tunnelName, structure: r.structure,
-    atGrade: r.atGrade, pts: r2(r.pts), nodes: r.nodes })),
-  paths: paths.map((p) => ({ id: p.id, cls: p.cls, name: p.name, width: p.width, pts: r2(p.pts) })),
+    atGrade: r.atGrade, ...(r.kerbside ? { kerbside: r.kerbside } : {}), pts: r2(r.pts), nodes: r.nodes })),
+  paths: paths.map((p) => ({ id: p.id, cls: p.cls, name: p.name, width: p.width, ...(p.raised ? { raised: true } : {}), pts: r2(p.pts) })),
   elevatedPaths: elevatedPaths.map(({ id, cls, name, width, t, pts }) => ({ id, cls, name, width, layer: levelOf(t), bridge: !!(t.bridge && t.bridge !== 'no'), tunnel: !!(t.tunnel && t.tunnel !== 'no'),
     covered: t.covered === 'yes', indoor: t.indoor === 'yes', bridgeName: t['bridge:name'] || '', tunnelName: t['tunnel:name'] || '', structure: t['bridge:structure'] || '', pts: r2(pts) })),
   rails: rails.map((r) => ({ id: r.id, name: r.name, bridge: r.bridge, tunnel: r.tunnel, layer: r.layer, bridgeName: r.bridgeName, tunnelName: r.tunnelName, atGrade: r.atGrade, service: r.service, pts: r2(r.pts) })),

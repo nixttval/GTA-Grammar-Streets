@@ -61,6 +61,13 @@ export function makeGround(ctx) {
   // dropping a district (src/data/city.js) leaves every other lot's names as they were (previously one
   // counter ran across all lots in order, and the city's dropped strip west of 8th Ave reshuffled Times Square).
   let extraI = [...String(lot.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 17);
+  // the other units' shop names: the level's own list when the lot brings one (lot.names; never the main sign
+  // twice), else Times Square's
+  const extraName = () => {
+    if (!lot.names) return EXTRA_NAMES[extraI++ % EXTRA_NAMES.length];
+    let nm = lot.names[extraI++ % lot.names.length]; if (nm === lot.sign) nm = lot.names[extraI++ % lot.names.length];
+    return nm;
+  };
   const I = atl.interior;
   const light = (o) => { const h = G.render?.addLight ? G.render.addLight(o) : null; if (h) state.lights.push(h); return h; };
 
@@ -491,7 +498,7 @@ export function makeGround(ctx) {
         // too narrow for that kind of front (never on a TS lot: its units are >= 5.5 m)
         if ((type === 'retail' && w < 3.2) || (type === 'lobby' && w < 3.6) || (type === 'garage' && w < 4.2)) type = 'office';
         const U = unit(u0, u1);
-        if (type === 'retail') shop(U, u0, u1, { name: i === mainIdx && lot.sign ? lot.sign : EXTRA_NAMES[extraI++ % EXTRA_NAMES.length], depth, ...(ver ? { awning: false } : null) });
+        if (type === 'retail') shop(U, u0, u1, { name: i === mainIdx && lot.sign ? lot.sign : extraName(), depth, ...(ver ? { awning: false } : null) });
         else if (type === 'lobby') lobby(U, u0, u1, { depth });
         else if (type === 'garage') garage(U, u0, u1);
         else wallUnit(U, u0, u1, { windows: true, lit: type === 'office' });
