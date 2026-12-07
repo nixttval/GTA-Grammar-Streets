@@ -139,12 +139,17 @@ if (F_DSM) {
       for (let x = Math.ceil(x0 / C) * C, k = 0; x < x1; x += C) { while (k < xs.length && xs[k] <= x) k++; if ((xs.length - k) & 1) take(x, z); }
     }
     const key = b.outline || b.id, g = groups.get(key) || groups.set(key, { d: 0, n: 0, list: [] }).get(key);
-    g.d += s1 - s0; g.n += n; g.list.push(b); b._hi = hi1;
+    g.d += s1 - s0; g.n += n; g.list.push(b); b._hi = hi1; g.lo1 = Math.min(g.lo1 ?? Infinity, lo1);
     if (Number.isFinite(b.base)) b.base = +Math.min(b.base + lo1 - lo0, lo1 - 0.6).toFixed(2);   // (never above its lowest ground)
   }
   for (const g of groups.values()) {
     const d = g.d / g.n;
+    // (build-map already de-bumps a tower's datum and bases, so the mean change of the raw field over-corrects there: Central
+    // Plaza 1's podium ended 28 m under its own ground. The datum never goes below the building's lowest repaired ground.)
+    let lift = 0; for (const b of g.list) lift = Math.max(lift, g.lo1 + 0.6 - (b.y0 + (Math.abs(d) >= 0.01 ? d : 0) - (b.minH > 0.5 ? b.minH : 0)));
+    lift = Math.max(0, lift);
     for (const b of g.list) {
+      if (lift > 0) { b.y0 = +(b.y0 + lift).toFixed(2); b.top = +(b.top + lift).toFixed(2); }
       if (Math.abs(d) >= 0.01) { b.y0 = +(b.y0 + d).toFixed(2); b.top = +(b.top + d).toFixed(2); }
       if (b.minH > 0.5) b.base = Math.min(b.base, +(b.y0 - b.minH).toFixed(2));   // (a raised part's grid starts at its building's datum)
       else { b.y0 = Math.max(b.y0, b.base + 0.6); b.top = +Math.max(b.top, b._hi + 0.5, b.y0 + 1).toFixed(2); }   // (clear the ground inside, as build-map did)

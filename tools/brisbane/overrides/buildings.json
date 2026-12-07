@@ -1398,8 +1398,8 @@
    "roofMaterial": "metal",
    "material": "glass curtain wall with external sun-shading fins and horizo",
    "source": "https://en.wikipedia.org/wiki/1_William_Street%2C_Brisbane https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane",
-   "height": 267,
-   "hNote": "sourced: map.json tower part is ~90 m too low",
+   "height": 259.8,
+   "hNote": "sourced: CTBUH Skyscraper Center 1 William Street architectural height 259.8 m (incl. crown, excl. antennae; also IFM Investors 259.8 m). Wikipedia 267 m is the antenna/spire tip (OSM 179.1 = top floor): the 7 m above 259.8 is antenna/mast, not modelled as mass",
    "levels": 46
   },
   "500025116": {

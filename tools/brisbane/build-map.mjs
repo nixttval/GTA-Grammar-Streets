@@ -649,11 +649,17 @@ const groundOf = (ring) => { const hs = ring.map(([x, z]) => Hf(x, z)); return {
 // Where a bump inside a footprint still stands above the roof (a podium round its tower's bump, a low building on
 // one), that piece's top is raised to clear it by 0.5 m rather than the datum, so a tower's pieces keep one datum.
 const hiInside = (rc) => {
-  let hi = -Infinity; for (const [x, z] of rc.ring) hi = Math.max(hi, Hf(x, z));
+  // the 85th percentile of the ground under the piece, not its maximum: a tower's bump in the DEM leaks into the ring
+  // and the grid of every podium or neighbour round it (GPO read 12.7 m too tall from one such sample)
+  const hs = rc.ring.map(([x, z]) => Hf(x, z));
   const xs = rc.ring.map((p) => p[0]), zs = rc.ring.map((p) => p[1]);
-  for (let x = Math.min(...xs) + 2; x < Math.max(...xs); x += 4) for (let z = Math.min(...zs) + 2; z < Math.max(...zs); z += 4) if (inRing(x, z, rc.ring) && !rc.inner.some((h) => inRing(x, z, h))) hi = Math.max(hi, Hf(x, z));
-  return hi;
+  for (let x = Math.min(...xs) + 2; x < Math.max(...xs); x += 4) for (let z = Math.min(...zs) + 2; z < Math.max(...zs); z += 4) if (inRing(x, z, rc.ring) && !rc.inner.some((h) => inRing(x, z, h))) hs.push(Hf(x, z));
+  hs.sort((a, b) => a - b);
+  return hs[Math.min(hs.length - 1, Math.floor(0.85 * hs.length))];
 };
+// how far a top may be raised to clear the ground in its footprint: a slope's worth (the datum's allowance) and at most a
+// fifth of the building's own height (at least 1 m), not the whole of a DEM bump. Raised parts (minH > 0) are not raised.
+const raiseCap = (rc, height) => Math.min(Math.max(2, 0.08 * Math.sqrt(rc.ar)), Math.max(1, 0.2 * height));
 const datumOf = (rc) => {
   if (rc.datum === undefined) {
     const g = groundOf(rc.ring);
@@ -727,13 +733,13 @@ for (const rc of recs) {
   if (/old windmill/i.test(name)) landmark = 'windmill';   // (1828 convict-built stone tower mill on Wickham Terrace)
   if (/roma street/i.test(name) && /station|transportation|train/.test(type + (t.railway || '') + (t.public_transport || ''))) landmark = 'roma_station';
   for (const pc of piecesOf(rc)) {
-  const g = groundOf(pc.ring), hi = minH > 0 ? -Infinity : hiInside(pc), top = Math.max(datum + height, hi + 0.5);
+  const g = groundOf(pc.ring), wg = groundOf((o || rc).ring), hi = minH > 0 ? -Infinity : hiInside(pc), top = Math.max(datum + height, Math.min(hi + 0.5, datum + height + raiseCap(o || rc, height)));   // (a piece's own ring can run along a tower's DEM bump: its walls start no higher than the whole building's lowest ground)
   if (top > datum + height) raisedTops++;
   buildings.push({ id: rc.id, name, type, cls: rc.cls, part: rc.part, outline: o ? o.id : 0, style, landmark,
     colour: t['building:colour'] || '', roofColour: t['roof:colour'] || '', material: mat,
     roof: t['roof:shape'] || (rc.cls === 'house' ? 'hipped' : 'flat'), roofHeight: +roofH.toFixed(1),
     levels, minLevel, hSrc: ov?.height ? 'override' : rc.src, ...(ov?.height ? { osm: { height: +osmH.toFixed(1), hSrc: osmSrc } } : {}), addrStreet: inh('addr:street'), addrNum: inh('addr:housenumber'), shop: inh('shop'), amenity: inh('amenity'),
-    base: +(g.lo - 0.6).toFixed(2), y0: +(datum + minH).toFixed(2), top: +top.toFixed(2), height: +height.toFixed(1), ...(top > datum + height ? { bump: +(top - datum - height).toFixed(1) } : {}), minH: +minH.toFixed(1),
+    base: +(Math.min(g.lo, wg.lo) - 0.6).toFixed(2), y0: +(datum + minH).toFixed(2), top: +top.toFixed(2), height: +height.toFixed(1), ...(top > datum + height ? { bump: +(top - datum - height).toFixed(1) } : {}), minH: +minH.toFixed(1),
     ring: pc.ring.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]), holes: pc.inner.map(simplify).filter((h) => h.length > 2 && Math.abs(area2(h)) > 6).map((h) => h.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)])) });
   }
 }

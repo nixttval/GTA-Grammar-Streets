@@ -419,15 +419,19 @@ function cityHall(L, byId) {
     M.dome(cop, c[0], c[1], 14.6, roof + 4, 9.5, 32, 7, 2.0);
     M.cylinder(cop, c[0], c[1], 2.2, 2.0, roof + 13.2, roof + 15.6, 12, false);
     M.dome(cop, c[0], c[1], 2.3, roof + 15.6, 1.6, 12, 3, 0);
-    // the portico on the front facing King George Square (north-east of the hall: the cbd dossier)
-    const kgs = [290, 530], dir = [kgs[0] - c[0], kgs[1] - c[1]], dl = Math.hypot(dir[0], dir[1]);
-    const E = edgesOf(b.ring).filter((e) => e.l > 6).map((e) => ({ e, s: (e.n[0] * dir[0] + e.n[1] * dir[1]) / dl, m: [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2] }));
-    // (the facing edge furthest out toward the square, the longer of two equally far)
-    const reach = (q) => ((q.m[0] - c[0]) * dir[0] + (q.m[1] - c[1]) * dir[1]) / dl;
-    const best = E.filter((q) => q.s > 0.6).sort((a, bq) => reach(bq) - reach(a) || bq.e.l - a.e.l)[0];
+    // the portico on the front facing King George Square: the hall's main entrance (Wikipedia, Brisbane City Hall: "the
+    // rectangular City Hall has its main entrance" at King George Square; Corinthian columns under Daphne Mayo's
+    // tympanum), under the clock tower, so it is centred on the tower's axis. In the map the hall's north-east facade has
+    // a 5 m forward bay exactly as wide as the portico; the front edge of that bay nearest the tower axis takes it.
+    const tw = (byId.get(243893440) || [])[0], kgs = [290, 530], tc = tw ? obbFrame(tw.ring).c : c;
+    const dir = [kgs[0] - tc[0], kgs[1] - tc[1]], dl = Math.hypot(dir[0], dir[1]);
+    const E = edgesOf(b.ring).filter((e) => e.l > 10).map((e) => ({ e, s: (e.n[0] * dir[0] + e.n[1] * dir[1]) / dl, m: [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2] }));
+    // (facing the square, and the one whose midpoint lies nearest the tower's axis along the facade)
+    const off = (q) => Math.abs((q.m[0] - tc[0]) * q.e.t[0] + (q.m[1] - tc[1]) * q.e.t[1]);
+    const best = E.filter((q) => q.s > 0.6).sort((a, bq) => off(a) - off(bq))[0];
     if (best) {
-      const e = best.e, m = best.m, Fp = frame(m, e.t), vs = (Fp.v[0] * e.n[0] + Fp.v[1] * e.n[1]) > 0 ? 1 : -1, V = (a, d) => (vs > 0 ? [a, d] : [-d, -a]);
-      const g = L.terrainY(m[0] + e.n[0] * 6, m[1] + e.n[1] * 6), y0 = Math.max(g, b.y0 - 1.2), W = 12, D = 6.5, colH = 13.5;
+      const e = best.e, m = [best.m[0] + e.t[0] * ((tc[0] - best.m[0]) * e.t[0] + (tc[1] - best.m[1]) * e.t[1]), best.m[1] + e.t[1] * ((tc[0] - best.m[0]) * e.t[0] + (tc[1] - best.m[1]) * e.t[1])], Fp = frame(m, e.t), vs = (Fp.v[0] * e.n[0] + Fp.v[1] * e.n[1]) > 0 ? 1 : -1, V = (a, d) => (vs > 0 ? [a, d] : [-d, -a]);
+      const g = L.terrainY(m[0] + e.n[0] * 6, m[1] + e.n[1] * 6), y0 = Math.max(g, b.y0 - 1.2), W = Math.min(12, e.l / 2 - 0.2), D = 6.5, colH = 13.5;
       for (let s = 0; s < 3; s++) M.box(gran, Fp, -W - 1.2 + s * 0.4, W + 1.2 - s * 0.4, ...V(0, D + 1.2 - s * 0.4), g - 0.5, y0 + 0.4 * (s + 1));
       const yc = y0 + 1.2;
       for (let i = 0; i < 6; i++) { const u = -W + 1 + i * (2 * W - 2) / 5, p = Fp.w(u, vs * (D - 0.6)); M.box(dress, frame(p, e.t), -0.8, 0.8, -0.8, 0.8, yc, yc + 0.6); M.cylinder(dress, p[0], p[1], 0.62, 0.54, yc + 0.6, yc + colH - 1.2, 16, false); M.box(dress, frame(p, e.t), -0.85, 0.85, -0.85, 0.85, yc + colH - 1.2, yc + colH); }
