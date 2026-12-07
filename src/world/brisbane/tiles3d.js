@@ -22,11 +22,16 @@
 import * as THREE from 'three';
 
 // ---- configuration ------------------------------------------------------------------------------------------------
-// TILES_DY: metres added to the tiles' Y. Google's heights are ellipsoidal, ours (the DEM) about AHD ~ the geoid, so it
-// is minus the geoid undulation: EGM96 at the origin is N = +41.14 m (tiles3d_frame.js). UNFITTED ESTIMATE: the fit
-// against real tiles (fitDY) has not been run yet (the token at hand was rejected by ion); run
-// G.brisbane.tiles.fitDY() with tiles loaded and put its median here.
-export const TILES_DY = -41.1;
+// TILES_DY: metres added to the tiles' Y. Google's heights are ellipsoidal, ours (the DEM) about AHD ~ the geoid, so it is
+// minus the geoid undulation. MEASURED on the real tiles (2026-12-07): the Brisbane River's water surface in the tiles
+// lies at Y -2.82 m (median of 7 spread over 2 km of river, spread -2.48..-2.98; one outlier at -7.35 is left
+// out) with the EGM96 estimate -41.1, while our river surface (WATER_Y, mean tide) is at +0.3: the tiles belong +3.1 m
+// higher, TILES_DY -38.0 (the undulation here is about 38 m in the datum of the tiles, not EGM96's 41.14). The tide at
+// the capture is unknown, so +-1 m. Cross-check on land: with -38.0 the CBD road points read 5-8 m above the river and
+// Spring Hill's 40-45 m, as the real ground does. fitDY against our ROAD heights is NOT usable as the fit: the DEM is a
+// surface model with the CBD towers baked in (our CBD streets stand 13-18 m above the real ground, Spring Hill 1-7 m).
+// To re-measure: G.brisbane.tiles.fitDY({ points: [[x, z], ...] }) at river points, compare its `tiles` with WATER_Y.
+export const TILES_DY = -38.0;
 export const TILES_FAR = { background: 9000, full: 6000 };   // camera far plane (m) while tiles are shown (ours is 2500)
 export const LS = { token: 'gs.cesiumIonToken', mode: 'gs.tilesMode', dy: 'gs.tilesDY' };
 const MODES = ['off', 'background', 'full'];

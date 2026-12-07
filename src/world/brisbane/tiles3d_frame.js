@@ -7,8 +7,8 @@
 // curvature (0.3 m down at 2 km from the origin) and the map's equirectangular projection (centimetres over 3 km):
 //   local = R * (P_ecef - O_ecef) + (0, TILES_DY, 0),  R's rows: east, up, -north
 // TILES_DY moves the ellipsoidal heights onto ours: it is minus the geoid undulation N (ellipsoidal = orthometric + N).
-// EGM96 at ORIGIN is N = +41.14 m (egm96-universal, 2026-12-07), so the estimate is -41.1; tiles3d.js has the fit
-// against the loaded tiles (G.brisbane.tiles.fitDY()).
+// EGM96 at ORIGIN is N = +41.14 m (egm96-universal), but the river's surface in the real tiles puts the effective
+// offset at -38.0 (tiles3d.js TILES_DY: how it was measured, with G.brisbane.tiles.fitDY()).
 
 export const WGS84 = { a: 6378137, f: 1 / 298.257223563 };
 WGS84.e2 = WGS84.f * (2 - WGS84.f);
