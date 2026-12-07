@@ -1,0 +1,277 @@
+// Real-world 3D tiles on the Brisbane level: Google Photorealistic 3D Tiles streamed through Cesium ion (asset
+// 2275207), optional and off unless a token exists. docs/brisbane/real-world-tiles.md has the token, the modes and
+// the terms.
+//
+//   makeTiles3d(G, { group, buildingsGroup }) -> G.brisbane.tiles
+//     mode                 'off' | 'background' | 'full' (localStorage 'gs.tilesMode'; 'background' by default when
+//                          a token exists, 'off' without one)
+//     setMode(m)           'background': Google's tiles only OUTSIDE the modelled rectangle (our city, collision and
+//                          gameplay stay); our river is cut at the rectangle so it does not lie over theirs.
+//                          'full': tiles everywhere; our buildings, terrain, roads, markings, rails, river and trees
+//                          are hidden from the cameras (layers), collision and street data stay; furniture, cars and
+//                          people stay. 'off': nothing loaded, the game exactly as without this file.
+//     setDY(m)             vertical offset of the tiles (TILES_DY below; localStorage 'gs.tilesDY' if set)
+//     stats()              mode, token source, and the engine's numbers (tile counts, cache MB, triangles)
+//     fitDY(opts)          the empirical TILES_DY: rays down at road points vs our surfaces (async, see below)
+//     checkHorizontal()    the horizontal residual: rays at mid-height across big buildings' OSM walls (async)
+//     openPanel() / closePanel()   the settings panel (also F8, and the pause menu's 'Real-world 3D tiles' item)
+//
+// Token, in priority: localStorage 'gs.cesiumIonToken' (the settings panel) > import.meta.env.VITE_CESIUM_ION_TOKEN
+// (a URL-restricted public token set as a build variable) > none. Without one, or in 'off', the 3d-tiles-renderer
+// library is never loaded (tiles3d_engine.js is a dynamic import).
+import * as THREE from 'three';
+
+// ---- configuration ------------------------------------------------------------------------------------------------
+// TILES_DY: metres added to the tiles' Y. Google's heights are ellipsoidal, ours (the DEM) about AHD ~ the geoid, so it
+// is minus the geoid undulation: EGM96 at the origin is N = +41.14 m (tiles3d_frame.js). UNFITTED ESTIMATE: the fit
+// against real tiles (fitDY) has not been run yet (the token at hand was rejected by ion); run
+// G.brisbane.tiles.fitDY() with tiles loaded and put its median here.
+export const TILES_DY = -41.1;
+export const TILES_FAR = { background: 9000, full: 6000 };   // camera far plane (m) while tiles are shown (ours is 2500)
+export const LS = { token: 'gs.cesiumIonToken', mode: 'gs.tilesMode', dy: 'gs.tilesDY' };
+const MODES = ['off', 'background', 'full'];
+const LABEL = { off: 'Off', background: 'Background', full: 'Full' };
+// what 'full' hides (children of the Brisbane group, by name), besides the buildings adapter's group
+const FULL_HIDE = /^(terrain_|surface_|river$|bne_rails$|bne_trees|bne_street_ground$)/;
+const HIDE_LAYER = 30;   // a layer no camera renders
+
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { if (v === null || v === undefined || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} },
+};
+
+export function makeTiles3d(G, { group, buildingsGroup }) {
+  const L = G.level, F = L.field;
+  // the modelled rectangle: the extent of our terrain field (buildings, roads and the ground lie inside it)
+  const rect = { minX: F.x0, minZ: F.z0, maxX: F.x0 + (F.nx - 1) * F.cell, maxZ: F.z0 + (F.nz - 1) * F.cell };
+  const envToken = (import.meta.env && import.meta.env.VITE_CESIUM_ION_TOKEN) || '';
+  const tokenInfo = () => { const t = ls.get(LS.token); return t ? { token: t, source: 'settings' } : envToken ? { token: envToken, source: 'build' } : { token: '', source: 'none' }; };
+  const storedMode = () => { const m = ls.get(LS.mode); return MODES.includes(m) ? m : null; };
+  const wantedMode = () => (tokenInfo().token ? storedMode() || 'background' : 'off');
+  const dyStored = Number(ls.get(LS.dy));
+  let dy = ls.get(LS.dy) !== null && Number.isFinite(dyStored) ? dyStored : TILES_DY;
+  let mode = 'off', engine = null, engineToken = '', loading = null, statusText = '', far0 = G.camera.far;
+
+  // ---- our scene in each mode ------------------------------------------------------------------------------------
+  // background: our river is cut at the rectangle (clipping planes: Google's river continues beyond it)
+  const clipPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -rect.minX), new THREE.Plane(new THREE.Vector3(-1, 0, 0), rect.maxX), new THREE.Plane(new THREE.Vector3(0, 0, 1), -rect.minZ), new THREE.Plane(new THREE.Vector3(0, 0, -1), rect.maxZ)];
+  const rivers = group.children.filter((o) => o.name === 'river');
+  function clipRiver(on) {
+    if (on) G.renderer.localClippingEnabled = true;
+    for (const r of rivers) { r.material.clippingPlanes = on ? clipPlanes : null; r.material.needsUpdate = true; }
+  }
+  // full: our visuals off the cameras' layers (the LOD and terrain code toggle .visible, so layers are left to us);
+  // re-applied every half second for meshes built on demand (the buildings' cells)
+  const hideRoots = () => [...group.children.filter((o) => FULL_HIDE.test(o.name)), ...(buildingsGroup ? [buildingsGroup] : [])];
+  function hideOurs(on) {
+    for (const root of hideRoots()) root.traverse((o) => {
+      if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return;
+      if (on && o.userData.tilesHidden === undefined) { o.userData.tilesHidden = o.layers.mask; o.layers.set(HIDE_LAYER); }
+      else if (!on && o.userData.tilesHidden !== undefined) { o.layers.mask = o.userData.tilesHidden; delete o.userData.tilesHidden; }
+    });
+  }
+  function applyScene() {
+    const shown = engine && mode !== 'off';
+    clipRiver(shown && mode === 'background');
+    hideOurs(shown && mode === 'full');
+    G.camera.far = shown ? Math.max(far0, TILES_FAR[mode]) : far0; G.camera.updateProjectionMatrix();
+    if (G.render?.shadows?.invalidate) G.render.shadows.invalidate();
+  }
+
+  // ---- the engine ------------------------------------------------------------------------------------------------
+  async function ensureEngine() {
+    const { token } = tokenInfo();
+    if (engine && engineToken === token) return engine;
+    if (engine) { engine.dispose(); engine = null; }
+    if (!token) return null;
+    if (!loading) loading = (async () => {
+      setStatus('Loading the tiles library…');
+      const { makeTilesEngine } = await import('./tiles3d_engine.js');
+      const e = makeTilesEngine(G, { token, mode, dy, rect, onStatus: (state, err) => setStatus(state === 'error' ? err : state === 'streaming' ? 'Streaming' : state) });
+      engine = e; engineToken = token; return e;
+    })().catch((err) => { console.warn('[tiles3d] could not start: ' + (err && err.message || err)); setStatus('Could not load the tiles library'); return null; }).finally(() => { loading = null; });
+    return loading;
+  }
+
+  async function setMode(m) {
+    if (!MODES.includes(m)) return api;
+    ls.set(LS.mode, m);
+    if (m !== 'off' && !tokenInfo().token) { mode = 'off'; setStatus('No token: enter one below'); refreshUi(); return api; }
+    mode = m;
+    if (m === 'off') { if (engine) { engine.dispose(); engine = null; engineToken = ''; } setStatus('Off'); }
+    else { const e = await ensureEngine(); if (e && mode === m) e.setMode(m); }
+    applyScene(); refreshUi();
+    return api;
+  }
+
+  // per frame, after the camera has moved (orbit 1000; the render follows the updaters)
+  let frame = 0;
+  G.onUpdate?.(() => {
+    if (!engine || mode === 'off') { if (hud.on) showCredits(null); return; }
+    engine.update();
+    if (mode === 'full' && ++frame % 30 === 0) hideOurs(true);
+    if (frame % 15 === 0) showCredits(engine.attributions());
+  }, 1005, 'tiles3d');
+
+  // ---- the credit line (required by Google's and Cesium's terms while tiles are on screen) -------------------------
+  const hud = { el: null, on: false, last: '' };
+  function showCredits(list) {
+    const html = list && list.length ? list.map((a) => (a.type === 'html' ? sanitize(a.value) : escapeHtml(a.value))).join('<span class="sep"> · </span>') : '';
+    if (html === hud.last) return; hud.last = html;
+    if (!hud.el) {
+      hud.el = document.createElement('div'); hud.el.id = 'gs-tiles-credits';
+      hud.el.setAttribute('style', 'position:fixed;left:.6em;bottom:.35em;z-index:40;max-width:60vw;font:11px/1.35 system-ui,sans-serif;color:#eee;text-shadow:0 1px 2px #000;pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:.2em .4em;background:rgba(0,0,0,.28);padding:.15em .5em;border-radius:3px');
+      document.body.appendChild(hud.el);
+    }
+    hud.el.innerHTML = html; hud.on = !!html; hud.el.style.display = html ? 'flex' : 'none';
+    for (const img of hud.el.querySelectorAll('img')) { img.style.height = '16px'; img.style.verticalAlign = 'middle'; }
+  }
+
+  // ---- the settings panel (F8, or the pause menu) ------------------------------------------------------------------
+  let panel = null;
+  function setStatus(s) { statusText = s; if (panel) panel.querySelector('[data-status]').textContent = s; }
+  function buildPanel() {
+    panel = document.createElement('div'); panel.id = 'gs-tiles-panel';
+    panel.setAttribute('style', 'position:fixed;right:1.2em;top:1.2em;z-index:1000;width:23em;font:13px/1.4 system-ui,sans-serif;color:#eee;background:rgba(12,14,18,.92);border:1px solid #556;border-radius:6px;padding:.9em 1em;display:none');
+    panel.innerHTML = `<div style="font-weight:600;margin-bottom:.5em">Real-world 3D tiles <span style="opacity:.6;font-weight:400">(F8)</span></div>
+      <label style="display:block;margin-bottom:.5em">Mode <select data-mode style="margin-left:.5em">${MODES.map((m) => `<option value="${m}">${LABEL[m]}</option>`).join('')}</select></label>
+      <label style="display:block">Cesium ion token</label>
+      <div style="display:flex;gap:.4em;margin:.25em 0 .5em"><input data-token type="password" autocomplete="off" spellcheck="false" placeholder="paste a token" style="flex:1;min-width:0"><button data-save>Save</button><button data-clear>Clear</button></div>
+      <div data-src style="opacity:.75"></div><div data-status style="opacity:.9;margin-top:.3em"></div>
+      <div style="opacity:.6;margin-top:.5em">Google Photorealistic 3D Tiles via Cesium ion. Background: only beyond our map. Full: everywhere, our buildings hidden.</div>
+      <div style="text-align:right;margin-top:.5em"><button data-close>Close</button></div>`;
+    // (keys typed here must not drive the game: input.js listens on window)
+    for (const ev of ['keydown', 'keyup', 'keypress']) panel.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === 'keydown' && (e.code === 'Escape' || e.code === 'F8')) { e.preventDefault(); closePanel(); } });
+    panel.querySelector('[data-mode]').addEventListener('change', (e) => setMode(e.target.value));
+    panel.querySelector('[data-save]').addEventListener('click', () => { const v = panel.querySelector('[data-token]').value.trim(); if (!v) return; ls.set(LS.token, v); panel.querySelector('[data-token]').value = ''; setMode(storedMode() && storedMode() !== 'off' ? storedMode() : 'background'); });
+    panel.querySelector('[data-clear]').addEventListener('click', () => { ls.set(LS.token, null); panel.querySelector('[data-token]').value = ''; setMode(tokenInfo().token ? mode : 'off'); });
+    panel.querySelector('[data-close]').addEventListener('click', () => closePanel());
+    document.body.appendChild(panel);
+  }
+  function refreshUi() {
+    if (!panel) return;
+    panel.querySelector('[data-mode]').value = mode;
+    const src = tokenInfo().source;
+    panel.querySelector('[data-src]').textContent = src === 'settings' ? 'Token: saved in this browser' : src === 'build' ? 'Token: the site\'s own (build setting)' : 'Token: none';
+    panel.querySelector('[data-status]').textContent = statusText;
+  }
+  function openPanel() { if (!panel) buildPanel(); refreshUi(); panel.style.display = 'block'; if (document.pointerLockElement) document.exitPointerLock?.(); }
+  function closePanel() { if (panel) panel.style.display = 'none'; }
+  const onKey = (e) => { if (e.code === 'F8') { e.preventDefault(); if (panel && panel.style.display !== 'none') closePanel(); else openPanel(); } };
+  window.addEventListener('keydown', onKey);
+
+  // ---- the alignment fits ------------------------------------------------------------------------------------------
+  // Wait until the tiles under a camera have settled (no downloads or parses), up to `ms`
+  async function settle(ms = 60000) {
+    const t0 = performance.now(); let calm = 0;
+    while (performance.now() - t0 < ms) {
+      if (window.__advance) window.__advance(1); else await new Promise(requestAnimationFrame);
+      await new Promise((r) => setTimeout(r, 120));
+      const s = engine.stats(); calm = s.downloading + s.parsing + s.queued === 0 && s.visible > 0 ? calm + 1 : 0;
+      if (calm >= 4) return true;
+    }
+    return false;
+  }
+  // TILES_DY: rays straight down at road points (the street data's kerb runs, n of them over the map), each after
+  // the high-detail tiles round it have loaded (a camera 60 m above it, looking down), the hit's Y less our surface's
+  // (groundY: the road surface); the median of (ours - theirs) moves the tiles onto our ground.
+  async function fitDY({ n = 30, wait = 45000 } = {}) {
+    if (!engine) throw Error('tiles are off');
+    // (centre lines of the at-grade roads, wider ones first, spread over the map by a 150 m grid: one point a cell)
+    const roads = (G.level.roads || []).filter((r) => r.pts && r.pts.length > 1 && !r.bridge && !r.tunnel).sort((a, b) => (b.width || 0) - (a.width || 0));
+    const pts = [], used = new Set();
+    for (const r of roads) for (let k = 0; k < r.pts.length; k += 2) {
+      const [x, z] = r.pts[k], key = Math.floor(x / 150) + ',' + Math.floor(z / 150);
+      if (used.has(key) || x < rect.minX + 60 || x > rect.maxX - 60 || z < rect.minZ + 60 || z > rect.maxZ - 60) continue;
+      used.add(key); pts.push([x, z]);
+    }
+    for (let i = pts.length - 1; i > 0; i--) { const j = (i * 7919) % (i + 1); [pts[i], pts[j]] = [pts[j], pts[i]]; }   // (fixed shuffle)
+    pts.length = Math.min(pts.length, n);
+    const prevMode = mode; if (mode !== 'full') engine.setMode('full');   // (raycast all tiles, not only beyond the map)
+    const cam = G.camera, saved = { p: cam.position.clone(), q: cam.quaternion.clone() }, rows = [];
+    for (const [x, z] of pts) {
+      const ours = G.level.groundY ? G.level.groundY(x, z) : G.level.terrainY(x, z);
+      cam.position.set(x + 1, ours + 60, z + 1); cam.lookAt(x, ours, z); cam.updateMatrixWorld();
+      await settle(wait);
+      const y = engine.raycastDown(x, z, ours + 300);
+      rows.push({ x: +x.toFixed(1), z: +z.toFixed(1), ours: +ours.toFixed(2), tiles: y === null ? null : +y.toFixed(2), d: y === null ? null : +(ours - y).toFixed(2) });
+    }
+    if (prevMode !== 'full') engine.setMode(prevMode);
+    cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.updateMatrixWorld();
+    const ds = rows.filter((r) => r.d !== null).map((r) => r.d).sort((a, b) => a - b);
+    const med = ds.length ? ds[ds.length >> 1] : null, mad = ds.length ? [...ds.map((d) => Math.abs(d - med))].sort((a, b) => a - b)[ds.length >> 1] : null;
+    return { currentDY: dy, medianCorrection: med, mad, suggestedDY: med === null ? null : +(dy + med).toFixed(2), hits: ds.length, of: rows.length, rows };
+  }
+  // Horizontal residual: for big buildings (OSM footprints in level.map.buildings), rays across each long wall at
+  // half its height, from 15 m outside toward the inside, along the wall's normal; the tiles' hit is compared with
+  // the OSM wall line (positive: their wall is outside ours).
+  async function checkHorizontal({ count = 6, wait = 45000 } = {}) {
+    if (!engine) throw Error('tiles are off');
+    const B = (G.level.map && G.level.map.buildings || []).filter((b) => !b.part && b.ring && b.ring.length > 3 && (b.height || 0) > 25 && Number.isFinite(b.y0) && Number.isFinite(b.top));
+    const area = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+    const big = B.map((b) => ({ b, a: area(b.ring) })).filter((o) => o.a > 1200).sort((p, q) => q.a - p.a).slice(0, count);
+    const prevMode = mode; if (mode !== 'full') engine.setMode('full');
+    const cam = G.camera, saved = { p: cam.position.clone(), q: cam.quaternion.clone() }, rows = [];
+    for (const { b } of big) {
+      const r = b.ring, sgn = r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1;
+      let cx = 0, cz = 0; for (const [x, z] of r) { cx += x / r.length; cz += z / r.length; }
+      const h = b.top - b.y0, gy = b.y0;
+      cam.position.set(cx + 80, gy + h + 60, cz + 80); cam.lookAt(cx, gy + h / 2, cz); cam.updateMatrixWorld();
+      await settle(wait);
+      // the two longest edges
+      const edges = r.map((p, i) => { const q = r[(i + 1) % r.length]; return { a: p, b: q, l: Math.hypot(q[0] - p[0], q[1] - p[1]) }; }).sort((p, q) => q.l - p.l).slice(0, 2);
+      for (const e of edges) {
+        const mx = (e.a[0] + e.b[0]) / 2, mz = (e.a[1] + e.b[1]) / 2, dx = (e.b[0] - e.a[0]) / e.l, dz = (e.b[1] - e.a[1]) / e.l;
+        const nx = sgn * dz, nz = -sgn * dx;   // outward normal
+        const y = b.y0 + Math.min(h / 2, 20), o = new THREE.Vector3(mx + nx * 15, y, mz + nz * 15), d = new THREE.Vector3(-nx, 0, -nz);
+        const hit = engine.raycast(o, d, 40);
+        rows.push({ name: b.name || b.id || '', l: +e.l.toFixed(1), residual: hit ? +(15 - hit.distance).toFixed(2) : null });
+      }
+    }
+    if (prevMode !== 'full') engine.setMode(prevMode);
+    cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.updateMatrixWorld();
+    const rs = rows.filter((r) => r.residual !== null).map((r) => Math.abs(r.residual)).sort((a, b) => a - b);
+    return { medianAbs: rs.length ? rs[rs.length >> 1] : null, rows };
+  }
+
+  const api = {
+    get mode() { return mode; }, get dy() { return dy; }, rect, TILES_DY,
+    setMode,
+    setDY(v) { dy = +v; ls.set(LS.dy, String(dy)); if (engine) engine.setDY(dy); return api; },
+    setToken(t) { ls.set(LS.token, t || null); return setMode(t ? (storedMode() && storedMode() !== 'off' ? storedMode() : 'background') : tokenInfo().token ? mode : 'off'); },
+    clearToken() { return api.setToken(null); },
+    stats() { return { mode, dy, tokenSource: tokenInfo().source, status: statusText, rect, far: G.camera.far, ...(engine ? engine.stats() : {}) }; },
+    label() { return tokenInfo().token ? LABEL[mode] : 'Off (no token)'; },
+    cycle(d = 1) { if (!tokenInfo().token) { openPanel(); return; } return setMode(MODES[(MODES.indexOf(mode) + (d < 0 ? MODES.length - 1 : 1)) % MODES.length]); },
+    openPanel, closePanel, fitDY, checkHorizontal, settle: (ms) => (engine ? settle(ms) : Promise.resolve(false)),
+    get engine() { return engine; },
+    dispose() { window.removeEventListener('keydown', onKey); if (engine) engine.dispose(); engine = null; mode = 'off'; applyScene(); hud.el?.remove(); panel?.remove(); },
+  };
+  window.addEventListener('pagehide', () => api.dispose(), { once: true });
+  // start in the stored mode (nothing at all happens without a token)
+  const m0 = wantedMode();
+  if (m0 !== 'off') setMode(m0); else setStatus(tokenInfo().token ? 'Off' : 'No token');
+  return api;
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+// ion's attribution HTML is third-party markup: only text, links (https) and images (https or data:image) survive
+const KEEP = new Set(['A', 'IMG', 'SPAN', 'BR', 'DIV', 'P', 'B', 'STRONG', 'EM', 'I', 'SMALL', 'UL', 'LI']);
+function sanitize(html) {
+  const doc = new DOMParser().parseFromString('<div>' + String(html) + '</div>', 'text/html'), root = doc.body.firstChild;
+  const walk = (el) => {
+    for (const c of [...el.childNodes]) {
+      if (c.nodeType === 3) continue;
+      if (c.nodeType !== 1 || !KEEP.has(c.tagName)) { if (c.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED)$/.test(c.tagName)) { walk(c); c.replaceWith(...c.childNodes); } else c.remove(); continue; }
+      for (const at of [...c.attributes]) {
+        const n = at.name.toLowerCase(), v = at.value.trim();
+        const ok = (n === 'href' && c.tagName === 'A' && /^https:\/\//i.test(v)) || (n === 'src' && c.tagName === 'IMG' && (/^https:\/\//i.test(v) || /^data:image\/(png|gif|jpeg|webp|svg\+xml);/i.test(v))) || n === 'alt' || n === 'title';
+        if (!ok) c.removeAttribute(at.name);
+      }
+      if (c.tagName === 'A') { c.setAttribute('target', '_blank'); c.setAttribute('rel', 'noopener noreferrer'); c.style.color = 'inherit'; }
+      walk(c);
+    }
+  };
+  walk(root);
+  return root.innerHTML;
+}

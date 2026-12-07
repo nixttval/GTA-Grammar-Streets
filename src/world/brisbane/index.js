@@ -26,6 +26,7 @@ import { makeStreetData } from './streetdata.js';
 import { buildBrisbaneStreet } from './furniture.js';
 import { buildBrisbaneBuildings } from './buildings.js';
 import { makeCrowdLayout, makeCrowdPool } from './crowd.js';
+import { makeTiles3d } from './tiles3d.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
 
@@ -340,8 +341,11 @@ export async function create(G) {
   // ---- the map on the HUD ------------------------------------------------------------------------------------
   L.drawMap = () => makeMinimap(L);
 
+  // ---- real-world 3D tiles (tiles3d.js): optional, nothing at all happens without a Cesium ion token ------------------
+  const tiles = makeTiles3d(G, { group, buildingsGroup: bres.group });
+
   return {
-    group, streetData: SD, street, buildings: bres, crowd: crowdPool,
+    group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
     stats: { chunks: chunks.length, ms, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
