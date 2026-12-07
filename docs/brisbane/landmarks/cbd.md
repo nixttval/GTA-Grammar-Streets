@@ -135,7 +135,7 @@ Auto-tier palette (all [I]):
 | the_one | 651860063 | name | 82 | 274 (map.json 264) | `#dde2e5` | `#f1f2f3` | `#7394a8` | flat with crown [I]; metal `#c3c9cd` | glass with white horizontal bands [I] |
 | queen_443 | 1568527388, 1568527389 | levels | 47 | 183.7 (map.json 189.2) | `#e2e0d8` | `#f0efea` | `#7d9298` | flat roof garden [I]; concrete + planting `#6f8a4a` | exposed white concrete frame with deep sun-shading and vertical green walls; perforated "breathing" open atriums [I] |
 | brisbane_square | 963343038, 963343039, 963343040, 963343041, 963343042, 963343043, 963343044, 963343045, 963343046 | osm-tag | 38 | 151 | `#cfd2d3` | `#ecedee` | `#7e95a1` | flat [I]; metal `#b9bdbf` | grey-white aluminium grid facade with glazing [I]; four rectangular coloured boxes near the base [S] |
-| george_275 | 144178323, 144179730 | osm-tag | 32 | 171 | `#c3ccd1` | `#e7eaec` | `#6f8ea0` | flat with crown fins [I]; metal `#b2b9bd` | glass curtain wall with exposed structure [I] |
+| george_275 | 144178323, 144179730 | osm-tag | 32 | 142 (roof; 171 incl. crown spire) | `#c3ccd1` | `#e7eaec` | `#6f8ea0` | flat with crown fins [I]; metal `#b2b9bd` | glass curtain wall with exposed structure [I] |
 | riverside_centre | 134816031 | osm-tag | 40 | - | `#e4e1da` | `#f0eee9` | `#3e4b52` | flat [I]; concrete `#b9b6ae` | white/off-white precast concrete with dark-tinted glazing and sun-shading [I] |
 | george_400 | 153545827 | name | 34 | 150 | `#c3ccd1` | `#e7eaec` | `#6a8a9e` | flat [I]; metal `#b2b9bd` | glass curtain wall [I] |
 | skyline_apartments | 236155562, 236155564 | name | 48 | 150 | `#dfe2e4` | `#f2f3f3` | `#6c8aa0` | flat [I]; metal `#c0c6ca` | glass and white balcony bands [I] |

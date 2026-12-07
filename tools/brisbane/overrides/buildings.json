@@ -869,7 +869,9 @@
    "roof": "flat",
    "roofMaterial": "metal",
    "material": "glass curtain wall",
-   "source": "https://en.wikipedia.org/wiki/Riparian_Plaza https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane"
+   "source": "https://en.wikipedia.org/wiki/Riparian_Plaza https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane",
+   "height": 200,
+   "hNote": "sourced: Wikipedia Riparian Plaza roof 200 m (OSM 188 = top floor; 250 m incl. spire)"
   },
   "140809488": {
    "key": "cbd.tattersalls_club",
@@ -1001,10 +1003,7 @@
    "roof": "flat",
    "roofMaterial": "metal",
    "material": "glass curtain wall with exposed structure",
-   "source": "https://en.wikipedia.org/wiki/275_George_Street https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane",
-   "height": 171,
-   "hNote": "sourced: Wikipedia",
-   "levels": 32
+   "source": "https://en.wikipedia.org/wiki/275_George_Street https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane"
   },
   "145078167": {
    "key": "cbd.brisbane_convention_exhibition_centre",
@@ -1050,7 +1049,9 @@
    "roof": "flat",
    "roofMaterial": "metal",
    "material": "high-performance double glazing with substantial external su",
-   "source": "https://en.wikipedia.org/wiki/Santos_Place https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane"
+   "source": "https://en.wikipedia.org/wiki/Santos_Place https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane",
+   "height": 150,
+   "hNote": "sourced: Wikipedia Santos Place roof 150 m (OSM 146)"
   },
   "153545827": {
    "key": "cbd.george_400",
@@ -1085,7 +1086,9 @@
    "roof": "flat",
    "roofMaterial": "metal",
    "material": "reinforced concrete structure",
-   "source": "https://en.wikipedia.org/wiki/Infinity_Tower_(Brisbane) https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane"
+   "source": "https://en.wikipedia.org/wiki/Infinity_Tower_(Brisbane) https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane",
+   "height": 262,
+   "hNote": "sourced: Wikipedia Infinity Tower (Brisbane) roof 262 m (OSM 249)"
   },
   "153774395": {
    "key": "cbd.transcontinental_hotel",
@@ -1545,7 +1548,9 @@
    "roof": "flat",
    "roofMaterial": "metal",
    "material": "glass curtain wall with white balcony/slab edges",
-   "source": "https://en.wikipedia.org/wiki/Brisbane_Skytower https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane"
+   "source": "https://en.wikipedia.org/wiki/Brisbane_Skytower https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane",
+   "height": 274.3,
+   "hNote": "sourced: Wikipedia Brisbane Skytower roof 274.3 m (OSM 269.7)"
   },
   "927498188": {
    "key": "cbd.old_state_library_building",
@@ -1860,7 +1865,9 @@
    "roofColour": "#6f8a4a",
    "roof": "flat",
    "material": "exposed white concrete frame with deep sun-shading and verti",
-   "source": "https://en.wikipedia.org/wiki/443_Queen_Street%2C_Brisbane https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane"
+   "source": "https://en.wikipedia.org/wiki/443_Queen_Street%2C_Brisbane https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane",
+   "height": 183.7,
+   "hNote": "sourced: Wikipedia 443 Queen Street height 183.7 m (OSM levels-derived 189.2)"
   },
   "1568527389": {
    "key": "cbd.queen_443",
