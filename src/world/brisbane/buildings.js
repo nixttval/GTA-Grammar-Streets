@@ -172,8 +172,11 @@ function buildFlat(G, entries, into) {
   const stats = { buildings: 0, windows: 0, tris: 0 };
   for (const e of entries) {
     const b = e.b, ring = b.ring, n = ring.length;
-    const set = into(e), lk = e.look;
-    const bucket = (key, m) => { const k = set + '|' + key; let q = buckets.get(k); if (!q) { q = { set, mat: m, pos: [], nor: [], flo: [] }; buckets.set(k, q); } return q; };
+    const sets = [].concat(into(e)), lk = e.look, w0 = stats.windows;
+    // (a building is built once into scratch buckets, then appended to each of its sets: the far stand-ins go to both
+    // their cell and their block)
+    const scratch = new Map();
+    const bucket = (key, m) => { let q = scratch.get(key); if (!q) { q = { mat: m, key, pos: [], nor: [], flo: [] }; scratch.set(key, q); } return q; };
     stats.buildings++;
     const base = b.base, raised = !!e.underside, foot = e.foot ?? base, top = e.flatTop ?? e.top, kit = e.mode === 'kit';
     // the floor grid this building's windows and streaks follow
@@ -293,15 +296,24 @@ function buildFlat(G, entries, into) {
         tri(rb, p0, p1, apex, [nx / l, ny / l, nz / l]);
       }
     }
+    // (the scratch arrays are shared by the sets: no copy, the meshes join them into typed arrays below)
+    for (const set of sets) for (const s of scratch.values()) {
+      const k = set + '|' + s.key; let q = buckets.get(k); if (!q) { q = { set, mat: s.mat, parts: [], n: 0 }; buckets.set(k, q); }
+      q.parts.push(s); q.n += s.pos.length;
+    }
+    if (e.layer === 'far') { stats.farBuildings = (stats.farBuildings || 0) + 1; stats.farWindows = (stats.farWindows || 0) + stats.windows - w0; }
   }
   // ---- one mesh per bucket set and material
   const out = [];
   for (const q of buckets.values()) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.nor, 3));
-    g.setAttribute('aRfFloor', new THREE.Float32BufferAttribute(q.flo, 3));
+    const pos = new Float32Array(q.n), nor = new Float32Array(q.n), flo = new Float32Array(q.n);
+    for (let i = 0, o = 0; i < q.parts.length; o += q.parts[i++].pos.length) { const r = q.parts[i]; pos.set(r.pos, o); nor.set(r.nor, o); flo.set(r.flo, o); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('aRfFloor', new THREE.BufferAttribute(flo, 3));
     g.computeBoundingSphere(); g.computeBoundingBox();
     const m = new THREE.Mesh(g, q.mat); m.castShadow = true; m.receiveShadow = true; m.name = 'building'; m.userData.set = q.set;
-    stats.tris += q.pos.length / 9; out.push(m);
+    if (q.set[0] === 'K') stats.farTris = (stats.farTris || 0) + q.n / 9; else stats.tris += q.n / 9;
+    out.push(m);
   }
   stats.meshes = out.length;
   return { meshes: out, stats };
@@ -377,8 +389,10 @@ export function buildBrisbaneBuildings(G, L = G.level, SD = G.streetData) {
     e.layer = e.mode === 'kit' || e.mode === 'house' ? 'far' : 'always';
     if (e.mode === 'kit' && e.capped) e.flatTop = e.shaft.y0;   // (the shaft is always drawn above it: no coplanar walls)
   }
-  const flat = buildFlat(G, plan.filter((e) => e.mode !== 'part' && e.mode !== 'hero'), (e) => (e.layer === 'far' ? 'F' + e.cell : 'A' + Math.floor(e.cx / (TILE * 2)) + ',' + Math.floor(e.cz / (TILE * 2))));
-  const farK = buildFlat(G, plan.filter((e) => e.layer === 'far'), (e) => 'K' + blockOf(e.cell));
+  const flatAll = buildFlat(G, plan.filter((e) => e.mode !== 'part' && e.mode !== 'hero'), (e) => (e.layer === 'far' ? ['F' + e.cell, 'K' + blockOf(e.cell)] : 'A' + Math.floor(e.cx / (TILE * 2)) + ',' + Math.floor(e.cz / (TILE * 2))));
+  const flat = { meshes: flatAll.meshes.filter((m) => m.userData.set[0] !== 'K') }, farK = { meshes: flatAll.meshes.filter((m) => m.userData.set[0] === 'K') };
+  { const S = flatAll.stats; flat.stats = { buildings: S.buildings, windows: S.windows, tris: S.tris, meshes: flat.meshes.length };
+    farK.stats = { buildings: S.farBuildings || 0, windows: S.farWindows || 0, tris: S.farTris || 0, meshes: farK.meshes.length }; }
   const farGroups = new Map(), blockGroups = new Map(), always = new THREE.Group(); always.name = 'bne_flat';
   for (const m of flat.meshes) {
     const s = m.userData.set;
@@ -528,11 +542,15 @@ export function buildBrisbaneBuildings(G, L = G.level, SD = G.streetData) {
   }
   // Once, after the first frame: draw everything into a 1-pixel target, so buffers are uploaded and shaders compiled
   // before the player first comes near (the meshes' JS copies are then dropped, see lean()).
+  // (split over frames: root's children (hundreds of groups) a slice per frame, so no single frame carries the ~2 s)
+  let warmI = -1, warmKids = null;
   function prewarm() {
-    warmed = true;
-    const R = G.renderer; if (!R) return;
+    const R = G.renderer; if (!R) { warmed = true; return; }
+    if (warmI < 0) { warmKids = root.children.slice(); warmI = 0; }
+    const per = Math.max(1, Math.ceil(warmKids.length / 12)), part = warmKids.slice(warmI, warmI + per); warmI += per;
+    if (warmI >= warmKids.length) warmed = true;
     const rt = new THREE.WebGLRenderTarget(1, 1), prev = R.getRenderTarget(), objs = [];
-    root.traverse((o) => { objs.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    for (const k of part) k.traverse((o) => { objs.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     try { R.setRenderTarget(rt); R.render(G.scene, G.camera); } catch (err) { console.warn('[bne buildings] prewarm: ' + (err && err.message)); }
     R.setRenderTarget(prev); for (const [o, v, f] of objs) { o.visible = v; o.frustumCulled = f; }
     rt.dispose();
@@ -542,7 +560,7 @@ export function buildBrisbaneBuildings(G, L = G.level, SD = G.streetData) {
     T.update();
     demanded = false;
     lod();
-    if (!warmed && (G.time?.frame ?? 2) > 1) prewarm();
+    if (!warmed && (G.time?.frame ?? 2) > 1) prewarm();   // (one slice a frame)
     else if (!demanded) background();   // (an on-demand build already took this frame's time)
   };
   const count = (o) => { let tris = 0, meshes = 0; o.traverse((m) => { if (!m.isMesh) return; meshes++; const g = m.geometry, n = g.index ? g.index.count / 3 : g.attributes.position.count / 3; tris += m.isInstancedMesh ? n * m.count : n; }); return { tris: Math.round(tris), meshes }; };
