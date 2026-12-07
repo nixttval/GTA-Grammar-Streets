@@ -32,7 +32,7 @@ import { load, OUT, ROOT, fingerprint } from './load.mjs';
 import { toUE } from './coords.mjs';
 import { modelledRect, inRect, ringInRect, rectUE, attributionText } from './lib/modelled.mjs';
 import { MeshBuf, writeGLB, checkGLB } from './lib/u-meshes-buf.mjs';
-import { ringArea, centroid, cleanRing, isConvex, obb, clipHalf, inset, clipRect, triangulate } from './lib/u-meshes-poly.mjs';
+import { ringArea, centroid, cleanRing, isConvex, obb, clipHalf, inset, clipRect, triangulate, inRing } from './lib/u-meshes-poly.mjs';
 
 const T0 = Date.now(), log = (...a) => console.log(`[meshes ${((Date.now() - T0) / 1000).toFixed(1)}s]`, ...a);
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -64,7 +64,7 @@ const tn = (x, z) => { const e = 0.5, gx = (Ty(x + e, z) - Ty(x - e, z)) / (2 * 
 // ---- layer registry: layer -> cell key -> MeshBuf ---------------------------------------------------------------------
 // the modelled rectangle (lib/modelled.mjs): every non-building triangle whose centroid falls outside is dropped in
 // Prim.tri (counted per layer); buildings are kept or dropped whole, above
-const RECT = modelledRect(), outsideRect = { buildings: 0 };
+const RECT = modelledRect(), outsideRect = { buildings: 0, clipped: 0, pieces: 0 };
 const keepTri = (x, z) => inRect(RECT, x, z);
 const MESH_OPTS = { Bldg: { uv1: true, color: true }, Glass: { uv1: true, color: true }, Landmark: { uv1: true, color: true } };
 const optsFor = (layer) => MESH_OPTS[layer] || { keep: keepTri };
@@ -364,34 +364,90 @@ if (want('Bldg')) {
   const { floorDatum, kindOf } = await imp('src/world/brisbane/heights.js');
   const plan = planBuildings({}, L, SD);
   log('building plan', plan.length);
+  // Queenslanders: the game's own house builder (src/world/brisbane/houses.js: stumps, weatherboards, verandah with posts,
+  // rails and balusters, stairs, windows with hoods, hipped iron roof) is run here on a plain Batch (the game's
+  // collector of per-material triangles; three.js is only used by its mesh builder, not called here) and its triangles
+  // become the house's meshes, so the game and Unreal draw the same house. The flat box + hip roof below is the
+  // fallback for a house the builder refuses or one cut by the modelled rectangle's edge.
+  const { makeHouseBuilder } = await imp('src/world/brisbane/houses.js');
+  const { setFloors } = await imp('src/world/brisbane/facades.js');
+  const { Batch } = await imp('src/world/buildings/batch.js');
+  const houseB = makeHouseBuilder({ params: {} }, L, SD, { state: { lights: [] } });
+  const houseStats = { entries: plan.filter((q) => q.mode === 'house').length, built: 0, fallbackAtEdge: 0, fallbackRefused: 0, tris: 0 };
+  const HOUSE_SLOT = (name) => name === '@card' ? 'Bldg_Curtain_Glass' : /^(metal|roof_tar)/.test(name) ? 'Roof_Metal' : /^brick/.test(name) ? 'Bldg_Brick_Wall' : /^stone/.test(name) ? 'Bldg_Sandstone_Wall' : /^stucco/.test(name) ? 'Bldg_Render_Wall' : /^concrete/.test(name) ? 'Bldg_Concrete_Wall' : 'Bldg_Timber_Wall';
+  const HOUSE_TINT = { '@card': 0x5f7f96, wood_plank: 0x8a6a48, wood_dark: 0x3a2e24, concrete_dirty: 0x8e8a82, concrete_panel: 0xb5b1aa, brick_brown: 0x7a5238, brick_red: 0x9a5a44, brick_tan: 0xb89a72, metal_galvanized: 0xb8bcbf, roof_tar: 0x4a4a48, wood_painted: 0xf2efe6 };
   const B = L.map.buildings;
   // coincident walls: a building:part whose outline edge lies on its outline building's edge (or another part's),
   // facing the same way, would z-fight in UE. Key every outward edge (10 cm), keep the tallest, drop the walls that
   // the kept one covers.
   const ekey = (a, c) => `${Math.round(a[0] * 10)},${Math.round(a[1] * 10)},${Math.round(c[0] * 10)},${Math.round(c[1] * 10)}`;
   const edgeOwner = new Map();
-  const preps = plan.map((e) => {
-    const b = e.b, outer = cleanRing(b.ring), holes = (b.holes || []).map((h) => cleanRing(h)).filter((h) => h.length >= 3);
-    if (outer.length < 3 || Math.abs(ringArea(outer)) < 1) return null;
-    // only buildings wholly inside the modelled rectangle: outside it Google's 3D Tiles already show the real one
-    // (keeping straddlers would need a non-rectangular landscape hole and Cesium clip)
-    if (!ringInRect(RECT, outer)) { outsideRect.buildings++; return null; }
-    // the wall foot reaches 0.3 m under the LOWEST ground along the ring (not under the datum foot): on a slope the
-    // low side would otherwise float (Queensland Art Gallery: up to 1.08 m over 11 m of wall, review finding)
-    let gmin = Infinity; for (let k = 0; k < outer.length; k++) { const a = outer[k], c = outer[(k + 1) % outer.length], n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]))); for (let t = 0; t < n; t++) gmin = Math.min(gmin, Ty(a[0] + (c[0] - a[0]) * t / n, a[1] + (c[1] - a[1]) * t / n)); }
-    const raised = !!e.underside, foot = e.foot ?? b.base, bottom = raised ? foot : Math.min(foot, gmin) - 0.3, top = e.top;
-    const rings = [outer, ...holes];
-    for (const r of rings) for (let k = 0; k < r.length; k++) { const a = r[k], c = r[(k + 1) % r.length]; const kk = ekey(a, c); const o = edgeOwner.get(kk); if (!o || top > o.top) edgeOwner.set(kk, { bi: e.bi, top, bottom }); }
-    return { e, b, outer, holes, raised, foot, bottom, top };
-  });
+  // The wall foot reaches 0.3 m under the LOWEST ground under the footprint: along the ring AND inside it (a hollow
+  // inside the footprint, FV by Peppers, left its low corner 1.2 m in the air), and 1.5 m lower where the ground is a
+  // river / pond cell (the landscape there is also carved below the 2 m ground).
+  const groundMin = (outer, holes) => {
+    let gmin = Infinity, wet = false;
+    const probe = (x, z) => { gmin = Math.min(gmin, Ty(x, z)); if (!wet && L.coverAt(x, z) === 2) wet = true; };
+    for (let k = 0; k < outer.length; k++) { const a = outer[k], c = outer[(k + 1) % outer.length], n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]))); for (let t = 0; t < n; t++) probe(a[0] + (c[0] - a[0]) * t / n, a[1] + (c[1] - a[1]) * t / n); }
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of outer) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    for (let x = x0 + 1; x < x1; x += 2) for (let z = z0 + 1; z < z1; z += 2) if (inRing(outer, x, z) && !holes.some((h) => inRing(h, x, z))) probe(x, z);
+    return { gmin, wet };
+  };
+  // Buildings crossing the modelled rectangle's edge are CUT at it (clipper intersection; a concave footprint may give
+  // several pieces; the cut face is closed by an ordinary wall on the edge): outside the rectangle the landscape is
+  // holed and Google's tiles show the real building. Roof planes, kind and the ridge come from the whole footprint
+  // (outer0) so the pitch carries on across the cut. Wholly outside, or a sliver under 2 m2: dropped.
+  const SLIVER_M2 = 2;
+  const preps = [];
+  for (const e of plan) {
+    const b = e.b, outer0 = cleanRing(b.ring), holes0 = (b.holes || []).map((h) => cleanRing(h)).filter((h) => h.length >= 3);
+    if (outer0.length < 3 || Math.abs(ringArea(outer0)) < 1) continue;
+    let pieces;
+    if (ringInRect(RECT, outer0)) pieces = [{ outer: outer0, holes: holes0, clipped: false }];
+    else {
+      pieces = clipRect(outer0, holes0, RECT.minX, RECT.minZ, RECT.maxX, RECT.maxZ).map((q) => ({ outer: cleanRing(q.outer), holes: q.holes.map((h) => cleanRing(h)).filter((h) => h.length >= 3), clipped: true })).filter((q) => q.outer.length >= 3 && Math.abs(ringArea(q.outer)) >= SLIVER_M2);
+      if (!pieces.length) { outsideRect.buildings++; continue; }
+      outsideRect.clipped++; outsideRect.pieces += pieces.length;
+    }
+    for (const pc of pieces) {
+      const { outer, holes } = pc, raised = !!e.underside, foot = e.foot ?? b.base;
+      const { gmin, wet } = groundMin(outer, holes);
+      const bottom = raised ? foot : Math.min(foot, gmin) - 0.3 - (wet ? 1.5 : 0), top = e.top;
+      const rings = [outer, ...holes];
+      for (const r of rings) for (let k = 0; k < r.length; k++) { const a = r[k], c = r[(k + 1) % r.length]; const kk = ekey(a, c); const o = edgeOwner.get(kk); if (!o || top > o.top) edgeOwner.set(kk, { bi: e.bi, top, bottom }); }
+      preps.push({ e, b, outer, holes, outer0, clipped: pc.clipped, raised, foot, bottom, top });
+    }
+  }
   let droppedWalls = 0;
   const rs = { flat: 0, parapet: 0, hip: 0, gable: 0, skillion: 0, insetHip: 0, fallbackFlat: 0 };
   for (const pp of preps) {
     if (!pp) continue;
-    const { e, b, outer, holes, raised, bottom, top } = pp;
+    const { e, b, outer, holes, outer0, clipped, raised, bottom, top } = pp;
     // a hero landmark (src/world/brisbane/landmarks/heroes.js) is written whole below, from the game's own geometry
     if (e.mode === 'hero') { heroRows.push(b); continue; }
-    const area = Math.abs(ringArea(outer)), [bcx, bcz] = centroid(outer);
+    if (e.mode === 'house' && !clipped && !raised && outer.every(([x, z]) => inRect(RECT, x, z, 3))) {   // (3 m in: the verandah and eaves must not cross the edge)
+      const hB = new Batch();
+      let okH = false; try { okH = setFloors(hB, () => houseB.build(e, hB), [e.info.datum, e.info.f0, e.info.pitch]) !== false && hB.tris() > 0; } catch { okH = false; }
+      if (okH) {
+        const [hx, hz] = centroid(outer), mbH = mbFor('Bldg', hx, hz), mbHG = mbFor('Glass', hx, hz), f0h = e.info.f0, ph = e.info.pitch;
+        for (const [key, bb] of hB.map) {
+          if (!bb.idx.length) continue;
+          const [name, col] = key.split('|'), hex = col ? Number(col) : (HOUSE_TINT[name] ?? 0xcccccc), slot = HOUSE_SLOT(name), glass = slot === 'Bldg_Curtain_Glass';
+          const cv = [...sRGB(hex), H(b.id, 3)], mbX = glass ? mbHG : mbH, p = mbX.prim(slot); p.uv1 = [f0h, ph]; p.col = cv;
+          for (let i = 0; i < bb.idx.length; i += 3) {
+            const ids = [0, 1, 2].map((o) => { const vi = bb.idx[i + o], x = bb.pos[vi * 3], y = bb.pos[vi * 3 + 1], z = bb.pos[vi * 3 + 2], nx = bb.nor[vi * 3], ny = bb.nor[vi * 3 + 1], nz = bb.nor[vi * 3 + 2];
+              return p.v(x, y, z, nx, ny, nz, Math.abs(ny) > 0.7 ? x - hx : Math.abs(nx) > Math.abs(nz) ? z - hz : x - hx, Math.abs(ny) > 0.7 ? z - hz : y); });
+            p.tri(ids[0], ids[1], ids[2]);
+          }
+        }
+        houseStats.built++; houseStats.tris += hB.tris();
+        buildingRows.push({ id: b.id, name: b.name || '', landmark: '', file: `SM_Bldg_${cellKey(...cellIx(hx, hz))}.glb`, cell: cellIx(hx, hz), centroid: [+hx.toFixed(2), +hz.toFixed(2)], base: b.base, bottom: +bottom.toFixed(2), top: +top.toFixed(2),
+          datum: +e.info.datum.toFixed(2), f0: f0h, pitch: ph, family: 'Timber', roof: 'queenslander', roofTag: (b.roof || '').toLowerCase(), raised: false, mode: 'house', kit: 'queenslander' });
+        continue;
+      }
+      houseStats.fallbackRefused++;
+    } else if (e.mode === 'house') houseStats.fallbackAtEdge++;
+    const area = Math.abs(ringArea(outer0)), [bcx, bcz] = centroid(outer);
     let fam = e.mode === 'kit' ? (e.S?.curtain ? 'Curtain' : FAM_OF_KIT[e.styleKey] || 'Render') : famOfLook(e.look);
     if (b.landmark === 'city_hall' && fam === 'Curtain') fam = 'Sandstone';   // (the clock tower is tagged glass in OSM)
     let fd = null; try { fd = floorDatum(e.bi, SD); } catch { /* (a raised part with odd data) */ }
@@ -426,15 +482,16 @@ if (want('Bldg')) {
     let rise = b.roofHeight > 0 ? b.roofHeight : Math.min(4.5, Math.max(1.2, 0.9 + Math.sqrt(area) * 0.12));
     let eave = b.hSrc === 'height' || b.hSrc === 'override' ? top - rise : top, ridge = eave + rise;
     if (kind !== 'flat' && eave < bottom + 2.4) { eave = Math.max(bottom + 2.4, Math.min(top, eave)); ridge = eave + rise; }
-    const convex = isConvex(outer), box = obb(outer), fill = box ? area / (4 * box.L * box.W) : 0;
+    const convex = isConvex(outer0), box = obb(outer0), fill = box ? area / (4 * box.L * box.W) : 0;
     if (kind === 'gable' && (!convex || fill < 0.8)) kind = 'hip';
     if (kind === 'skillion' && !convex) kind = 'hip';
+    if (clipped && kind === 'hip' && !convex) kind = 'flat';   // (a cut piece of a concave hip: no inset roof across the cut)
     // planes over the footprint: h(p) = c0 + gx * x + gz * z; the roof is their lower envelope
     let planes = null;
     if (kind === 'hip' && convex) {
-      const sA = Math.sign(ringArea(outer)); planes = [];
-      for (let k = 0; k < outer.length; k++) {
-        const a = outer[k], c = outer[(k + 1) % outer.length], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      const sA = Math.sign(ringArea(outer0)); planes = [];
+      for (let k = 0; k < outer0.length; k++) {
+        const a = outer0[k], c = outer0[(k + 1) % outer0.length], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1;
         const ix = -sA * dz / l, iz = sA * dx / l;   // inward unit normal
         planes.push({ g: [SLOPE * ix, SLOPE * iz], c0: eave - SLOPE * (ix * a[0] + iz * a[1]) });
       }
@@ -546,7 +603,7 @@ if (want('Bldg')) {
     }
     if (raised) capAt('Bldg_Soffit', outer, holes, bottom, false);
     buildingRows.push({ id: b.id, name: b.name || '', landmark: lm, file: lm ? `SM_Landmark_${lm}_${b.id}.glb` : `SM_Bldg_${cellKey(...cellIx(bcx, bcz))}.glb`, cell: cellIx(bcx, bcz),
-      centroid: [+bcx.toFixed(2), +bcz.toFixed(2)], base: b.base, bottom: +bottom.toFixed(2), top: +top.toFixed(2), datum: +datum.toFixed(2), f0, pitch, family: fam, roof: kind, roofTag: tag, raised, mode: e.mode });
+      centroid: [+bcx.toFixed(2), +bcz.toFixed(2)], base: b.base, bottom: +bottom.toFixed(2), top: +top.toFixed(2), datum: +datum.toFixed(2), f0, pitch, family: fam, roof: kind, roofTag: tag, raised, mode: e.mode, ...(clipped ? { clipped: true } : {}) });
   }
   // ---- the hero landmarks: the game's geometry (plain arrays per material key) into one SM_Landmark_<site> each.
   // Slots by material and facing: up-facing slate / tile -> Roof_Tile, painted metal and copper -> Roof_Metal, up-facing
@@ -588,6 +645,7 @@ if (want('Bldg')) {
     }
     stats.heroes = { sites: sites.map((s) => s.key), rows: heroRows.length };
   }
+  stats.houses = houseStats; log('queenslanders', JSON.stringify(houseStats));
   stats.buildings = { planned: plan.length, written: buildingRows.length, landmarks: landmarkMeshes.length, droppedCoincidentWalls: droppedWalls, roofs: rs };
   log('buildings', JSON.stringify(stats.buildings));
   const st = stats.Landmark = { files: 0, tris: 0, verts: 0, bytes: 0, flipped: 0, degenerate: 0 };
@@ -818,6 +876,55 @@ if (want('Wall')) {
   }
   stats.walls = { counts: n, tris };
   log('walls', JSON.stringify(stats.walls));
+
+  // ---- tunnel portals. Neither the game nor the data draws where a tunnel starts: the at-grade road just ends at a
+  // hillside (the tunnelled way is dropped, 6. below). A PORTAL is a node where a tunnel road (rail) meets the end of a
+  // non-tunnel at-grade road (rail), inside the modelled rectangle, once per node: a concrete headwall frame around the
+  // opening (two jambs and a lintel, 0.7 m thick), a short cut-and-cover liner behind it (two side walls and a roof
+  // slab, 9 m, dark Bldg_Soffit inside) and the way's own surface already runs up to it. APPROXIMATION: the terrain is
+  // not cut, so on level ground it reads as a short covered stub; on the slopes the tunnels are bored into it is a
+  // portal in the hillside. Slots Wall_Concrete / Bldg_Soffit (both already mapped), layer Wall.
+  {
+    const pkey = (p) => Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10);
+    const ends = { road: new Map(), rail: new Map() };
+    for (const r of L.map.roads) if (r.atGrade && !r.tunnel && r.pts.length > 1) for (const q of [r.pts[0], r.pts[r.pts.length - 1]]) ends.road.set(pkey(q), r);
+    for (const r of L.map.rails) if (r.atGrade && !r.tunnel && r.pts.length > 1) for (const q of [r.pts[0], r.pts[r.pts.length - 1]]) ends.rail.set(pkey(q), r);
+    const seen = new Set(), portals = [];
+    const consider = (kind, r) => {
+      if (!r.tunnel || r.pts.length < 2) return;
+      for (const [i, step] of [[0, 1], [r.pts.length - 1, -1]]) {
+        const P = r.pts[i], k = kind + pkey(P); if (seen.has(k) || !ends[kind].has(pkey(P)) || !inRect(RECT, P[0], P[1], 12)) continue;
+        let Q = null; for (let j = i + step; j >= 0 && j < r.pts.length; j += step) if (Math.hypot(r.pts[j][0] - P[0], r.pts[j][1] - P[1]) >= 2) { Q = r.pts[j]; break; }
+        if (!Q) continue;
+        seen.add(k); const l = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+        portals.push({ kind, P, d: [(Q[0] - P[0]) / l, (Q[1] - P[1]) / l], w: kind === 'rail' ? 5.5 : Math.max(3.5, r.width || 7), name: r.tunnelName || r.name || '', id: r.id });
+      }
+    };
+    for (const r of L.map.roads) consider('road', r);
+    for (const r of L.map.rails) consider('rail', r);
+    let ptris = 0;
+    for (const po of portals) {
+      const [px, pz] = po.P, [tx, tz] = po.d, rx = -tz, rz = tx, H = po.kind === 'rail' ? 6.2 : 5.2, ow = po.w / 2 + 0.6, JAM = 1.6, T = 0.7, LEN = 9, LT = 0.45, TOP = 1.2;
+      const y0 = Math.min(Ty(px, pz), Ty(px + rx * (ow + JAM), pz + rz * (ow + JAM)), Ty(px - rx * (ow + JAM), pz - rz * (ow + JAM)), Ty(px + tx * LEN, pz + tz * LEN)) - 0.6, yr = Ty(px, pz) + LIFT.road;
+      const { mb } = primWl('Wall_Concrete', px, pz), [cx] = mb.corner;
+      // a box [a0,a1] along the tunnel x [b0,b1] across x [c0,c1] up, from P; all faces but the bottom; 'in' faces inward (the liner's inside)
+      const box = (slot, a0, a1, b0, b1, c0, c1) => {
+        const { prim } = primWl(slot, px, pz), pos = (a, b, c) => [px + tx * a + rx * b, c, pz + tz * a + rz * b];
+        const face = (corners, n) => { const ids = corners.map((q) => { const [x, y, z] = pos(...q); return prim.v(x, y, z, n[0], n[1], n[2], x - cx, y); }); prim.quad(...ids); ptris += 2; };
+        face([[a0, b0, c0], [a0, b1, c0], [a0, b1, c1], [a0, b0, c1]], [-tx, 0, -tz]);
+        face([[a1, b1, c0], [a1, b0, c0], [a1, b0, c1], [a1, b1, c1]], [tx, 0, tz]);
+        face([[a0, b1, c0], [a1, b1, c0], [a1, b1, c1], [a0, b1, c1]], [rx, 0, rz]);
+        face([[a1, b0, c0], [a0, b0, c0], [a0, b0, c1], [a1, b0, c1]], [-rx, 0, -rz]);
+        face([[a0, b0, c1], [a0, b1, c1], [a1, b1, c1], [a1, b0, c1]], [0, 1, 0]);
+      };
+      box('Wall_Concrete', 0, T, ow, ow + JAM, y0, yr + H + TOP); box('Wall_Concrete', 0, T, -ow - JAM, -ow, y0, yr + H + TOP);   // jambs
+      box('Wall_Concrete', 0, T, -ow, ow, yr + H, yr + H + TOP);                                                                   // lintel
+      box('Bldg_Soffit', T, LEN, ow - LT, ow, y0, yr + H); box('Bldg_Soffit', T, LEN, -ow, -ow + LT, y0, yr + H);                  // liner walls
+      box('Bldg_Soffit', T, LEN, -ow, ow, yr + H, yr + H + LT);                                                                     // liner roof
+    }
+    stats.portals = { count: portals.length, road: portals.filter((q) => q.kind === 'road').length, rail: portals.filter((q) => q.kind === 'rail').length, tris: ptris, list: portals.map((q) => ({ kind: q.kind, id: q.id, name: q.name, x: +q.P[0].toFixed(1), z: +q.P[1].toFixed(1) })) };
+    log('tunnel portals', JSON.stringify({ ...stats.portals, list: undefined }));
+  }
   await flush('Wall');
 }
 
@@ -864,7 +971,7 @@ Object.assign(manifest, {
     COLOR_0: 'Bldg / Glass / Landmark only: linear RGB tint of the wall (or roof) per building, A = per-building random 0..1 for variation.' },
   import: { combineMeshes: false, bakeMeshes: true, uvPrecision: 'full', normals: 'import (do not recompute)', tangents: 'MikkTSpace in UE', collisionDefault: 'see each file: complex_as_simple / none; no UCX proxies are exported' },
   cellGrid: CG, slots: slotsUsed, slotAlias: ALIAS, stats,
-  modelledRect: { game: RECT, ue: rectUE(RECT), rule: 'lib/modelled.mjs: non-building triangles kept when their centroid is inside; buildings kept only when every ring point is inside', buildingsDropped: outsideRect.buildings },
+  modelledRect: { game: RECT, ue: rectUE(RECT), rule: 'lib/modelled.mjs: non-building triangles kept when their centroid is inside; buildings wholly inside are kept whole, those crossing the edge are CUT at it (cut face closed by a wall; roof planes from the whole footprint), those wholly outside (or a sliver under 2 m2) are dropped', buildingsDropped: outsideRect.buildings, buildingsClipped: outsideRect.clipped, clippedPieces: outsideRect.pieces },
   attribution: attributionText(L.map),
 });
 // every file's extent against the rectangle (a triangle whose centroid is inside can reach out by part of its size)

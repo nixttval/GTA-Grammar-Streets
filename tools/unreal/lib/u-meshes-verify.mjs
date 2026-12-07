@@ -82,8 +82,22 @@ if (!process.argv.includes('--no-render')) {
   }
   {
     const rows = JSON.parse(fs.readFileSync(path.join(DIR, 'buildings.json'), 'utf8')), [hx, hz] = toLocal(-27.4600, 153.0275);
-    const h = rows.filter((r) => r.roof === 'hip' && r.family === 'Timber').sort((a, b) => Math.hypot(a.centroid[0] - hx, a.centroid[1] - hz) - Math.hypot(b.centroid[0] - hx, b.centroid[1] - hz))[0];
-    const [x, z] = h.centroid, y = h.top; add('houses_closeup', x, z, [x + 22, y + 14, z + 26], [x, y - 3, z], 50, 0, ['Bldg', 'Road', 'Walk', 'Kerb', 'Path', 'Wall']);
+    const h = rows.filter((r) => (r.roof === 'queenslander' || r.roof === 'hip') && r.family === 'Timber').sort((a, b) => Math.hypot(a.centroid[0] - hx, a.centroid[1] - hz) - Math.hypot(b.centroid[0] - hx, b.centroid[1] - hz))[0];
+    const [x, z] = h.centroid, y = h.top; add('houses_closeup', x, z, [x + 14, y + 7, z + 16], [x, y - 3, z], 55, 0, ['Bldg', 'Road', 'Walk', 'Kerb', 'Path', 'Wall']);
+  }
+  // a tunnel portal (export-meshes.mjs stats.portals) from 14 m out on the road, 2 m up
+  {
+    const po = manifest.stats?.portals?.list?.find((q) => q.kind === 'road' && /Countess/.test(q.name)) || manifest.stats?.portals?.list?.[0];
+    if (po) add('tunnel_portal', po.x, po.z, [po.x + 10, Ty(po.x, po.z) + 3, po.z + 12], [po.x, Ty(po.x, po.z) + 2.5, po.z], 60, 1, ['Wall', 'Road', 'Walk', 'Kerb', 'Path', 'Bldg', 'Bridge']);
+  }
+  // the voco hotel (two stepped parts on a steep site) from the street below it: daylight between wall foot and the
+  // footpath / road meshes would show as a floating building
+  {
+    const rows = JSON.parse(fs.readFileSync(path.join(DIR, 'buildings.json'), 'utf8')), v = rows.filter((r) => /voco/i.test(r.name));
+    if (v.length) {
+      const x = v.reduce((a, r) => a + r.centroid[0], 0) / v.length, z = v.reduce((a, r) => a + r.centroid[1], 0) / v.length;
+      add('voco_street', x, z, [x - 46, Ty(x - 46, z + 8) + 2, z + 8], [x, Ty(x, z) + 12, z], 60, 1, ['Bldg', 'Glass', 'Road', 'Walk', 'Kerb', 'Path', 'Wall']);
+    }
   }
   // bridges over roads, from the road beneath (export-meshes.mjs lists a few in manifest.overpassViews)
   for (const [i, o] of (manifest.overpassViews || []).slice(0, 3).entries()) {
