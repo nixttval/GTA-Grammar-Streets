@@ -10,10 +10,19 @@
 // (kerbs 15 cm high). surfaceAt(x, z) says what is underfoot: 'road', 'sidewalk', 'path', 'ballast', 'grass',
 // 'water' or 'lot'.
 import { ORIGIN, toLocal } from '../../../tools/brisbane/geo.mjs';
+import { unpack, gunzip } from './pack.js';
 
 const BASE = '/data/brisbane/';
 const get = async (f, kind) => { const r = await fetch(BASE + f); if (!r.ok) throw new Error('missing map data ' + BASE + f + ' (run node tools/brisbane/build-map.mjs)'); return kind === 'json' ? r.json() : r.arrayBuffer(); };
-const [meta, map, groundBuf, classBuf, surfBuf] = await Promise.all([get('ground.json', 'json'), get('map.json', 'json'), get('ground.bin'), get('class.bin'), get('surfaces.bin')]);
+// The three big binaries come packed (pack.js, tools/brisbane/pack-bins.mjs: 31.9 MB -> 8.9 MB on the wire, as the
+// static host does not compress octet-stream); the raw .bin is the fallback for a checkout without the packed files.
+const getPacked = async (packed, raw) => { try { const r = await fetch(BASE + packed); if (r.ok) return await unpack(await r.arrayBuffer()); } catch (e) { /* not packed: the raw file */ } const b = await get(raw);
+  if (b.byteLength < 64 || new Uint8Array(b, 0, 1)[0] === 0x3c) throw new Error('map data ' + raw + ' and ' + packed + ' both unusable (got an HTML/short response; rebuild with node tools/brisbane/build-map.mjs)');
+  return b; };
+// The street field's two files start downloading (and the gzip inflating, off the main thread) now, with the rest, not
+// after the ground repair's CPU work below; loadStreetField awaits them. null: the files are missing (optional).
+const streetFiles = Promise.all([get('street.json', 'json'), get('street.bin').then(gunzip)]).catch(() => null);
+const [meta, map, groundBuf, classBuf, surfBuf] = await Promise.all([get('ground.json', 'json'), get('map.json', 'json'), getPacked('ground.dp.gz', 'ground.bin'), getPacked('class.bin.gz', 'class.bin'), getPacked('surfaces.dp.gz', 'surfaces.bin')]);
 
 // ---- the ground field (2 m) ---------------------------------------------------------------------------
 const GQ = new Uint16Array(groundBuf), NX = meta.nx, NZ = meta.nz, C = meta.cell, X0 = meta.x0, Z0 = meta.z0;
@@ -112,7 +121,7 @@ export const terrainY = (x, z) => fieldY(F, x, z);
 // its lowest ground, y0 and top by the change of the mean ground over all the pieces of its building, so parts still
 // stack on one level and heights stay the building's own.
 if (F_DSM) {
-  const inRing = (ring, x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const xs = [];
   const groups = new Map();
   for (const b of map.buildings) {
     if (!b.ring || b.ring.length < 3) continue;
@@ -120,7 +129,15 @@ if (F_DSM) {
     let lo0 = Infinity, lo1 = Infinity, hi1 = -Infinity, s0 = 0, s1 = 0, n = 0;
     const take = (x, z) => { const a = fieldY(F_DSM, x, z), c = fieldY(F, x, z); if (a < lo0) lo0 = a; if (c < lo1) lo1 = c; if (c > hi1) hi1 = c; s0 += a; s1 += c; n++; };
     for (const [x, z] of b.ring) take(x, z);
-    for (let z = Math.ceil(z0 / C) * C; z < z1; z += C) for (let x = Math.ceil(x0 / C) * C; x < x1; x += C) if (inRing(b.ring, x, z)) take(x, z);
+    // (the points inside, row by row: the ring's crossings of the row's z, sorted, and a point is inside when an odd
+    // number of them lie east of it: inRing's test, with its crossing x and its test of the edges, and the same order
+    // of points, so the sums are the same bits)
+    for (let z = Math.ceil(z0 / C) * C; z < z1; z += C) {
+      xs.length = 0;
+      for (let i = 0, j = b.ring.length - 1; i < b.ring.length; j = i++) { const [xi, zi] = b.ring[i], [xj, zj] = b.ring[j]; if ((zi > z) !== (zj > z)) xs.push((xj - xi) * (z - zi) / (zj - zi) + xi); }
+      xs.sort((p, q) => p - q);
+      for (let x = Math.ceil(x0 / C) * C, k = 0; x < x1; x += C) { while (k < xs.length && xs[k] <= x) k++; if ((xs.length - k) & 1) take(x, z); }
+    }
     const key = b.outline || b.id, g = groups.get(key) || groups.set(key, { d: 0, n: 0, list: [] }).get(key);
     g.d += s1 - s0; g.n += n; g.list.push(b); b._hi = hi1;
     if (Number.isFinite(b.base)) b.base = +Math.min(b.base + lo1 - lo0, lo1 - 0.6).toFixed(2);   // (never above its lowest ground)
@@ -212,9 +229,8 @@ function toHalf(v) {   // float -> IEEE half bits, round to nearest
   return (sign | (e << 10) | (m >> 13)) + ((m >> 12) & 1);
 }
 async function loadStreetField() {
-  let meta, gz;
-  try { [meta, gz] = await Promise.all([get('street.json', 'json'), get('street.bin')]); } catch (e) { console.warn('[brisbane] no street field (street.json / street.bin missing: node tools/brisbane/bake-street.mjs)'); return undefined; }
-  const raw = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const got = await streetFiles; if (!got) { console.warn('[brisbane] no street field (street.json / street.bin missing: node tools/brisbane/bake-street.mjs)'); return undefined; }
+  const [meta, raw] = got;
   const W = meta.w, H = meta.h, n = W * H, ch = Object.fromEntries(meta.channels.map((c) => [c.name, c]));
   const T = { int16: Int16Array, uint16: Uint16Array, uint8: Uint8Array };
   const chan = (c) => { const A = new T[ch[c].type](raw, ch[c].offset, n); for (let j = 0; j < H; j++) for (let i = 1, o = j * W + 1; i < W; i++, o++) A[o] += A[o - 1]; return A; };   // (undo the row deltas; typed arrays wrap as the encoder did)
@@ -224,12 +240,14 @@ async function loadStreetField() {
     const v = k < 32768 ? k : k - 65536; eL[k] = toHalf(v * ch.e.scale); dL[k] = toHalf(v * ch.dLane.scale);
     const t = k === 0 ? null : ((k - 1) / 65533) * Math.PI; cL[k] = t === null ? 0 : toHalf(Math.cos(2 * t)); sL[k] = t === null ? 0 : toHalf(Math.sin(2 * t));
   }
-  const data = new Uint16Array(n * 4), data2 = new Uint8Array(n * 4);
+  // (the half-float bits straight into the texture's array, layer 0; room for layer 1, which makeStreetField fills from
+  // data2: no separate Uint16 copy of the field is made or kept)
+  const half = new Uint16Array(n * 8), data2 = new Uint8Array(n * 4);
   for (let o = 0, q = 0; o < n; o++, q += 4) {
-    data[q] = eL[e[o] & 0xffff]; data[q + 1] = dL[d[o] & 0xffff]; data[q + 2] = cL[th[o]]; data[q + 3] = sL[th[o]];
+    half[q] = eL[e[o] & 0xffff]; half[q + 1] = dL[d[o] & 0xffff]; half[q + 2] = cL[th[o]]; half[q + 3] = sL[th[o]];
     data2[q] = tr[o]; data2[q + 1] = pd[o]; data2[q + 2] = cd[o];
   }
-  return { x0: meta.x0, z0: meta.z0, w: W, h: H, res: meta.res, data, data2 };
+  return { x0: meta.x0, z0: meta.z0, w: W, h: H, res: meta.res, half, halfLayers: 2, data2 };
 }
 const streetField = await loadStreetField();
 

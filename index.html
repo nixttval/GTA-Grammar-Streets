@@ -23,6 +23,17 @@
   html.vertical #boot-bar { width: 40vw; }
   #fatal { position: fixed; left: 16px; bottom: 16px; right: 16px; font: 12px/1.5 ui-monospace, Menlo, monospace; color: #ff8a80; white-space: pre-wrap; z-index: 60; }
 </style>
+<script>
+  // Brisbane (the default level) reads ~12 MB of data files before anything is built: ask for them now, so they download
+  // while the game's scripts do, not after (src/data/brisbane/index.js fetches the same URLs; same-origin fetch = "anonymous").
+  (function () {
+    var q = new URLSearchParams(location.search), l = q.get('level');
+    if (q.has('show') || (l && l !== 'brisbane')) return;
+    ['ground.json', 'map.json', 'ground.dp.gz', 'class.bin.gz', 'surfaces.dp.gz', 'street.json', 'street.bin'].forEach(function (f) {
+      var k = document.createElement('link'); k.rel = 'preload'; k.as = 'fetch'; k.crossOrigin = 'anonymous'; k.href = '/data/brisbane/' + f; document.head.appendChild(k);
+    });
+  })();
+</script>
 </head>
 <body>
 <canvas id="game"></canvas>
