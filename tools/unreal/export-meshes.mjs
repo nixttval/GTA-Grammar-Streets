@@ -4,7 +4,9 @@
 //
 // Writes tools/unreal/out/meshes/:
 //   SM_<Layer>_c<ix>_<iz>.glb        one per 256 m cell (the level's cellGrid) and layer, if the cell has any
-//   SM_Landmark_<landmark>_<osmid>.glb  each landmark building (bgs, city_hall, roma_station) on its own, so the UE
+//   SM_Landmark_<landmark>_<osmid>.glb  each landmark building (bgs, city_hall, roma_station, parliament, windmill,
+//                                    st_stephens) on its own; SM_Landmark_<site>.glb the hero models
+//                                    (src/world/brisbane/landmarks/heroes.js) whole, one per site, so the UE
 //                                    script can swap it for a hero asset; left out of its cell's SM_Bldg
 //   manifest.json                    every file: layer, cell, corner (game metres and UE cm), triangles, vertices,
 //                                    bytes, material slots, bounds, Nanite / collision advice; the slot list
@@ -352,11 +354,11 @@ const hexOf = (c) => { if (typeof c === 'number') return c; const m = /(?:0x|#)?
 const NAMED = { red: 0x8e3b2e, darkred: 0x6a2a22, green: 0x4f6b4a, darkgreen: 0x34483a, grey: 0x8a8a86, gray: 0x8a8a86, darkgrey: 0x55575a, black: 0x2c2c2c, white: 0xe8e6e0, brown: 0x6b4a32, blue: 0x46607a, silver: 0xb4b6b8, beige: 0xd4c4a0, yellow: 0xd8c26a, orange: 0xc07040, maroon: 0x5c2329 };
 const DEF_TINT = { Sandstone: [0xb9a283, 0xc4ad8b, 0xa99474], Brick: [0x9a5a44, 0xa8654b, 0x8c5040, 0xb07a5a], Render: [0xd8cfc0, 0xc9bba3, 0xe2dccf, 0xd6c7a8, 0xc4c0b4], Concrete: [0xb5b1aa, 0xa8a49c, 0xc2beb6],
   Curtain: [0x6f8796, 0x58707e, 0x7d8f8e], Timber: [0xeeeae0, 0xe8e2c8, 0xc9d6cc, 0xbccbd6, 0xe3d3b5, 0xf1efe8], Metal: [0xb8bcbf, 0xa9adb0, 0xc6c8c4] };
-const FAM_OF_KIT = { bne_bgs: 'Sandstone', bne_sandstone: 'Sandstone', bne_brick_heritage: 'Brick', bne_facebrick: 'Brick', bne_concrete70: 'Concrete', bne_concrete_band: 'Concrete', bne_render: 'Render', bne_render_deco: 'Render', bne_curtain: 'Curtain', bne_curtain_grey: 'Curtain' };
+const FAM_OF_KIT = { bne_bgs: 'Brick', bne_sandstone: 'Sandstone', bne_brick_heritage: 'Brick', bne_facebrick: 'Brick', bne_concrete70: 'Concrete', bne_concrete_band: 'Concrete', bne_render: 'Render', bne_render_deco: 'Render', bne_curtain: 'Curtain', bne_curtain_grey: 'Curtain' };
 const famOfLook = (lk) => lk.glassy ? 'Curtain' : /^brick/.test(lk.wall[0]) ? 'Brick' : /^stone/.test(lk.wall[0]) ? 'Sandstone' : /^concrete/.test(lk.wall[0]) ? 'Concrete' : /^wood/.test(lk.wall[0]) ? 'Timber' : /^metal/.test(lk.wall[0]) ? 'Metal' : 'Render';
 const HIP = /^(hipped|pyramidal|half-hipped|hipped-and-gabled|mansard|many|round|dome|onion|gambrel)$/;
 const SLOPE = 0.47;    // hip roofs ~25 deg (Queensland iron roofs are 20-30 deg)
-const buildingRows = [], landmarkMeshes = [];
+const buildingRows = [], landmarkMeshes = [], heroRows = [];
 if (want('Bldg')) {
   const { planBuildings } = await imp('src/world/brisbane/buildings.js');
   const { floorDatum, kindOf } = await imp('src/world/brisbane/heights.js');
@@ -387,6 +389,8 @@ if (want('Bldg')) {
   for (const pp of preps) {
     if (!pp) continue;
     const { e, b, outer, holes, raised, bottom, top } = pp;
+    // a hero landmark (src/world/brisbane/landmarks/heroes.js) is written whole below, from the game's own geometry
+    if (e.mode === 'hero') { heroRows.push(b); continue; }
     const area = Math.abs(ringArea(outer)), [bcx, bcz] = centroid(outer);
     let fam = e.mode === 'kit' ? (e.S?.curtain ? 'Curtain' : FAM_OF_KIT[e.styleKey] || 'Render') : famOfLook(e.look);
     if (b.landmark === 'city_hall' && fam === 'Curtain') fam = 'Sandstone';   // (the clock tower is tagged glass in OSM)
@@ -420,7 +424,7 @@ if (want('Bldg')) {
     // OSM height includes the roof: where the height is tagged, top is the ridge; where it came from levels or a
     // default (an eave-ish estimate), the roof goes on top of it (as the game's flat builder does)
     let rise = b.roofHeight > 0 ? b.roofHeight : Math.min(4.5, Math.max(1.2, 0.9 + Math.sqrt(area) * 0.12));
-    let eave = b.hSrc === 'height' ? top - rise : top, ridge = eave + rise;
+    let eave = b.hSrc === 'height' || b.hSrc === 'override' ? top - rise : top, ridge = eave + rise;
     if (kind !== 'flat' && eave < bottom + 2.4) { eave = Math.max(bottom + 2.4, Math.min(top, eave)); ridge = eave + rise; }
     const convex = isConvex(outer), box = obb(outer), fill = box ? area / (4 * box.L * box.W) : 0;
     if (kind === 'gable' && (!convex || fill < 0.8)) kind = 'hip';
@@ -543,6 +547,46 @@ if (want('Bldg')) {
     if (raised) capAt('Bldg_Soffit', outer, holes, bottom, false);
     buildingRows.push({ id: b.id, name: b.name || '', landmark: lm, file: lm ? `SM_Landmark_${lm}_${b.id}.glb` : `SM_Bldg_${cellKey(...cellIx(bcx, bcz))}.glb`, cell: cellIx(bcx, bcz),
       centroid: [+bcx.toFixed(2), +bcz.toFixed(2)], base: b.base, bottom: +bottom.toFixed(2), top: +top.toFixed(2), datum: +datum.toFixed(2), f0, pitch, family: fam, roof: kind, roofTag: tag, raised, mode: e.mode });
+  }
+  // ---- the hero landmarks: the game's geometry (plain arrays per material key) into one SM_Landmark_<site> each.
+  // Slots by material and facing: up-facing slate / tile -> Roof_Tile, painted metal and copper -> Roof_Metal, up-facing
+  // masonry -> Bldg_Coping; walls by material family; glass -> Bldg_Curtain_Glass. COLOR_0 carries the key's tint.
+  {
+    const { buildHeroes } = await imp('src/world/brisbane/landmarks/heroes.js');
+    const { sites } = buildHeroes(L);
+    const heroIds = new Set(heroRows.map((b) => b.id));
+    for (const site of sites) {
+      let sx = 0, sz = 0, n = 0;
+      for (const bb of site.M.out.values()) for (let i = 0; i < bb.pos.length; i += 9) { sx += bb.pos[i]; sz += bb.pos[i + 2]; n++; }
+      if (!n) continue;
+      const bcx = sx / n, bcz = sz / n;
+      if (!inRect(RECT, bcx, bcz)) { outsideRect.buildings++; continue; }
+      const [ix, iz] = cellIx(bcx, bcz), mb = Object.assign(new MeshBuf(`SM_Landmark_${site.key}`, MESH_OPTS.Landmark), { layer: 'Landmark', ix, iz, corner: cornerOf(ix, iz) });
+      for (const [key, bb] of site.M.out) {
+        const [name, col] = key.split('|'), hex = col ? Number(col) : null;
+        const roofy = /^(stone_granite|terracotta)$/.test(name) ? 'Roof_Tile' : /^metal_painted|^metal_dark/.test(name) ? 'Roof_Metal' : null;
+        const wallSlot = /^glass/.test(name) ? 'Bldg_Curtain_Glass' : /^brick/.test(name) ? 'Bldg_Brick_Wall' : /^stone_limestone|^stone_granite/.test(name) ? 'Bldg_Sandstone_Wall' : /^stucco/.test(name) ? 'Bldg_Render_Wall'
+          : /^wood/.test(name) ? 'Bldg_Timber_Wall' : /^concrete/.test(name) ? 'Bldg_Concrete_Wall' : /^(metal|cast_iron)/.test(name) ? 'Bldg_Metal_Wall' : 'Bldg_Render_Wall';
+        const cv = hex !== null ? [...sRGB(hex), H(site.key.length * 7919 + (hex & 0xffff), 3)] : [1, 1, 1, 0.5];
+        for (let i = 0; i < bb.pos.length; i += 9) {
+          const ny = bb.nor[i + 1], up = ny > 0.35;
+          const slot = up && roofy ? roofy : up && !/^glass/.test(name) && wallSlot !== 'Bldg_Metal_Wall' ? (roofy || 'Bldg_Coping') : roofy && ny > 0.05 ? roofy : wallSlot;
+          const p = mb.prim(slot); p.uv1 = [3.4, 3.4]; p.col = cv;
+          const ids = [0, 3, 6].map((o) => { const x = bb.pos[i + o], y = bb.pos[i + o + 1], z = bb.pos[i + o + 2], nx = bb.nor[i + o], nyy = bb.nor[i + o + 1], nz = bb.nor[i + o + 2];
+            // UV0: world metres on the dominant plane (as the cell meshes' triplanar-ish mapping)
+            const u = Math.abs(nyy) > 0.7 ? x - bcx : Math.abs(nx) > Math.abs(nz) ? z - bcz : x - bcx, w = Math.abs(nyy) > 0.7 ? z - bcz : y;
+            return p.v(x, y, z, nx, nyy, nz, u, w); });
+          p.tri(ids[0], ids[1], ids[2]);
+        }
+      }
+      const ids = [...site.ids].filter((id) => heroIds.has(id));
+      landmarkMeshes.push({ mb, b: { id: ids[0] || 0, landmark: site.key, name: site.name, base: 0, top: 0 }, bcx, bcz, site: { key: site.key, osmIds: [...site.ids] } });
+      for (const b of heroRows.filter((q) => site.ids.has(q.id))) {
+        const [cx, cz] = centroid(cleanRing(b.ring));
+        buildingRows.push({ id: b.id, name: b.name || '', landmark: b.landmark || site.key, file: `SM_Landmark_${site.key}.glb`, cell: cellIx(cx, cz), centroid: [+cx.toFixed(2), +cz.toFixed(2)], base: b.base, bottom: b.base, top: b.top, datum: b.y0, f0: 3.4, pitch: 3.4, family: 'Hero', roof: 'hero', roofTag: b.roof || '', raised: false, mode: 'hero' });
+      }
+    }
+    stats.heroes = { sites: sites.map((s) => s.key), rows: heroRows.length };
   }
   stats.buildings = { planned: plan.length, written: buildingRows.length, landmarks: landmarkMeshes.length, droppedCoincidentWalls: droppedWalls, roofs: rs };
   log('buildings', JSON.stringify(stats.buildings));

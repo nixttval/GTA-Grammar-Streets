@@ -61,12 +61,17 @@
    },
    "storeys": 3,
    "heightM": {
-    "hall": "~20 [I]",
-    "clockTower": 87.47,
-    "clockTowerNote": "Wikipedia: \"a 64 m clock tower (rising 87.47 m above ground level)\" [S]; map.json part 243893440 height 85"
+    "value": 87.47,
+    "confidence": "sourced",
+    "valueOf": "clockTower",
+    "parts": {
+     "hall": 20,
+     "clockTower": 87.47
+    },
+    "note": "hall: ~20 [I]; Wikipedia: \"a 64 m clock tower (rising 87.47 m above ground level)\" [S]; map.json part 243893440 height 85"
    },
    "features": [
-    "King George Square (south-east) frontage: portico of Corinthian columns carrying a sculpted tympanum, Ionic columns either side [S]",
+    "King George Square frontage (faces north-east: the square/busway station centroid in map.json is ~(290,530) vs hall centroid (253,599)) [I direction]: portico of Corinthian columns carrying a sculpted tympanum, Ionic columns either side [S]",
     "lion heads above columns [S]",
     "four clock faces 4.8 m diameter, Westminster chimes, observation platform above clocks [S]",
     "largest copper dome in the southern hemisphere over the 1,600-seat auditorium [S]"
@@ -117,7 +122,15 @@
      "outline": 10836280,
      "landmark": "city_hall"
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "3",
+    "P2967_qhr": "600065",
+    "P625": [
+     -27.4688,
+     153.024
+    ]
+   }
   },
   {
    "key": "parliament_house",
@@ -141,19 +154,25 @@
     "cast-iron cresting on mansards [I from photo]"
    ],
    "wallHex": "#c8a78c",
-   "wallHexNote": "sampled: Wikipedia lead photo (Parliament_House,_Brisbane), lit facade ~#a7877f in part shade; lifted for sun",
+   "wallHexNote": "adjusted estimate: median of a part-shaded facade patch in Commons File:QueenslandBuilding0005.jpg measured #a7877f; lightened by eye for full sun. Photo uploaded 2008 (cars suggest it may be older)",
    "trimHex": "#d9bfa6",
    "roof": {
     "form": "curved (convex) mansard dome over the George/Alice corner pavilion; tall pyramidal mansards with iron cresting over end pavilions; hipped roofs between",
     "material": "sheet copper [S]",
     "colourHex": "#6a5552",
-    "note": "copper currently reads dark brown/grey-mauve in photos, NOT green [I]; map.json roofColour \"green\" is doubtful"
+    "note": "copper reads dark brown/grey-mauve in the one photo checked (uploaded 2008, possibly older); current colour UNVERIFIED, copper may be patinating. Do not overwrite map.json roofColour on this evidence alone"
    },
    "storeys": 3,
    "heightM": {
-    "eaves": "~18 [I]",
-    "domeTop": "~28 [I]",
-    "mapJson": 24
+    "value": 28,
+    "confidence": "inferred",
+    "mapJson": 24,
+    "valueOf": "domeTop",
+    "parts": {
+     "eaves": 18,
+     "domeTop": 28
+    },
+    "note": "eaves: ~18 [I]; domeTop: ~28 [I]"
    },
    "features": [
     "two-level arcaded loggias (round arches on piers with pilasters) along George St and Alice St [I from photo]",
@@ -166,7 +185,7 @@
     "https://en.wikipedia.org/wiki/Parliament_House%2C_Brisbane",
     "https://www.wikidata.org/wiki/Q153825",
     "https://apps.des.qld.gov.au/heritage-register/detail/?id=600069 (register id; page not reachable from this environment, content taken from the CC-BY Wikipedia transcription)",
-    "https://en.wikipedia.org/wiki/File:Parliament_House,_Brisbane.jpg (lead image used for colour sampling)"
+    "https://commons.wikimedia.org/wiki/File:QueenslandBuilding0005.jpg (Wikipedia lead image; colour sample)"
    ],
    "tier": "curated",
    "osm": [
@@ -189,7 +208,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600069",
+    "P571_inception": "0100",
+    "P625": [
+     -27.4754,
+     153.027
+    ]
+   }
   },
   {
    "key": "old_windmill",
@@ -207,28 +234,32 @@
    "architect": "convict construction; 1861 alterations Charles Tiffin [S]",
    "style": "colonial tower mill",
    "materials": [
-    "stone and brick tower (1839 description) [S]",
-    "rendered/plastered finish, pale cream [I]",
-    "timber floors, iron railing on top platform (1861) [S]"
+    "stone (ashlar, lime mortar) ground and first floors; English-bond clay brick above [S]",
+    "whole exterior rendered in mock-ashlar finish (renewed 1988) [S]",
+    "Brisbane tuff sub-wall/footing [S]",
+    "iron railing, hexagonal timber cabin, timber mast [S]"
    ],
    "wallHex": "#e2d8c2",
    "trimHex": "#cfc3a8",
    "roof": {
-    "form": "flat weatherproof top platform with iron railing (1861) [S]; no cap or sails today [S: stocks removed 1861]",
-    "material": "membrane/lead (hidden) [I]",
+    "form": "cantilevered observation platform with iron railing on top of the tower, carrying a small hexagonal timber cabin (observation house) and a time ball on a timber mast [S]; no cap or sails [S]",
+    "material": "timber cabin, iron railing [S]",
     "colourHex": "#6d6d6a"
    },
    "storeys": 4,
    "heightM": {
-    "approx": "~15 [I]",
+    "value": 16,
+    "confidence": "sourced",
     "mapJson": 21.5,
-    "note": "no published height found; map.json 21.5 m may be high"
+    "valueOf": "height",
+    "note": "\"about 16 m in height\" excluding time ball and mast [S]; base diameter ~8.4 m tapering to ~4.5 m at the top [S]"
    },
    "features": [
-    "tapering circular tower, oldest surviving convict-built structure in Queensland [S]",
-    "small windows on each of four floors [I]",
-    "time-ball / flag mast on top historically [S]",
-    "sits in Observatory Park on the Wickham Terrace ridge [S]"
+    "circular, tapering tower: 8.4 m diameter at base, 4.5 m at top [S]",
+    "mock-ashlar render [S]",
+    "six narrow windows on part of the third floor [S]",
+    "reconstructed flagstaff in the east half of the reserve; low stone wall with piers and iron archway on Wickham Tce [S]",
+    "oldest surviving convict-built structure in Queensland [S]"
    ],
    "sources": [
     "https://en.wikipedia.org/wiki/The_Old_Windmill%2C_Brisbane",
@@ -256,7 +287,14 @@
      "outline": 0,
      "landmark": "windmill"
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600173",
+    "P625": [
+     -27.4653,
+     153.023
+    ]
+   }
   },
   {
    "key": "roma_street_1873",
@@ -288,8 +326,11 @@
    },
    "storeys": 2,
    "heightM": {
-    "approx": "~11 [I]",
-    "mapJson": 10
+    "value": 11,
+    "confidence": "inferred",
+    "mapJson": 10,
+    "valueOf": "approx",
+    "note": "approx: ~11 [I]"
    },
    "features": [
     "symmetrical: two-storey centre, one-storey wings [S]",
@@ -322,7 +363,14 @@
      "outline": 0,
      "landmark": "roma_station"
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "601208",
+    "P625": [
+     -27.4656,
+     153.0187
+    ]
+   }
   },
   {
    "key": "treasury_building",
@@ -353,7 +401,10 @@
    },
    "storeys": 4,
    "heightM": {
-    "approx": "~24, towers ~29 [I]"
+    "value": 24,
+    "confidence": "inferred",
+    "valueOf": "approx",
+    "note": "approx: ~24, towers ~29 [I]"
    },
    "features": [
     "perimeter block around a large central courtyard [S]",
@@ -386,7 +437,17 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P186_material": [
+     "sandstone"
+    ],
+    "P2967_qhr": "600143",
+    "P625": [
+     -27.4717,
+     153.024
+    ]
+   }
   },
   {
    "key": "lands_administration",
@@ -396,8 +457,8 @@
     20588068
    ],
    "match": {
-    "confidence": "probable",
-    "why": "Wikidata point falls inside unnamed OSM way 20588068, which OSM tags wikidata=Q7836793 (Treasury Casino/hotel). The hotel operates in this building. No name corroboration: verify visually"
+    "confidence": "address",
+    "why": "Wikidata point falls inside OSM way 20588068, tagged addr 130 William Street, building=hotel, wikidata=Q7836793 (Treasury Casino; its hotel occupies this building), height 27 m, 3 levels + roof level. Bounded by George/William Sts per the article [S]"
    },
    "name": "Lands Administration Building (George/William Sts, Queens Gardens)",
    "built": "1899-1905 [S]",
@@ -421,7 +482,10 @@
    },
    "storeys": 4,
    "heightM": {
-    "approx": "~24 [I]"
+    "value": 24,
+    "confidence": "inferred",
+    "valueOf": "approx",
+    "note": "approx: ~24 [I]"
    },
    "features": [
     "banded rustication on the lower two storeys supporting a giant-order Ionic colonnade [S]",
@@ -454,7 +518,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600123",
+    "P571_inception": "1905",
+    "P625": [
+     -27.4726,
+     153.025
+    ]
+   }
   },
   {
    "key": "gpo",
@@ -484,7 +556,10 @@
    },
    "storeys": 2,
    "heightM": {
-    "approx": "~14 [I]"
+    "value": 14,
+    "confidence": "inferred",
+    "valueOf": "approx",
+    "note": "approx: ~14 [I]"
    },
    "features": [
     "deep two-storey colonnaded verandahs [S]",
@@ -517,7 +592,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "2",
+    "P625": [
+     -27.468054,
+     153.028161
+    ]
+   }
   },
   {
    "key": "st_stephens_cathedral",
@@ -549,7 +631,13 @@
    },
    "storeys": 1,
    "heightM": {
-    "spires": "~35 [I]"
+    "value": 35,
+    "confidence": "inferred",
+    "valueOf": "spires",
+    "parts": {
+     "spires": 35
+    },
+    "note": "spires: ~35 [I]"
    },
    "features": [
     "twin spire-topped sandstone towers flanking the west front [S]",
@@ -582,7 +670,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600107",
+    "P571_inception": "1922",
+    "P625": [
+     -27.4687,
+     153.029
+    ]
+   }
   },
   {
    "key": "old_st_stephens",
@@ -613,7 +709,10 @@
    },
    "storeys": 1,
    "heightM": {
-    "approx": "~11 to ridge [I]"
+    "value": 11,
+    "confidence": "inferred",
+    "valueOf": "approx",
+    "note": "approx: ~11 to ridge [I]"
    },
    "features": [
     "oldest church building in Brisbane [I]",
@@ -645,7 +744,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600108",
+    "P625": [
+     -27.4688,
+     153.029
+    ]
+   }
   },
   {
    "key": "st_johns_cathedral",
@@ -658,7 +764,7 @@
     "confidence": "name",
     "why": "OSM 26384715 \"Saint Johns Cathedral\" 11 m from Wikidata point"
    },
-   "name": "St John's Cathedral (Anglican), 373 Ann St",
+   "name": "St John's Cathedral (Anglican), Ann St",
    "built": "1901-1910, 1960s, 1989-2009 [S]",
    "architect": "John Loughborough Pearson / F.L. Pearson [S]",
    "style": "Gothic Revival [S]",
@@ -680,7 +786,13 @@
    },
    "storeys": 1,
    "heightM": {
-    "westSpires": "~50 [I]"
+    "value": 50,
+    "confidence": "inferred",
+    "valueOf": "westSpires",
+    "parts": {
+     "westSpires": 50
+    },
+    "note": "westSpires: ~50 [I]"
    },
    "features": [
     "west front towers with massive buttresses, corner turrets and spires [S]",
@@ -712,7 +824,18 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P186_material": [
+     "sandstone"
+    ],
+    "P2967_qhr": "600076",
+    "P571_inception": "1901",
+    "P625": [
+     -27.464,
+     153.03
+    ]
+   }
   },
   {
    "key": "customs_house",
@@ -725,7 +848,7 @@
     "confidence": "osm-tag",
     "why": "OSM 26253545 \"Customs House\" wikidata=Q1146279"
    },
-   "name": "Customs House, 399 Queen St",
+   "name": "Customs House",
    "built": "1886-1889 [S]",
    "architect": "Charles McLay, Colonial Architect's Office [S]",
    "style": "Classical (Victorian Renaissance revival) [S]",
@@ -743,8 +866,11 @@
    },
    "storeys": 2,
    "heightM": {
-    "approx": "~13 walls, dome top ~24 [I]",
-    "mapJson": 20
+    "value": 13,
+    "confidence": "inferred",
+    "mapJson": 20,
+    "valueOf": "approx",
+    "note": "approx: ~13 walls, dome top ~24 [I]"
    },
    "features": [
     "focal point at the bend of Queen St facing the river [S]",
@@ -777,7 +903,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "3",
+    "P2967_qhr": "600156",
+    "P625": [
+     -27.4655,
+     153.031
+    ]
+   }
   },
   {
    "key": "old_museum",
@@ -808,8 +942,11 @@
    },
    "storeys": 2,
    "heightM": {
-    "approx": "~15 eaves, towers ~25 [I]",
-    "mapJson": 14
+    "value": 15,
+    "confidence": "inferred",
+    "mapJson": 14,
+    "valueOf": "approx",
+    "note": "approx: ~15 eaves, towers ~25 [I]"
    },
    "features": [
     "multiple towers incl. a western tower [S]",
@@ -841,7 +978,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600209",
+    "P571_inception": "1891",
+    "P625": [
+     -27.4519,
+     153.029
+    ]
+   }
   },
   {
    "key": "qeii_courts",
@@ -873,8 +1018,11 @@
    },
    "storeys": 19,
    "heightM": {
-    "approx": "~90 [I]",
-    "mapJson": 78
+    "value": 90,
+    "confidence": "inferred",
+    "mapJson": 78,
+    "valueOf": "approx",
+    "note": "approx: ~90 [I]"
    },
    "features": [
     "19 floors [S]",
@@ -905,7 +1053,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "19",
+    "P571_inception": "2012",
+    "P625": [
+     -27.4676,
+     153.021
+    ]
+   }
   },
   {
    "key": "albert_st_uniting",
@@ -936,8 +1092,14 @@
    },
    "storeys": 1,
    "heightM": {
-    "spire": "~40 [I]",
-    "mapJson": 12
+    "value": 40,
+    "confidence": "inferred",
+    "mapJson": 12,
+    "valueOf": "spire",
+    "parts": {
+     "spire": 40
+    },
+    "note": "spire: ~40 [I]"
    },
    "features": [
     "red brick with white stone banding and window dressings (polychrome) [S/I]",
@@ -969,7 +1131,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600066",
+    "P625": [
+     -27.4677,
+     153.024
+    ]
+   }
   },
   {
    "key": "old_government_house",
@@ -1004,7 +1173,10 @@
    },
    "storeys": 2,
    "heightM": {
-    "approx": "~11 [I]"
+    "value": 11,
+    "confidence": "inferred",
+    "valueOf": "approx",
+    "note": "approx: ~11 [I]"
    },
    "features": [
     "two-storey with verandahs and cast-iron balustrades [S]",
@@ -1036,7 +1208,16 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "2",
+    "P2967_qhr": "600118",
+    "P571_inception": "1862",
+    "P625": [
+     -27.4773,
+     153.029
+    ]
+   }
   },
   {
    "key": "brisbane_arcade",
@@ -1065,7 +1246,10 @@
    },
    "storeys": 3,
    "heightM": {
-    "approx": "~14 [I]"
+    "value": 14,
+    "confidence": "inferred",
+    "valueOf": "approx",
+    "note": "approx: ~14 [I]"
    },
    "features": [
     "three storeys, five window bays to each street [S]",
@@ -1098,7 +1282,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600058",
+    "P571_inception": "1923",
+    "P625": [
+     -27.4689,
+     153.025
+    ]
+   }
   },
   {
    "key": "tattersalls_club",
@@ -1112,7 +1304,7 @@
     "confidence": "address",
     "why": "OSM 128689093 at 206 Edward St (infobox address); 140809488 is its building:part"
    },
-   "name": "Tattersalls Club, 215 Queen St / 206 Edward St",
+   "name": "Tattersalls Club (206 Edward St per infobox/map.json)",
    "built": "1925-1926; Queen St wing later (Art Deco) [S]",
    "architect": "Hall & Prentice [I]",
    "style": "Classical Revival (Edward St) / Art Deco (Queen St) [S]",
@@ -1130,7 +1322,10 @@
    },
    "storeys": 4,
    "heightM": {
-    "approx": "~17 [I]"
+    "value": 17,
+    "confidence": "inferred",
+    "valueOf": "approx",
+    "note": "approx: ~17 [I]"
    },
    "features": [
     "Queen St: three bays separated by giant-order pilasters [S]",
@@ -1181,7 +1376,14 @@
      "outline": 128689093,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600093",
+    "P625": [
+     -27.4688,
+     153.027
+    ]
+   }
   },
   {
    "key": "one_william_street",
@@ -1199,8 +1401,10 @@
    "style": "late-modern office tower",
    "storeys": 46,
    "heightM": {
-    "height": 267,
+    "value": 267,
+    "confidence": "sourced",
     "mapJson": 179.1,
+    "valueOf": "height",
     "note": "map.json tower part is ~90 m too low"
    },
    "materials": [
@@ -1215,7 +1419,7 @@
     "colourHex": "#d6d9da"
    },
    "features": [
-    "tallest office tower in Brisbane, by the river at George/Alice Sts [S]",
+    "tallest office tower in Brisbane [S]; George/Alice St corner by the river [I]",
     "shading fins vary by orientation [I]"
    ],
    "sources": [
@@ -1263,6 +1467,16 @@
      "outline": 521115344,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P1101_floors": "46",
+    "P625": [
+     -27.4751,
+     153.026
+    ]
+   },
+   "checks": [
+    "map.json max height 179.1 m vs published 267 m"
    ]
   },
   {
@@ -1280,8 +1494,10 @@
    "style": "residential supertall",
    "storeys": 90,
    "heightM": {
-    "height": 274.3,
-    "mapJson": 269.7
+    "value": 274.3,
+    "confidence": "sourced",
+    "mapJson": 269.7,
+    "valueOf": "height"
    },
    "materials": [
     "glass curtain wall with white balcony/slab edges [I]"
@@ -1324,7 +1540,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "90",
+    "P571_inception": "2018",
+    "P625": [
+     -27.4717,
+     153.029
+    ]
+   }
   },
   {
    "key": "infinity_tower",
@@ -1337,13 +1561,15 @@
     "confidence": "name",
     "why": "OSM \"Meriton Infinity Tower\" tower part 153552187 (249 m) and podium/outline 482352141, 43-47 m from the point"
    },
-   "name": "Infinity Tower, 30 Herschel St",
+   "name": "Infinity Tower",
    "built": "2014 [S]",
    "style": "residential supertall",
    "storeys": 81,
    "heightM": {
-    "height": 262,
-    "mapJson": 249
+    "value": 262,
+    "confidence": "sourced",
+    "mapJson": 249,
+    "valueOf": "height"
    },
    "materials": [
     "reinforced concrete structure [S]",
@@ -1405,7 +1631,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "81",
+    "P571_inception": "2014",
+    "P625": [
+     -27.4678,
+     153.02
+    ]
+   }
   },
   {
    "key": "one_one_one_eagle",
@@ -1424,8 +1658,10 @@
    "style": "high-tech office tower",
    "storeys": 54,
    "heightM": {
-    "height": 194.7,
-    "mapJson": 195
+    "value": 194.7,
+    "confidence": "sourced",
+    "mapJson": 195,
+    "valueOf": "height"
    },
    "materials": [
     "steel structural frame [S]",
@@ -1487,7 +1723,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "53",
+    "P571_inception": "2012",
+    "P625": [
+     -27.4676,
+     153.03
+    ]
+   }
   },
   {
    "key": "riparian_plaza",
@@ -1499,15 +1743,20 @@
     "confidence": "name",
     "why": "OSM 140808831 \"Riparian Plaza\""
    },
-   "name": "Riparian Plaza, 71 Eagle St",
+   "name": "Riparian Plaza",
    "built": "2005 [S]",
    "architect": "Harry Seidler [I]",
    "style": "Seidler late-modern",
    "storeys": 53,
    "heightM": {
-    "roof": 200,
-    "spire": 250,
-    "mapJson": 188
+    "value": 200,
+    "confidence": "sourced",
+    "mapJson": 188,
+    "valueOf": "roof",
+    "parts": {
+     "roof": 200,
+     "spire": 250
+    }
    },
    "materials": [
     "glass curtain wall; lower half is the car-park podium with curved shading [I]"
@@ -1550,7 +1799,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "53",
+    "P571_inception": "2005",
+    "P625": [
+     -27.4681,
+     153.03
+    ]
+   }
   },
   {
    "key": "aurora_tower",
@@ -1563,12 +1820,14 @@
     "confidence": "name",
     "why": "OSM 44173034 \"Aurora Tower\" plus its outline 186424546"
    },
-   "name": "Aurora Tower, 420 Queen St",
+   "name": "Aurora Tower",
    "built": "2006 [S]",
    "style": "residential tower",
    "storeys": 69,
    "heightM": {
-    "height": 207
+    "value": 207,
+    "confidence": "sourced",
+    "valueOf": "height"
    },
    "materials": [
     "blue glass with white concrete balcony bands [I]"
@@ -1627,7 +1886,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "69",
+    "P571_inception": "2006",
+    "P625": [
+     -27.4651,
+     153.03
+    ]
+   }
   },
   {
    "key": "waterfront_place",
@@ -1650,12 +1917,14 @@
     "confidence": "osm-tag",
     "why": "OSM 140804995 wikidata=Q7974089 plus its 11 building:parts 1208436368-1208436378 (outline is 28.5 m; parts carry the tower)"
    },
-   "name": "Waterfront Place, 1 Eagle St",
+   "name": "Waterfront Place",
    "built": "1990 [S]",
    "style": "postmodern office tower",
    "storeys": 40,
    "heightM": {
-    "height": 162
+    "value": 162,
+    "confidence": "sourced",
+    "valueOf": "height"
    },
    "materials": [
     "reflective glass curtain wall [S glass panes]",
@@ -1907,7 +2176,15 @@
      "outline": 140804995,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "40",
+    "P571_inception": "1989",
+    "P625": [
+     -27.4703,
+     153.03
+    ]
+   }
   },
   {
    "key": "santos_place",
@@ -1919,13 +2196,15 @@
     "confidence": "name",
     "why": "OSM 153545818 \"Santos Place\""
    },
-   "name": "Santos Place, 32 Turbot St",
+   "name": "Santos Place",
    "built": "2009 [S]",
    "style": "office tower",
    "storeys": 38,
    "heightM": {
-    "height": 150,
-    "mapJson": 146
+    "value": 150,
+    "confidence": "sourced",
+    "mapJson": 146,
+    "valueOf": "height"
    },
    "materials": [
     "high-performance double glazing with substantial external sun shading [S]",
@@ -1969,7 +2248,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "38",
+    "P571_inception": "2009",
+    "P625": [
+     -27.46861111,
+     153.02083333
+    ]
+   }
   },
   {
    "key": "queen_480",
@@ -1986,8 +2273,10 @@
    "style": "office tower",
    "storeys": 34,
    "heightM": {
-    "height": 153,
+    "value": 153,
+    "confidence": "sourced",
     "mapJson": 57.2,
+    "valueOf": "height",
     "note": "map.json is ~96 m too low"
    },
    "materials": [
@@ -2030,6 +2319,15 @@
      "outline": 0,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P625": [
+     -27.4644,
+     153.0307
+    ]
+   },
+   "checks": [
+    "map.json max height 57.2 m vs published 153 m"
    ]
   },
   {
@@ -2043,13 +2341,15 @@
     "confidence": "osm-tag",
     "why": "OSM 138278498 and 138278768 both wikidata=Q5061672"
    },
-   "name": "Central Plaza 1, 345 Queen St",
+   "name": "Central Plaza 1",
    "built": "1988 [S]",
    "style": "postmodern office tower",
    "storeys": 44,
    "heightM": {
-    "height": 174,
-    "mapJson": 174
+    "value": 174,
+    "confidence": "sourced",
+    "mapJson": 174,
+    "valueOf": "height"
    },
    "materials": [
     "granite-clad frame with dark tinted glazing [I, low confidence]"
@@ -2111,7 +2411,15 @@
      "landmark": "",
      "dupRecords": 3
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "44",
+    "P571_inception": "1988",
+    "P625": [
+     -27.4671,
+     153.029
+    ]
+   }
   },
   {
    "key": "soleil",
@@ -2124,12 +2432,14 @@
     "confidence": "name",
     "why": "OSM \"Soleil\" ways 224320346/568836536 within 61 m"
    },
-   "name": "Soleil, 485 Adelaide St",
+   "name": "Soleil",
    "built": "2012 [S]",
    "style": "residential tower",
    "storeys": 74,
    "heightM": {
-    "height": 251
+    "value": 251,
+    "confidence": "sourced",
+    "valueOf": "height"
    },
    "materials": [
     "glass with white balcony bands [I]"
@@ -2188,7 +2498,15 @@
      "outline": 224320346,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "74",
+    "P571_inception": "2012",
+    "P625": [
+     -27.4623,
+     153.032
+    ]
+   }
   },
   {
    "key": "george_300",
@@ -2205,8 +2523,10 @@
    "style": "office tower",
    "storeys": 41,
    "heightM": {
-    "height": 182.2,
-    "mapJson": 182.2
+    "value": 182.2,
+    "confidence": "sourced",
+    "mapJson": 182.2,
+    "valueOf": "height"
    },
    "materials": [
     "glass curtain wall [I]"
@@ -2246,7 +2566,14 @@
      "outline": 1227322381,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2048_height": "264m",
+    "P625": [
+     -27.4701,
+     153.022
+    ]
+   }
   },
   {
    "key": "the_one",
@@ -2263,8 +2590,10 @@
    "style": "residential supertall",
    "storeys": 82,
    "heightM": {
-    "height": 274,
-    "mapJson": 264
+    "value": 274,
+    "confidence": "sourced",
+    "mapJson": 264,
+    "valueOf": "height"
    },
    "materials": [
     "glass with white horizontal bands [I]"
@@ -2315,8 +2644,8 @@
     1568527389
    ],
    "match": {
-    "confidence": "probable",
-    "why": "Wikidata point within 8 m of unnamed tower part 1568527388 (189.2 m vs 183.7 m listed) and podium part 1568527389 (outline 1568527390). No name tag"
+    "confidence": "levels",
+    "why": "Wikidata point within 8 m of unnamed tower part 1568527388 tagged building:levels=47 (list: 47 floors) and 189.2 m (list 183.7 m); podium part 1568527389 (outline 1568527390). No name tag"
    },
    "name": "443 Queen Street",
    "built": "2023 [S]",
@@ -2324,8 +2653,10 @@
    "style": "subtropical residential tower",
    "storeys": 47,
    "heightM": {
-    "height": 183.7,
-    "mapJson": 189.2
+    "value": 183.7,
+    "confidence": "sourced",
+    "mapJson": 189.2,
+    "valueOf": "height"
    },
    "materials": [
     "exposed white concrete frame with deep sun-shading and vertical green walls; perforated \"breathing\" open atriums [I]"
@@ -2389,7 +2720,14 @@
      "outline": 1568527390,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "47",
+    "P625": [
+     -27.46497,
+     153.031491
+    ]
+   }
   },
   {
    "key": "brisbane_square",
@@ -2409,13 +2747,15 @@
     "confidence": "osm-tag",
     "why": "OSM relation 963343037 wikidata=Q4968615; all building:parts with that outline"
    },
-   "name": "Brisbane Square, 266 George St",
+   "name": "Brisbane Square",
    "built": "2006 [S]",
    "architect": "Denton Corker Marshall [I]",
    "style": "late-modern office tower",
    "storeys": 38,
    "heightM": {
-    "height": 151
+    "value": 151,
+    "confidence": "sourced",
+    "valueOf": "height"
    },
    "materials": [
     "grey-white aluminium grid facade with glazing [I]",
@@ -2620,7 +2960,15 @@
      "outline": 963343037,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "37",
+    "P571_inception": "2006",
+    "P625": [
+     -27.4707,
+     153.022
+    ]
+   }
   },
   {
    "key": "george_275",
@@ -2638,7 +2986,9 @@
    "style": "office tower",
    "storeys": 32,
    "heightM": {
-    "height": 171
+    "value": 171,
+    "confidence": "sourced",
+    "valueOf": "height"
    },
    "materials": [
     "glass curtain wall with exposed structure [I]"
@@ -2696,7 +3046,15 @@
      "outline": 144178323,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "32",
+    "P571_inception": "2009",
+    "P625": [
+     -27.4698,
+     153.023
+    ]
+   }
   },
   {
    "key": "riverside_centre",
@@ -2708,7 +3066,7 @@
     "confidence": "osm-tag",
     "why": "OSM 134816031 wikidata=Q7338447 (a nearby footprint 136558075 also has addr 123 Eagle St but was not adopted)"
    },
-   "name": "Riverside Centre, 123 Eagle St",
+   "name": "Riverside Centre",
    "built": "1986 [I]",
    "architect": "Harry Seidler [I]",
    "style": "Seidler modernist",
@@ -2754,7 +3112,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "40",
+    "P571_inception": "1986",
+    "P625": [
+     -27.4672,
+     153.03
+    ]
+   }
   },
   {
    "key": "george_400",
@@ -2771,7 +3137,9 @@
    "style": "office tower",
    "storeys": 34,
    "heightM": {
-    "height": 150
+    "value": 150,
+    "confidence": "sourced",
+    "valueOf": "height"
    },
    "materials": [
     "glass curtain wall [I]"
@@ -2810,7 +3178,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "34",
+    "P571_inception": "2009",
+    "P625": [
+     -27.4687,
+     153.021
+    ]
+   }
   },
   {
    "key": "skyline_apartments",
@@ -2828,7 +3204,9 @@
    "style": "residential tower",
    "storeys": 48,
    "heightM": {
-    "height": 150
+    "value": 150,
+    "confidence": "sourced",
+    "valueOf": "height"
    },
    "materials": [
     "glass and white balcony bands [I]"
@@ -2885,6 +3263,75 @@
      "levels": 47,
      "part": true,
      "outline": 236155562,
+     "landmark": ""
+    }
+   ],
+   "wikidata": {
+    "P1101_floors": "47",
+    "P571_inception": "2007",
+    "P625": [
+     -27.4629,
+     153.033
+    ]
+   }
+  },
+  {
+   "key": "brisbane_180",
+   "qid": null,
+   "osmIds": [
+    243870312
+   ],
+   "match": {
+    "confidence": "name",
+    "why": "OSM 243870312 named \"180 Brisbane\", addr 180 Ann St, 34 levels, 152 m (list: 152 m, 34 floors)"
+   },
+   "name": "180 Brisbane (180 Ann St)",
+   "built": "2015 [S]",
+   "style": "office tower",
+   "storeys": 34,
+   "heightM": {
+    "value": 152,
+    "confidence": "sourced",
+    "mapJson": 152,
+    "valueOf": "height"
+   },
+   "materials": [
+    "glass curtain wall with a large printed/patterned image on the facade [S image; I technique]"
+   ],
+   "wallHex": "#b9c5cc",
+   "trimHex": "#e6e9ea",
+   "glassHex": "#6f8c9c",
+   "roof": {
+    "form": "flat [I]",
+    "material": "metal",
+    "colourHex": "#b2b9bd"
+   },
+   "features": [
+    "\"Notable for the large image of the course of the Brisbane River on its facade\" [S]"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/180_Brisbane",
+    "https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane"
+   ],
+   "tier": "curated",
+   "osm": [
+    {
+     "id": 243870312,
+     "name": "180 Brisbane",
+     "centroidXZ": [
+      349.8,
+      375.3
+     ],
+     "style": "glass",
+     "cls": "commercial",
+     "roof": "flat",
+     "colour": "",
+     "roofColour": "",
+     "material": "",
+     "height": 152,
+     "levels": 34,
+     "part": false,
+     "outline": 0,
      "landmark": ""
     }
    ]
@@ -2945,7 +3392,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P571_inception": "1862",
+    "P625": [
+     -27.473173,
+     153.017423
+    ]
+   }
   },
   {
    "key": "gallery_of_modern_art",
@@ -3003,7 +3457,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P571_inception": "2013",
+    "P625": [
+     -27.470606,
+     153.017235
+    ]
+   }
   },
   {
    "key": "169_mary_street",
@@ -3074,7 +3535,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "3",
+    "P2967_qhr": "600132",
+    "P625": [
+     -27.4707,
+     153.03
+    ]
+   }
   },
   {
    "key": "mcdonnell_east_ltd_building",
@@ -3084,7 +3553,7 @@
     153545832
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 414 George Street",
     "via": {
      "153545832": "addr 414 George Street"
@@ -3141,7 +3610,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600120",
+    "P625": [
+     -27.4683,
+     153.02
+    ]
+   }
   },
   {
    "key": "171_edward_street",
@@ -3202,6 +3678,12 @@
      "landmark": ""
     }
    ],
+   "wikidata": {
+    "P625": [
+     -27.469114,
+     153.0279
+    ]
+   },
    "note": "Wikipedia infobox (floor_count 81) appears to describe a proposed tower, not the existing building (OSM \"Hermes\"); storeys dropped"
   },
   {
@@ -3212,7 +3694,7 @@
     141278384
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 120 Queen Street",
     "via": {
      "141278384": "addr 120 Queen Street"
@@ -3268,7 +3750,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600139",
+    "P625": [
+     -27.46960833,
+     153.02478333
+    ]
+   }
   },
   {
    "key": "138_mary_street",
@@ -3336,7 +3825,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600131",
+    "P625": [
+     -27.4709,
+     153.028
+    ]
+   }
   },
   {
    "key": "britannia_foundry",
@@ -3346,7 +3842,7 @@
     48850878
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 210 Alice Street",
     "via": {
      "48850878": "addr 210 Alice Street"
@@ -3406,7 +3902,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600068",
+    "P625": [
+     -27.4724,
+     153.03
+    ]
+   }
   },
   {
    "key": "regent_theatre",
@@ -3416,7 +3919,7 @@
     1357127285
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 167 Queen Street",
     "via": {
      "1357127285": "addr 167 Queen Street"
@@ -3477,7 +3980,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600140",
+    "P625": [
+     -27.4699,
+     153.027
+    ]
+   }
   },
   {
    "key": "brisbane_magistrates_court_building",
@@ -3535,7 +4045,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "14",
+    "P625": [
+     -27.4679,
+     153.022
+    ]
+   }
   },
   {
    "key": "wintergarden",
@@ -3593,6 +4110,16 @@
      "outline": 0,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P571_inception": "1982",
+    "P625": [
+     -27.4692,
+     153.027
+    ]
+   },
+   "checks": [
+    "map.json footprint is 25.2 m tall but the building has 2 storeys: the match may cover a newer tower on the same lot, or map heights are wrong. CHECK"
    ]
   },
   {
@@ -3663,7 +4190,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600086",
+    "P571_inception": "1905",
+    "P625": [
+     -27.4655,
+     153.027
+    ]
+   }
   },
   {
    "key": "queensland_government_printing_office",
@@ -3674,7 +4209,7 @@
     141453775
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 110 George Street; address 84 William Street",
     "via": {
      "141453765": "addr 110 George Street",
@@ -3755,7 +4290,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600114",
+    "P625": [
+     -27.4731,
+     153.025
+    ]
+   }
   },
   {
    "key": "youngs_building",
@@ -3767,7 +4309,7 @@
     49748207
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 93–103 Edward Street; address 93–103 Edward Street; address 93–103 Edward Street",
     "via": {
      "49748205": "addr 103 Edward Street",
@@ -3866,7 +4408,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600102",
+    "P625": [
+     -27.4702,
+     153.0292
+    ]
+   }
   },
   {
    "key": "first_church_of_christ_scientist",
@@ -3934,7 +4483,14 @@
      "landmark": "",
      "dupRecords": 4
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "650017",
+    "P625": [
+     -27.467084,
+     153.016856
+    ]
+   }
   },
   {
    "key": "rs_exton_and_co_building",
@@ -3944,7 +4500,7 @@
     49233018
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 333 Ann Street",
     "via": {
      "49233018": "addr 333 Ann Street"
@@ -4000,7 +4556,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "601142",
+    "P625": [
+     -27.4648,
+     153.028
+    ]
+   }
   },
   {
    "key": "main_roads_building",
@@ -4010,7 +4573,7 @@
     26385530
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 477 Boundary Street",
     "via": {
      "26385530": "addr 477 Boundary Street"
@@ -4069,7 +4632,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "602830",
+    "P625": [
+     -27.4601,
+     153.023
+    ]
+   }
   },
   {
    "key": "naldham_house",
@@ -4133,7 +4703,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600133",
+    "P625": [
+     -27.4701,
+     153.03
+    ]
+   }
   },
   {
    "key": "shell_house",
@@ -4143,7 +4720,7 @@
     185028090
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 301 Ann Street",
     "via": {
      "185028090": "addr 301 Ann Street"
@@ -4199,7 +4776,13 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P625": [
+     -27.4652,
+     153.028
+    ]
+   }
   },
   {
    "key": "the_deanery",
@@ -4209,7 +4792,7 @@
     106225770
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"The Deanery\" 34m",
     "via": {
      "106225770": "name@34m"
@@ -4269,7 +4852,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600078",
+    "P625": [
+     -27.4638,
+     153.031
+    ]
+   }
   },
   {
    "key": "hunters_buildings",
@@ -4280,7 +4870,7 @@
     141002668
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 179–191 George Street; address 179–191 George Street",
     "via": {
      "129998387": "addr 185 George Street",
@@ -4360,7 +4950,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600116",
+    "P625": [
+     -27.4713,
+     153.024
+    ]
+   }
   },
   {
    "key": "ann_street_presbyterian_church",
@@ -4370,7 +4967,7 @@
     101469384
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Ann Street Presbyterian Church\" 4m",
     "via": {
      "101469384": "name@4m"
@@ -4429,7 +5026,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600071",
+    "P571_inception": "1848",
+    "P625": [
+     -27.467982970769288,
+     153.02447524972882
+    ]
+   }
   },
   {
    "key": "queensland_brewery_company_building",
@@ -4439,7 +5044,7 @@
     236155563
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 501 Ann Street",
     "via": {
      "236155563": "addr 501 Ann Street"
@@ -4496,7 +5101,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600080",
+    "P625": [
+     -27.4616,
+     153.032
+    ]
+   }
   },
   {
    "key": "coronation_hotel",
@@ -4566,7 +5178,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600298",
+    "P625": [
+     -27.4712,
+     153.015
+    ]
+   }
   },
   {
    "key": "uptown",
@@ -4577,7 +5196,7 @@
     246103012
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Uptown Brisbane\" 62m",
     "via": {
      "141001636": "name@62m",
@@ -4645,6 +5264,15 @@
      "outline": 141001636,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P625": [
+     -27.47,
+     153.025
+    ]
+   },
+   "checks": [
+    "map.json footprint is 50 m tall but the building has 3 storeys: the match may cover a newer tower on the same lot, or map heights are wrong. CHECK"
    ]
   },
   {
@@ -4655,7 +5283,7 @@
     106225768
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 417 Ann Street",
     "via": {
      "106225768": "addr 417 Ann Street"
@@ -4714,7 +5342,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600077",
+    "P625": [
+     -27.4635,
+     153.03
+    ]
+   }
   },
   {
    "key": "macarthur_chambers",
@@ -4782,7 +5417,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600147",
+    "P625": [
+     -27.4684,
+     153.0273
+    ]
+   }
   },
   {
    "key": "metro_arts_theatre",
@@ -4849,7 +5491,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600090",
+    "P625": [
+     -27.4701,
+     153.029
+    ]
+   }
   },
   {
    "key": "webber_house",
@@ -4919,7 +5568,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600079",
+    "P625": [
+     -27.4632,
+     153.0305
+    ]
+   }
   },
   {
    "key": "queensland_club",
@@ -4929,7 +5585,7 @@
     28741969
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"The Queensland Club\" 36m",
     "via": {
      "28741969": "name@36m"
@@ -4984,7 +5640,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600113",
+    "P625": [
+     -27.4743,
+     153.027
+    ]
+   }
   },
   {
    "key": "bank_of_new_south_wales_building",
@@ -5053,6 +5716,16 @@
      "outline": 0,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600154",
+    "P625": [
+     -27.471,
+     153.024
+    ]
+   },
+   "checks": [
+    "map.json footprint is 52 m tall but the building has 6 storeys: the match may cover a newer tower on the same lot, or map heights are wrong. CHECK"
    ]
   },
   {
@@ -5060,15 +5733,13 @@
    "qid": "Q3486465",
    "qhr": null,
    "osmIds": [
-    497078293,
-    788099067
+    497078293
    ],
    "match": {
     "confidence": "osm-tag",
-    "why": "OSM wikidata=Q3486465; name \"Skyneedle Apartments\" 71m",
+    "why": "OSM wikidata=Q3486465",
     "via": {
-     "497078293": "osm-wikidata-tag",
-     "788099067": "name@71m"
+     "497078293": "osm-wikidata-tag"
     }
    },
    "name": "The Skyneedle",
@@ -5112,27 +5783,14 @@
      "part": true,
      "outline": 0,
      "landmark": ""
-    },
-    {
-     "id": 788099067,
-     "name": "Skyneedle Apartments",
-     "centroidXZ": [
-      -651.3,
-      1532
-     ],
-     "style": "concrete",
-     "cls": "apartments",
-     "roof": "flat",
-     "colour": "",
-     "roofColour": "",
-     "material": "",
-     "height": 40.8,
-     "levels": 12,
-     "part": false,
-     "outline": 0,
-     "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P625": [
+     -27.477,
+     153.015
+    ]
+   }
   },
   {
    "key": "hardy_brothers_building",
@@ -5142,7 +5800,7 @@
     141278409
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 116 Queen Street",
     "via": {
      "141278409": "addr 116 Queen Street"
@@ -5199,7 +5857,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600138",
+    "P625": [
+     -27.4699,
+     153.025
+    ]
+   }
   },
   {
    "key": "old_mineral_house",
@@ -5209,7 +5874,7 @@
     48850876
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 2 Edward Street",
     "via": {
      "48850876": "addr 2 Edward Street"
@@ -5266,7 +5931,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600092",
+    "P625": [
+     -27.4722,
+     153.03
+    ]
+   }
   },
   {
    "key": "160_ann_street",
@@ -5276,7 +5948,7 @@
     141457309
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 160 Ann Street",
     "via": {
      "141457309": "addr 160 Ann Street"
@@ -5324,7 +5996,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P571_inception": "1972",
+    "P625": [
+     -27.46708333,
+     153.02427778
+    ]
+   }
   },
   {
    "key": "mooneys_building",
@@ -5334,7 +6013,7 @@
     49748167
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 130-132 Mary Street",
     "via": {
      "49748167": "addr 130 Mary Street"
@@ -5395,7 +6074,102 @@
      "outline": 0,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600130",
+    "P625": [
+     -27.4712,
+     153.028
+    ]
+   },
+   "checks": [
+    "map.json footprint is 69.2 m tall but the building has 2 storeys: the match may cover a newer tower on the same lot, or map heights are wrong. CHECK"
    ]
+  },
+  {
+   "key": "roundhouse_theatre",
+   "qid": "Q19878186",
+   "qhr": null,
+   "osmIds": [
+    1510750222,
+    60115947
+   ],
+   "match": {
+    "confidence": "name",
+    "why": "name \"La Boite Roundhouse Theatre\" 51m",
+    "via": {
+     "60115947": "outline-of-matched-part",
+     "1510750222": "name@51m"
+    }
+   },
+   "name": "Roundhouse Theatre",
+   "style": null,
+   "architect": null,
+   "built": null,
+   "materials": [],
+   "materialEvidence": [],
+   "wallHex": null,
+   "trimHex": null,
+   "roof": {
+    "form": null,
+    "material": null,
+    "colourHex": null,
+    "evidence": []
+   },
+   "storeys": null,
+   "heightM": null,
+   "features": [],
+   "tier": "auto",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Roundhouse_Theatre",
+    "https://www.wikidata.org/wiki/Q19878186"
+   ],
+   "osm": [
+    {
+     "id": 1510750222,
+     "name": "La Boite Roundhouse Theatre",
+     "centroidXZ": [
+      -742.4,
+      -917.3
+     ],
+     "style": "render",
+     "cls": "other",
+     "roof": "flat",
+     "colour": "",
+     "roofColour": "",
+     "material": "",
+     "height": 17.2,
+     "levels": 4,
+     "part": true,
+     "outline": 60115947,
+     "landmark": ""
+    },
+    {
+     "id": 60115947,
+     "name": "The Works",
+     "centroidXZ": [
+      -741.9,
+      -941.4
+     ],
+     "style": "brick",
+     "cls": "other",
+     "roof": "flat",
+     "colour": "",
+     "roofColour": "",
+     "material": "",
+     "height": 17.2,
+     "levels": 4,
+     "part": false,
+     "outline": 0,
+     "landmark": ""
+    }
+   ],
+   "wikidata": {
+    "P625": [
+     -27.4552,
+     153.014
+    ]
+   }
   },
   {
    "key": "ballow_chambers",
@@ -5405,7 +6179,7 @@
     187141408
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 121 Wickham Terrace",
     "via": {
      "187141408": "addr 121 Wickham Terrace"
@@ -5461,7 +6235,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600164",
+    "P625": [
+     -27.4644,
+     153.026
+    ]
+   }
   },
   {
    "key": "united_service_club_premises",
@@ -5471,7 +6252,7 @@
     188543073
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 183 Wickham Terrace",
     "via": {
      "188543073": "addr 183 Wickham Terrace"
@@ -5532,7 +6313,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "601776",
+    "P625": [
+     -27.4648,
+     153.024
+    ]
+   }
   },
   {
    "key": "museum_of_lands_mapping_and_surveying",
@@ -5542,7 +6330,7 @@
     13605503
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 317 Edward Street",
     "via": {
      "13605503": "addr 317 Edward Street"
@@ -5590,7 +6378,13 @@
      "outline": 13605501,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P625": [
+     -27.4651,
+     153.025
+    ]
+   }
   },
   {
    "key": "palings_building",
@@ -5600,7 +6394,7 @@
     141281678
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 86 Queen Street",
     "via": {
      "141281678": "addr 86 Queen Street"
@@ -5656,7 +6450,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600161",
+    "P625": [
+     -27.4701,
+     153.024
+    ]
+   }
   },
   {
    "key": "r_martin_co_building",
@@ -5666,7 +6467,7 @@
     49748197
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 41 Edward Street",
     "via": {
      "49748197": "addr 41 Edward Street"
@@ -5724,7 +6525,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600099",
+    "P625": [
+     -27.4711,
+     153.03
+    ]
+   }
   },
   {
    "key": "commonwealth_law_courts",
@@ -5734,7 +6542,7 @@
     153546468
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Commonwealth Law Courts\" 15m",
     "via": {
      "153546468": "name@15m"
@@ -5782,7 +6590,13 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P625": [
+     -27.469,
+     153.02
+    ]
+   }
   },
   {
    "key": "victory_hotel",
@@ -5840,7 +6654,13 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P625": [
+     -27.4699,
+     153.0287
+    ]
+   }
   },
   {
    "key": "people_s_palace",
@@ -5850,7 +6670,7 @@
     1188913743
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 308 Edward Street",
     "via": {
      "1188913743": "addr 308 Edward Street"
@@ -5910,6 +6730,16 @@
      "outline": 0,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600096",
+    "P625": [
+     -27.467,
+     153.025
+    ]
+   },
+   "checks": [
+    "map.json footprint is 37.2 m tall but the building has 5 storeys: the match may cover a newer tower on the same lot, or map heights are wrong. CHECK"
    ]
   },
   {
@@ -5979,7 +6809,89 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "3",
+    "P2967_qhr": "600119",
+    "P625": [
+     -27.4744,
+     153.027
+    ]
+   }
+  },
+  {
+   "key": "manor_apartment_hotel",
+   "qid": "Q6751307",
+   "qhr": 600150,
+   "osmIds": [
+    93414426
+   ],
+   "match": {
+    "confidence": "name",
+    "why": "name \"The Manor Apartment Hotel\" 26m",
+    "via": {
+     "93414426": "name@26m"
+    }
+   },
+   "name": "Manor Apartment Hotel",
+   "style": null,
+   "architect": "Hennessey, Hennessey & Co",
+   "built": "1930–1931",
+   "materials": [
+    "Brisbane tuff [auto]",
+    "Benedict stone [auto]",
+    "concrete [auto]"
+   ],
+   "materialEvidence": [
+    "The building has a concrete encased steel frame with concrete floors and is faced in Benedict Stone, the colours of which range from green to pink (a property of Brisbane tuff)."
+   ],
+   "wallHex": "#a8908a",
+   "trimHex": "#e0d6bd",
+   "roof": {
+    "form": "parapet",
+    "material": "terracotta tile",
+    "colourHex": "#a8553a",
+    "evidence": [
+     "Behind the parapet the building has an interesting roofscape of steeply pitched terracotta tiled roofs, one above the caretakers quarters and another over the lift room on the eleventh floor."
+    ]
+   },
+   "storeys": 10,
+   "heightM": null,
+   "features": [],
+   "tier": "auto",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Manor_Apartment_Hotel",
+    "https://www.wikidata.org/wiki/Q6751307",
+    "https://apps.des.qld.gov.au/heritage-register/detail/?id=600150 (register id via Wikidata P2967; page not reachable from here)"
+   ],
+   "osm": [
+    {
+     "id": 93414426,
+     "name": "The Manor Apartment Hotel",
+     "centroidXZ": [
+      715.4,
+      462.6
+     ],
+     "style": "concrete",
+     "cls": "commercial",
+     "roof": "flat",
+     "colour": "",
+     "roofColour": "",
+     "material": "",
+     "height": 40,
+     "levels": 10,
+     "part": false,
+     "outline": 0,
+     "landmark": ""
+    }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600150",
+    "P625": [
+     -27.4676,
+     153.028
+    ]
+   }
   },
   {
    "key": "treasury_hotel",
@@ -6044,7 +6956,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600115",
+    "P625": [
+     -27.4715,
+     153.024
+    ]
+   }
   },
   {
    "key": "naval_offices",
@@ -6054,7 +6973,7 @@
     24317203
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Naval Offices\" 34m",
     "via": {
      "24317203": "name@34m"
@@ -6114,7 +7033,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600101",
+    "P625": [
+     -27.4719,
+     153.031
+    ]
+   }
   },
   {
    "key": "brisbane_convention_exhibition_centre",
@@ -6126,7 +7052,7 @@
     565816564
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Brisbane Convention and Exhibition Centre\" 114m; name \"Brisbane Convention and Exhibition Centre\" 123m; name \"Brisbane Convention and Exhibition Centre\" 16m",
     "via": {
      "145078167": "name@114m",
@@ -6220,7 +7146,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P571_inception": "1995",
+    "P625": [
+     -27.476389,
+     153.018333
+    ]
+   }
   },
   {
    "key": "queensland_performing_arts_centre",
@@ -6280,7 +7213,13 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P625": [
+     -27.475,
+     153.02
+    ]
+   }
   },
   {
    "key": "st_martin_s_house",
@@ -6351,7 +7290,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600075",
+    "P625": [
+     -27.4642,
+     153.0297
+    ]
+   }
   },
   {
    "key": "south_railway_station",
@@ -6421,7 +7367,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600307",
+    "P625": [
+     -27.475,
+     153.0186
+    ]
+   }
   },
   {
    "key": "national_australia_bank",
@@ -6431,7 +7384,7 @@
     90942499
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 308 Queen Street",
     "via": {
      "90942499": "addr 308 Queen Street"
@@ -6490,7 +7443,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600153",
+    "P625": [
+     -27.467,
+     153.028
+    ]
+   }
   },
   {
    "key": "brisbane_administration_centre",
@@ -6500,7 +7460,7 @@
     141295835
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 69 Ann Street",
     "via": {
      "141295835": "addr 69 Ann Street"
@@ -6550,7 +7510,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "22",
+    "P625": [
+     -27.4692,
+     153.023
+    ]
+   }
   },
   {
    "key": "bryntirion",
@@ -6560,7 +7527,7 @@
     118521503
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 287 Wickham Terrace",
     "via": {
      "118521503": "addr 287 Wickham Terrace"
@@ -6617,7 +7584,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600166",
+    "P625": [
+     -27.4648,
+     153.022
+    ]
+   }
   },
   {
    "key": "111_george_street",
@@ -6675,7 +7649,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "31",
+    "P571_inception": "1993",
+    "P625": [
+     -27.472541,
+     153.025456
+    ]
+   }
   },
   {
    "key": "theosophical_society_building",
@@ -6685,7 +7667,7 @@
     646139850
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Theosophical Society (Brisbane Lodge)\" 5m",
     "via": {
      "646139850": "name@5m"
@@ -6744,7 +7726,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600169",
+    "P625": [
+     -27.4639,
+     153.021
+    ]
+   }
   },
   {
    "key": "john_mills_himself_building",
@@ -6813,7 +7802,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600084",
+    "P625": [
+     -27.4717,
+     153.026
+    ]
+   }
   },
   {
    "key": "brisbane_synagogue",
@@ -6823,7 +7819,7 @@
     49748178
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"The Brisbane Synagogue\" 5m",
     "via": {
      "49748178": "name@5m"
@@ -6881,7 +7877,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600127",
+    "P625": [
+     -27.4733,
+     153.027
+    ]
+   }
   },
   {
    "key": "hellesvere",
@@ -6891,7 +7894,7 @@
     172270009
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 436 Upper Roma Street",
     "via": {
      "172270009": "addr 436 Upper Roma Street"
@@ -6951,7 +7954,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600280",
+    "P625": [
+     -27.467,
+     153.012
+    ]
+   }
   },
   {
    "key": "port_office_hotel",
@@ -6961,7 +7971,7 @@
     125140110
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"The Port Office\" 40m; name \"Port Office Hotel\" 14m",
     "via": {
      "125140110": "name@14m"
@@ -7020,7 +8030,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600098",
+    "P625": [
+     -27.4717,
+     153.03
+    ]
+   }
   },
   {
    "key": "catholic_centre",
@@ -7030,7 +8047,7 @@
     140808685
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"The Catholic Centre\" 43m",
     "via": {
      "140808685": "name@43m"
@@ -7086,7 +8103,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600091",
+    "P625": [
+     -27.4694,
+     153.028
+    ]
+   }
   },
   {
    "key": "charlotte_house",
@@ -7097,7 +8121,7 @@
     141195653
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 139–145 Charlotte Street; address 139–145 Charlotte Street",
     "via": {
      "124476472": "addr 145 Charlotte Street",
@@ -7176,6 +8200,16 @@
      "outline": 0,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600082",
+    "P625": [
+     -27.4707,
+     153.028
+    ]
+   },
+   "checks": [
+    "map.json footprint is 45.2 m tall but the building has 4 storeys: the match may cover a newer tower on the same lot, or map heights are wrong. CHECK"
    ]
   },
   {
@@ -7236,7 +8270,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "35",
+    "P625": [
+     -27.4693,
+     153.03
+    ]
+   }
   },
   {
    "key": "smellie_s_building",
@@ -7246,7 +8287,7 @@
     48850877
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 32 Edward Street",
     "via": {
      "48850877": "addr 32 Edward Street"
@@ -7305,7 +8346,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600097",
+    "P625": [
+     -27.4718,
+     153.03
+    ]
+   }
   },
   {
    "key": "king_george_central",
@@ -7315,7 +8363,7 @@
     101469133
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"King George Central\" 12m",
     "via": {
      "101469133": "name@12m"
@@ -7363,7 +8411,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "27",
+    "P571_inception": "2012",
+    "P625": [
+     -27.467878,
+     153.024829
+    ]
+   }
   },
   {
    "key": "the_tivoli",
@@ -7373,7 +8429,7 @@
     1091812882
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"The Tivoli\" 11m",
     "via": {
      "1091812882": "name@11m"
@@ -7421,7 +8477,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P571_inception": "1917",
+    "P625": [
+     -27.45224,
+     153.0315
+    ]
+   }
   },
   {
    "key": "craigston",
@@ -7431,7 +8494,7 @@
     44362503
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 217 Wickham Terrace",
     "via": {
      "44362503": "addr 217 Wickham Terrace"
@@ -7491,7 +8554,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600165",
+    "P625": [
+     -27.4653,
+     153.023
+    ]
+   }
   },
   {
    "key": "family_services_building",
@@ -7563,7 +8633,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600111",
+    "P625": [
+     -27.4717,
+     153.025
+    ]
+   }
   },
   {
    "key": "harris_terrace",
@@ -7629,7 +8706,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600121",
+    "P625": [
+     -27.4739,
+     153.026
+    ]
+   }
   },
   {
    "key": "brisbane_dental_hospital_and_college",
@@ -7700,7 +8784,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "601909",
+    "P625": [
+     -27.4669,
+     153.023
+    ]
+   }
   },
   {
    "key": "commissariat_store",
@@ -7769,7 +8860,19 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "3",
+    "P186_material": [
+     "sandstone"
+    ],
+    "P2967_qhr": "600176",
+    "P571_inception": "1829",
+    "P625": [
+     -27.47327,
+     153.02425
+    ]
+   }
   },
   {
    "key": "123_albert_street",
@@ -7779,7 +8882,7 @@
     140806846
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 123 Albert Street",
     "via": {
      "140806846": "addr 123 Albert Street"
@@ -7800,7 +8903,11 @@
     "evidence": []
    },
    "storeys": 31,
-   "heightM": null,
+   "heightM": {
+    "value": 127,
+    "confidence": "sourced",
+    "note": "Wikidata P2048"
+   },
    "features": [],
    "tier": "auto",
    "sources": [
@@ -7827,7 +8934,16 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "31",
+    "P2048_height": "127m",
+    "P571_inception": "2011",
+    "P625": [
+     -27.4708,
+     153.027
+    ]
+   }
   },
   {
    "key": "brisbane_school_of_arts",
@@ -7837,7 +8953,7 @@
     102234985
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"School of Arts\" 58m",
     "via": {
      "102234985": "name@58m"
@@ -7896,6 +9012,16 @@
      "outline": 0,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600072",
+    "P625": [
+     -27.4672,
+     153.025
+    ]
+   },
+   "checks": [
+    "map.json footprint is 53.2 m tall but the building has 2 storeys: the match may cover a newer tower on the same lot, or map heights are wrong. CHECK"
    ]
   },
   {
@@ -7965,7 +9091,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "601093",
+    "P625": [
+     -27.4736,
+     153.025
+    ]
+   }
   },
   {
    "key": "festival_towers",
@@ -7975,7 +9108,7 @@
     140794397
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Festival Towers\" 40m",
     "via": {
      "140794397": "name@40m"
@@ -8023,7 +9156,15 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "41",
+    "P571_inception": "2006",
+    "P625": [
+     -27.4715,
+     153.027
+    ]
+   }
   },
   {
    "key": "port_office",
@@ -8033,7 +9174,7 @@
     48850870
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"The Port Office\" 67m; name \"Port Office Hotel\" 114m",
     "via": {
      "48850870": "name@67m"
@@ -8090,7 +9231,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600088",
+    "P625": [
+     -27.4714,
+     153.031
+    ]
+   }
   },
   {
    "key": "spencers_building",
@@ -8100,7 +9248,7 @@
     49748199
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 49–51 Edward Street",
     "via": {
      "49748199": "addr 51 Edward Street"
@@ -8157,7 +9305,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600100",
+    "P625": [
+     -27.471,
+     153.03
+    ]
+   }
   },
   {
    "key": "orient_hotel",
@@ -8227,7 +9382,89 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "602122",
+    "P625": [
+     -27.46267222,
+     153.03101667
+    ]
+   }
+  },
+  {
+   "key": "inchcolm_spring_hill",
+   "qid": "Q19874558",
+   "qhr": 600170,
+   "osmIds": [
+    186079887
+   ],
+   "match": {
+    "confidence": "name",
+    "why": "name \"The Inchcolm\" 12m",
+    "via": {
+     "186079887": "name@12m"
+    }
+   },
+   "name": "Inchcolm, Spring Hill",
+   "style": null,
+   "architect": "Eric P Trewern",
+   "built": "1930",
+   "materials": [
+    "face brick [auto]",
+    "render [auto]",
+    "sandstone [auto]"
+   ],
+   "materialEvidence": [
+    "The Georgian-style facade is of English bond face red brickwork, contrasted with rendered detailing.",
+    "The ground floor level is rendered and scored to resemble ashlar, and the small projecting arched entrance is crowned by a cornice and parapet.",
+    "The stairwell walls are rendered and pointed to resemble stone work."
+   ],
+   "wallHex": "#9a5640",
+   "trimHex": "#e3dac6",
+   "roof": {
+    "form": null,
+    "material": null,
+    "colourHex": null,
+    "evidence": []
+   },
+   "storeys": 4,
+   "heightM": null,
+   "features": [],
+   "tier": "auto",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Inchcolm%2C_Spring_Hill",
+    "https://www.wikidata.org/wiki/Q19874558",
+    "https://apps.des.qld.gov.au/heritage-register/detail/?id=600170 (register id via Wikidata P2967; page not reachable from here)"
+   ],
+   "osm": [
+    {
+     "id": 186079887,
+     "name": "The Inchcolm",
+     "centroidXZ": [
+      581.7,
+      84
+     ],
+     "style": "concrete",
+     "cls": "other",
+     "roof": "flat",
+     "colour": "",
+     "roofColour": "",
+     "material": "",
+     "height": 25.2,
+     "levels": 6,
+     "part": false,
+     "outline": 0,
+     "landmark": ""
+    }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600170",
+    "P571_inception": "1998",
+    "P625": [
+     -27.4643,
+     153.027
+    ]
+   }
   },
   {
    "key": "st_luke_s_church_of_england",
@@ -8294,7 +9531,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600083",
+    "P625": [
+     -27.4722,
+     153.025
+    ]
+   }
   },
   {
    "key": "bille_brown_theatre",
@@ -8352,7 +9596,13 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P625": [
+     -27.471995,
+     153.014215
+    ]
+   }
   },
   {
    "key": "macarthur_central",
@@ -8431,7 +9681,13 @@
      "outline": 140809005,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P625": [
+     -27.4684,
+     153.027
+    ]
+   }
   },
   {
    "key": "drill_shed_fortitude_valley",
@@ -8501,7 +9757,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "602797",
+    "P625": [
+     -27.4531,
+     153.03
+    ]
+   }
   },
   {
    "key": "st_stephens_school",
@@ -8568,7 +9831,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600106",
+    "P625": [
+     -27.4691,
+     153.029
+    ]
+   }
   },
   {
    "key": "aubigny_north_quay",
@@ -8627,6 +9897,12 @@
      "landmark": ""
     }
    ],
+   "wikidata": {
+    "P625": [
+     -27.4671,
+     153.017
+    ]
+   },
    "note": "OSM models Aubigny as a building:part (1208471258) of the First Church of Christ, Scientist outline 28485566"
   },
   {
@@ -8637,7 +9913,7 @@
     16381172
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Wickham Terrace Car Park\" 23m",
     "via": {
      "16381172": "name@23m"
@@ -8695,7 +9971,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "601511",
+    "P625": [
+     -27.465,
+     153.026
+    ]
+   }
   },
   {
    "key": "queensland_national_bank_south",
@@ -8705,7 +9988,7 @@
     506312539
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 39 Melbourne Street",
     "via": {
      "506312539": "addr 39 Melbourne Street"
@@ -8763,7 +10046,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "602134",
+    "P625": [
+     -27.4739,
+     153.018
+    ]
+   }
   },
   {
    "key": "baptist_city_tabernacle",
@@ -8773,7 +10063,7 @@
     44363539
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"City Tabernacle\" 36m",
     "via": {
      "44363539": "name@36m"
@@ -8832,7 +10122,90 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600175",
+    "P625": [
+     -27.4646,
+     153.025
+    ]
+   }
+  },
+  {
+   "key": "perry_house",
+   "qid": "Q19876955",
+   "qhr": 600103,
+   "osmIds": [
+    140806847
+   ],
+   "match": {
+    "confidence": "address",
+    "why": "address 167 Albert Street",
+    "via": {
+     "140806847": "addr 167 Albert Street"
+    }
+   },
+   "name": "Perry House, Brisbane",
+   "style": null,
+   "architect": "Claude William Chambers",
+   "built": "1911–1923",
+   "materials": [
+    "face brick [auto]",
+    "render [auto]"
+   ],
+   "materialEvidence": [
+    "Originally an eight storeyed, timber frame brickwork construction in the Federation warehouse tradition, this building is set on a two-storey podium of cement render.",
+    "Plain brick piers, linked at each floor level by recessed horizontal bands of cement render, rise from above the podium.",
+    "The original plain brick parapet bore the name \"Perry Bros.",
+    "The strong straight lines of the piers are relieved at both podium and turret levels by the use of arch and keystone elements."
+   ],
+   "wallHex": "#9a5640",
+   "trimHex": "#e3dac6",
+   "roof": {
+    "form": null,
+    "material": null,
+    "colourHex": null,
+    "evidence": [
+     "The corner piers are extended to block-like turrets above the roof line."
+    ]
+   },
+   "storeys": 8,
+   "heightM": null,
+   "features": [],
+   "tier": "auto",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Perry_House%2C_Brisbane",
+    "https://www.wikidata.org/wiki/Q19876955",
+    "https://apps.des.qld.gov.au/heritage-register/detail/?id=600103 (register id via Wikidata P2967; page not reachable from here)"
+   ],
+   "osm": [
+    {
+     "id": 140806847,
+     "name": "Royal Albert Hotel",
+     "centroidXZ": [
+      536.9,
+      765.9
+     ],
+     "style": "glass",
+     "cls": "commercial",
+     "roof": "flat",
+     "colour": "",
+     "roofColour": "",
+     "material": "",
+     "height": 28,
+     "levels": 7,
+     "part": false,
+     "outline": 0,
+     "landmark": ""
+    }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600103",
+    "P625": [
+     -27.4704,
+     153.026
+    ]
+   }
   },
   {
    "key": "castlemaine_perkins_building",
@@ -8842,7 +10215,7 @@
     186247899
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 418–420 Adelaide Street",
     "via": {
      "186247899": "addr 418 Adelaide Street"
@@ -8901,7 +10274,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "602684",
+    "P625": [
+     -27.4635,
+     153.031
+    ]
+   }
   },
   {
    "key": "commonwealth_government_offices",
@@ -8911,7 +10291,7 @@
     90723941
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 232 Adelaide Street",
     "via": {
      "90723941": "addr 232 Adelaide Street"
@@ -8973,7 +10353,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600064",
+    "P625": [
+     -27.4664,
+     153.027
+    ]
+   }
   },
   {
    "key": "masonic_temple",
@@ -9042,7 +10429,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600074",
+    "P625": [
+     -27.465,
+     153.028
+    ]
+   }
   },
   {
    "key": "gardams_building",
@@ -9052,7 +10446,7 @@
     141278427
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 114 Queen Street",
     "via": {
      "141278427": "addr 114 Queen Street"
@@ -9109,7 +10503,14 @@
      "outline": 685763679,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600137",
+    "P625": [
+     -27.4697,
+     153.025
+    ]
+   }
   },
   {
    "key": "lister_house",
@@ -9119,7 +10520,7 @@
     186994808
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 79 Wickham Terrace",
     "via": {
      "186994808": "addr 79 Wickham Terrace"
@@ -9178,7 +10579,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600171",
+    "P625": [
+     -27.4643,
+     153.027
+    ]
+   }
   },
   {
    "key": "st_mary_s_church_south",
@@ -9189,7 +10597,7 @@
     528449595
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 20 Merivale Street; address 20 Merivale Street",
     "via": {
      "528449587": "addr 20 Merivale Street",
@@ -9269,7 +10677,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "602187",
+    "P625": [
+     -27.4739,
+     153.015
+    ]
+   }
   },
   {
    "key": "telecommunications_house",
@@ -9279,7 +10694,7 @@
     108179952
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 283 Elizabeth Street",
     "via": {
      "108179952": "addr 283 Elizabeth Street"
@@ -9336,7 +10751,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600110",
+    "P625": [
+     -27.4683,
+     153.029
+    ]
+   }
   },
   {
    "key": "queensland_academy_for_creative_industries",
@@ -9346,7 +10768,7 @@
     59449250
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "name",
     "why": "name \"Queensland Academy for Creative Industries\" 57m",
     "via": {
      "59449250": "name@57m"
@@ -9394,7 +10816,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P571_inception": "2007",
+    "P625": [
+     -27.4527,
+     153.015
+    ]
+   }
   },
   {
    "key": "wickham_house_spring_hill",
@@ -9463,7 +10892,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "601180",
+    "P625": [
+     -27.4646,
+     153.025
+    ]
+   }
   },
   {
    "key": "all_saints_anglican_church",
@@ -9533,7 +10969,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600168",
+    "P625": [
+     -27.464486,
+     153.028033
+    ]
+   }
   },
   {
    "key": "colonial_mutual_chambers",
@@ -9543,7 +10986,7 @@
     130996364
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 62 Queen Street",
     "via": {
      "130996364": "addr 62 Queen Street"
@@ -9600,7 +11043,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600160",
+    "P625": [
+     -27.4704,
+     153.024
+    ]
+   }
   },
   {
    "key": "queensplaza",
@@ -9658,7 +11108,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P571_inception": "2005",
+    "P625": [
+     -27.4687,
+     153.026
+    ]
+   }
   },
   {
    "key": "transcontinental_hotel",
@@ -9668,7 +11125,7 @@
     153774395
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 462–468 George Street",
     "via": {
      "153774395": "addr 466 George Street"
@@ -9726,7 +11183,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600122",
+    "P625": [
+     -27.4671,
+     153.019
+    ]
+   }
   },
   {
    "key": "rowes_building",
@@ -9791,6 +11255,16 @@
      "outline": 0,
      "landmark": ""
     }
+   ],
+   "wikidata": {
+    "P2967_qhr": "600095",
+    "P625": [
+     -27.4677,
+     153.027
+    ]
+   },
+   "checks": [
+    "map.json footprint is 50 m tall but the building has 5 storeys: the match may cover a newer tower on the same lot, or map heights are wrong. CHECK"
    ]
   },
   {
@@ -9801,7 +11275,7 @@
     654312911
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 288 Herston Road",
     "via": {
      "654312911": "addr 288 Herston Road"
@@ -9862,7 +11336,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "601167",
+    "P625": [
+     -27.4487,
+     153.024
+    ]
+   }
   },
   {
    "key": "old_state_library_building",
@@ -9953,7 +11434,14 @@
      "outline": 23579443,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600177",
+    "P625": [
+     -27.4728,
+     153.024
+    ]
+   }
   },
   {
    "key": "espie_dods_house",
@@ -9963,7 +11451,7 @@
     186995046
    ],
    "match": {
-    "confidence": "name/address",
+    "confidence": "address",
     "why": "address 97 Wickham Terrace",
     "via": {
      "186995046": "addr 97 Wickham Terrace"
@@ -10022,7 +11510,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600172",
+    "P625": [
+     -27.4645,
+     153.027
+    ]
+   }
   },
   {
    "key": "state_law_building",
@@ -10064,8 +11559,9 @@
    },
    "storeys": 30,
    "heightM": {
-    "height": 128,
-    "source": "infobox"
+    "value": 128,
+    "confidence": "sourced",
+    "note": "infobox"
    },
    "features": [],
    "tier": "auto",
@@ -10170,7 +11666,14 @@
      "outline": 141295842,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P1101_floors": "30",
+    "P625": [
+     -27.4689,
+     153.022
+    ]
+   }
   },
   {
    "key": "anzac_square_building",
@@ -10239,7 +11742,14 @@
      "outline": 0,
      "landmark": ""
     }
-   ]
+   ],
+   "wikidata": {
+    "P2967_qhr": "600059",
+    "P625": [
+     -27.4669,
+     153.026
+    ]
+   }
   }
  ],
  "unmatched": [
@@ -10272,7 +11782,10 @@
    },
    "storeys": 1,
    "heightM": {
-    "approx": "~10 above the Ann St podium [I]"
+    "value": 10,
+    "confidence": "inferred",
+    "valueOf": "approx",
+    "note": "approx: ~10 above the Ann St podium [I]"
    },
    "features": [
     "18 columns symbolising 1918 [S]",
@@ -10286,7 +11799,16 @@
     "https://apps.des.qld.gov.au/heritage-register/detail/?id=600062 (register id; page not reachable from this environment, content taken from the CC-BY Wikipedia transcription)"
    ],
    "tier": "curated",
-   "osm": []
+   "osm": [],
+   "wikidata": {
+    "P186_material": [
+     "sandstone"
+    ],
+    "P625": [
+     -27.4663,
+     153.026
+    ]
+   }
   },
   {
    "key": "central_station",
@@ -10323,7 +11845,15 @@
     "https://apps.des.qld.gov.au/heritage-register/detail/?id=600073 (register id; page not reachable from this environment, content taken from the CC-BY Wikipedia transcription)"
    ],
    "tier": "curated",
-   "osm": []
+   "osm": [],
+   "wikidata": {
+    "P2967_qhr": "600073",
+    "P571_inception": "1899",
+    "P625": [
+     -27.4659,
+     153.026
+    ]
+   }
   },
   {
    "key": "roma_street_railway_station",
@@ -11048,25 +12578,6 @@
    ]
   },
   {
-   "key": "roundhouse_theatre",
-   "qid": "Q19878186",
-   "qhr": null,
-   "name": "Roundhouse Theatre",
-   "xz": [
-    -691,
-    -918
-   ],
-   "probableOsmIds": [],
-   "match": {
-    "confidence": "none",
-    "why": "no footprint near the point"
-   },
-   "sources": [
-    "https://en.wikipedia.org/wiki/Roundhouse_Theatre",
-    "https://www.wikidata.org/wiki/Q19878186"
-   ]
-  },
-  {
    "key": "trustees_chambers",
    "qid": "Q16868913",
    "qhr": 600157,
@@ -11193,26 +12704,6 @@
     "https://en.wikipedia.org/wiki/Watson_Brothers_Building",
     "https://www.wikidata.org/wiki/Q20861561",
     "https://apps.des.qld.gov.au/heritage-register/detail/?id=600126 (register id via Wikidata P2967; page not reachable from here)"
-   ]
-  },
-  {
-   "key": "manor_apartment_hotel",
-   "qid": "Q6751307",
-   "qhr": 600150,
-   "name": "Manor Apartment Hotel",
-   "xz": [
-    691,
-    453
-   ],
-   "probableOsmIds": [],
-   "match": {
-    "confidence": "none",
-    "why": "no footprint near the point"
-   },
-   "sources": [
-    "https://en.wikipedia.org/wiki/Manor_Apartment_Hotel",
-    "https://www.wikidata.org/wiki/Q6751307",
-    "https://apps.des.qld.gov.au/heritage-register/detail/?id=600150 (register id via Wikidata P2967; page not reachable from here)"
    ]
   },
   {
@@ -11625,26 +13116,6 @@
    ]
   },
   {
-   "key": "inchcolm_spring_hill",
-   "qid": "Q19874558",
-   "qhr": 600170,
-   "name": "Inchcolm, Spring Hill",
-   "xz": [
-    593,
-    88
-   ],
-   "probableOsmIds": [],
-   "match": {
-    "confidence": "none",
-    "why": "no footprint near the point"
-   },
-   "sources": [
-    "https://en.wikipedia.org/wiki/Inchcolm%2C_Spring_Hill",
-    "https://www.wikidata.org/wiki/Q19874558",
-    "https://apps.des.qld.gov.au/heritage-register/detail/?id=600170 (register id via Wikidata P2967; page not reachable from here)"
-   ]
-  },
-  {
    "key": "exhibition_railway_station",
    "qid": "Q5420232",
    "qhr": null,
@@ -11706,7 +13177,7 @@
    ]
   },
   {
-   "key": "national_australia_bank",
+   "key": "national_australia_bank_2",
    "qid": "Q19876051",
    "qhr": 600141,
    "name": "National Australia Bank",
@@ -11767,26 +13238,6 @@
     "https://en.wikipedia.org/wiki/Austral_Motors_Building",
     "https://www.wikidata.org/wiki/Q19870820",
     "https://apps.des.qld.gov.au/heritage-register/detail/?id=602505 (register id via Wikidata P2967; page not reachable from here)"
-   ]
-  },
-  {
-   "key": "perry_house",
-   "qid": "Q19876955",
-   "qhr": 600103,
-   "name": "Perry House, Brisbane",
-   "xz": [
-    494,
-    763
-   ],
-   "probableOsmIds": [],
-   "match": {
-    "confidence": "none",
-    "why": "no footprint near the point"
-   },
-   "sources": [
-    "https://en.wikipedia.org/wiki/Perry_House%2C_Brisbane",
-    "https://www.wikidata.org/wiki/Q19876955",
-    "https://apps.des.qld.gov.au/heritage-register/detail/?id=600103 (register id via Wikidata P2967; page not reachable from here)"
    ]
   },
   {
@@ -12060,7 +13511,7 @@
    ]
   },
   {
-   "key": "albert_park_air_raid_shelter",
+   "key": "albert_park_air_raid_shelter_2",
    "qid": "Q19870585",
    "qhr": 602474,
    "name": "Albert Park (South) Air Raid Shelter",
@@ -12228,5 +13679,253 @@
     "https://www.wikidata.org/wiki/Q4972553"
    ]
   }
- ]
+ ],
+ "tallUnassigned": {
+  "note": "map.json footprints >= 120 m not assigned to any entry (map-side sweep). Not researched: likely Queen's Wharf towers (8 Margaret St part of 18377129), and residential towers not in the Wikipedia list. 205 North Quay (172.1 m, 40 fl) and 360 Queen Street (157 m, 37 fl) from the list could not be matched with confidence",
+  "list": [
+   {
+    "id": 1267671507,
+    "name": "",
+    "addr": "8 Margaret Street",
+    "height": 209.1,
+    "levels": 63,
+    "part": true,
+    "outline": 18377129
+   },
+   {
+    "id": 1017694360,
+    "name": "",
+    "addr": "",
+    "height": 173.2,
+    "levels": 43,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 49748184,
+    "name": "M on Mary",
+    "addr": "70 Mary Street",
+    "height": 143,
+    "levels": 43,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 224320345,
+    "name": "Macrossan Residences",
+    "addr": "483 Queen Street",
+    "height": 143,
+    "levels": 37,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 1208471267,
+    "name": "",
+    "addr": "",
+    "height": 141.2,
+    "levels": 35,
+    "part": true,
+    "outline": 153549214
+   },
+   {
+    "id": 128686875,
+    "name": "Oaks Charlotte Towers",
+    "addr": "128 Charlotte Street",
+    "height": 138,
+    "levels": 44,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 141295964,
+    "name": "Heritage Lanes",
+    "addr": "80 Ann Street",
+    "height": 137.2,
+    "levels": 34,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 26386614,
+    "name": "Riverplace Apartments",
+    "addr": "82 Boundary Street",
+    "height": 137,
+    "levels": 41,
+    "part": true,
+    "outline": 236155565
+   },
+   {
+    "id": 481145058,
+    "name": "Abian",
+    "addr": "140 Alice Street",
+    "height": 136,
+    "levels": 41,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 140808722,
+    "name": "Blue Tower",
+    "addr": "12 Creek Street",
+    "height": 134,
+    "levels": 35,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 141282241,
+    "name": "Hitachi",
+    "addr": "239 George Street",
+    "height": 134,
+    "levels": 30,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 140804554,
+    "name": "",
+    "addr": "",
+    "height": 133,
+    "levels": 40,
+    "part": true,
+    "outline": 8486992
+   },
+   {
+    "id": 186586603,
+    "name": "Spire Residences",
+    "addr": "550 Queen Street",
+    "height": 131.1,
+    "levels": 39,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 683336939,
+    "name": "The Westin Brisbane",
+    "addr": "111 Mary Street",
+    "height": 130.6,
+    "levels": 38,
+    "part": true,
+    "outline": 1465613265
+   },
+   {
+    "id": 140792852,
+    "name": "Education House",
+    "addr": "30 Mary Street",
+    "height": 130,
+    "levels": 30,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 26386582,
+    "name": "Admiralty Quays",
+    "addr": "32 Macrossan Street",
+    "height": 129.2,
+    "levels": 32,
+    "part": true,
+    "outline": 236155566
+   },
+   {
+    "id": 141318514,
+    "name": "Commonwealth Bank",
+    "addr": "240 Queen Street",
+    "height": 127,
+    "levels": 28,
+    "part": true,
+    "outline": 141318681
+   },
+   {
+    "id": 651860064,
+    "name": "",
+    "addr": "",
+    "height": 126.3,
+    "levels": 33,
+    "part": true,
+    "outline": 1227322381
+   },
+   {
+    "id": 26386543,
+    "name": "Admiralty Towers II",
+    "addr": "501 Queen Street",
+    "height": 126,
+    "levels": 38,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 141318819,
+    "name": "",
+    "addr": "215 Adelaide Street",
+    "height": 126,
+    "levels": 28,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 702445485,
+    "name": "Tower Three",
+    "addr": "",
+    "height": 125.2,
+    "levels": 31,
+    "part": true,
+    "outline": 1220211695
+   },
+   {
+    "id": 995119866,
+    "name": "Cordelia Street Project",
+    "addr": "13-17 Cordelia Street",
+    "height": 125.2,
+    "levels": 31,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 140794201,
+    "name": "River City Apartments",
+    "addr": "79 Albert Street",
+    "height": 124,
+    "levels": 37,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 93414424,
+    "name": "",
+    "addr": "307 Queen Street",
+    "height": 122,
+    "levels": 27,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 702445483,
+    "name": "Tower One",
+    "addr": "",
+    "height": 121.2,
+    "levels": 30,
+    "part": true,
+    "outline": 1220211695
+   },
+   {
+    "id": 1554383917,
+    "name": "",
+    "addr": "185 Wharf Street",
+    "height": 121.2,
+    "levels": 30,
+    "part": false,
+    "outline": 0
+   },
+   {
+    "id": 146581572,
+    "name": "",
+    "addr": "38 Wharf Street",
+    "height": 120,
+    "levels": 36,
+    "part": false,
+    "outline": 0
+   }
+  ]
+ }
 }

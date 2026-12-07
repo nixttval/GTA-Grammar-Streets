@@ -9,15 +9,18 @@ export function makePolice(G, world) {
   const o3 = new THREE.Vector3(), d3 = new THREE.Vector3(), tmp = new THREE.Vector3();
   let spawnCooldown = 0, arrestCar = 0;
   const circ = { x: 0, z: 0 };
+  // sight lines and feelers stand this high above the ground: on a level on hills (level.aiGroundY) above the ground
+  // there, on the flat levels above y = 0 as always
+  const aiY = G.level.aiGroundY || null, up = (x, z, h) => (aiY ? aiY(x, z) + h : h), reach = G.level.policeSpawnReach || Infinity;
 
   function pickSpawn() {
     const p = world.player.pos; let best = null, bs = -Infinity;
     for (const s of G.level.spawn.police) {
       const d = Math.hypot(s.x - p.x, s.z - p.z);
-      if (d < 70) continue;
+      if (d < 70 || d > reach) continue;
       const taken = units.some((u) => Math.hypot(u.v.pos.x - s.x, u.v.pos.z - s.z) < 14);
       if (taken) continue;
-      const hidden = !G.collision.lineOfSight({ x: s.x, y: 1.4, z: s.z }, { x: p.x, y: 1.4, z: p.z });
+      const hidden = !G.collision.lineOfSight({ x: s.x, y: up(s.x, s.z, 1.4), z: s.z }, { x: p.x, y: up(p.x, p.z, 1.4), z: p.z });
       const score = (hidden ? 60 : 0) - Math.abs(d - 130) + rng() * 20;
       if (score > bs) { bs = score; best = s; }
     }
@@ -73,11 +76,13 @@ export function makePolice(G, world) {
     const v = u.v, c = v.controls, nav = world.nav;
     let aim = goal;
     const distGoal = Math.hypot(goal.x - v.pos.x, goal.z - v.pos.z);
-    const direct = distGoal < 55 && G.collision.lineOfSight({ x: v.pos.x, y: 0.7, z: v.pos.z }, { x: goal.x, y: 0.7, z: goal.z });
+    const direct = distGoal < 55 && G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 0.7), z: v.pos.z }, { x: goal.x, y: up(goal.x, goal.z, 0.7), z: goal.z });
     if (!direct) {
       const from = nav.nearestNode(v.pos.x, v.pos.z), to = nav.nearestNode(goal.x, goal.z);
-      const path = nav.route(from, to);
-      if (path.length > 1) {
+      const path = from && to ? nav.route(from, to) : [];
+      if (!path.length) aim = goal;
+      else if (path.length > 1 && nav.aimAlong) aim = nav.aimAlong(path, v.pos, 16);   // (a lane graph of short edges)
+      else if (path.length > 1) {
         // Already past `from` along the first leg? Then skip it.
         const a = path[0], b = path[1];
         const along = (v.pos.x - a.x) * Math.sign(b.x - a.x) + (v.pos.z - a.z) * Math.sign(b.z - a.z);
@@ -96,7 +101,7 @@ export function makePolice(G, world) {
     if (stopDist && distGoal < stopDist + 14) target = Math.min(target, Math.max(0, (distGoal - stopDist) * 1.2));
     // Feelers: brake and steer around solid things ahead.
     const fx = Math.sin(v.heading), fz = Math.cos(v.heading);
-    o3.set(v.pos.x + fx * 1.8, 0.7, v.pos.z + fz * 1.8);
+    o3.set(v.pos.x + fx * 1.8, up(v.pos.x + fx * 1.8, v.pos.z + fz * 1.8, 0.7), v.pos.z + fz * 1.8);
     const ray = (ang, len) => { d3.set(Math.sin(v.heading + ang), 0, Math.cos(v.heading + ang)); const h = G.collision.raycast(o3, d3, len, { staticOnly: true, noGround: true }); return h ? h.dist : len; };
     const reach = 5 + Math.abs(v.speed) * 0.6;
     const ahead = ray(0, reach), left = ray(0.45, reach), rightD = ray(-0.45, reach);
@@ -132,7 +137,7 @@ export function makePolice(G, world) {
       if (u.state !== 'leave') { u.state = 'leave'; shutDoors(u); v.lights({ siren: false }); u.sirenLoop?.stop(); u.sirenLoop = null; u.leaveT = 0; for (const o of [...u.officers]) removeOfficer(o); }
       u.leaveT += dt; v.controls.throttle = 0; v.controls.brake = 0.5; v.controls.steer = 0;
       const d = Math.hypot(v.pos.x - pl.pos.x, v.pos.z - pl.pos.z);
-      if (u.leaveT > 25 || (d > 70 && !G.collision.lineOfSight({ x: v.pos.x, y: 1.3, z: v.pos.z }, { x: pl.pos.x, y: 1.3, z: pl.pos.z }))) removeUnit(u);
+      if (u.leaveT > 25 || (d > 70 && !G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 1.3), z: v.pos.z }, { x: pl.pos.x, y: up(pl.pos.x, pl.pos.z, 1.3), z: pl.pos.z }))) removeUnit(u);
       return;
     }
     const onFoot = pl.mode === 'foot';
@@ -211,7 +216,7 @@ export function makePolice(G, world) {
     units, officers,
     eyes() {
       const e = [];
-      for (const u of units) if (u.state !== 'leave') e.push({ x: u.v.pos.x, y: 1.7, z: u.v.pos.z });
+      for (const u of units) if (u.state !== 'leave') e.push({ x: u.v.pos.x, y: up(u.v.pos.x, u.v.pos.z, 1.7), z: u.v.pos.z });
       for (const o of officers) if (o.alive) e.push({ x: o.char.pos.x, y: o.char.pos.y + 1.6, z: o.char.pos.z });
       return e;
     },

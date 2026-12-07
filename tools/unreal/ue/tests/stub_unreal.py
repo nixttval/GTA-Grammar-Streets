@@ -464,7 +464,8 @@ class ActorComponent(Object):
 
 
 class SceneComponent(ActorComponent):
-    pass
+    def set_visibility(self, v, propagate=False):
+        self._p["visible"] = bool(v)
 
 
 class StaticMeshComponent(SceneComponent):

@@ -1,0 +1,596 @@
+// Hero landmarks: hand-placed procedural models of the buildings a Brisbane player would recognise, built from the
+// research dossiers (docs/brisbane/landmarks/{bgs,cbd}.md: storeys, roof forms, materials, colours; every height and
+// hex there is an estimate unless the dossier marks it sourced). Pure data: buildHeroes(L) -> { sites, ids }, where
+// each site is { key, name, ids: Set(osm ids it replaces), M (geom.js meshSet: per material key triangles) }.
+// The game draws the sites (./index.js); tools/unreal/export-meshes.mjs writes them as SM_Landmark_* meshes.
+// The generic builders (buildings.js) skip the ids in `ids` (their collision walls stay: the outline is the same).
+//
+// Material keys are G.mats names with an optional tint: 'brick_red|0x73544b'. Colours are snapped to a 4-bit
+// palette per channel (snap()) so nearby heroes share materials.
+import { meshSet, obbFrame, frame, rectCells, centroid, area2, inRing } from './geom.js';
+
+const norm2 = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+const snap = (hex) => { const v = parseInt(String(hex).replace('#', ''), 16), q = (c) => Math.min(255, Math.round(c / 8) * 8); return '0x' + ((q((v >> 16) & 255) << 16) | (q((v >> 8) & 255) << 8) | q(v & 255)).toString(16).padStart(6, '0'); };
+export const KEYS = {
+  brick: (hex) => 'brick_red|' + snap(hex), stone: (hex) => 'stone_limestone|' + snap(hex), render: (hex) => 'stucco|' + snap(hex),
+  slate: (hex) => 'stone_granite|' + snap(hex), tile: (hex) => 'terracotta|' + snap(hex), iron: (hex) => 'metal_painted_red|' + snap(hex),
+  copper: (hex) => 'metal_painted_green|' + snap(hex), timber: (hex) => 'wood_painted|' + snap(hex), glass: 'glass_window', dark: 'glass_dark', castIron: 'cast_iron',
+  granite: (hex) => 'stone_granite|' + snap(hex), concrete: 'concrete_panel',
+};
+const roofKey = (mat, hex) => (mat === 'slate' ? KEYS.slate(hex) : mat === 'tile' ? KEYS.tile(hex) : mat === 'copper' ? KEYS.copper(hex) : KEYS.iron(hex));
+
+// ---- shared pieces -----------------------------------------------------------------------------------------------
+const edgesOf = (ring) => {
+  const s = Math.sign(area2(ring)), out = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < 0.3) continue;
+    out.push({ a, b, l, t: [dx / l, dz / l], n: [s * dz / l, -s * dx / l] });
+  }
+  return out;
+};
+// a projecting band (string course, cornice) round a ring: front face d proud, top and underside
+function band(M, key, ring, y, h, d) {
+  for (const e of edgesOf(ring)) {
+    const o = (p, k) => [p[0] + e.n[0] * k, p[1] + e.n[1] * k], A = o(e.a, d), B = o(e.b, d), a = o(e.a, 0), b = o(e.b, 0);
+    // (extended along the edge by d at each end so the corners close)
+    const ex = (p, s) => [p[0] + e.t[0] * s, p[1] + e.t[1] * s], A2 = ex(A, -d), B2 = ex(B, d);
+    M.quad(key, [A2[0], y, A2[1]], [B2[0], y, B2[1]], [B2[0], y + h, B2[1]], [A2[0], y + h, A2[1]], [e.n[0], 0, e.n[1]]);
+    M.quad(key, [a[0], y + h, a[1]], [b[0], y + h, b[1]], [B2[0], y + h, B2[1]], [A2[0], y + h, A2[1]], [0, 1, 0]);
+    M.quad(key, [a[0], y, a[1]], [b[0], y, b[1]], [B2[0], y, B2[1]], [A2[0], y, A2[1]], [0, -1, 0]);
+  }
+}
+// windows along every edge of a ring, per storey: { kind, w, h, sill, bay, fh, y0, storeys, surround (key), glass (key), skip(e) }
+function windows(M, ring, o) {
+  for (const e of edgesOf(ring)) {
+    if (e.l < (o.minEdge ?? 2.6) || (o.skip && o.skip(e))) continue;
+    const nb = Math.max(1, Math.floor(e.l / o.bay)), pitch = e.l / nb;
+    for (let f = 0; f < o.storeys; f++) {
+      const y = o.y0 + f * o.fh + o.sill, h = f === 0 && o.h0 ? o.h0 : o.h;
+      if (o.yMax && y + h > o.yMax(e, f)) continue;
+      for (let q = 0; q < nb; q++) {
+        if (o.pattern && !o.pattern(q, nb, f)) continue;
+        const s = (q + 0.5) * pitch, P = [e.a[0] + e.t[0] * s, y, e.a[1] + e.t[1] * s];
+        if (o.pair) {
+          for (const sg of [-1, 1]) { const Q = [P[0] + e.t[0] * sg * o.w * 0.62, y, P[2] + e.t[1] * sg * o.w * 0.62]; if (o.surround) M.arch(o.surround, Q, e.t, e.n, o.w + 0.26, h + 0.16, o.kind, 0.025); M.arch(o.glass, Q, e.t, e.n, o.w, h, o.kind, 0.05); }
+        } else {
+          if (o.surround) M.arch(o.surround, [P[0], y - 0.08, P[2]], e.t, e.n, o.w + 0.3, h + 0.24, o.kind, 0.025);
+          M.arch(o.glass, P, e.t, e.n, o.w, h, o.kind, 0.05);
+        }
+      }
+    }
+  }
+}
+// buttresses at the ring's convex corners (and every `every` metres along edges longer than 2 * every)
+function buttresses(M, key, capKey, ring, y0, y1, o = {}) {
+  const s = Math.sign(area2(ring)), w = o.w ?? 0.55, d = o.d ?? 0.7;
+  const one = (P, t, n) => {
+    const F = frame(P, t), yMid = y0 + (y1 - y0) * 0.55;
+    // (local u along the wall, v outward: frame's v is (-t.z, t.x); flip to the outward side)
+    const vs = (F.v[0] * n[0] + F.v[1] * n[1]) > 0 ? 1 : -1;
+    M.box(key, F, -w / 2, w / 2, vs > 0 ? 0 : -d, vs > 0 ? d : 0, y0, yMid);
+    M.box(key, F, -w / 2, w / 2, vs > 0 ? 0 : -d * 0.6, vs > 0 ? d * 0.6 : 0, yMid, y1);
+    if (capKey) M.box(capKey, F, -w / 2 - 0.04, w / 2 + 0.04, vs > 0 ? 0 : -d * 0.6 - 0.05, vs > 0 ? d * 0.6 + 0.05 : 0, y1, y1 + 0.18);
+  };
+  const E = edgesOf(ring);
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i], nx = E[(i + 1) % E.length], turn = (e.t[0] * nx.t[1] - e.t[1] * nx.t[0]) * s;
+    if (turn > 0.3) {   // convex corner at e.b
+      one([e.b[0] - e.t[0] * w * 0.6, e.b[1] - e.t[1] * w * 0.6], e.t, e.n);
+      one([nx.a[0] + nx.t[0] * w * 0.6, nx.a[1] + nx.t[1] * w * 0.6], nx.t, nx.n);
+    }
+    if (o.every && e.l > o.every * 2) { const k = Math.floor(e.l / o.every); for (let q = 1; q < k; q++) one([e.a[0] + e.t[0] * e.l * q / k, e.a[1] + e.t[1] * e.l * q / k], e.t, e.n); }
+  }
+}
+// gable-end triangles (both faces) and their parapet copings
+function gableEnds(M, wallKey, copeKey, tris, F, alongU) {
+  for (const [a, b, c] of tris) {
+    const n = alongU ? [F.u[0], 0, F.u[1]] : [F.v[0], 0, F.v[1]];
+    M.tri(wallKey, a, b, c, n); M.tri(wallKey, a, b, c, [-n[0], 0, -n[2]]);
+    if (copeKey) for (const [p, q] of [[a, c], [b, c]]) {
+      const lift = 0.28, w = 0.22, P = (pt, s, dy) => [pt[0] + n[0] * s, pt[1] + dy, pt[2] + n[2] * s];
+      M.quad(copeKey, P(p, -w, lift), P(q, -w, lift), P(q, w, lift), P(p, w, lift), [0, 1, 0]);
+      M.quad(copeKey, P(p, w, -0.2), P(q, w, -0.2), P(q, w, lift), P(p, w, lift), n);
+      M.quad(copeKey, P(p, -w, -0.2), P(q, -w, -0.2), P(q, -w, lift), P(p, -w, lift), [-n[0], 0, -n[2]]);
+    }
+  }
+}
+// rectangles of a plan that touch each other along a side
+const touches = (r, o, side, tol = 0.6) => {
+  const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 1;
+  if (side === 'u0') return Math.abs(r[0] - o[1]) < tol && ov(r[2], r[3], o[2], o[3]);
+  if (side === 'u1') return Math.abs(r[1] - o[0]) < tol && ov(r[2], r[3], o[2], o[3]);
+  if (side === 'v0') return Math.abs(r[2] - o[3]) < tol && ov(r[0], r[1], o[0], o[1]);
+  return Math.abs(r[3] - o[2]) < tol && ov(r[0], r[1], o[0], o[1]);
+};
+// a roofscape on a rectilinear plan: one roof per rectangle, ridges along the run that links neighbours (a wing
+// between two blocks runs between them; a bay off a range turns its gable outward)
+function roofscape(M, F, rects, o) {
+  for (const r of rects) {
+    const others = rects.filter((q) => q !== r), lu = r[1] - r[0], lv = r[3] - r[2];
+    const tu = ['u0', 'u1'].filter((s) => others.some((q) => touches(r, q, s))).length, tv = ['v0', 'v1'].filter((s) => others.some((q) => touches(r, q, s))).length;
+    let alongU = tu > tv ? true : tv > tu ? false : lu >= lv;
+    if (o.ridgeAlong) alongU = o.ridgeAlong(r, alongU);
+    const span = alongU ? lv : lu, ye = o.eave(r), rise = Math.min(span / 2 * Math.tan((o.pitch ?? 50) * Math.PI / 180), o.maxRise ? o.maxRise(r) : 99), yr = ye + rise;
+    // a frame whose u runs along the ridge
+    const Fr = alongU ? F : frame(F.c, [F.v[0], F.v[1]]);
+    const [u0, u1, v0, v1] = alongU ? r : [r[2], r[3], -r[1], -r[0]];
+    const form = o.form ? o.form(r) : 'gable';
+    if (form === 'hip') M.hip(o.roofKey, Fr, u0, u1, v0, v1, ye, yr, o.ov ?? 0.35);
+    else if (form === 'mansard') M.mansard(o.roofKey, o.topKey || o.roofKey, Fr, u0, u1, v0, v1, ye, ye + (o.mansardH ?? 4.5), ye + (o.mansardH ?? 4.5) + 1.4, o.mansardD ?? 1.4);
+    else if (form === 'gambrel') {
+      // two pitches a side: steep to a knuckle a quarter in, then low to the ridge
+      const P = (u, v, y) => { const q = Fr.w(u, v); return [q[0], y, q[1]]; }, vm = (v0 + v1) / 2, k = (v1 - v0) / 4, yk = ye + rise * 0.7, ov = o.ov ?? 0.35;
+      for (const [va, vb, vc] of [[v0 - ov, v0 + k, vm], [v1 + ov, v1 - k, vm]]) {
+        const up = (s) => [-Fr.v[0] * s, 1, -Fr.v[1] * s], sg = va < vm ? 1 : -1;
+        M.quad(o.roofKey, P(u0 - ov, va, ye - 0.3), P(u1 + ov, va, ye - 0.3), P(u1 + ov, vb, yk), P(u0 - ov, vb, yk), up(sg));
+        M.quad(o.roofKey, P(u0 - ov, vb, yk), P(u1 + ov, vb, yk), P(u1 + ov, vc, yr), P(u0 - ov, vc, yr), up(sg));
+      }
+      for (const u of [u0, u1]) { const pts = [P(u, v0, ye), P(u, v0 + k, yk), P(u, vm, yr), P(u, v1 - k, yk), P(u, v1, ye)]; const n = [Fr.u[0] * (u === u0 ? -1 : 1), 0, Fr.u[1] * (u === u0 ? -1 : 1)]; M.fan(o.gableKey || o.wallKey, pts, n); M.fan(o.gableKey || o.wallKey, pts, [-n[0], 0, -n[2]]); }
+    } else {
+      const tris = M.gable(o.roofKey, Fr, u0, u1, v0, v1, ye, yr, o.ov ?? 0.3);
+      gableEnds(M, o.gableKey || o.wallKey, o.copeKey, tris, Fr, true);
+      // a rose (round window) high in each gable end that faces out of the plan
+      if (o.rose && span >= 7) for (const [a, b, c] of tris) {
+        const ctr = [(a[0] + b[0]) / 2, a[1] + (c[1] - a[1]) * 0.42, (a[2] + b[2]) / 2], end = Math.hypot(ctr[0] - Fr.w(u0, 0)[0], ctr[2] - Fr.w(u0, 0)[1]) < Math.hypot(ctr[0] - Fr.w(u1, 0)[0], ctr[2] - Fr.w(u1, 0)[1]) ? -1 : 1;
+        const n = [Fr.u[0] * end, Fr.u[1] * end], t = [-n[1], n[0]], rr = Math.min(1.1, span * 0.09);
+        if (!inRing(o.ring, ctr[0] + n[0] * 1.5, ctr[2] + n[1] * 1.5)) { M.arch(o.copeKey || o.wallKey, [ctr[0], ctr[1] - rr - 0.15, ctr[2]], t, n, rr * 2 + 0.3, rr * 2 + 0.3, 'round', 0.03); M.arch(KEYS.glass, [ctr[0], ctr[1] - rr, ctr[2]], t, n, rr * 2, rr * 2, 'round', 0.06); }
+      }
+    }
+    if (o.onRoof) o.onRoof(r, Fr, u0, u1, v0, v1, ye, yr);
+  }
+}
+// verandah along one edge of a ring: posts, a skillion roof from the wall, an optional upper floor
+function verandah(M, e, s0, s1, y0, y1, depth, o) {
+  const P = (s, d, y) => [e.a[0] + e.t[0] * s + e.n[0] * d, y, e.a[1] + e.t[1] * s + e.n[1] * d];
+  const n3 = [e.n[0], 0, e.n[1]], up = [e.n[0] * 0.25, 1, e.n[1] * 0.25];
+  M.quad(o.roofKey, P(s0, -0.1, y1 + 0.6), P(s1, -0.1, y1 + 0.6), P(s1, depth + 0.3, y1), P(s0, depth + 0.3, y1), up);
+  M.quad(o.roofKey, P(s0, -0.1, y1 + 0.58), P(s1, -0.1, y1 + 0.58), P(s1, depth + 0.3, y1 - 0.02), P(s0, depth + 0.3, y1 - 0.02), [0, -1, 0]);
+  const n = Math.max(2, Math.round((s1 - s0) / (o.postEvery ?? 3)) + 1);
+  for (let i = 0; i < n; i++) { const s = s0 + 0.2 + (s1 - s0 - 0.4) * i / (n - 1), F = frame([e.a[0] + e.t[0] * s + e.n[0] * depth, e.a[1] + e.t[1] * s + e.n[1] * depth], e.t); for (const dv of o.paired ? [-0.18, 0.18] : [0]) M.box(o.postKey, F, -0.07 + dv, 0.07 + dv, -0.07, 0.07, y0, y1, { top: false }); }
+  if (o.floorY) { M.quad(o.floorKey || o.postKey, P(s0, 0, o.floorY), P(s1, 0, o.floorY), P(s1, depth + 0.1, o.floorY), P(s0, depth + 0.1, o.floorY), [0, 1, 0]); M.quad(o.floorKey || o.postKey, P(s0, depth + 0.1, o.floorY - 0.3), P(s1, depth + 0.1, o.floorY - 0.3), P(s1, depth + 0.1, o.floorY), P(s0, depth + 0.1, o.floorY), n3); }
+  if (o.railKey) for (const yy of o.floorY ? [y0 + 1.0, o.floorY + 1.0] : [y0 + 1.0]) M.quad(o.railKey, P(s0, depth, yy - 0.06), P(s1, depth, yy - 0.06), P(s1, depth, yy), P(s0, depth, yy), n3);
+}
+
+// a building on its OSM outline: walls (and plinth), bands, windows, buttresses, roofscape. cfg: { wall, trim, plinth,
+// roof (key), eaveH (m over b.y0) or eave(r), storeys, win {...}, buttress, rose, pitch, maxRise, form }
+function block(M, b, cfg) {
+  const ring = b.ring, y0 = b.y0, base = b.base, F = cfg.F || obbFrame(ring);
+  const eaveH = cfg.eaveH, ye = y0 + eaveH;
+  M.wallRing(cfg.plinth || cfg.wall, ring, base, y0 + 0.6);
+  M.wallRing(cfg.wall, ring, y0 + 0.6, cfg.eaveAt ? y0 : ye);
+  if (cfg.trim) { band(M, cfg.trim, ring, y0 + 0.5, 0.18, 0.06); band(M, cfg.trim, ring, ye - 0.32, 0.32, 0.12); for (let f = 1; f < cfg.storeys; f++) band(M, cfg.trim, ring, y0 + f * (eaveH / cfg.storeys) + 0.05, 0.16, 0.06); }
+  if (cfg.win) windows(M, ring, { y0, fh: eaveH / cfg.storeys, storeys: cfg.storeys, glass: KEYS.glass, surround: cfg.trim, ...cfg.win });
+  if (cfg.buttress) buttresses(M, cfg.wall, cfg.trim, ring, base, ye - 1.2, cfg.buttress);
+  const rects = cfg.rects || rectCells(ring, F, 0.8, 2);
+  roofscape(M, F, rects, { roofKey: cfg.roof, wallKey: cfg.wall, copeKey: cfg.cope, eave: cfg.eave || (() => ye), maxRise: cfg.maxRise, pitch: cfg.pitch, form: cfg.form, rose: cfg.rose, ring, ridgeAlong: cfg.ridgeAlong, onRoof: cfg.onRoof, mansardH: cfg.mansardH, mansardD: cfg.mansardD, topKey: cfg.topKey });
+  return { F, rects, ye };
+}
+
+// ---- Brisbane Grammar School ------------------------------------------------------------------------------------
+// Heritage core per the dossier: dark red-brown face brick (#73544b) with cream render dressings (#e6e0cf), steep
+// slate gables (#c3b6b2); no tower: the vertical accents are the Great Hall gables, the Administration Building's
+// pyramidal fleche, and the War Memorial Library's octagonal slate roof. Main front faces College Road (south).
+function bgs(L, byId) {
+  const M = meshSet(), ids = new Set();
+  const brick = KEYS.brick('#73544b'), trim = KEYS.render('#e6e0cf'), slate = KEYS.slate('#c3b6b2'), plinth = KEYS.brick('#5a4039');
+  const get = (id) => byId.get(id) || [];
+  // Main Building (Cowlishaw 1879-81): wings eaves ~8.5 m, ridges ~13; end and hall blocks cross them; hall ridge ~16.5
+  for (const b of get(64142489)) {
+    ids.add(b.id);
+    const F = obbFrame(b.ring), ctr = centroid(b.ring), cl = F.l(ctr[0], ctr[1]);
+    const rects = rectCells(b.ring, F, 0.8, 2), hall = rects.find((r) => cl[0] > r[0] && cl[0] < r[1] && r[3] - r[2] > 20) || null;
+    block(M, b, { F, rects, wall: brick, trim, plinth, roof: slate, cope: trim, eaveH: 8.5, storeys: 2, pitch: 52, rose: true,
+      maxRise: (r) => (r === hall ? 8 : r[3] - r[2] > 20 ? 5.5 : 4.5),
+      win: { kind: 'pointed', w: 1.05, h: 2.5, h0: 2.7, sill: 1.0, bay: 3.1 }, buttress: { w: 0.6, d: 0.75, every: 9 } });
+    // the south front (College Road): the carriage porch of Oamaru stone and the arcade on paired cast-iron columns;
+    // timber verandahs on the north side
+    const south = (e) => e.n[0] * F.v[0] + e.n[1] * F.v[1];
+    const E = edgesOf(b.ring), oam = KEYS.stone('#c9c7b4');
+    const front = E.filter((e) => south(e) > 0.9).sort((a, b2) => b2.l - a.l);
+    const hallFront = E.filter((e) => south(e) > 0.9).map((e) => ({ e, d: Math.abs(F.l((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2)[0]) })).sort((a, c) => a.d - c.d)[0]?.e;
+    if (hallFront) {
+      const m = [(hallFront.a[0] + hallFront.b[0]) / 2, (hallFront.a[1] + hallFront.b[1]) / 2], Fp = frame(m, hallFront.t), vs = (Fp.v[0] * hallFront.n[0] + Fp.v[1] * hallFront.n[1]) > 0 ? 1 : -1;
+      const yb = b.y0, v = (a, c) => (vs > 0 ? [a, c] : [-c, -a]);
+      M.box(oam, Fp, -3.2, -2.2, ...v(0, 5), yb - 1, yb + 5.2); M.box(oam, Fp, 2.2, 3.2, ...v(0, 5), yb - 1, yb + 5.2);
+      M.box(oam, Fp, -3.2, 3.2, ...v(4.2, 5), yb + 3.6, yb + 5.2); M.box(oam, Fp, -3.4, 3.4, ...v(0, 5.2), yb + 5.2, yb + 5.6);
+      const tris = M.gable(slate, frame(Fp.w(0, vs * 2.6), [Fp.v[0] * vs, Fp.v[1] * vs]), -2.6, 2.6, -3.4, 3.4, yb + 5.6, yb + 8.4, 0.15);
+      gableEnds(M, oam, oam, tris, frame(Fp.w(0, vs * 2.6), [Fp.v[0] * vs, Fp.v[1] * vs]), true);
+      M.arch(KEYS.dark, [m[0] + hallFront.n[0] * 5.02, yb - 0.4, m[1] + hallFront.n[1] * 5.02], hallFront.t, hallFront.n, 3.6, 3.9, 'pointed', 0.02);
+    }
+    for (const e of front) if (e !== hallFront && e.l > 9) verandah(M, e, 0.4, e.l - 0.4, b.y0, b.y0 + 3.6, 2.4, { roofKey: KEYS.iron('#6a6e70'), postKey: KEYS.castIron, paired: true, postEvery: 3.2 });
+    for (const e of E.filter((e2) => south(e2) < -0.9 && e2.l > 9)) verandah(M, e, 0.4, e.l - 0.4, b.y0, b.y0 + 7.4, 2.6, { roofKey: KEYS.iron('#8a8e8c'), postKey: KEYS.timber('#efece4'), floorY: b.y0 + 3.9, railKey: KEYS.timber('#efece4'), postEvery: 2.8 });
+    // the 1921 field gun south of the porch (10.4 cm Feldkanone M.15): two wheels, trail and barrel
+    if (hallFront) {
+      const g = [((hallFront.a[0] + hallFront.b[0]) / 2) + hallFront.n[0] * 16, ((hallFront.a[1] + hallFront.b[1]) / 2) + hallFront.n[1] * 16], gy = L.terrainY(g[0], g[1]), Fg = frame(g, hallFront.n), gun = KEYS.iron('#4a4f45');
+      for (const s of [-0.85, 0.85]) { const w = Fg.w(0, s); M.cylinder(KEYS.timber('#3a2d22'), w[0], w[1], 0.65, 0.65, gy + 0.65 - 0.06, gy + 0.65 + 0.06, 10, true); }
+      M.box(gun, Fg, -0.4, 2.6, -0.12, 0.12, gy + 0.6, gy + 0.85); M.box(gun, Fg, -3.4, -0.2, -0.25, 0.25, gy + 0.2, gy + 0.55); M.box(gun, Fg, -0.6, 0.6, -0.55, 0.55, gy + 0.7, gy + 1.4);
+      M.box(KEYS.concrete, Fg, -3.6, 3.0, -1.4, 1.4, gy - 0.3, gy + 0.12);
+    }
+  }
+  // Administration Building (1912 Science Wing, G.D. Payne): parapeted gables, buttressed corners, pyramidal fleche
+  // with weathervane above the ridge; 1928 memorial bellcote with a clock on the west gable; tiled roof (grey)
+  for (const b of get(64142490)) {
+    ids.add(b.id);
+    block(M, b, { wall: brick, trim, plinth, roof: KEYS.tile('#8a8683'), cope: trim, eaveH: 8, storeys: 2, pitch: 50, rose: true, maxRise: () => 5,
+      win: { kind: 'pointed', w: 1.1, h: 2.6, sill: 1.0, bay: 3.2 }, buttress: { w: 0.55, d: 0.7 },
+      onRoof: (r, Fr, u0, u1, v0, v1, ye, yr) => {
+        if ((u1 - u0) * (v1 - v0) < 150) return;
+        const c = Fr.w((u0 + u1) / 2, (v0 + v1) / 2), lead = KEYS.copper('#55605c');
+        M.box(lead, frame(c, Fr.u), -0.9, 0.9, -0.9, 0.9, yr - 1, yr + 1.4);
+        M.pyramid(lead, [Fr.w((u0 + u1) / 2 - 1.1, (v0 + v1) / 2 - 1.1), Fr.w((u0 + u1) / 2 + 1.1, (v0 + v1) / 2 - 1.1), Fr.w((u0 + u1) / 2 + 1.1, (v0 + v1) / 2 + 1.1), Fr.w((u0 + u1) / 2 - 1.1, (v0 + v1) / 2 + 1.1)], yr + 1.4, b.y0 + 17);
+        M.cylinder(KEYS.castIron, c[0], c[1], 0.03, 0.03, b.y0 + 17, b.y0 + 18.4, 4, false);
+        // the bellcote and clock on the west gable end
+        const west = Fr.u[0] < 0 ? u1 : u0, sg = Fr.u[0] < 0 ? 1 : -1, wc = Fr.w(west + sg * 0.1, (v0 + v1) / 2), Fw = frame(wc, Fr.v);
+        M.box(trim, Fw, -0.9, 0.9, -0.5, 0.5, yr - 0.6, yr + 1.6); M.box(slate, Fw, -1.1, 1.1, -0.65, 0.65, yr + 1.6, yr + 1.85);
+        M.arch(KEYS.dark, [wc[0] + Fr.u[0] * sg * 0.52, yr - 0.4, wc[1] + Fr.u[1] * sg * 0.52], Fr.v, [Fr.u[0] * sg, Fr.u[1] * sg], 0.9, 1.6, 'pointed', 0.0);
+        M.cylinder(KEYS.render('#f2ecdc'), wc[0] + Fr.u[0] * sg * 0.05, wc[1] + Fr.u[1] * sg * 0.05, 0.6, 0.6, ye - 2.2, ye - 2.15, 12, true);
+      } });
+  }
+  // War Memorial Library (John Barr 1923-24): an orange-red English-bond brick octagon, stepped corner buttresses with
+  // little gabled pinnacles, a sandstone battlement, a steep octagonal slate roof with four dormers and a finial
+  for (const b of get(480017436)) {
+    ids.add(b.id);
+    const F = obbFrame(b.ring), c = F.c, r = Math.min(F.hu, F.hv) * 1.02, yb = b.base, y0 = b.y0, lib = KEYS.brick('#8a5b45'), sand = KEYS.stone('#cdb58e');
+    const oct = []; for (let i = 0; i < 8; i++) { const a = Math.atan2(F.u[1], F.u[0]) + (i + 0.5) / 8 * Math.PI * 2; oct.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]); }
+    M.wallRing(KEYS.brick('#5a4039'), oct, yb, y0 + 0.6); M.wallRing(lib, oct, y0 + 0.6, y0 + 7.6);
+    band(M, sand, oct, y0 + 7.6, 0.9, 0.1);
+    // battlement: merlons on the band
+    for (const e of edgesOf(oct)) for (let q = 0; q < 3; q++) { const s = (q + 0.5) * e.l / 3, Fm = frame([e.a[0] + e.t[0] * s + e.n[0] * 0.05, e.a[1] + e.t[1] * s + e.n[1] * 0.05], e.t); M.box(sand, Fm, -0.35, 0.35, -0.18, 0.18, y0 + 8.5, y0 + 9.1); }
+    windows(M, oct, { y0, fh: 7, storeys: 1, glass: KEYS.glass, surround: sand, kind: 'pointed', w: 0.7, h: 3.2, sill: 3.0, bay: 1.6, pair: true, minEdge: 1.5 });
+    buttresses(M, lib, sand, oct, yb, y0 + 7.4, { w: 0.5, d: 0.8 });
+    for (const p of oct) { const d = [p[0] - c[0], p[1] - c[1]], l = Math.hypot(d[0], d[1]), q = [p[0] + d[0] / l * 0.5, p[1] + d[1] / l * 0.5]; M.cylinder(sand, q[0], q[1], 0.35, 0.0, y0 + 8.6, y0 + 10.2, 4, false, Math.PI / 4); }
+    const roofR = oct.map((p) => [c[0] + (p[0] - c[0]) * 1.04, c[1] + (p[1] - c[1]) * 1.04]);
+    M.pyramid(KEYS.slate('#8f8782'), roofR, y0 + 8.4, y0 + 15);
+    // dormers on alternate faces
+    for (let i = 0; i < 8; i += 2) {
+      const a = roofR[i], bb = roofR[(i + 1) % 8], m = [(a[0] + bb[0]) / 2, (a[1] + bb[1]) / 2], out = [m[0] - c[0], m[1] - c[1]], l = Math.hypot(out[0], out[1]), n = [out[0] / l, out[1] / l];
+      const P = [m[0] - n[0] * 0.9, m[1] - n[1] * 0.9], Fd = frame(P, [-n[1], n[0]]);
+      M.box(sand, Fd, -0.55, 0.55, -0.6, 0.6, y0 + 9.3, y0 + 10.9);
+      const tris = M.gable(KEYS.slate('#8f8782'), frame(P, n), -0.7, 0.7, -0.7, 0.7, y0 + 10.9, y0 + 11.7, 0.08);
+      gableEnds(M, sand, null, tris, frame(P, n), true);
+      M.arch(KEYS.glass, [P[0] + n[0] * 0.62, y0 + 9.5, P[1] + n[1] * 0.62], [-n[1], n[0]], n, 0.5, 1.2, 'pointed', 0.01);
+    }
+    M.cylinder(KEYS.copper('#55605c'), c[0], c[1], 0.18, 0.02, y0 + 15, y0 + 17, 6, false);
+  }
+  // School House (1887, Richard Gailey): three storeys of painted brick, red terracotta tile roofs, gabled bays
+  for (const b of get(62752010)) {
+    ids.add(b.id);
+    block(M, b, { wall: KEYS.brick('#9b5a44'), trim: KEYS.render('#e8e2d2'), roof: KEYS.tile('#a3503a'), eaveH: 10.5, storeys: 3, pitch: 40, maxRise: () => 4.5,
+      form: (r) => ((r[1] - r[0]) * (r[3] - r[2]) > 250 ? 'hip' : 'gable'), win: { kind: 'round', w: 1.0, h: 1.9, sill: 0.9, bay: 3.0 } });
+  }
+  // New Building (1916): brick, gambrel roof of red fibro slates, verandahs to the oval (north)
+  for (const b of get(62753309)) {
+    ids.add(b.id);
+    const { F } = block(M, b, { wall: KEYS.brick('#7a5244'), trim: KEYS.render('#e6e0cf'), roof: KEYS.tile('#8c4a3c'), gableKey: KEYS.timber('#d9d2c2'), eaveH: 7, storeys: 2, form: () => 'gambrel', maxRise: () => 4,
+      ridgeAlong: () => true, win: { kind: 'flat', w: 1.6, h: 2.0, sill: 0.9, bay: 3.2 } });
+    for (const e of edgesOf(b.ring)) if (e.l > 12 && e.n[0] * F.v[0] + e.n[1] * F.v[1] < -0.8) verandah(M, e, 0.3, e.l - 0.3, b.base, b.y0 + 6.6, 2.4, { roofKey: KEYS.iron('#8a8e8c'), postKey: KEYS.timber('#efece4'), floorY: b.y0 + 3.4, railKey: KEYS.timber('#efece4'), paired: true });
+  }
+  // S.W. Griffith Building (1899): banded red brick, red corrugated-iron hipped roofs
+  for (const b of get(62752069)) {
+    ids.add(b.id);
+    block(M, b, { wall: KEYS.brick('#a85c3e'), trim: KEYS.stone('#d2b88e'), roof: KEYS.iron('#8e3b2e'), eaveH: 8, storeys: 2, pitch: 30, maxRise: () => 3.5, form: () => 'hip', win: { kind: 'flat', w: 1.1, h: 2.2, sill: 0.9, bay: 3.0 } });
+  }
+  // the 1963 west addition and the heritage toilet block: brick under pitched roofs
+  for (const b of get(64142488)) { ids.add(b.id); block(M, b, { wall: brick, trim, roof: slate, cope: trim, eaveH: 8, storeys: 2, pitch: 45, maxRise: () => 4, win: { kind: 'pointed', w: 1.0, h: 2.3, sill: 1.0, bay: 3.2 } }); }
+  for (const b of get(62751996)) { ids.add(b.id); block(M, b, { wall: KEYS.brick('#7a5244'), roof: KEYS.iron('#7d7f80'), eaveH: 5, storeys: 1, pitch: 30, maxRise: () => 2.5, form: () => 'hip', win: { kind: 'flat', w: 0.9, h: 0.6, sill: 3.4, bay: 2.4 } }); }
+  bgsSite(M, L);
+  return { key: 'bgs', name: 'Brisbane Grammar School', ids, M };
+}
+// the grounds: the retaining wall along College Road (porphyry rubble), the escarpment walls, the boundary fence and
+// gates on Gregory Terrace, and the main oval's picket fence and cricket square
+function bgsSite(M, L) {
+  const Ty = L.terrainY, map = L.map, inB = (x, z) => x > -575 && x < -210 && z > -480 && z < -290;
+  const tuff = KEYS.stone('#9a7a74'), brk = KEYS.brick('#7a5244'), trim = KEYS.render('#e6e0cf'), iron = KEYS.castIron, white = KEYS.timber('#f1efe8');
+  const wallAlong = (pts, key, h, th, cap) => {
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const a = pts[k], c = pts[k + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l < 0.2) continue;
+      const n = Math.max(1, Math.ceil(l / 4));
+      for (let q = 0; q < n; q++) {
+        const p0 = [a[0] + (c[0] - a[0]) * q / n, a[1] + (c[1] - a[1]) * q / n], p1 = [a[0] + (c[0] - a[0]) * (q + 1) / n, a[1] + (c[1] - a[1]) * (q + 1) / n];
+        const F = frame([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], [(c[0] - a[0]) / l, (c[1] - a[1]) / l]), g = Math.min(Ty(p0[0], p0[1]), Ty(p1[0], p1[1])), gt = Math.max(Ty(p0[0], p0[1]), Ty(p1[0], p1[1]));
+        M.box(key, F, -l / n / 2 - 0.02, l / n / 2 + 0.02, -th / 2, th / 2, g - 0.8, gt + h);
+        if (cap) M.box(cap, F, -l / n / 2 - 0.02, l / n / 2 + 0.02, -th / 2 - 0.05, th / 2 + 0.05, gt + h, gt + h + 0.12);
+      }
+    }
+  };
+  const palisade = (pts, h = 1.8, key = iron) => {
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const a = pts[k], c = pts[k + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l < 0.3) continue;
+      const t = [(c[0] - a[0]) / l, (c[1] - a[1]) / l], n = Math.max(1, Math.round(l / 2.4));
+      for (let q = 0; q <= n; q++) { const p = [a[0] + t[0] * l * q / n, a[1] + t[1] * l * q / n], g = Ty(p[0], p[1]); M.box(key, frame(p, t), -0.05, 0.05, -0.05, 0.05, g - 0.2, g + h); }
+      for (let q = 0; q < n; q++) {
+        const p0 = [a[0] + t[0] * l * q / n, a[1] + t[1] * l * q / n], p1 = [a[0] + t[0] * l * (q + 1) / n, a[1] + t[1] * l * (q + 1) / n], g0 = Ty(p0[0], p0[1]), g1 = Ty(p1[0], p1[1]);
+        for (const yy of [0.25, h - 0.15]) M.quad(key, [p0[0], g0 + yy, p0[1]], [p1[0], g1 + yy, p1[1]], [p1[0], g1 + yy + 0.06, p1[1]], [p0[0], g0 + yy + 0.06, p0[1]], [-t[1], 0, t[0]]);
+        // pickets: thin vertical bars every 0.2 m drawn as one quad per bay with both faces (cheap)
+        const bars = Math.floor(l / n / 0.18);
+        for (let s = 1; s < bars; s++) { const u = s / bars, p = [p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u], g = g0 + (g1 - g0) * u; for (const sg of [1, -1]) M.quad(key, [p[0] - t[0] * 0.012, g + 0.1, p[1] - t[1] * 0.012], [p[0] + t[0] * 0.012, g + 0.1, p[1] + t[1] * 0.012], [p[0] + t[0] * 0.012, g + h - 0.05, p[1] + t[1] * 0.012], [p[0] - t[0] * 0.012, g + h - 0.05, p[1] - t[1] * 0.012], [-t[1] * sg, 0, t[0] * sg]); }
+      }
+    }
+  };
+  for (const w of map.walls || []) {
+    if (!w.pts.some(([x, z]) => inB(x, z))) continue;
+    if (w.kind === 'retaining_wall') wallAlong(w.pts, w.pts.some(([, z]) => z > -360) ? tuff : brk, 1.0, 0.45, w.pts.some(([, z]) => z > -360) ? null : trim);
+    else if (w.kind === 'wall') wallAlong(w.pts, tuff, w.height || 1.2, 0.35, null);
+    else if (w.kind === 'fence') palisade(w.pts, w.height || 1.8);
+  }
+  // the boundary on Gregory Terrace: a palisade on a low brick wall, broken by the main gates on the avenue's axis
+  const school = (map.places || []).find((p) => p.name === 'Brisbane Grammar School');
+  if (school) {
+    const ring = school.outer, gateZ = -400, gr = [];
+    for (let k = 0; k < ring.length; k++) { const a = ring[k], c = ring[(k + 1) % ring.length]; if (a[0] > -300 && c[0] > -300 && Math.abs(c[1] - a[1]) > Math.abs(c[0] - a[0]) * 0.8) gr.push([a, c]); }
+    let gate = null;
+    for (const [a, c] of gr) { if ((a[1] - gateZ) * (c[1] - gateZ) <= 0) { const t = (gateZ - a[1]) / (c[1] - a[1]); gate = [a[0] + (c[0] - a[0]) * t, gateZ, a, c]; } }
+    for (const [a, c] of gr) {
+      const pieces = gate && (gate[2] === a) ? (() => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), t = [(c[0] - a[0]) / l, (c[1] - a[1]) / l], g = [gate[0], gate[1]], s = (g[0] - a[0]) * t[0] + (g[1] - a[1]) * t[1]; return [[a, [a[0] + t[0] * (s - 3.2), a[1] + t[1] * (s - 3.2)]], [[a[0] + t[0] * (s + 3.2), a[1] + t[1] * (s + 3.2)], c]]; })() : [[a, c]];
+      for (const p of pieces) { wallAlong(p, brk, 0.5, 0.35, trim); palisade(p.map(([x, z]) => [x, z]), 2.0); }
+    }
+    if (gate) {
+      const [, , a, c] = gate, l = Math.hypot(c[0] - a[0], c[1] - a[1]), t = [(c[0] - a[0]) / l, (c[1] - a[1]) / l], g = [gate[0], gate[1]], gy = Ty(g[0], g[1]);
+      for (const s of [-3.4, 3.4]) { const p = [g[0] + t[0] * s, g[1] + t[1] * s], F = frame(p, t); M.box(brk, F, -0.4, 0.4, -0.4, 0.4, gy - 0.3, gy + 2.6); M.box(trim, F, -0.5, 0.5, -0.5, 0.5, gy + 2.6, gy + 2.85); M.pyramid(trim, [F.w(-0.35, -0.35), F.w(0.35, -0.35), F.w(0.35, 0.35), F.w(-0.35, 0.35)], gy + 2.85, gy + 3.3); }
+      // the gates, standing open into the grounds
+      for (const s of [-1, 1]) { const hinge = [g[0] + t[0] * s * 3.0, g[1] + t[1] * s * 3.0], d = [-t[1] * -1, t[0] * -1], tip = [hinge[0] + (d[0] * 0.8 - t[0] * s * 0.6) * 3.4, hinge[1] + (d[1] * 0.8 - t[1] * s * 0.6) * 3.4]; palisade([hinge, tip], 2.1); }
+    }
+  }
+  // paved aprons round the heritage buildings (the hill's terrace walks) and the avenue from the Gregory Terrace gates
+  // to the Main Building (the 1879 fig avenue's line), draped on the ground a few centimetres up
+  const pave = KEYS.render('#bdb6a6');
+  const strip = (pts, w, key) => {
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const a = pts[k], c = pts[k + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l < 0.2) continue;
+      const t = [(c[0] - a[0]) / l, (c[1] - a[1]) / l], n = [-t[1], t[0]], m = Math.max(1, Math.ceil(l / 2));
+      for (let q = 0; q < m; q++) {
+        const p0 = [a[0] + t[0] * l * q / m, a[1] + t[1] * l * q / m], p1 = [a[0] + t[0] * l * (q + 1) / m, a[1] + t[1] * l * (q + 1) / m];
+        const P = (p, s2) => { const x = p[0] + n[0] * s2, z = p[1] + n[1] * s2; return [x, Ty(x, z) + 0.06, z]; };
+        M.quad(key, P(p0, -w / 2), P(p1, -w / 2), P(p1, w / 2), P(p0, w / 2), [0, 1, 0]);
+      }
+    }
+  };
+  const byId = new Map(map.buildings.map((b) => [b.id, b]));
+  for (const id of [64142489, 64142490, 480017436]) {
+    const b = byId.get(id); if (!b) continue;
+    const s2 = Math.sign(area2(b.ring)), out = b.ring.map((p, k) => {   // the ring pushed out 1.6 m (mitred)
+      const a = b.ring[(k + b.ring.length - 1) % b.ring.length], c = b.ring[(k + 1) % b.ring.length];
+      const n1 = norm2([s2 * (p[1] - a[1]), -s2 * (p[0] - a[0])]), n2 = norm2([s2 * (c[1] - p[1]), -s2 * (c[0] - p[0])]), nm = norm2([n1[0] + n2[0], n1[1] + n2[1]]), cosh = Math.max(0.5, nm[0] * n1[0] + nm[1] * n1[1]);
+      return [p[0] + nm[0] * 1.6 / cosh, p[1] + nm[1] * 1.6 / cosh];
+    });
+    strip([...out, out[0]], 3.2, pave);
+  }
+  // (the vista west from Gregory Terrace ends at the War Memorial Library: the dossier)
+  const lib = byId.get(480017436);
+  if (lib && school) { const c = centroid(lib.ring); strip([[-228, -400], [c[0] + 7, c[1]]], 4.5, pave); }
+  // the main oval: a white picket fence round the playing area and the cricket square
+  const oval = (map.pitches || []).find((p) => p.sport === 'cricket;rugby');
+  if (oval) {
+    const ring = oval.outer, c = centroid(ring), F = obbFrame(ring), pts = [];
+    for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, u = Math.cos(a) * (F.hu - 4), v = Math.sin(a) * (F.hv - 4); pts.push(F.w(u, v)); }
+    palisade(pts, 0.9, white);
+    const Fc = frame(c, F.v), lift = 0.04;
+    for (let q = -10; q < 10; q += 2) { const p0 = Fc.w(q, 0), p1 = Fc.w(q + 2, 0), y0 = Ty(p0[0], p0[1]) + lift, y1 = Ty(p1[0], p1[1]) + lift, A = Fc.w(q, -1.6), B = Fc.w(q + 2, -1.6), C = Fc.w(q + 2, 1.6), D = Fc.w(q, 1.6); M.quad(KEYS.render('#b9a47a'), [A[0], y0, A[1]], [B[0], y1, B[1]], [C[0], y1, C[1]], [D[0], y0, D[1]], [0, 1, 0]); }
+    // sightscreens at both ends
+    for (const s of [-1, 1]) { const p = F.w(0, 0), q = Fc.w(s * (F.hu - 6), 0), Fs = frame(q, F.u), g = Ty(q[0], q[1]); M.box(white, Fs, -4, 4, -0.15, 0.15, g, g + 4); }
+  }
+}
+
+// ---- Brisbane City Hall (Hall & Prentice, 1920-30) --------------------------------------------------------------
+// Helidon sandstone (#d8c6a2) on granite base courses; the clock tower after St Mark's Campanile rises 87.47 m above
+// the ground (Wikipedia); four 4.8 m clock faces with an observation platform above; the copper dome (#5f7a6c) over the
+// circular auditorium; the King George Square portico of Corinthian columns under a sculpted tympanum.
+function cityHall(L, byId) {
+  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#d8c6a2'), dress = KEYS.stone('#e6d9bc'), gran = KEYS.granite('#8e8a85'), cop = KEYS.copper('#5f7a6c');
+  for (const b of byId.get(243893440) || []) {
+    ids.add(b.id);
+    const F = obbFrame(b.ring), c = F.c, hw = Math.min(F.hu, F.hv) * 0.98, g = Math.max(b.y0, b.base + 0.6), top = g + 87.47;
+    const yC = g + 60, yB = g + 69.5, yD = g + 73.5;
+    M.box(gran, F, -hw - 0.2, hw + 0.2, -hw - 0.2, hw + 0.2, b.base - 1, g + 4);
+    M.box(sand, F, -hw, hw, -hw, hw, g + 4, yC, { top: false });
+    // corner piers the full height of the shaft, cornices at the clock stage and the belfry
+    for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M.box(dress, F, su > 0 ? hw - 1.3 : -hw - 0.25, su > 0 ? hw + 0.25 : -hw + 1.3, sv > 0 ? hw - 1.3 : -hw - 0.25, sv > 0 ? hw + 0.25 : -hw + 1.3, g + 4, yC);
+    const ring = [F.w(-hw, -hw), F.w(hw, -hw), F.w(hw, hw), F.w(-hw, hw)];
+    band(M, dress, ring, g + 18, 0.6, 0.35); band(M, dress, ring, yC - 0.2, 1.2, 0.55);
+    // slit windows up the shaft, the clock faces (cream dials with dark hands) near the top
+    for (const e of edgesOf(ring)) {
+      const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+      for (let y = g + 22; y < g + 48; y += 6) M.arch(KEYS.dark, [m[0], y, m[1]], e.t, e.n, 0.9, 3.2, 'round', 0.04);
+      const yc = g + 54.5, P = [m[0] + e.n[0] * 0.3, m[1] + e.n[1] * 0.3];
+      // dial: a 16-gon disc on the face
+      const dial = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; dial.push([P[0] + e.t[0] * Math.cos(a) * 2.4, yc + Math.sin(a) * 2.4, P[1] + e.t[1] * Math.cos(a) * 2.4]); }
+      M.fan(KEYS.render('#f2ecdc'), dial, [e.n[0], 0, e.n[1]]);
+      const H = (ang, len, wd) => { const dx = Math.sin(ang), dy = Math.cos(ang), q = (s, l2) => [P[0] + e.n[0] * 0.04 + e.t[0] * (dx * l2 + -dy * s), yc + dy * l2 + dx * s, P[1] + e.n[1] * 0.04 + e.t[1] * (dx * l2 + -dy * s)]; M.quad(KEYS.castIron, q(-wd, 0), q(wd, 0), q(wd, len), q(-wd, len), [e.n[0], 0, e.n[1]]); };
+      H(Math.PI * 0.33, 1.4, 0.09); H(-Math.PI * 0.12, 2.1, 0.06);
+    }
+    // the belfry / observation stage: piers at the corners and open arches between them, a balustrade on the cornice
+    M.box(sand, F, -hw + 0.6, hw - 0.6, -hw + 0.6, hw - 0.6, yC + 1, yB, { top: false });
+    for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) M.box(sand, F, su > 0 ? hw - 2 : -hw, su > 0 ? hw : -hw + 2, sv > 0 ? hw - 2 : -hw, sv > 0 ? hw : -hw + 2, yC + 1, yB);
+    for (const e of edgesOf(ring)) { const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]; for (const s of [-1.9, 1.9]) M.arch(KEYS.dark, [m[0] + e.t[0] * s - e.n[0] * 0.58, yC + 1.6, m[1] + e.t[1] * s - e.n[1] * 0.58], e.t, e.n, 2.6, 6.0, 'round', 0.0); }
+    band(M, dress, ring, yB, 0.9, 0.4);
+    for (const e of edgesOf(ring)) for (let s = 0.6; s < e.l - 0.5; s += 0.55) { const p = [e.a[0] + e.t[0] * s + e.n[0] * 0.2, e.a[1] + e.t[1] * s + e.n[1] * 0.2]; M.box(dress, frame(p, e.t), -0.1, 0.1, -0.1, 0.1, yB + 0.9, yB + 1.8, { top: false }); }
+    band(M, dress, ring, yB + 1.8, 0.2, 0.25);
+    // drum, copper cupola, lantern and finial
+    M.cylinder(sand, c[0], c[1], hw * 0.78, hw * 0.74, yB + 0.9, yD, 8, true, Math.PI / 8);
+    M.dome(cop, c[0], c[1], hw * 0.8, yD, 7.0, 16, 5, 0.9);
+    M.cylinder(cop, c[0], c[1], 1.0, 0.9, yD + 6.6, yD + 9.6, 8, true);
+    M.cylinder(cop, c[0], c[1], 0.9, 0.05, yD + 9.6, top, 8, false);
+  }
+  for (const b of byId.get(10836280) || []) {
+    // (the hall itself stays the facade kit's sandstone building; its dome and portico are added here)
+    const F = obbFrame(b.ring), c = F.c, roof = b.top;
+    M.cylinder(sand, c[0], c[1], 15, 15, roof - 1, roof + 3.5, 32, true);
+    band(M, dress, Array.from({ length: 32 }, (_, i) => [c[0] + Math.cos(i / 32 * Math.PI * 2) * 15, c[1] + Math.sin(i / 32 * Math.PI * 2) * 15]), roof + 3.5, 0.5, 0.3);
+    M.dome(cop, c[0], c[1], 14.6, roof + 4, 9.5, 32, 7, 2.0);
+    M.cylinder(cop, c[0], c[1], 2.2, 2.0, roof + 13.2, roof + 15.6, 12, false);
+    M.dome(cop, c[0], c[1], 2.3, roof + 15.6, 1.6, 12, 3, 0);
+    // the portico on the front facing King George Square (north-east of the hall: the cbd dossier)
+    const kgs = [290, 530], dir = [kgs[0] - c[0], kgs[1] - c[1]], dl = Math.hypot(dir[0], dir[1]);
+    const E = edgesOf(b.ring).filter((e) => e.l > 6).map((e) => ({ e, s: (e.n[0] * dir[0] + e.n[1] * dir[1]) / dl, m: [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2] }));
+    // (the facing edge furthest out toward the square, the longer of two equally far)
+    const reach = (q) => ((q.m[0] - c[0]) * dir[0] + (q.m[1] - c[1]) * dir[1]) / dl;
+    const best = E.filter((q) => q.s > 0.6).sort((a, bq) => reach(bq) - reach(a) || bq.e.l - a.e.l)[0];
+    if (best) {
+      const e = best.e, m = best.m, Fp = frame(m, e.t), vs = (Fp.v[0] * e.n[0] + Fp.v[1] * e.n[1]) > 0 ? 1 : -1, V = (a, d) => (vs > 0 ? [a, d] : [-d, -a]);
+      const g = L.terrainY(m[0] + e.n[0] * 6, m[1] + e.n[1] * 6), y0 = Math.max(g, b.y0 - 1.2), W = 12, D = 6.5, colH = 13.5;
+      for (let s = 0; s < 3; s++) M.box(gran, Fp, -W - 1.2 + s * 0.4, W + 1.2 - s * 0.4, ...V(0, D + 1.2 - s * 0.4), g - 0.5, y0 + 0.4 * (s + 1));
+      const yc = y0 + 1.2;
+      for (let i = 0; i < 6; i++) { const u = -W + 1 + i * (2 * W - 2) / 5, p = Fp.w(u, vs * (D - 0.6)); M.box(dress, frame(p, e.t), -0.8, 0.8, -0.8, 0.8, yc, yc + 0.6); M.cylinder(dress, p[0], p[1], 0.62, 0.54, yc + 0.6, yc + colH - 1.2, 16, false); M.box(dress, frame(p, e.t), -0.85, 0.85, -0.85, 0.85, yc + colH - 1.2, yc + colH); }
+      M.box(sand, Fp, -W - 0.4, W + 0.4, ...V(0, D + 0.4), yc + colH, yc + colH + 2.2);
+      const Fg = frame(Fp.w(0, vs * (D + 0.4) / 2), [Fp.v[0] * vs, Fp.v[1] * vs]);
+      const tris = M.gable(sand, Fg, -(D + 0.4) / 2, (D + 0.4) / 2, -W - 0.4, W + 0.4, yc + colH + 2.2, yc + colH + 6.2, 0.4);
+      gableEnds(M, dress, dress, tris, Fg, true);
+    }
+  }
+  return { key: 'city_hall', name: 'Brisbane City Hall', ids, M };
+}
+
+// ---- Parliament House (Charles Tiffin, 1865-68; French Second Empire) ---------------------------------------------
+// Woogaroo sandstone (#c8a78c sampled), copper-clad mansards (#6a5552 sampled from one 2008 photo: unverified), a
+// curved mansard dome over the George / Alice St corner pavilion, tall pyramidal mansards on the end pavilions,
+// two-level arcaded loggias (round arches on piers) to George and Alice Streets, dormers in the mansards.
+function parliament(L, byId) {
+  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#c8a78c'), dress = KEYS.stone('#d9bfa6'), cop = KEYS.copper('#6a5552');
+  for (const b of byId.get(8040447) || []) {
+    ids.add(b.id);
+    const F = obbFrame(b.ring), rects = rectCells(b.ring, F, 1.2, 4), eaveH = 17, ye = b.y0 + eaveH;
+    // the corner pavilion: the rectangle nearest the George / Alice St intersection (OSM: their shared node, north of
+    // the building at about (618, 1247) in game metres)
+    const GA = [618.5, 1246.7], dGA = (r) => { const p = F.w((r[0] + r[1]) / 2, (r[2] + r[3]) / 2); return Math.hypot(p[0] - GA[0], p[1] - GA[1]); };
+    const corner = rects.filter((r) => Math.min(r[1] - r[0], r[3] - r[2]) >= 8).sort((a, c) => dGA(a) - dGA(c))[0];
+    M.wallRing(KEYS.granite('#8e7f78'), b.ring, b.base, b.y0 + 1.2);
+    M.wallRing(sand, b.ring, b.y0 + 1.2, ye);
+    for (const y of [b.y0 + 1.2, b.y0 + 6.6, b.y0 + 11.9]) band(M, dress, b.ring, y, 0.35, 0.12);
+    band(M, dress, b.ring, ye - 0.8, 0.8, 0.35);
+    // the loggias: deep round arches on the two longest street fronts (dark recess), windows elsewhere
+    const E = edgesOf(b.ring).sort((a, c) => c.l - a.l).slice(0, 2);
+    windows(M, b.ring, { y0: b.y0 + 1.2, fh: 5.4, storeys: 3, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.5, h: 3.4, sill: 0.8, bay: 3.6,
+      pattern: () => true, skip: (e) => E.some((q) => q.a === e.a && q.b === e.b) });
+    windows(M, b.ring, { y0: b.y0 + 1.2, fh: 5.4, storeys: 3, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.5, h: 3.4, sill: 0.8, bay: 4.2,
+      skip: (e) => !E.some((q) => q.a === e.a && q.b === e.b), yMax: (q, f) => (f < 2 ? -1e9 : 1e9) });
+    for (const e of E) { const nb = Math.floor(e.l / 4.2); for (let q = 0; q < nb; q++) { const s = (q + 0.5) * e.l / nb; for (const yy of [b.y0 + 1.4, b.y0 + 6.8]) M.arch(KEYS.dark, [e.a[0] + e.t[0] * s, yy, e.a[1] + e.t[1] * s], e.t, e.n, 3.0, 4.6, 'round', 0.09); } }
+    roofscape(M, F, rects.filter((r) => r !== corner), { roofKey: cop, topKey: cop, wallKey: sand, eave: () => ye, form: () => 'mansard', mansardH: 5, mansardD: 1.5, ring: b.ring,
+      onRoof: (r, Fr, u0, u1, v0, v1) => {
+        // dormers along the long sides of each mansard, a chimney stack at each end
+        for (const [vv, sg] of [[v0, -1], [v1, 1]]) for (let u = u0 + 2.2; u < u1 - 1.6; u += 4) {
+          const p = Fr.w(u, vv - sg * 0.9), Fd = frame(p, Fr.u), n = [Fr.v[0] * sg, Fr.v[1] * sg];
+          M.box(dress, Fd, -0.7, 0.7, -0.7, 0.7, ye + 0.6, ye + 2.9);
+          M.arch(KEYS.glass, [p[0] + n[0] * 0.72, ye + 0.9, p[1] + n[1] * 0.72], Fr.u, n, 0.8, 1.6, 'round', 0.0);
+          M.dome(dress, p[0], p[1], 0.8, ye + 2.9, 0.5, 8, 2, 0);
+        }
+        for (const u of [u0 + 1.2, u1 - 1.2]) M.box(dress, frame(Fr.w(u, (v0 + v1) / 2), Fr.u), -0.5, 0.5, -1.1, 1.1, ye + 4, ye + 8.2);
+      } });
+    // the corner pavilion's curved mansard dome
+    if (corner) {
+      // (its own walls a storey above the eaves, then the convex mansard: a four-sided dome to ~28 m, iron cresting)
+      const cc = F.w((corner[0] + corner[1]) / 2, (corner[2] + corner[3]) / 2), rr = Math.min(corner[1] - corner[0], corner[3] - corner[2]) / 2 - 0.4, Fc = frame(cc, F.u);
+      const ring = [Fc.w(-rr, -rr), Fc.w(rr, -rr), Fc.w(rr, rr), Fc.w(-rr, rr)], yp = ye + 3.2;
+      M.wallRing(sand, ring, ye - 1, yp); band(M, dress, ring, yp - 0.6, 0.6, 0.3);
+      windows(M, ring, { y0: ye, fh: 3.2, storeys: 1, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.2, h: 2.0, sill: 0.4, bay: 3.0 });
+      const roofR = [Fc.w(-rr - 0.3, -rr - 0.3), Fc.w(rr + 0.3, -rr - 0.3), Fc.w(rr + 0.3, rr + 0.3), Fc.w(-rr - 0.3, rr + 0.3)];
+      // the curve: four rings of a square section bowing out (a convex mansard), to a flat crown with cresting
+      const prof = [[1.0, 0], [0.97, 0.3], [0.88, 0.58], [0.7, 0.82], [0.45, 1.0]], Hd = Math.max(4, b.y0 + 28 - yp - 0.6), c0 = Fc.c;
+      for (let j = 0; j + 1 < prof.length; j++) for (let i = 0; i < 4; i++) {
+        const A = roofR[i], Bq = roofR[(i + 1) % 4], P = (p, k) => [c0[0] + (p[0] - c0[0]) * prof[k][0], yp + Hd * prof[k][1], c0[1] + (p[1] - c0[1]) * prof[k][0]];
+        const m = [(A[0] + Bq[0]) / 2 - c0[0], 0.7, (A[1] + Bq[1]) / 2 - c0[1]];
+        M.quad(cop, P(A, j), P(Bq, j), P(Bq, j + 1), P(A, j + 1), m);
+      }
+      M.fan(cop, roofR.map((p) => [c0[0] + (p[0] - c0[0]) * 0.45, yp + Hd, c0[1] + (p[1] - c0[1]) * 0.45]), [0, 1, 0]);
+      for (let i = 0; i < 4; i++) { const A = roofR[i], Bq = roofR[(i + 1) % 4], P = (p) => [c0[0] + (p[0] - c0[0]) * 0.45, yp + Hd, c0[1] + (p[1] - c0[1]) * 0.45], a = P(A), bq = P(Bq); M.quad(KEYS.castIron, a, bq, [bq[0], bq[1] + 0.6, bq[2]], [a[0], a[1] + 0.6, a[2]], [ (A[0] + Bq[0]) / 2 - c0[0], 0, (A[1] + Bq[1]) / 2 - c0[1]]); }
+    }
+  }
+  return { key: 'parliament', name: 'Parliament House', ids, M };
+}
+
+// ---- the Old Windmill (1828, Wickham Terrace) ---------------------------------------------------------------------
+// A circular tapering tower about 16 m high, 8.4 m across at the base and 4.5 m at the top, mock-ashlar render; on top
+// a cantilevered observation platform with an iron railing, a small hexagonal timber cabin and the time ball on its
+// timber mast (no cap or sails). Six narrow windows on part of the third floor.
+function windmill(L, byId) {
+  const M = meshSet(), ids = new Set(), rend = KEYS.render('#e2d8c2');
+  for (const b of byId.get(1384456307) || []) {
+    ids.add(b.id);
+    const c = centroid(b.ring); let g = Infinity; for (const p of b.ring) g = Math.min(g, L.terrainY(p[0], p[1]));
+    const top = g + 16;
+    M.cylinder(KEYS.stone('#9a7a74'), c[0], c[1], 4.35, 4.3, g - 1, g + 0.6, 24, false);
+    M.cylinder(rend, c[0], c[1], 4.2, 2.25, g + 0.6, top, 24, true);
+    const rAt = (y) => 4.2 + (2.25 - 4.2) * (y - g - 0.6) / (top - g - 0.6);
+    const slot = (ang, y, w, h) => { const r = rAt(y) + 0.04, n = [Math.cos(ang), Math.sin(ang)], t = [-n[1], n[0]]; M.arch(KEYS.dark, [c[0] + n[0] * r, y, c[1] + n[1] * r], t, n, w, h, 'flat', 0.0); };
+    slot(Math.PI * 0.5, g + 0.6, 1.1, 2.2);   // the door (south)
+    for (let f = 0; f < 3; f++) for (let k = 0; k < 4; k++) slot(k * Math.PI / 2 + f * 0.6 + 0.4, g + 3.6 + f * 3.4, 0.6, 1.1);
+    for (let k = 0; k < 6; k++) slot(-Math.PI * 0.2 + k * 0.32, g + 11.4, 0.25, 1.3);
+    // platform, railing, cabin, mast and ball
+    M.cylinder(KEYS.timber('#6b5137'), c[0], c[1], 3.1, 3.1, top, top + 0.25, 24, true);
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; M.box(KEYS.castIron, frame([c[0] + Math.cos(a) * 2.95, c[1] + Math.sin(a) * 2.95], [-Math.sin(a), Math.cos(a)]), -0.025, 0.025, -0.025, 0.025, top + 0.25, top + 1.3, { top: false }); }
+    M.cylinder(KEYS.castIron, c[0], c[1], 3.0, 3.0, top + 1.26, top + 1.32, 24, true);
+    const cab = KEYS.timber('#efece4');
+    M.cylinder(cab, c[0], c[1], 1.45, 1.45, top + 0.25, top + 2.6, 6, false);
+    M.cylinder(KEYS.iron('#6d6d6a'), c[0], c[1], 1.7, 0.1, top + 2.6, top + 3.5, 6, true);
+    for (let k = 0; k < 6; k++) { const a = (k + 0.5) / 6 * Math.PI * 2, n = [Math.cos(a), Math.sin(a)]; M.arch(KEYS.glass, [c[0] + n[0] * 1.27, top + 1.2, c[1] + n[1] * 1.27], [-n[1], n[0]], n, 0.9, 0.9, 'flat', 0.01); }
+    M.cylinder(KEYS.timber('#5a4535'), c[0], c[1], 0.14, 0.09, top + 3.4, top + 10.5, 6, true);
+    M.dome(KEYS.iron('#2c2c2c'), c[0], c[1], 0.7, top + 8.2, 0.7, 10, 3, 0); M.dome(KEYS.iron('#2c2c2c'), c[0], c[1], 0.7, top + 8.2, -0.7, 10, 3, 0);
+  }
+  return { key: 'windmill', name: 'The Old Windmill', ids, M };
+}
+
+// ---- Roma Street station (1873-75): face brick, a two-storey centre with single-storey wings, separately hipped
+// slate roofs (#4d5359), round-arched upper windows with moulded hoods, a south arcade with a castellated parapet
+function romaStation(L, byId) {
+  const M = meshSet(), ids = new Set(), brick = KEYS.brick('#9a5a42'), dress = KEYS.render('#e3dac6'), slate = KEYS.slate('#4d5359');
+  for (const b of byId.get(482272245) || []) {
+    ids.add(b.id);
+    const F = obbFrame(b.ring), cut = F.hu / 3;
+    // split the outline at the centre block's ends so each piece has one height
+    const rects0 = rectCells(b.ring, F, 0.8, 2), rects = [];
+    for (const r of rects0) { let us = [r[0], r[1]]; for (const k of [-cut, cut]) if (k > us[0] + 1 && k < us[us.length - 1] - 1) { us.splice(us.length - 1, 0, k); us.sort((a, c) => a - c); } for (let i = 0; i + 1 < us.length; i++) rects.push([us[i], us[i + 1], r[2], r[3]]); }
+    const centre = (r) => (r[0] + r[1]) / 2 > -cut && (r[0] + r[1]) / 2 < cut;
+    for (const r of rects) {
+      const ring = [F.w(r[0], r[2]), F.w(r[1], r[2]), F.w(r[1], r[3]), F.w(r[0], r[3])], eh = centre(r) ? 8.6 : 5;
+      M.wallRing(brick, ring, b.base, b.y0 + eh); band(M, dress, ring, b.y0 + eh - 0.4, 0.4, 0.14); if (centre(r)) band(M, dress, ring, b.y0 + 4.3, 0.2, 0.08);
+      windows(M, ring, { y0: b.y0, fh: 4.3, storeys: centre(r) ? 2 : 1, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.2, h: 2.4, sill: 0.9, bay: 3.2,
+        skip: (e) => rects.some((q) => q !== r && inRing([F.w(q[0], q[2]), F.w(q[1], q[2]), F.w(q[1], q[3]), F.w(q[0], q[3])], (e.a[0] + e.b[0]) / 2 + e.n[0] * 0.5, (e.a[1] + e.b[1]) / 2 + e.n[1] * 0.5)) });
+    }
+    roofscape(M, F, rects, { roofKey: slate, wallKey: brick, eave: (r) => b.y0 + (centre(r) ? 8.6 : 5), pitch: 32, maxRise: (r) => (centre(r) ? 3.2 : 2.4), form: () => 'hip', ring: b.ring, ridgeAlong: () => true });
+  }
+  return { key: 'roma_station', name: 'Roma Street station (1873)', ids, M };
+}
+
+// ---- St Stephen's Cathedral (Benjamin Backhouse 1863-74): Brisbane tuff walls with freestone dressings, steep slate
+// gables, twin spire-topped sandstone towers flanking the west front (spires ~35 m: an estimate)
+function stStephens(L, byId) {
+  const M = meshSet(), ids = new Set(), wall = KEYS.stone('#d9cdb6'), dress = KEYS.stone('#e6dcc6'), slate = KEYS.slate('#575c61');
+  for (const b of byId.get(148276861) || []) {
+    ids.add(b.id);
+    const F = obbFrame(b.ring), rects = rectCells(b.ring, F, 0.8, 2);
+    const { ye } = block(M, b, { F, rects, wall, trim: dress, roof: slate, cope: dress, eaveH: 10, storeys: 1, pitch: 55, maxRise: () => 9, rose: true,
+      win: { kind: 'pointed', w: 1.3, h: 5.0, sill: 2.2, bay: 3.6 }, buttress: { w: 0.6, d: 0.9, every: 3.6 } });
+    // the west front: the OBB end with the lower x
+    const west = F.w(-F.hu, 0)[0] < F.w(F.hu, 0)[0] ? -1 : 1, uW = west * F.hu, g = b.y0;
+    // (the towers stand at the front's corners, inside the outline's width at that end)
+    const endRects = rects.filter((r) => Math.abs((west < 0 ? r[0] : r[1]) - uW) < 1.5);
+    let va = -F.hv, vb = F.hv; if (endRects.length) { va = Math.min(...endRects.map((r) => r[2])); vb = Math.max(...endRects.map((r) => r[3])); }
+    const s = 3.0;
+    for (const vc of [va + s, vb - s]) {
+      const cu = uW - west * s, c = F.w(cu, vc), Ft = frame(c, F.u);
+      M.box(wall, Ft, -s, s, -s, s, b.base, g + 24, { top: false });
+      band(M, dress, [Ft.w(-s, -s), Ft.w(s, -s), Ft.w(s, s), Ft.w(-s, s)], g + 12, 0.3, 0.12);
+      band(M, dress, [Ft.w(-s, -s), Ft.w(s, -s), Ft.w(s, s), Ft.w(-s, s)], g + 23.4, 0.6, 0.25);
+      for (const e of edgesOf([Ft.w(-s, -s), Ft.w(s, -s), Ft.w(s, s), Ft.w(-s, s)])) { const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]; M.arch(KEYS.dark, [m[0], g + 17.5, m[1]], e.t, e.n, 1.1, 4.2, 'pointed', 0.04); M.arch(KEYS.glass, [m[0], g + 6, m[1]], e.t, e.n, 0.8, 3.0, 'pointed', 0.04); }
+      for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = Ft.w(su * (s - 0.3), sv * (s - 0.3)); M.cylinder(dress, p[0], p[1], 0.45, 0.0, g + 24, g + 27.5, 4, false, Math.PI / 4); }
+      // octagonal spire
+      M.cylinder(dress, c[0], c[1], s * 0.92, 0.12, g + 24, g + 35, 8, false, Math.PI / 8);
+      M.cylinder(KEYS.castIron, c[0], c[1], 0.05, 0.05, g + 35, g + 36.4, 4, false);
+    }
+    // the great west window between the towers
+    const wc = F.w(uW + west * 0.05, (va + vb) / 2), n = [F.u[0] * west, F.u[1] * west], t = [-n[1], n[0]];
+    M.arch(dress, [wc[0], g + 3.6, wc[1]], t, n, 4.4, 8.4, 'pointed', 0.03); M.arch(KEYS.glass, [wc[0], g + 3.8, wc[1]], t, n, 3.8, 7.9, 'pointed', 0.06);
+    void ye;
+  }
+  return { key: 'st_stephens', name: "St Stephen's Cathedral", ids, M };
+}
+
+// every hero site, from the level's map (L.map.buildings, L.terrainY); byId: osm id -> map records
+export function buildHeroes(L) {
+  const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
+  const sites = [];
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens]) {
+    try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
+  }
+  const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
+  return { sites, ids };
+}

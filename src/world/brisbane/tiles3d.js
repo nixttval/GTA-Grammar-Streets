@@ -116,7 +116,14 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   // ---- the credit line (required by Google's and Cesium's terms while tiles are on screen) -------------------------
   const hud = { el: null, on: false, last: '' };
   function showCredits(list) {
-    const html = list && list.length ? list.map((a) => (a.type === 'html' ? sanitize(a.value) : escapeHtml(a.value))).join('<span class="sep"> · </span>') : '';
+    let html = list && list.length ? list.map((a) => (a.type === 'html' ? sanitize(a.value) : escapeHtml(a.value))).join('<span class="sep"> · </span>') : '';
+    // the terms want the Google Maps logo (or, where space is short, the words "Google Maps") and the Cesium ion logo
+    // on screen; ion's attribution HTML is expected to carry them, and if it does not, the words stand in
+    if (html) {
+      const low = html.toLowerCase();
+      if (!/<img[^>]*(google)/.test(low)) html = '<b>Google Maps</b><span class="sep"> · </span>' + html;
+      if (!/<img[^>]*(cesium)/.test(low) && !/cesium ion/.test(low)) html += '<span class="sep"> · </span><b>Cesium ion</b>';
+    }
     if (html === hud.last) return; hud.last = html;
     if (!hud.el) {
       hud.el = document.createElement('div'); hud.el.id = 'gs-tiles-credits';

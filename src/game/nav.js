@@ -2,6 +2,8 @@
 // pedestrians. Nothing here is specific to one level; a new level file yields a new graph.
 
 export function buildNav(level) {
+  // a level that is not a street grid brings its own graph, same interface (src/world/brisbane/gamefix.js)
+  if (level.buildNav) return level.buildNav();
   const xs = level.streets.filter((s) => s.axis === 'z');
   const zs = level.streets.filter((s) => s.axis === 'x');
   const nodes = []; // intersections

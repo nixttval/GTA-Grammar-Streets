@@ -96,6 +96,13 @@ r.DynamicGlobalIlluminationMethod 1   ; Lumen
 
 The landmarks are exported separately as `SM_Landmark_bgs_*`, `SM_Landmark_city_hall_*` and
 `SM_Landmark_roma_station_*`. They are tagged `GS_Landmark` and sit in the Outliner folder `GrammarStreets/Landmarks`.
+The game's procedural hero models (src/world/brisbane/landmarks/heroes.js, from the research dossiers in
+docs/brisbane/landmarks) are exported whole, one file per site: `SM_Landmark_bgs`, `SM_Landmark_city_hall` (clock
+tower, hall dome and portico), `SM_Landmark_parliament`, `SM_Landmark_windmill`, `SM_Landmark_roma_station` and
+`SM_Landmark_st_stephens`. The buildings they replace (landmarks/ids.js) get no per-building file; buildings.json lists
+them with `family: 'Hero'` and the site's file. Their slots are the usual building ones (walls by material family,
+slate / tile roofs on `Roof_Tile`, copper and iron on `Roof_Metal`, dressings facing up on `Bldg_Coping`, windows on
+`Bldg_Curtain_Glass`) with the dossier colours in COLOR_0.
 To replace one with a hero model:
 
 1. Model it at real scale, for example in Blender (free), with the pivot anywhere you like.

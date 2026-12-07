@@ -116,6 +116,16 @@ Restart, and wait for the shaders to compile. The progress is shown at the botto
 4. Still in the Cesium panel, click **Token** and choose **Create a new token**, or use your Default Token. It must
    be allowed to read the two assets above. The default token can read all your assets.
 
+   **Do not give this token any Allowed URLs.** Allowed URLs restrict a token to web pages on those sites (ion checks
+   the browser's Referer). Cesium for Unreal sends no such Referer, so a URL-restricted token is refused there. The web
+   game's token (docs/brisbane/real-world-tiles.md) is the opposite: it *must* have its Allowed URL, because it is
+   public in the site's JavaScript. Keep two separate tokens.
+
+   **Background or full.** `TILES_MODE` in `tools/unreal/ue/ue_config.py` picks what the tiles replace.
+   `'background'` (the default) shows them only beyond our modelled rectangle. `'full'` shows them everywhere, with no
+   cut-out, and hides our own meshes, props and landscape *visually* while keeping their collision. Run
+   `cesium_setup.py` again after changing it. A `'background'` run shows our meshes again.
+
    You do not need a Google account or Google billing for this. Cesium ion serves the Google tiles to you. Keep the
    on-screen attribution (the logos and credits) visible: the terms require it.
 

@@ -1,6 +1,6 @@
 # Google Photorealistic 3D Tiles and Cesium ion: terms for a free, public web game
 
-Retrieved 2026-12-07. This is a reading of the published terms, not legal advice. Quotes are verbatim, apart from whitespace and line wrapping. The **Verified** column says whether each quote was machine-checked against a saved copy of its page.
+Retrieved 2026-12-07. This is a reading of the published terms, not legal advice. Quotes are verbatim, apart from whitespace and line wrapping. Where the **saved copy** column says yes, every quote from that page was machine-checked (whitespace-normalised substring match) against the saved copy: 16 quote segments, 0 mismatches. Quotes from the other three pages were compared by eye with the scrape output.
 
 The pages were reached with the Firecrawl scrape tool, because `developers.google.com`, `cloud.google.com` and `cesium.com` are blocked by this environment's egress proxy.
 
@@ -25,8 +25,8 @@ The saved copies are in the R1b scratch folder, `terms/*.md`. They are not commi
    - when the tiles come through ion, the **Cesium ion logo** prominently on the main application window.
 
    Our own OSM-derived buildings, rendered beside Google tiles, must be clearly distinguishable in the attribution (the "hybrid visualizations" rule).
-3. **Nothing derived from the tiles.** Our 3D content must not be "extracted, traced, or otherwise derived" from Photorealistic 3D Tiles. Using the tiles as a visual reference to model or colour our buildings counts. Keep facade and colour research sourced from photos and Wikipedia, as in this folder's dossiers.
-4. **Commercial vs free.** The Cesium ion **Community (free)** plan is for "Personal and non-commercial use". A free game with no revenue, made by an individual or a company under US$50K revenue or funding, fits the FAQ's "Non-commercial personal projects". The plan caps **Google Photorealistic 3D Tiles at 1,000 root tiles a month**, so a public game would exhaust it quickly. For a direct Google key, Google's terms have no separate non-commercial tier; it is pay-as-you-go above the free quota.
+3. **Nothing derived from the tiles.** Our 3D content must not be "extracted, traced, or otherwise derived" from Photorealistic 3D Tiles. My reading, not a quote: using the tiles as a visual reference to model or colour our buildings would count. Keep facade and colour research sourced from photos and Wikipedia, as in this folder's dossiers.
+4. **Commercial vs free.** The Cesium ion **Community (free)** plan is for "Personal and non-commercial use". A free game with no revenue, made by an individual or a company under US$50K revenue or funding, fits the FAQ's "Non-commercial personal projects". The plan caps **Google Photorealistic 3D Tiles at 1,000 root tiles a month**, so a public game would likely exhaust it quickly (my estimate; it depends on traffic and how root-tile sessions are counted). For a direct Google key, Google's terms have no separate non-commercial tier; it is pay-as-you-go above the free quota.
 5. **Child-directed apps are banned (red flag).** Both Google's terms and Cesium's Google appendix forbid use in an app "directed to children" under COPPA. If Grammar Streets is aimed at school students, especially under-13s, **do not use Google tiles at all**, via either route. Get a legal opinion first.
 6. **No non-Google maps alongside.** Google 3.2.3(e) bans using the Core Services "with or near a non-Google Map". That could be read to cover OSM-derived streets or minimaps rendered next to Google tiles. It is an open question for counsel. Cesium's guide reads it narrowly, using the example of Places data on a Bing map.
 
@@ -130,7 +130,7 @@ C-TOS 2.2 permits display to third parties, but 2.2.1 restricts access to the se
 
 > "2.2.1 Access. The Licensed Services: (a) must be inaccessible to third parties; and (b) may not be operated (alone or as part of a Your Application) as, or to perform, a service for or on behalf of any third parties" (C-TOS 2.2.1)
 
-**Reading.** Streaming tiles to players' browsers is "display ... externally to third parties". The game must not, however, expose the ion account or token as a service that third parties can drive. A public web game must embed an ion access token in the client. Restrict that token to the needed assets and to our domain (ion's token "allowed URLs"). Whether a public game "operate[s] ... a service ... on behalf of third parties" is ambiguous; ask Cesium sales, as the pricing page suggests.
+**Reading.** Streaming tiles to players' browsers is "display ... externally to third parties". The game must not, however, expose the ion account or token as a service that third parties can drive. A public web game must embed an ion access token in the client. Restrict that token to the needed assets, and to our domain if ion's token settings allow it. This is my suggestion; that setting was not checked in the scraped pages. Whether a public game "operate[s] ... a service ... on behalf of third parties" is ambiguous; ask Cesium sales, as the pricing page suggests.
 
 ### Attribution
 

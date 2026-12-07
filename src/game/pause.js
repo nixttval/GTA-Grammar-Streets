@@ -10,6 +10,7 @@
 import { BINDINGS, GROUPS, capsOf, padCapsOf, keyOf, hit } from './bindings.js';
 import { makePauseMap } from './pause-map.js';
 import { FONT } from './hud.js';
+import { makeCredits } from './credits.js';
 import { brandImage } from '../core/brand.js';
 
 const CSS = `
@@ -55,6 +56,7 @@ export function makePause(G, world) {
     : '<div class="lbl">Port Meridian</div>'}<h1>PAUSED</h1><div class="rule"></div><ul></ul>
     <div class="help"><b>↑ ↓</b> choose &nbsp; <b>Enter</b> select &nbsp; <b>Esc</b> play</div></div><div class="keys">${groups}</div>`;
   const branded = !!G.level.brand;
+  const credits = branded ? null : makeCredits(G);   // (Brisbane: the OSM line and the Credits screen; Times Square keeps its own)
   let panel = 'map', map;
   if (branded) {
     root.classList.add('ts-pause');
@@ -106,6 +108,7 @@ export function makePause(G, world) {
     { id: 'fps', label: 'Frame rate counter', value: () => (meterOn ? 'On' : 'Off'), act: () => setMeter(!meterOn), adjust: () => setMeter(!meterOn) },
     // the QR code that connects a phone as the controller (src/phone/link.js; only where the dev server's relay is running)
     { id: 'phone', label: 'Phone controller', when: () => !!G.phone?.available, value: () => (G.phone.connected ? 'Connected' : G.phone.panel ? 'Scan the code' : 'Show the code'), act: () => G.phone.toggle() },
+    { id: 'credits', label: 'Credits', when: () => !!credits, act: () => credits.show() },
     { id: 'restart', label: 'Restart', value: () => (world.mission?.phase === 'playing' || world.mission?.failedIn === 'mission' ? 'the mission' : 'free roam'), act: () => { api.restarting = true; world.mission?.restart?.(world.mission.phase === 'playing' || undefined); } },
   ];
   let items = [], sel = 0, openedAt = 0, saved = { timeScale: 1, t: 0, filter: '' };
@@ -186,7 +189,7 @@ export function makePause(G, world) {
     },
     resume() {
       if (!api.active) return false;
-      api.active = false; root.classList.remove('on');
+      api.active = false; root.classList.remove('on'); credits?.hide();
       G.timeScale = saved.timeScale; G.time.t = saved.t; canvas.style.filter = saved.filter; G.hud.style.opacity = '';
       if (G.audio?.menuPause) { G.audio.menuPause(false); G.audio.ui('menuBack'); } else G.audio?.resume?.();
       G.input.lock?.();
@@ -199,6 +202,7 @@ export function makePause(G, world) {
       if (!G.testMode) frame(performance.now());   // (fixed-step tests have no real frame rate)
       if (!api.active) { if (hit(I, 'fps')) setMeter(!meterOn); if (hit(I, 'pause')) api.pause(); return api.active; }
       G.time.t = saved.t; G.timeScale = 1e-6;   // the clock stands still
+      if (credits?.open) { if (I.pressed('Escape') || I.pressed('Enter') || I.padHit?.('B')) credits.hide(); return true; }   // (the Credits screen is modal)
       // (a controller: the D-pad moves like the arrows, A selects like Enter, B or Menu goes back like Escape, LB / RB
       // switch tabs like A / D)
       const P = (b) => !!I.padHit?.(b);
