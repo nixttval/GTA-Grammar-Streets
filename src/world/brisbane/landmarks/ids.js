@@ -10,4 +10,11 @@ export const HERO_IDS = new Set([
   1384456307,   // The Old Windmill
   482272245,    // Roma Street station (1873 building)
   148276861,    // St Stephen's Cathedral
+  7772386,      // Treasury Building
+  20588068,     // Land Administration Building
+  26253545,     // Customs House
+  17252786,     // General Post Office
+  27150587,     // Old Museum Building
+  26384715,     // St John's Cathedral (Anglican)
+  146577878,    // Albert Street Uniting Church
 ]);
