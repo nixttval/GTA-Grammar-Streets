@@ -216,16 +216,17 @@ export function makeTilesEngine(G, opts) {
   function textureStats(max = 400) {
     _cv = _cv || document.createElement('canvas'); _cv.width = _cv.height = 32;
     const c = _cv.getContext('2d', { willReadFrequently: true });
-    let n = 0, r = 0, g = 0, b = 0, ll = 0;
+    let n = 0, tex = 0, r = 0, g = 0, b = 0, ll = 0;
     const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
     for (const t of tiles.visibleTiles) {
       const sc = t.engineData && t.engineData.scene; if (!sc) continue;
       sc.traverse((o) => {
-        const m = o.isMesh && o.material, img = m && m.map && m.map.image; if (!img || n >= max) return;
+        const m = o.isMesh && o.material, img = m && m.map && m.map.image; if (!img || tex >= max) return;
+        tex++;
         try { c.drawImage(img, 0, 0, 32, 32); const d = c.getImageData(0, 0, 32, 32).data; for (let i = 0; i < d.length; i += 16) { const R = d[i] / 255, G_ = d[i + 1] / 255, B = d[i + 2] / 255; r += R; g += G_; b += B; ll += 0.2126 * lin(R) + 0.7152 * lin(G_) + 0.0722 * lin(B); n++; } } catch { /* a texture that cannot be read */ }
       });
     }
-    return n ? { n, srgb: [r / n, g / n, b / n].map((v) => +v.toFixed(3)), lum: +(0.2126 * r / n + 0.7152 * g / n + 0.0722 * b / n).toFixed(3), linLum: +(ll / n).toFixed(3) } : null;
+    return n ? { textures: tex, srgb: [r / n, g / n, b / n].map((v) => +v.toFixed(3)), lum: +(0.2126 * r / n + 0.7152 * g / n + 0.0722 * b / n).toFixed(3), linLum: +(ll / n).toFixed(3) } : null;
   }
 
   function dispose() {

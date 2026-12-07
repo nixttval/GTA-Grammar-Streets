@@ -243,7 +243,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     while (performance.now() - t0 < ms) {
       if (window.__advance) window.__advance(2); else await new Promise(requestAnimationFrame);
       await new Promise((r) => setTimeout(r, 250));
-      const s = engine.stats(), idle = s.downloading + s.parsing + s.queued === 0 && s.visible > 0;
+      const s = engine.stats(), idle = (s.downloading || 0) + (s.parsing || 0) + (s.queued || 0) === 0 && s.visible > 0;
       let ok = idle;
       if (idle && probe) { const v = probe(); ok = v !== null && (last !== null && Math.abs(v - last) < 0.05); last = v; } else last = null;
       calm = ok ? calm + 1 : 0;
@@ -254,7 +254,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   // TILES_DY: rays straight down at road points (the street data's kerb runs, n of them over the map), each after
   // the high-detail tiles round it have loaded (a camera 60 m above it, looking down), the hit's Y less our surface's
   // (groundY: the road surface); the median of (ours - theirs) moves the tiles onto our ground.
-  async function fitDY({ n = 30, wait = 45000 } = {}) {
+  async function fitDY({ n = 30, wait = 45000, points = null } = {}) {
     if (!engine) throw Error('tiles are off');
     // (centre lines of the at-grade roads, wider ones first, spread over the map by a 150 m grid: one point a cell)
     const roads = (G.level.roads || []).filter((r) => r.pts && r.pts.length > 1 && !r.bridge && !r.tunnel).sort((a, b) => (b.width || 0) - (a.width || 0));
@@ -266,30 +266,33 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     }
     for (let i = pts.length - 1; i > 0; i--) { const j = (i * 7919) % (i + 1); [pts[i], pts[j]] = [pts[j], pts[i]]; }   // (fixed shuffle)
     pts.length = Math.min(pts.length, n);
+    if (points) pts.splice(0, pts.length, ...points);   // [[x, z], ...]: sample exactly these instead
     const prevMode = mode; if (mode !== 'full') engine.setMode('full');   // (raycast all tiles, not only beyond the map)
     const cam = G.camera, saved = { p: cam.position.clone(), q: cam.quaternion.clone() }, rows = [];
     for (const [x, z] of pts) {
       const ours = G.level.groundY ? G.level.groundY(x, z) : G.level.terrainY(x, z);
       cam.position.set(x + 1, ours + 60, z + 1); cam.lookAt(x, ours, z); cam.updateMatrixWorld();
       const probe = () => engine.raycastDown(x, z, ours + 300);
-      await settle(wait, probe);
+      const settled = await settle(wait, probe);
       const y = probe();
-      rows.push({ x: +x.toFixed(1), z: +z.toFixed(1), ours: +ours.toFixed(2), tiles: y === null ? null : +y.toFixed(2), d: y === null ? null : +(ours - y).toFixed(2) });
+      rows.push({ x: +x.toFixed(1), z: +z.toFixed(1), ours: +ours.toFixed(2), tiles: y === null ? null : +y.toFixed(2), d: y === null ? null : +(ours - y).toFixed(2), settled });
     }
     if (prevMode !== 'full') engine.setMode(prevMode);
     cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.updateMatrixWorld();
-    const ds = rows.filter((r) => r.d !== null).map((r) => r.d).sort((a, b) => a - b);
+    const ds = rows.filter((r) => r.d !== null && r.settled).map((r) => r.d).sort((a, b) => a - b);
     const med = ds.length ? ds[ds.length >> 1] : null, mad = ds.length ? [...ds.map((d) => Math.abs(d - med))].sort((a, b) => a - b)[ds.length >> 1] : null;
     return { currentDY: dy, medianCorrection: med, mad, suggestedDY: med === null ? null : +(dy + med).toFixed(2), hits: ds.length, of: rows.length, rows };
   }
   // Horizontal residual: for big buildings (OSM footprints in level.map.buildings), rays across each long wall at
   // half its height, from 15 m outside toward the inside, along the wall's normal; the tiles' hit is compared with
   // the OSM wall line (positive: their wall is outside ours).
-  async function checkHorizontal({ count = 6, wait = 45000 } = {}) {
+  async function checkHorizontal({ count = 6, wait = 45000, near = null } = {}) {
     if (!engine) throw Error('tiles are off');
     const B = (G.level.map && G.level.map.buildings || []).filter((b) => !b.part && b.ring && b.ring.length > 3 && (b.height || 0) > 25 && Number.isFinite(b.y0) && Number.isFinite(b.top));
     const area = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
-    const big = B.map((b) => ({ b, a: area(b.ring) })).filter((o) => o.a > 1200).sort((p, q) => q.a - p.a).slice(0, count);
+    const big = B.map((b) => ({ b, a: area(b.ring) })).filter((o) => o.a > 1200).sort((p, q) => q.a - p.a);
+    if (near) { const c = (o) => { let x = 0, z = 0; for (const p of o.b.ring) { x += p[0] / o.b.ring.length; z += p[1] / o.b.ring.length; } return Math.hypot(x - near[0], z - near[1]); }; big.sort((p, q) => c(p) - c(q)); }
+    big.length = Math.min(big.length, count);
     const prevMode = mode; if (mode !== 'full') engine.setMode('full');
     const cam = G.camera, saved = { p: cam.position.clone(), q: cam.quaternion.clone() }, rows = [];
     for (const { b } of big) {
@@ -306,15 +309,15 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
         return { e, o: new THREE.Vector3(mx + nx * 15, y, mz + nz * 15), d: new THREE.Vector3(-nx, 0, -nz) };
       });
       // (a ray that finds nothing yet reads 0: the probe wants the first ray's hit stable, a miss is tried again)
-      await settle(wait, () => { const hit = engine.raycast(rays[0].o, rays[0].d, 40); return hit ? hit.distance : null; });
+      const settled = await settle(wait, () => { const hit = engine.raycast(rays[0].o, rays[0].d, 40); return hit ? hit.distance : null; });
       for (const { e, o, d } of rays) {
         const hit = engine.raycast(o, d, 40);
-        rows.push({ name: b.name || b.id || '', l: +e.l.toFixed(1), residual: hit ? +(15 - hit.distance).toFixed(2) : null });
+        rows.push({ name: b.name || b.id || '', l: +e.l.toFixed(1), residual: hit ? +(15 - hit.distance).toFixed(2) : null, settled });
       }
     }
     if (prevMode !== 'full') engine.setMode(prevMode);
     cam.position.copy(saved.p); cam.quaternion.copy(saved.q); cam.updateMatrixWorld();
-    const rs = rows.filter((r) => r.residual !== null).map((r) => Math.abs(r.residual)).sort((a, b) => a - b);
+    const rs = rows.filter((r) => r.residual !== null && r.settled).map((r) => Math.abs(r.residual)).sort((a, b) => a - b);
     return { medianAbs: rs.length ? rs[rs.length >> 1] : null, rows };
   }
 
