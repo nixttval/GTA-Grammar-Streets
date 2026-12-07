@@ -60,7 +60,10 @@ export function makeWheel(G, world) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = document.createElement('div'); root.className = 'h'; root.id = 'h-wheel'; G.hud.appendChild(root);
   const pt = (r, a) => [(Math.sin(a) * r).toFixed(1), (-Math.cos(a) * r).toFixed(1)];   // a = 0 is straight up, clockwise
-  const icons = list.map((w) => { try { return drawIcon(G.characters.weaponOutline?.(w.id)); } catch { return null; } });
+  // (the eight silhouettes cost ~0.6 s together: drawn one per idle slot after the boot, or when first asked for)
+  const icons = list.map(() => undefined), iconOf = (i) => { if (icons[i] === undefined) { try { icons[i] = drawIcon(G.characters.weaponOutline?.(list[i].id)); } catch { icons[i] = null; } const im = imgs[i]; if (icons[i] && im) im.setAttribute('href', icons[i]); else if (!icons[i] && im && im.parentNode) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'cnt'); t.setAttribute('x', +im.getAttribute('x') + im.getAttribute('width') / 2); t.setAttribute('y', +im.getAttribute('y') + im.getAttribute('height') / 2 + 5); t.textContent = list[i].name; im.replaceWith(t); } } return icons[i]; };
+  const imgs = [], fillAll = () => { for (let i = 0; i < list.length; i++) iconOf(i); };
+  let lazyAt = 0; const lazy = () => { while (lazyAt < list.length && icons[lazyAt] !== undefined) lazyAt++; if (lazyAt < list.length) { iconOf(lazyAt); setTimeout(lazy, 60); } };
   let svg = `<svg viewBox="-300 -300 600 600"><polygon class="hub" points="${Array.from({ length: N }, (_, i) => pt(R0 - 10, (i + 0.5) * STEP).join(',')).join(' ')}"/>`;
   list.forEach((w, i) => {
     // the picture sits in the middle of the plate (a little inward on the side plates, which are narrow that way);
@@ -70,11 +73,13 @@ export function makeWheel(G, world) {
     const inner = round ? `A ${R0},${R0} 0 0 0 ${pt(R0,a0)}` : '';
     const rim = round ? `A ${R1+2},${R1+2} 0 0 1 ${pt(R1+2,a1)}` : `L${pt(R1+2,a1)}`;
     svg += `<g class="seg" data-slot="${i + 1}" data-id="${w.id}"><path class="pl" d="M${pt(R0, a0)} L${pt(R1, a0)} ${outer} L${pt(R0, a1)} ${inner} Z"/><path class="rim" d="M${pt(R1 + 2, a0)} ${rim}"/>` +
-      (icons[i] ? `<image href="${icons[i]}" x="${(c[0] - iw / 2).toFixed(1)}" y="${(c[1] - iw / 4).toFixed(1)}" width="${iw.toFixed(1)}" height="${(iw / 2).toFixed(1)}"/>` : `<text class="cnt" x="${c[0]}" y="${+c[1] + 5}">${w.name}</text>`) +
+      (`<image data-i="${i}" x="${(c[0] - iw / 2).toFixed(1)}" y="${(c[1] - iw / 4).toFixed(1)}" width="${iw.toFixed(1)}" height="${(iw / 2).toFixed(1)}"/>`) +
       `<text class="key" x="${n[0]}" y="${+n[1] + 5}">${i + 1}</text><text class="cnt n" x="${q[0]}" y="${+q[1] + 5}"></text></g>`;
   });
   svg += `<polygon class="pip" points="0,-9 8,6 -8,6"/><text class="c-lbl" y="-52"></text><text class="c-name" y="-14"></text><text class="c-ammo" y="30"></text><text class="c-hint" y="68">RELEASE Q</text></svg>`;
   root.innerHTML = svg;
+  root.querySelectorAll('image').forEach((im) => { imgs[+im.dataset.i] = im; });
+  setTimeout(lazy, 1500);
   const segs = [...root.querySelectorAll('.seg')], cnts = segs.map((s) => s.querySelector('.cnt.n')), pip = root.querySelector('.pip');
   const hint = root.querySelector('.c-hint'), cName = root.querySelector('.c-name'), cAmmo = root.querySelector('.c-ammo'), cLbl = root.querySelector('.c-lbl');
   const canvas = G.renderer?.domElement || document.getElementById('game');
@@ -86,7 +91,7 @@ export function makeWheel(G, world) {
     update(realDt) {
       const I = G.input, canUse = pl.mode === 'foot' && pl.alive && pl.enabled && world.mission.live && !pl.xfer;
       const want = canUse && held(I, 'wheel');
-      if (want && !api.open) { hint.textContent = I.usingPhone ? 'LET GO TO EQUIP' : I.usingPad ? 'RELEASE LB' : 'RELEASE ' + WHEEL_KEY.replace(/^Key/, ''); api.open = true; api.sel = list.indexOf(W.cur); api.vx = api.vy = 0; root.classList.add('open'); canvas.style.filter = DIM; W.scoped = false; if (round) G.audio?.wheel?.(true); paint(true); }
+      if (want && !api.open) { fillAll(); hint.textContent = I.usingPhone ? 'LET GO TO EQUIP' : I.usingPad ? 'RELEASE LB' : 'RELEASE ' + WHEEL_KEY.replace(/^Key/, ''); api.open = true; api.sel = list.indexOf(W.cur); api.vx = api.vy = 0; root.classList.add('open'); canvas.style.filter = DIM; W.scoped = false; if (round) G.audio?.wheel?.(true); paint(true); }
       else if (!want && api.open) { api.open = false; root.classList.remove('open'); canvas.style.filter = ''; if (round) G.audio?.wheel?.(false); if (canUse) W.equip(list[api.sel].id); }
       if (api.open) {
         // the right stick points straight at a panel (pushed past half way; letting it spring back keeps the choice);
@@ -128,7 +133,7 @@ export function makeWheel(G, world) {
     const len = Math.hypot(api.vx, api.vy), a = len > 4 ? Math.atan2(api.vx, -api.vy) : api.sel * STEP;
     pip.setAttribute('transform', `rotate(${(a * 180 / Math.PI).toFixed(1)}) translate(0 ${-(R0 - 30)})`);
   }
-  api.icons = Object.fromEntries(list.map((w, i) => [w.id, icons[i]]));   // (the HUD shows the same outline beside the ammunition)
+  api.icons = {}; list.forEach((w, i) => Object.defineProperty(api.icons, w.id, { get: () => iconOf(i), enumerable: true }));   // (the HUD shows the same outline beside the ammunition)
   paint(true);
   return api;
 }
