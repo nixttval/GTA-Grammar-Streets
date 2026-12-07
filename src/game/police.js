@@ -13,18 +13,19 @@ export function makePolice(G, world) {
   // there, on the flat levels above y = 0 as always
   const aiY = G.level.aiGroundY || null, up = (x, z, h) => (aiY ? aiY(x, z) + h : h), reach = G.level.policeSpawnReach || Infinity;
 
-  function pickSpawn() {
+  function pickSpawn(maxD = reach) {
     const p = world.player.pos; let best = null, bs = -Infinity;
     for (const s of G.level.spawn.police) {
       const d = Math.hypot(s.x - p.x, s.z - p.z);
-      if (d < 70 || d > reach) continue;
+      if (d < 70 || d > maxD) continue;
       const taken = units.some((u) => Math.hypot(u.v.pos.x - s.x, u.v.pos.z - s.z) < 14);
       if (taken) continue;
       const hidden = !G.collision.lineOfSight({ x: s.x, y: up(s.x, s.z, 1.4), z: s.z }, { x: p.x, y: up(p.x, p.z, 1.4), z: p.z });
       const score = (hidden ? 60 : 0) - Math.abs(d - 130) + rng() * 20;
       if (score > bs) { bs = score; best = s; }
     }
-    return best;
+    // (nothing within the level's spawn reach: any point at all)
+    return best || (maxD < Infinity ? pickSpawn(Infinity) : null);
   }
   function spawnUnit() {
     const s = pickSpawn(); if (!s) return null;

@@ -71,7 +71,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     });
   }
   function applyScene() {
-    const shown = engine && mode !== 'off';
+    const shown = !!engine && mode !== 'off' && engine.status.state !== 'error';   // (a rejected token: as off)
     clipRiver(shown && mode === 'background');
     hideOurs(shown && mode === 'full');
     G.camera.far = shown ? Math.max(far0, TILES_FAR[mode]) : far0; G.camera.updateProjectionMatrix();
@@ -87,7 +87,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     if (!loading) loading = (async () => {
       setStatus('Loading the tiles library…');
       const { makeTilesEngine } = await import('./tiles3d_engine.js');
-      const e = makeTilesEngine(G, { token, mode, dy, rect, onStatus: (state, err) => setStatus(state === 'error' ? err : state === 'streaming' ? 'Streaming' : state) });
+      const e = makeTilesEngine(G, { token, mode, dy, rect, onStatus: (state, err) => { setStatus(state === 'error' ? err : state === 'streaming' ? 'Streaming' : state); if (state === 'error') applyScene(); } });
       engine = e; engineToken = token; return e;
     })().catch((err) => { console.warn('[tiles3d] could not start: ' + (err && err.message || err)); setStatus('Could not load the tiles library'); return null; }).finally(() => { loading = null; });
     return loading;

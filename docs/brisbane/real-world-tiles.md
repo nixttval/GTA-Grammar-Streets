@@ -28,7 +28,7 @@ the game's address and to this one asset.
      with no path and **no trailing slash**. Add another line for each extra address you serve the game from. A local
      dev server needs its own token without restrictions, entered in-game (step 3 below). Do not put that token in
      the build.
-4. Copy the token. It is a long string that starts with `eyJ`.
+4. Copy the token. It is a long JWT string (three dot-separated parts).
 
 ion checks Allowed URLs against the page's `Referer`. The game sends it with the browser's default policy,
 `strict-origin-when-cross-origin`, so the site's origin is what ion sees. A token restricted to a URL fails anywhere
