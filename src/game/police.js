@@ -7,21 +7,38 @@ export function makePolice(G, world) {
   const officers = [];  // actor-like { char, unit, alive, health, state, fireAt, arrestT }
   const rng = world.rng.fork('police');
   const o3 = new THREE.Vector3(), d3 = new THREE.Vector3(), tmp = new THREE.Vector3();
-  let spawnCooldown = 0, arrestCar = 0;
+  let spawnCooldown = 0, arrestCar = 0, pinned = 0;
   const circ = { x: 0, z: 0 };
+  // sight lines and feelers stand this high above the ground: on a level on hills (level.aiGroundY) above the ground
+  // there, on the flat levels above y = 0 as always
+  const aiY = G.level.aiGroundY || null, up = (x, z, h) => (aiY ? aiY(x, z) + h : h), reach = G.level.policeSpawnReach || Infinity;
+  // a level's own lane graph (Brisbane: world/brisbane/gamefix.js) may bring more: compOf (the graph is in parts with no
+  // route between them: spawn in the player's), clearLine (drive straight at a goal only along the road), searchNode
+  // (where a searching unit prowls next); and then the units also back out when they make no headway (nose to nose)
+  const lanesNav = !!world.nav.searchNode;
 
-  function pickSpawn() {
-    const p = world.player.pos; let best = null, bs = -Infinity;
+  function pickSpawn(maxD = reach, anyPart = false) {
+    const p = world.player.pos; let best = null, bs = -Infinity; const ranked = world.nav.routeLen ? [] : null;
+    const pc = world.nav.compOf && !anyPart ? world.nav.compOf(p.x, p.z) : null;
     for (const s of G.level.spawn.police) {
+      if (pc !== null && s.comp !== undefined && s.comp !== pc) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z);
-      if (d < 70) continue;
+      if (d < 70 || d > maxD) continue;
       const taken = units.some((u) => Math.hypot(u.v.pos.x - s.x, u.v.pos.z - s.z) < 14);
       if (taken) continue;
-      const hidden = !G.collision.lineOfSight({ x: s.x, y: 1.4, z: s.z }, { x: p.x, y: 1.4, z: p.z });
+      const hidden = !G.collision.lineOfSight({ x: s.x, y: up(s.x, s.z, 1.4), z: s.z }, { x: p.x, y: up(p.x, p.z, 1.4), z: p.z });
       const score = (hidden ? 60 : 0) - Math.abs(d - 130) + rng() * 20;
+      if (ranked) ranked.push([score, s, d]);
       if (score > bs) { bs = score; best = s; }
     }
-    return best;
+    // (a lane graph with one-way streets and a rail corridor: a point 130 m away can be a kilometre round by road.
+    // The best 40 by the score above are marked down by how much further they are by road than the crow flies)
+    if (ranked && ranked.length) {
+      ranked.sort((a, b) => b[0] - a[0]); bs = -Infinity;
+      for (const [score, s, d] of ranked.slice(0, 40)) { const l = world.nav.routeLen(s.x, s.z, s.heading, p.x, p.z), adj = score - Math.min(400, Math.max(0, l - d * 1.6) * 0.25); if (adj > bs) { bs = adj; best = s; } }
+    }
+    // (nothing within the level's spawn reach: any point at all; on a lane graph in parts, in the player's part first)
+    return best || (maxD < Infinity ? pickSpawn(Infinity, anyPart) : pc !== null ? pickSpawn(reach, true) : null);
   }
   function spawnUnit() {
     const s = pickSpawn(); if (!s) return null;
@@ -71,13 +88,19 @@ export function makePolice(G, world) {
 
   function driveToward(u, goal, dt, vmax, stopDist) {
     const v = u.v, c = v.controls, nav = world.nav;
-    let aim = goal;
+    let aim = goal, hold = false, slowTo = Infinity;
     const distGoal = Math.hypot(goal.x - v.pos.x, goal.z - v.pos.z);
-    const direct = distGoal < 55 && G.collision.lineOfSight({ x: v.pos.x, y: 0.7, z: v.pos.z }, { x: goal.x, y: 0.7, z: goal.z });
+    const direct = distGoal < 55 && (!nav.clearLine || nav.clearLine(v.pos, goal)) && G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 0.7), z: v.pos.z }, { x: goal.x, y: up(goal.x, goal.z, 0.7), z: goal.z });
     if (!direct) {
-      const from = nav.nearestNode(v.pos.x, v.pos.z), to = nav.nearestNode(goal.x, goal.z);
-      const path = nav.route(from, to);
-      if (path.length > 1) {
+      const to = nav.nearestNode(goal.x, goal.z), from = nav.startNode ? nav.startNode(v.pos.x, v.pos.z, v.heading, to) : nav.nearestNode(v.pos.x, v.pos.z);
+      const path = from && to ? nav.route(from, to) : [];
+      if (!path.length) aim = goal;
+      else if (path.length > 1 && nav.turnAhead) {
+        // (a lane graph of short edges: aim nearer at low speed, and slow for the turns ahead rather than cut the corner)
+        const sp = Math.abs(v.speed); aim = nav.aimAlong(path, v.pos, clamp(6 + sp * 0.45, 8, 16));
+        const turn = nav.turnAhead(path, v.pos, 12 + sp * 1.6); if (turn > 0.35) slowTo = Math.max(6, 22 - turn * 12);
+      } else if (path.length > 1 && nav.aimAlong) aim = nav.aimAlong(path, v.pos, 16);   // (a lane graph of short edges)
+      else if (path.length > 1) {
         // Already past `from` along the first leg? Then skip it.
         const a = path[0], b = path[1];
         const along = (v.pos.x - a.x) * Math.sign(b.x - a.x) + (v.pos.z - a.z) * Math.sign(b.z - a.z);
@@ -87,6 +110,8 @@ export function makePolice(G, world) {
       } else {
         // Same nearest node as the goal but no line of sight: go to the node, then on.
         const n = path[0]; aim = Math.hypot(n.x - v.pos.x, n.z - v.pos.z) > 12 ? { x: n.x, z: n.z } : goal;
+        // (the goal is in a part of the lane graph this car cannot reach: wait at the nearest point of its own)
+        if (path.partial && Math.hypot(n.x - v.pos.x, n.z - v.pos.z) <= 12) { aim = { x: n.x, z: n.z }; hold = true; }
       }
     }
     const want = Math.atan2(aim.x - v.pos.x, aim.z - v.pos.z);
@@ -94,9 +119,11 @@ export function makePolice(G, world) {
     let steer = clamp(err * 2.2, -1, 1);
     let target = vmax * (1 - 0.72 * clamp(Math.abs(err) / 0.9, 0, 1));
     if (stopDist && distGoal < stopDist + 14) target = Math.min(target, Math.max(0, (distGoal - stopDist) * 1.2));
+    if (hold) target = 0;
+    target = Math.min(target, slowTo);
     // Feelers: brake and steer around solid things ahead.
     const fx = Math.sin(v.heading), fz = Math.cos(v.heading);
-    o3.set(v.pos.x + fx * 1.8, 0.7, v.pos.z + fz * 1.8);
+    o3.set(v.pos.x + fx * 1.8, up(v.pos.x + fx * 1.8, v.pos.z + fz * 1.8, 0.7), v.pos.z + fz * 1.8);
     const ray = (ang, len) => { d3.set(Math.sin(v.heading + ang), 0, Math.cos(v.heading + ang)); const h = G.collision.raycast(o3, d3, len, { staticOnly: true, noGround: true }); return h ? h.dist : len; };
     const reach = 5 + Math.abs(v.speed) * 0.6;
     const ahead = ray(0, reach), left = ray(0.45, reach), rightD = ray(-0.45, reach);
@@ -106,6 +133,8 @@ export function makePolice(G, world) {
     }
     // Other cars in the way (parked, other units, and the player unless we mean to ram).
     const ram = world.wanted.level >= 3;
+    // (lane graph levels) a rammed car that has stopped is boxed in, not shoved along the street: hold against it
+    if (lanesNav && ram && world.player.vehicle && Math.abs(world.player.vehicle.speed) < 2 && distGoal < 7) target = Math.min(target, 1.5);
     for (const o of G.vehicles.list) {
       if (o === v || (ram && o === world.player.vehicle)) continue;
       const dx = o.pos.x - v.pos.x, dz = o.pos.z - v.pos.z;
@@ -116,8 +145,15 @@ export function makePolice(G, world) {
       target = Math.min(target, Math.max(2, (fwd - 4) * 1.5 + Math.max(0, (o.speed || 0) * (o.parked ? 0 : Math.cos(angleDelta(o.heading, v.heading))))));
     }
     // Stuck: back out.
-    if (u.reverse > 0) { u.reverse -= dt; c.throttle = -1; c.brake = 0; c.steer = -steer; c.handbrake = false; return distGoal; }
-    if (Math.abs(v.speed) < 0.8 && target > 3) { u.stuck += dt; if (u.stuck > 1.4) { u.stuck = 0; u.reverse = 1.3; } } else u.stuck = 0;
+    if (u.reverse > 0) { u.reverse -= dt; c.throttle = -1; c.brake = 0; c.steer = u.revSteer ?? -steer; c.handbrake = false; return distGoal; }
+    if (Math.abs(v.speed) < 0.8 && target > 3) { u.stuck += dt; if (u.stuck > 1.4) { u.stuck = 0; u.reverse = 1.3; u.revSteer = null; } } else u.stuck = 0;
+    // No headway (lane graph levels): less than 4 m made good in 3.5 s while meaning to move, e.g. two units nose to nose,
+    // each braking for the other (target 2: the speed check above never fires). Back out for a random time, wheel to a
+    // random side, so that two units do not mirror each other.
+    if (lanesNav) {
+      if (!u.prog || Math.hypot(v.pos.x - u.prog.x, v.pos.z - u.prog.z) > 4 || target < 1 || distGoal < (stopDist || 0) + 8) u.prog = { x: v.pos.x, z: v.pos.z, t: 0 };
+      else if ((u.prog.t += dt) > 3.5) { u.prog = null; u.stuck = 0; u.reverse = 0.9 + rng() * 1.4; u.revSteer = rng() < 0.5 ? 1 : -1; }
+    }
     c.steer = steer; c.handbrake = false;
     if (v.speed < target) { c.throttle = clamp((target - v.speed) * 0.5, 0.25, 1); c.brake = 0; }
     else { c.throttle = 0; c.brake = v.speed > target + 2.5 ? clamp((v.speed - target) * 0.25, 0.2, 1) : 0; }
@@ -126,13 +162,19 @@ export function makePolice(G, world) {
 
   function updateUnit(u, dt) {
     const v = u.v, w = world.wanted, pl = world.player; u.age += dt;
+    // (lane graph levels) a unit that has made under 5 m in 8 s, far from the player and not in sight of them, is pinned
+    // (against a prop off the road, or two in a narrow street): it is taken away, and the spawner sends another
+    if (lanesNav && u.state !== 'leave' && !u.dismounted) {
+      if (!u.bs || Math.hypot(v.pos.x - u.bs.x, v.pos.z - u.bs.z) > 5) u.bs = { x: v.pos.x, z: v.pos.z, t: 0 };
+      else if ((u.bs.t += dt) > 8 && Math.hypot(v.pos.x - pl.pos.x, v.pos.z - pl.pos.z) > 60 && !G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 1.3), z: v.pos.z }, { x: pl.pos.x, y: up(pl.pos.x, pl.pos.z, 1.3), z: pl.pos.z })) { removeUnit(u); pinned++; return; }
+    }
     u.sirenLoop?.setPos(v.pos);
     if (w.level === 0) {
       // Stand down: lights off, drift away, disappear once out of the way.
       if (u.state !== 'leave') { u.state = 'leave'; shutDoors(u); v.lights({ siren: false }); u.sirenLoop?.stop(); u.sirenLoop = null; u.leaveT = 0; for (const o of [...u.officers]) removeOfficer(o); }
       u.leaveT += dt; v.controls.throttle = 0; v.controls.brake = 0.5; v.controls.steer = 0;
       const d = Math.hypot(v.pos.x - pl.pos.x, v.pos.z - pl.pos.z);
-      if (u.leaveT > 25 || (d > 70 && !G.collision.lineOfSight({ x: v.pos.x, y: 1.3, z: v.pos.z }, { x: pl.pos.x, y: 1.3, z: pl.pos.z }))) removeUnit(u);
+      if (u.leaveT > 25 || (d > 70 && !G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 1.3), z: v.pos.z }, { x: pl.pos.x, y: up(pl.pos.x, pl.pos.z, 1.3), z: pl.pos.z }))) removeUnit(u);
       return;
     }
     const onFoot = pl.mode === 'foot';
@@ -164,8 +206,8 @@ export function makePolice(G, world) {
       if (u.state !== 'search' && dl < 22) { u.state = 'search'; u.searchNode = null; }
       if (u.state === 'search') {
         if (!u.searchNode || Math.hypot(v.pos.x - u.searchNode.x, v.pos.z - u.searchNode.z) < 12) {
-          const here = world.nav.nearestNode(v.pos.x, v.pos.z);
-          u.searchNode = rng.pick(here.edges).to;
+          if (world.nav.searchNode) u.searchNode = world.nav.searchNode(v.pos, rng);
+          else { const here = world.nav.nearestNode(v.pos.x, v.pos.z); u.searchNode = rng.pick(here.edges).to; }
         }
         driveToward(u, u.searchNode, dt, 13, 0);
       } else driveToward(u, w.lastKnown, dt, 24, 0);
@@ -209,9 +251,10 @@ export function makePolice(G, world) {
 
   return {
     units, officers,
+    get pinned() { return pinned; },
     eyes() {
       const e = [];
-      for (const u of units) if (u.state !== 'leave') e.push({ x: u.v.pos.x, y: 1.7, z: u.v.pos.z });
+      for (const u of units) if (u.state !== 'leave') e.push({ x: u.v.pos.x, y: up(u.v.pos.x, u.v.pos.z, 1.7), z: u.v.pos.z });
       for (const o of officers) if (o.alive) e.push({ x: o.char.pos.x, y: o.char.pos.y + 1.6, z: o.char.pos.z });
       return e;
     },

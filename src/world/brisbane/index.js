@@ -23,6 +23,7 @@ import { followSun } from '../sunshadow.js';
 import { makeRng } from '../../core/util.js';
 import { makeMinimap } from './minimap.js';
 import { makeStreetData } from './streetdata.js';
+import { applyGameFixes } from './gamefix.js';
 import { buildBrisbaneStreet } from './furniture.js';
 import { buildBrisbaneBuildings } from './buildings.js';
 import { makeCrowdLayout, makeCrowdPool } from './crowd.js';
@@ -248,6 +249,7 @@ export async function create(G) {
   // once at its own create.
   const SD = G.streetData || (G.streetData = makeStreetData(G));
   timed('streetData');
+  applyGameFixes(G, L, SD);   // gamefix.js: trees out of the lanes (before the furniture's tree pits), the AI lane graph
   parkCars(G, L, SD);
   // the crowd (ahead of Phase 5): level.peds for game/peds.js, laid along the measured footpaths, and a pool that
   // follows the camera (crowd.js); ?peds=0 none
@@ -339,6 +341,7 @@ export async function create(G) {
 
   // ---- the map on the HUD ------------------------------------------------------------------------------------
   L.drawMap = () => makeMinimap(L);
+
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool,
