@@ -10,6 +10,7 @@
 // A static server may send these files with Content-Encoding: gzip (it keys on the .gz name), in which case the browser
 // has already inflated them: only inflate when the bytes still start with the gzip magic.
 export async function gunzip(buf) {
+  if (ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);   // (a Node Buffer from the tools)
   const m = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
   if (!(m.length === 2 && m[0] === 0x1f && m[1] === 0x8b)) return buf;
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

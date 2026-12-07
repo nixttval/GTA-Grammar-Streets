@@ -157,12 +157,13 @@ export function makeTilesEngine(G, opts) {
     const I = sun && sun.isLight ? sun.intensity : 0, envI = G.scene.environment ? (G.scene.environmentIntensity ?? 1) : 0;
     return Math.max(TILES_GAIN.min, TILES_GAIN.k * (I * Math.max(0, sunDir.y) / Math.PI + TILES_GAIN.sky * envI));
   }
+  let gainOverride = null;   // calibration / debugging: a fixed gain (null: follow the sun)
   function update() {
     if (disposed) return;
     const cam = G.camera;
     if (!tiles.hasCamera(cam)) tiles.setCamera(cam);
     tiles.setResolutionFromRenderer(cam, G.renderer);
-    U.uTilesGain.value = gainFor();
+    U.uTilesGain.value = gainOverride ?? gainFor();
     cam.updateMatrixWorld();
     tiles.update();
   }
@@ -209,6 +210,24 @@ export function makeTilesEngine(G, opts) {
     };
   }
 
+  // Mean colour of the textures of the tiles on screen: { n, srgb: [r,g,b] 0..1 (mean of the bytes), lum, linLum } (the
+  // gain calibration compares it with the rendered pixels)
+  let _cv = null;
+  function textureStats(max = 400) {
+    _cv = _cv || document.createElement('canvas'); _cv.width = _cv.height = 32;
+    const c = _cv.getContext('2d', { willReadFrequently: true });
+    let n = 0, r = 0, g = 0, b = 0, ll = 0;
+    const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    for (const t of tiles.visibleTiles) {
+      const sc = t.engineData && t.engineData.scene; if (!sc) continue;
+      sc.traverse((o) => {
+        const m = o.isMesh && o.material, img = m && m.map && m.map.image; if (!img || n >= max) return;
+        try { c.drawImage(img, 0, 0, 32, 32); const d = c.getImageData(0, 0, 32, 32).data; for (let i = 0; i < d.length; i += 16) { const R = d[i] / 255, G_ = d[i + 1] / 255, B = d[i + 2] / 255; r += R; g += G_; b += B; ll += 0.2126 * lin(R) + 0.7152 * lin(G_) + 0.0722 * lin(B); n++; } } catch { /* a texture that cannot be read */ }
+      });
+    }
+    return n ? { n, srgb: [r / n, g / n, b / n].map((v) => +v.toFixed(3)), lum: +(0.2126 * r / n + 0.7152 * g / n + 0.0722 * b / n).toFixed(3), linLum: +(ll / n).toFixed(3) } : null;
+  }
+
   function dispose() {
     if (disposed) return; disposed = true;
     tiles.removeEventListener('load-model', onLoadModel);
@@ -219,6 +238,6 @@ export function makeTilesEngine(G, opts) {
 
   return {
     group, tiles, status, update, setMode, setDY(v) { dy = v; place(); const upd = tiles.getPluginByName('UPDATE_ON_CHANGE_PLUGIN'); if (upd) upd.needsUpdate = true; },
-    raycast, raycastDown, attributions, stats, dispose, get mode() { return mode; }, get dy() { return dy; },
+    raycast, raycastDown, attributions, stats, textureStats, dispose, setGainOverride(v) { gainOverride = v; }, get mode() { return mode; }, get dy() { return dy; },
   };
 }

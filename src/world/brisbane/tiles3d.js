@@ -3,8 +3,8 @@
 // the terms.
 //
 //   makeTiles3d(G, { group, buildingsGroup }) -> G.brisbane.tiles
-//     mode                 'off' | 'background' | 'full' (localStorage 'gs.tilesMode'; 'background' by default when
-//                          a token exists, 'off' without one)
+//     mode                 'off' | 'background' | 'full' (localStorage 'gs.tilesMode'; 'background' by default with a
+//                          panel token, BUILD_TOKEN_MODE with the build's token, 'off' without one)
 //     setMode(m)           'background': Google's tiles only OUTSIDE the modelled rectangle (our city, collision and
 //                          gameplay stay); everything of ours is cut at the same rectangle (see 'our scene' below).
 //                          'full': tiles everywhere; our buildings, terrain, roads, markings, decals, rails, river and
@@ -30,6 +30,7 @@ export const TILES_DY = -41.1;
 export const TILES_FAR = { background: 9000, full: 6000 };   // camera far plane (m) while tiles are shown (ours is 2500)
 export const LS = { token: 'gs.cesiumIonToken', mode: 'gs.tilesMode', dy: 'gs.tilesDY' };
 const MODES = ['off', 'background', 'full'];
+export const BUILD_TOKEN_MODE = 'off';   // start mode with the build's VITE_CESIUM_ION_TOKEN (see wantedMode)
 const LABEL = { off: 'Off', background: 'Background', full: 'Full' };
 // what 'full' hides (children of the Brisbane group, by name), besides the buildings adapter's group and the street
 // decals (furniture.js DECAL keys, in 'bne_street_detail' beside furniture that stays: matched per mesh) and the
@@ -51,7 +52,10 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   const envToken = (import.meta.env && import.meta.env.VITE_CESIUM_ION_TOKEN) || '';
   const tokenInfo = () => { const t = ls.get(LS.token); return t ? { token: t, source: 'settings' } : envToken ? { token: envToken, source: 'build' } : { token: '', source: 'none' }; };
   const storedMode = () => { const m = ls.get(LS.mode); return MODES.includes(m) ? m : null; };
-  const wantedMode = () => (tokenInfo().token ? storedMode() || 'background' : 'off');
+  // the website's built-in (URL-restricted) token starts the tiles Off until the real-tile look and alignment are
+  // calibrated; set BUILD_TOKEN_MODE to 'background' to show them to every visitor. A token entered in the panel starts
+  // in Background.
+  const wantedMode = () => { const i = tokenInfo(); return i.token ? storedMode() || (i.source === 'build' ? BUILD_TOKEN_MODE : 'background') : 'off'; };
   const dyStored = Number(ls.get(LS.dy));
   let dy = ls.get(LS.dy) !== null && Number.isFinite(dyStored) ? dyStored : TILES_DY;
   let mode = 'off', engine = null, engineToken = '', statusText = '', far0 = G.camera.far;
@@ -231,14 +235,19 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   window.addEventListener('keydown', onKey);
 
   // ---- the alignment fits ------------------------------------------------------------------------------------------
-  // Wait until the tiles under a camera have settled (no downloads or parses), up to `ms`
-  async function settle(ms = 60000) {
-    const t0 = performance.now(); let calm = 0;
+  // Wait until the tiles under a camera have settled: no downloads, parses or queue for a few polls AND, when a probe is
+  // given, the probe (a function returning a number or null, e.g. a ray hit) is non-null and has stopped changing (the
+  // tiles refine as they load, so the first hit is the coarse tile's), up to `ms`.
+  async function settle(ms = 60000, probe = null) {
+    const t0 = performance.now(); let calm = 0, last = null;
     while (performance.now() - t0 < ms) {
-      if (window.__advance) window.__advance(1); else await new Promise(requestAnimationFrame);
-      await new Promise((r) => setTimeout(r, 120));
-      const s = engine.stats(); calm = s.downloading + s.parsing + s.queued === 0 && s.visible > 0 ? calm + 1 : 0;
-      if (calm >= 4) return true;
+      if (window.__advance) window.__advance(2); else await new Promise(requestAnimationFrame);
+      await new Promise((r) => setTimeout(r, 250));
+      const s = engine.stats(), idle = s.downloading + s.parsing + s.queued === 0 && s.visible > 0;
+      let ok = idle;
+      if (idle && probe) { const v = probe(); ok = v !== null && (last !== null && Math.abs(v - last) < 0.05); last = v; } else last = null;
+      calm = ok ? calm + 1 : 0;
+      if (calm >= 3) return true;
     }
     return false;
   }
@@ -262,8 +271,9 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     for (const [x, z] of pts) {
       const ours = G.level.groundY ? G.level.groundY(x, z) : G.level.terrainY(x, z);
       cam.position.set(x + 1, ours + 60, z + 1); cam.lookAt(x, ours, z); cam.updateMatrixWorld();
-      await settle(wait);
-      const y = engine.raycastDown(x, z, ours + 300);
+      const probe = () => engine.raycastDown(x, z, ours + 300);
+      await settle(wait, probe);
+      const y = probe();
       rows.push({ x: +x.toFixed(1), z: +z.toFixed(1), ours: +ours.toFixed(2), tiles: y === null ? null : +y.toFixed(2), d: y === null ? null : +(ours - y).toFixed(2) });
     }
     if (prevMode !== 'full') engine.setMode(prevMode);
@@ -287,13 +297,17 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
       let cx = 0, cz = 0; for (const [x, z] of r) { cx += x / r.length; cz += z / r.length; }
       const h = b.top - b.y0, gy = b.y0;
       cam.position.set(cx + 80, gy + h + 60, cz + 80); cam.lookAt(cx, gy + h / 2, cz); cam.updateMatrixWorld();
-      await settle(wait);
       // the two longest edges
       const edges = r.map((p, i) => { const q = r[(i + 1) % r.length]; return { a: p, b: q, l: Math.hypot(q[0] - p[0], q[1] - p[1]) }; }).sort((p, q) => q.l - p.l).slice(0, 2);
-      for (const e of edges) {
+      const rays = edges.map((e) => {
         const mx = (e.a[0] + e.b[0]) / 2, mz = (e.a[1] + e.b[1]) / 2, dx = (e.b[0] - e.a[0]) / e.l, dz = (e.b[1] - e.a[1]) / e.l;
         const nx = sgn * dz, nz = -sgn * dx;   // outward normal
-        const y = b.y0 + Math.min(h / 2, 20), o = new THREE.Vector3(mx + nx * 15, y, mz + nz * 15), d = new THREE.Vector3(-nx, 0, -nz);
+        const y = b.y0 + Math.min(h / 2, 20);
+        return { e, o: new THREE.Vector3(mx + nx * 15, y, mz + nz * 15), d: new THREE.Vector3(-nx, 0, -nz) };
+      });
+      // (a ray that finds nothing yet reads 0: the probe wants the first ray's hit stable, a miss is tried again)
+      await settle(wait, () => { const hit = engine.raycast(rays[0].o, rays[0].d, 40); return hit ? hit.distance : null; });
+      for (const { e, o, d } of rays) {
         const hit = engine.raycast(o, d, 40);
         rows.push({ name: b.name || b.id || '', l: +e.l.toFixed(1), residual: hit ? +(15 - hit.distance).toFixed(2) : null });
       }
