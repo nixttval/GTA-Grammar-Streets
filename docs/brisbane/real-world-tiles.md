@@ -84,11 +84,17 @@ await T.checkHorizontal();          // horizontal residual at big buildings' OSM
 - **Off.** Nothing is loaded. This is the game as before.
 - **Background.** Google's tiles show only **outside the modelled rectangle**, which is our terrain field: game x
   -1032..1328 and z -1864..1752. Inside it, the tiles are discarded per pixel. A tile whose bounds lie wholly inside it
-  is never downloaded. Our city, collision and gameplay are unchanged. Our river is cut at the rectangle so that it
-  does not lie over Google's. The camera's far plane goes from 2500 m to 9000 m while tiles are shown. The tiles take
-  the scene fog, so the haze still hides the distance.
+  is never downloaded. Our city, collision and gameplay are unchanged. Everything of ours is cut at the same
+  rectangle, so the seam is one line: meshes wholly outside it (rail runs, street detail, buildings and trees past
+  the edge) leave the cameras' layers, and meshes that cross it get four clipping planes on their materials (a
+  one-off shader recompile when the mode is entered). The rectangle is the terrain field and not `map.extent` (the
+  OSM bounding box, about 85 m smaller on every side), because the surfaces, roads and buildings are built out to the
+  field's edge. The camera's far plane goes from 2500 m to 9000 m while tiles are shown. The tiles take the scene
+  fog, so the haze still hides the distance.
 - **Full.** Google's tiles show everywhere. Our **visuals** are hidden: buildings, terrain, roads, footpaths, kerbs,
-  markings, rails, river and trees. They are moved to a camera layer that nothing renders. Their **collision stays**,
+  markings, the street decals (manholes, grates, tar and patches, tactile paving, wear, leaves), rails, river and
+  trees. They are moved to a camera layer that nothing renders, including meshes built later (the buildings' cells):
+  those are caught as they are added to the scene, before their first frame. Their **collision stays**,
   and so does the street data. Traffic, people, parked cars and street furniture (lamps, signals, signs) stay visible.
   The far plane is 6000 m.
 
@@ -110,6 +116,15 @@ Performance settings are in `TILES_PERF` in `tiles3d_engine.js`:
 
 Tiles are only updated when the camera or resolution changes (`UpdateOnChangePlugin`). Tile meshes are kept in
 compressed attribute formats (`TileCompressionPlugin`). Leaving the page disposes everything.
+
+If ion rejects the token (or the tileset will not start), the engine is let go at once: nothing is drawn or
+updated, our scene is as in Off, and the mode reads e.g. "Background (token rejected)". That token is not tried again
+until it is saved again in the panel (or `G.brisbane.tiles.setToken(...)`).
+
+Known limits: ion's endpoint request carries the token as `?access_token=` in the URL (the library's way, so it
+can appear in proxy logs); the frame does not compensate the Earth's curvature (tiles sit up to 0.36 m low at the
+corners of the map, see below); the dist holds two Draco decoder variants because three's `DRACOLoader` references
+both, but only one is fetched.
 
 ## 5. Georeference and alignment
 

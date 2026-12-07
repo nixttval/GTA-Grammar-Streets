@@ -139,12 +139,13 @@ export function makeTilesEngine(G, opts) {
   // console.error as a fault (main.js window.__errors), so they are passed on as warnings while this engine lives.
   const prevError = console.error;
   let pairNext = false;
-  console.error = (...a) => {
+  const wrapper = (...a) => {
     const s = typeof a[0] === 'string' ? a[0] : '';
     if (/^TilesRenderer\b|^CesiumIonAuthPlugin|^GoogleCloudAuthPlugin/.test(s)) { pairNext = /Failed to load tile/.test(s); return console.warn('[tiles3d]', ...a); }
     if (pairNext) { pairNext = false; return console.warn('[tiles3d]', ...a); }
     return prevError(...a);
   };
+  console.error = wrapper;
 
   // ---- per frame ------------------------------------------------------------------------------------------------
   const sunDir = new THREE.Vector3(0, 1, 0);
@@ -211,7 +212,7 @@ export function makeTilesEngine(G, opts) {
   function dispose() {
     if (disposed) return; disposed = true;
     tiles.removeEventListener('load-model', onLoadModel);
-    if (console.error !== prevError) console.error = prevError;
+    if (console.error === wrapper) console.error = prevError;   // (someone who wrapped it after us keeps theirs)
     G.scene.remove(group);
     tiles.dispose();
   }

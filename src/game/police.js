@@ -32,10 +32,10 @@ export function makePolice(G, world) {
       if (score > bs) { bs = score; best = s; }
     }
     // (a lane graph with one-way streets and a rail corridor: a point 130 m away can be a kilometre round by road.
-    // The best few by the score above are marked down by how much further they are by road than the crow flies)
+    // The best 40 by the score above are marked down by how much further they are by road than the crow flies)
     if (ranked && ranked.length) {
       ranked.sort((a, b) => b[0] - a[0]); bs = -Infinity;
-      for (const [score, s, d] of ranked.slice(0, 8)) { const l = world.nav.routeLen(s.x, s.z, s.heading, p.x, p.z), adj = score - Math.min(400, Math.max(0, l - d * 1.6) * 0.25); if (adj > bs) { bs = adj; best = s; } }
+      for (const [score, s, d] of ranked.slice(0, 40)) { const l = world.nav.routeLen(s.x, s.z, s.heading, p.x, p.z), adj = score - Math.min(400, Math.max(0, l - d * 1.6) * 0.25); if (adj > bs) { bs = adj; best = s; } }
     }
     // (nothing within the level's spawn reach: any point at all; on a lane graph in parts, in the player's part first)
     return best || (maxD < Infinity ? pickSpawn(Infinity, anyPart) : pc !== null ? pickSpawn(reach, true) : null);

@@ -6,9 +6,9 @@
 //     mode                 'off' | 'background' | 'full' (localStorage 'gs.tilesMode'; 'background' by default when
 //                          a token exists, 'off' without one)
 //     setMode(m)           'background': Google's tiles only OUTSIDE the modelled rectangle (our city, collision and
-//                          gameplay stay); our river is cut at the rectangle so it does not lie over theirs.
-//                          'full': tiles everywhere; our buildings, terrain, roads, markings, rails, river and trees
-//                          are hidden from the cameras (layers), collision and street data stay; furniture, cars and
+//                          gameplay stay); everything of ours is cut at the same rectangle (see 'our scene' below).
+//                          'full': tiles everywhere; our buildings, terrain, roads, markings, decals, rails, river and
+//                          trees are hidden from the cameras (layers), collision and street data stay; furniture, cars and
 //                          people stay. 'off': nothing loaded, the game exactly as without this file.
 //     setDY(m)             vertical offset of the tiles (TILES_DY below; localStorage 'gs.tilesDY' if set)
 //     stats()              mode, token source, and the engine's numbers (tile counts, cache MB, triangles)
@@ -31,8 +31,10 @@ export const TILES_FAR = { background: 9000, full: 6000 };   // camera far plane
 export const LS = { token: 'gs.cesiumIonToken', mode: 'gs.tilesMode', dy: 'gs.tilesDY' };
 const MODES = ['off', 'background', 'full'];
 const LABEL = { off: 'Off', background: 'Background', full: 'Full' };
-// what 'full' hides (children of the Brisbane group, by name), besides the buildings adapter's group
+// what 'full' hides (children of the Brisbane group, by name), besides the buildings adapter's group and the street
+// decals (furniture.js DECAL keys, in 'bne_street_detail' beside furniture that stays: matched per mesh)
 const FULL_HIDE = /^(terrain_|surface_|river$|bne_rails$|bne_trees|bne_street_ground$)/;
+const FULL_HIDE_KEYS = new Set(['@iron', '@tar', '@patch', '@void', '@leaves', '@tgsi', '@wear']);
 const HIDE_LAYER = 30;   // a layer no camera renders
 
 const ls = {
@@ -50,55 +52,112 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   const wantedMode = () => (tokenInfo().token ? storedMode() || 'background' : 'off');
   const dyStored = Number(ls.get(LS.dy));
   let dy = ls.get(LS.dy) !== null && Number.isFinite(dyStored) ? dyStored : TILES_DY;
-  let mode = 'off', engine = null, engineToken = '', loading = null, statusText = '', far0 = G.camera.far;
+  let mode = 'off', engine = null, engineToken = '', statusText = '', far0 = G.camera.far;
 
   // ---- our scene in each mode ------------------------------------------------------------------------------------
-  // background: our river is cut at the rectangle (clipping planes: Google's river continues beyond it)
+  // The clip rectangle is the terrain field's extent, not map.extent (the OSM bbox, ~85 m smaller a side): the
+  // surfaces, roads and buildings are built out to the field's edge, so that is where our modelled city ends.
+  // background: everything of ours (the Brisbane group: terrain, surfaces, rails, river, street, buildings, trees,
+  //   props) is cut at the rectangle: meshes wholly outside it leave the cameras' layers, meshes crossing it get the
+  //   four clipping planes on their materials (Google's tiles are discarded inside it: the seam is the rectangle).
+  // full: our visuals named in FULL_HIDE, the buildings and the street decals leave the cameras' layers (the LOD and
+  //   terrain code toggle .visible, so layers are left to us); collision and the street data stay.
+  // Meshes built later (the buildings' cells, LOD splits) are caught as they are added ('childadded' listeners on
+  // every group under ours), with a sweep every 2 s as a net.
   const clipPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -rect.minX), new THREE.Plane(new THREE.Vector3(-1, 0, 0), rect.maxX), new THREE.Plane(new THREE.Vector3(0, 0, 1), -rect.minZ), new THREE.Plane(new THREE.Vector3(0, 0, -1), rect.maxZ)];
-  const rivers = group.children.filter((o) => o.name === 'river');
-  function clipRiver(on) {
-    if (on) G.renderer.localClippingEnabled = true;
-    for (const r of rivers) { r.material.clippingPlanes = on ? clipPlanes : null; r.material.needsUpdate = true; }
+  let policy = 'none', policyGen = 0;                 // 'none' | 'background' | 'full' (what is applied to our scene)
+  const clippedMats = new Map();                      // material -> its own clippingPlanes
+  const _b = new THREE.Box3();
+  const isDrawn = (o) => o.isMesh || o.isLine || o.isPoints || o.isSprite;
+  function rootOf(o) { while (o.parent && o.parent !== group) o = o.parent; return o; }
+  function fullHides(o) {
+    const r = rootOf(o);
+    return FULL_HIDE.test(r.name) || (buildingsGroup && r === buildingsGroup) || FULL_HIDE_KEYS.has(o.userData.streetKey);
   }
-  // full: our visuals off the cameras' layers (the LOD and terrain code toggle .visible, so layers are left to us);
-  // re-applied every half second for meshes built on demand (the buildings' cells)
-  const hideRoots = () => [...group.children.filter((o) => FULL_HIDE.test(o.name)), ...(buildingsGroup ? [buildingsGroup] : [])];
-  function hideOurs(on) {
-    for (const root of hideRoots()) root.traverse((o) => {
-      if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return;
-      if (on && o.userData.tilesHidden === undefined) { o.userData.tilesHidden = o.layers.mask; o.layers.set(HIDE_LAYER); }
-      else if (!on && o.userData.tilesHidden !== undefined) { o.layers.mask = o.userData.tilesHidden; delete o.userData.tilesHidden; }
-    });
+  function side(o) {   // 'in' | 'out' | 'cross' against the rectangle (instanced and skinned meshes move: 'cross')
+    if (o.isInstancedMesh || o.isSkinnedMesh || !o.geometry) return 'cross';
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    o.updateWorldMatrix(true, false);
+    _b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (_b.isEmpty()) return 'in';
+    if (_b.max.x < rect.minX || _b.min.x > rect.maxX || _b.max.z < rect.minZ || _b.min.z > rect.maxZ) return 'out';
+    if (_b.min.x >= rect.minX && _b.max.x <= rect.maxX && _b.min.z >= rect.minZ && _b.max.z <= rect.maxZ) return 'in';
+    return 'cross';
+  }
+  function hide(o) { if (o.userData.tilesMask === undefined) { o.userData.tilesMask = o.layers.mask; o.layers.set(HIDE_LAYER); } }
+  function clip(o) {
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || clippedMats.has(m)) continue;
+      clippedMats.set(m, m.clippingPlanes); m.clippingPlanes = clipPlanes; m.needsUpdate = true;
+    }
+  }
+  function applyTo(o) {
+    if (!isDrawn(o) || o.userData.tilesGen === policyGen) return;
+    // (a mesh taken out and added back later may carry an older mode's state)
+    if (o.userData.tilesMask !== undefined) { o.layers.mask = o.userData.tilesMask; delete o.userData.tilesMask; }
+    o.userData.tilesGen = policyGen;
+    if (policy === 'full') { if (fullHides(o)) hide(o); }
+    else if (policy === 'background') { const s = side(o); if (s === 'out') hide(o); else if (s === 'cross') clip(o); }
+  }
+  const watched = new WeakSet();
+  const onChildAdded = (e) => { watch(e.child); e.child.traverse(applyTo); };
+  function watch(root) { root.traverse((o) => { if (!isDrawn(o) && !watched.has(o)) { watched.add(o); o.addEventListener('childadded', onChildAdded); } }); }
+  function unwatch(root) { root.traverse((o) => { if (watched.has(o)) { watched.delete(o); o.removeEventListener('childadded', onChildAdded); } }); }
+  function setPolicy(p) {
+    if (p === policy) return;
+    // restore everything, then apply the new one
+    group.traverse((o) => { if (o.userData.tilesMask !== undefined) { o.layers.mask = o.userData.tilesMask; delete o.userData.tilesMask; } delete o.userData.tilesGen; });
+    for (const [m, prev] of clippedMats) { m.clippingPlanes = prev; m.needsUpdate = true; }
+    clippedMats.clear();
+    policy = p; policyGen++;
+    if (p === 'none') return;
+    if (p === 'background') G.renderer.localClippingEnabled = true;
+    watch(group); group.traverse(applyTo);
   }
   function applyScene() {
     const shown = !!engine && mode !== 'off' && engine.status.state !== 'error';   // (a rejected token: as off)
-    clipRiver(shown && mode === 'background');
-    hideOurs(shown && mode === 'full');
+    setPolicy(shown ? mode : 'none');
     G.camera.far = shown ? Math.max(far0, TILES_FAR[mode]) : far0; G.camera.updateProjectionMatrix();
     if (G.render?.shadows?.invalidate) G.render.shadows.invalidate();
+    showCredits(shown ? engine.attributions() : null);
   }
 
   // ---- the engine ------------------------------------------------------------------------------------------------
+  // One engine at a time. `gen` rises with every request (a mode or token change), and an import that resolves for an
+  // older request builds nothing (the engine wraps console.error and adds its group as it is made). A token ion
+  // rejects (or a tileset that will not start) is remembered: the engine is let go on the next frame and nothing is
+  // fetched again with that token until it is saved anew (setToken); the mode stays the player's choice and the
+  // label says why nothing shows.
+  let gen = 0, failed = null, libPromise = null;   // failed: { token, note }
+  const disposeEngine = () => { if (engine) { engine.dispose(); engine = null; engineToken = ''; } };
   async function ensureEngine() {
-    const { token } = tokenInfo();
+    const { token } = tokenInfo(), my = ++gen;
     if (engine && engineToken === token) return engine;
-    if (engine) { engine.dispose(); engine = null; }
-    if (!token) return null;
-    if (!loading) loading = (async () => {
-      setStatus('Loading the tiles library…');
-      const { makeTilesEngine } = await import('./tiles3d_engine.js');
-      const e = makeTilesEngine(G, { token, mode, dy, rect, onStatus: (state, err) => { setStatus(state === 'error' ? err : state === 'streaming' ? 'Streaming' : state); if (state === 'error') applyScene(); } });
-      engine = e; engineToken = token; return e;
-    })().catch((err) => { console.warn('[tiles3d] could not start: ' + (err && err.message || err)); setStatus('Could not load the tiles library'); return null; }).finally(() => { loading = null; });
-    return loading;
+    disposeEngine();
+    if (!token || (failed && failed.token === token)) return null;
+    setStatus('Loading the tiles library…');
+    if (!libPromise) libPromise = import('./tiles3d_engine.js').catch((err) => { libPromise = null; throw err; });
+    let lib;
+    try { lib = await libPromise; } catch (err) { console.warn('[tiles3d] could not start: ' + (err && err.message || err)); setStatus('Could not load the tiles library'); return null; }
+    if (my !== gen || mode === 'off' || tokenInfo().token !== token) return null;   // (superseded while loading)
+    const e = lib.makeTilesEngine(G, {
+      token, mode, dy, rect,
+      onStatus: (state, err) => {
+        setStatus(state === 'error' ? err : state === 'streaming' ? 'Streaming' : state);
+        if (state !== 'error') return;
+        failed = { token, note: /\b(401|403)\b|invalid|unauthori[sz]ed|forbidden/i.test(err || '') ? 'token rejected' : 'could not start' };
+        setTimeout(() => { if (engine === e) { disposeEngine(); applyScene(); refreshUi(); } }, 0);   // (not inside the library's own dispatch)
+      },
+    });
+    engine = e; engineToken = token; return e;
   }
 
   async function setMode(m) {
     if (!MODES.includes(m)) return api;
     ls.set(LS.mode, m);
-    if (m !== 'off' && !tokenInfo().token) { mode = 'off'; setStatus('No token: enter one below'); refreshUi(); return api; }
+    if (m !== 'off' && !tokenInfo().token) { mode = 'off'; gen++; disposeEngine(); setStatus('No token: enter one below'); applyScene(); refreshUi(); return api; }
     mode = m;
-    if (m === 'off') { if (engine) { engine.dispose(); engine = null; engineToken = ''; } setStatus('Off'); }
+    if (m === 'off') { gen++; disposeEngine(); setStatus('Off'); }
     else { const e = await ensureEngine(); if (e && mode === m) e.setMode(m); }
     applyScene(); refreshUi();
     return api;
@@ -107,9 +166,10 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   // per frame, after the camera has moved (orbit 1000; the render follows the updaters)
   let frame = 0;
   G.onUpdate?.(() => {
-    if (!engine || mode === 'off') { if (hud.on) showCredits(null); return; }
+    frame++;
+    if (!engine || mode === 'off' || engine.status.state === 'error') { if (hud.on) showCredits(null); return; }
     engine.update();
-    if (mode === 'full' && ++frame % 30 === 0) hideOurs(true);
+    if (frame % 120 === 0) group.traverse(applyTo);   // (the net under the 'childadded' listeners)
     if (frame % 15 === 0) showCredits(engine.attributions());
   }, 1005, 'tiles3d');
 
@@ -151,7 +211,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     // (keys typed here must not drive the game: input.js listens on window)
     for (const ev of ['keydown', 'keyup', 'keypress']) panel.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === 'keydown' && (e.code === 'Escape' || e.code === 'F8')) { e.preventDefault(); closePanel(); } });
     panel.querySelector('[data-mode]').addEventListener('change', (e) => setMode(e.target.value));
-    panel.querySelector('[data-save]').addEventListener('click', () => { const v = panel.querySelector('[data-token]').value.trim(); if (!v) return; ls.set(LS.token, v); panel.querySelector('[data-token]').value = ''; setMode(storedMode() && storedMode() !== 'off' ? storedMode() : 'background'); });
+    panel.querySelector('[data-save]').addEventListener('click', () => { const v = panel.querySelector('[data-token]').value.trim(); if (!v) return; panel.querySelector('[data-token]').value = ''; api.setToken(v); });
     panel.querySelector('[data-clear]').addEventListener('click', () => { ls.set(LS.token, null); panel.querySelector('[data-token]').value = ''; setMode(tokenInfo().token ? mode : 'off'); });
     panel.querySelector('[data-close]').addEventListener('click', () => closePanel());
     document.body.appendChild(panel);
@@ -246,16 +306,18 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     get mode() { return mode; }, get dy() { return dy; }, rect, TILES_DY,
     setMode,
     setDY(v) { dy = +v; ls.set(LS.dy, String(dy)); if (engine) engine.setDY(dy); return api; },
-    setToken(t) { ls.set(LS.token, t || null); return setMode(t ? (storedMode() && storedMode() !== 'off' ? storedMode() : 'background') : tokenInfo().token ? mode : 'off'); },
+    setToken(t) { failed = null; ls.set(LS.token, t || null); return setMode(t ? (storedMode() && storedMode() !== 'off' ? storedMode() : 'background') : tokenInfo().token ? mode : 'off'); },
     clearToken() { return api.setToken(null); },
-    stats() { return { mode, dy, tokenSource: tokenInfo().source, status: statusText, rect, far: G.camera.far, ...(engine ? engine.stats() : {}) }; },
-    label() { return tokenInfo().token ? LABEL[mode] : 'Off (no token)'; },
+    stats() { return { mode, dy, tokenSource: tokenInfo().source, status: statusText, failed: failed ? failed.note : null, policy, rect, far: G.camera.far, ...(engine ? engine.stats() : {}) }; },
+    label() { const t = tokenInfo().token; return !t ? 'Off (no token)' : mode !== 'off' && failed && failed.token === t ? LABEL[mode] + ' (' + failed.note + ')' : LABEL[mode]; },
     cycle(d = 1) { if (!tokenInfo().token) { openPanel(); return; } return setMode(MODES[(MODES.indexOf(mode) + (d < 0 ? MODES.length - 1 : 1)) % MODES.length]); },
     openPanel, closePanel, fitDY, checkHorizontal, settle: (ms) => (engine ? settle(ms) : Promise.resolve(false)),
     get engine() { return engine; },
-    dispose() { window.removeEventListener('keydown', onKey); if (engine) engine.dispose(); engine = null; mode = 'off'; applyScene(); hud.el?.remove(); panel?.remove(); },
+    dispose() { window.removeEventListener('keydown', onKey); window.removeEventListener('pagehide', onPageHide); gen++; disposeEngine(); mode = 'off'; applyScene(); unwatch(group); hud.el?.remove(); hud.el = null; panel?.remove(); panel = null; },
   };
-  window.addEventListener('pagehide', () => api.dispose(), { once: true });
+  // (a page going into the back/forward cache keeps its engine: it comes back as it was)
+  const onPageHide = (e) => { if (!e.persisted) api.dispose(); };
+  window.addEventListener('pagehide', onPageHide);
   // start in the stored mode (nothing at all happens without a token)
   const m0 = wantedMode();
   if (m0 !== 'off') setMode(m0); else setStatus(tokenInfo().token ? 'Off' : 'No token');
