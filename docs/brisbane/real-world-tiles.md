@@ -10,7 +10,8 @@ Code:
 - `src/world/brisbane/tiles3d_engine.js`: the `3d-tiles-renderer` setup. It is loaded with a dynamic `import()` only
   when tiles are switched on.
 - `src/world/brisbane/tiles3d_frame.js`: the ECEF/ENU maths.
-- `public/draco/`: the Draco mesh decoder, a local copy, so no CDN is used.
+- The Draco mesh decoder is three's own. three r187's `DRACOLoader` references its wasm decoder with
+  `new URL(..., import.meta.url)`, so Vite emits it next to the tiles chunk and no CDN is used.
 
 ## 1. Get a token
 

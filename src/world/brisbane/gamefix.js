@@ -7,13 +7,16 @@
 //   L.buildNav the AI lane graph (game/nav.js asks the level for it at the game module's create, by which time the
 //              building walls are in G.collision): a node per road shape point, a directed edge per segment and travel
 //              direction, each with its lane offsets (left of travel, metres; Brisbane drives on the left). Lanes that
-//              would put a car (radius RAD) against a building wall are shifted across the carriageway, merged into one,
+//              would put a car (radius RAD) against a building wall or a post in the street (pole, signal, bin, tree)
+//              are shifted across the carriageway, merged into one,
 //              or, where no line through the carriageway is clear (a service lane under or through a building), the
 //              edge is left out. Same interface as the grid levels' nav: nodes, nearestNode, route, lanePoint, loops.
 //              It also snaps the police spawn points onto those lanes (inside the playable area, clear of walls) and the
 //              respawn points onto footpaths.
-//   L.aiGroundY ground height for the AI's sight lines and feelers (game/police.js, game/wanted.js use it when the
-//              level provides it; the flat levels do not, and keep their fixed heights).
+//              It also builds the police cruiser's model at the game's create (not in the frame the first unit comes).
+//   L.aiGroundY ground height for the police's sight lines, feelers and eyes (game/police.js uses it when the level
+//              provides it; the flat levels do not, and keep their fixed heights). L.policeSpawnReach: spawn points
+//              further than this from the player are not considered (each costs a sight-line test).
 // ?gamefix=0 turns all of it off (the lane graph is still built, from the raw lanes, so police can drive): the
 // "before" for every count. Counts: L.gamefix (and G.gamefix).
 
@@ -95,20 +98,27 @@ function fixTrees(G, L, SD, inLane, inBuilding, on) {
 }
 
 // ---- 2. the AI lane graph -----------------------------------------------------------------------------------------
-// solids that would touch a car on the lane point (x, z): building walls within r, at car heights over the ground there
+// solids that would touch a car on the lane point (x, z), at car heights over the ground there: building walls, and the
+// posts in the street (poles, signals, bins, trees: static circles), as the clearance from the lane point
+const isPost = (o) => !o._wall && !o._box && o.tag !== 'vehicle';
 function wallClear(C, gy, x, z, r) {
-  const y = gy(x, z); let dmin = Infinity, wx = 0, wz = 0;
+  const y = gy(x, z); let dmin = Infinity;
   for (const o of C.near(x, z, r + 0.5)) {
-    if (!o._wall || o.tag !== 'building' || o.y1 <= y + 0.25 || o.y0 >= y + 1.3) continue;
-    const rx = x - o.ax, rz = z - o.az, t = Math.max(0, Math.min(o.len, rx * o.ux + rz * o.uz)), cx = o.ax + o.ux * t, cz = o.az + o.uz * t, d = Math.hypot(x - cx, z - cz);
-    if (d < dmin) { dmin = d; wx = cx; wz = cz; }
+    if (o.y1 <= y + 0.25 || o.y0 >= y + 1.3) continue;
+    let d;
+    if (o._wall && o.tag === 'building') { const rx = x - o.ax, rz = z - o.az, t = Math.max(0, Math.min(o.len, rx * o.ux + rz * o.uz)); d = Math.hypot(x - o.ax - o.ux * t, z - o.az - o.uz * t); }
+    else if (isPost(o)) d = Math.hypot(x - o.x, z - o.z) - o.r;
+    else continue;
+    if (d < dmin) dmin = d;
   }
-  return { d: dmin, wx, wz };
+  return { d: dmin };
 }
-function wallsTouching(C, gy, x, z, r, into) {
+function wallsTouching(C, gy, x, z, r, into, posts) {
   const y = gy(x, z);
   for (const o of C.near(x, z, r + 0.5)) {
-    if (!o._wall || o.tag !== 'building' || o.y1 <= y + 0.25 || o.y0 >= y + 1.3) continue;
+    if (o.y1 <= y + 0.25 || o.y0 >= y + 1.3) continue;
+    if (isPost(o)) { if (Math.hypot(x - o.x, z - o.z) - o.r < r) posts.add(o); continue; }
+    if (!o._wall || o.tag !== 'building') continue;
     const rx = x - o.ax, rz = z - o.az, t = rx * o.ux + rz * o.uz; if (t < -r || t > o.len + r) continue;
     const tc = Math.max(0, Math.min(o.len, t)), d = Math.hypot(x - o.ax - o.ux * tc, z - o.az - o.uz * tc);
     if (d < r) into.add(o);
@@ -120,7 +130,7 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
   const nodes = [], byKey = new Map(), key = (p) => Math.round(p[0] * 20) + ',' + Math.round(p[1] * 20);
   const nodeAt = (p) => { const k = key(p); let n = byKey.get(k); if (!n) { n = { id: nodes.length, x: p[0], z: p[1], edges: [] }; nodes.push(n); byKey.set(k, n); } return n; };
   const ns = { roads: 0, segs: 0, lanesBefore: 0, shifted: 0, merged: 0, droppedSeg: 0, droppedService: 0, droppedRoad: 0, wallsBefore: 0, wallsAfter: 0, byCls: {}, ex: [] };
-  const wallsB = new Set(), wallsA = new Set();
+  const wallsB = new Set(), wallsA = new Set(), postsB = new Set(), postsA = new Set();
   const STEP = 2;
   L.roads.forEach((r, ri) => {
     if (!drivable(r)) return; const R = SD.roads[ri]; if (!R || r.pts.length < 2) return;
@@ -134,7 +144,7 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
       const clearAt = (off) => { let m = Infinity; for (const t of samples) { const [x, z] = at(t, off); const c = wallClear(C, gy, x, z, CLEAR + 0.5); if (c.d < m) m = c.d; if (m < CLEAR) return m; } return m; };
       // the raw lanes (SD), and the walls they touch (the "before")
       const raw = R.lanes.map((ln) => ln.off);
-      for (const off of raw) { ns.lanesBefore++; for (const t of samples) { const [x, z] = at(t, off); wallsTouching(C, gy, x, z, RAD, wallsB); } }
+      for (const off of raw) { ns.lanesBefore++; for (const t of samples) { const [x, z] = at(t, off); wallsTouching(C, gy, x, z, RAD, wallsB, postsB); } }
       let lanes = R.lanes.map((ln) => ({ off: ln.off, dir: ln.dir }));
       let dropped = false;
       if (on) {
@@ -158,7 +168,7 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
         for (const d of dirs) if (!out.some((q) => q.dir === d)) { dropped = true; const svc = SERVICEISH.test(r.cls) || !!r.service; ns[svc ? 'droppedService' : 'droppedRoad']++; ns.droppedSeg++; ns.byCls[r.cls] = (ns.byCls[r.cls] || 0) + 1; if (ns.ex.length < 16) ns.ex.push({ road: r.name || '-', cls: r.cls, service: r.service, w: r.width, x: +((a[0] + b[0]) / 2).toFixed(1), z: +((a[1] + b[1]) / 2).toFixed(1), dir: d }); }
         lanes = out;
       }
-      for (const ln of lanes) for (const t of samples) { const [x, z] = at(t, ln.off); wallsTouching(C, gy, x, z, RAD, wallsA); }
+      for (const ln of lanes) for (const t of samples) { const [x, z] = at(t, ln.off); wallsTouching(C, gy, x, z, RAD, wallsA, postsA); }
       void dropped;
       const A = nodeAt(a), B = nodeAt(b);
       // directed edges: along pts carry the dir +1 lanes, against pts the dir -1 ones; lane offsets left of TRAVEL
@@ -167,7 +177,7 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
       if (bw.length) B.edges.push({ to: A, len, lanes: bw, ri, k, rev: true, street: null });
     }
   });
-  ns.wallsBefore = wallsB.size; ns.wallsAfter = wallsA.size;
+  ns.wallsBefore = wallsB.size; ns.wallsAfter = wallsA.size; ns.postsBefore = postsB.size; ns.postsAfter = postsA.size;
   // the police's lane on an edge: the one nearest the middle of the road (smallest offset left of travel)
   for (const n of nodes) for (const e of n.edges) e.off = Math.min(...e.lanes);
   // nearestNode: a grid; only nodes with a way out (a search picks a random edge of it)
@@ -291,6 +301,9 @@ export function applyGameFixes(G, L, SD) {
     const nav = makeBrisbaneNav(G, L, SD, on, stats);
     fixSpawns(G, L, SD, nav, inBuilding, on, stats);
     G.brisbaneNav = nav;
+    // the police cruiser's model is built the first time one is spawned (~130 ms in the frame the first unit arrives):
+    // build it now, at the game's create, with the rest of the boot
+    if (on) { const t = performance.now(); try { G.vehicles?.info?.('cruiser'); } catch (e) { console.warn('[gamefix] cruiser prewarm: ' + e.message); } stats.prewarmMs = Math.round(performance.now() - t); }
     return nav;
   };
   stats.ms = Math.round(performance.now() - t0);

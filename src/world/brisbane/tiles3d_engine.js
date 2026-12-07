@@ -59,7 +59,8 @@ export function makeTilesEngine(G, opts) {
     say('streaming');
   };
   tiles.registerPlugin(ion);
-  const draco = new DRACOLoader().setDecoderPath(import.meta.env.BASE_URL + 'draco/');
+  // (three r187's DRACOLoader carries its decoder: the bundler emits the wasm and wrapper next to this chunk, no CDN)
+  const draco = new DRACOLoader();
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
   tiles.registerPlugin(new TileCompressionPlugin());
   tiles.registerPlugin(new UpdateOnChangePlugin());
