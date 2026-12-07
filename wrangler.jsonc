@@ -4,6 +4,9 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "gta-grammar-streets",
   "compatibility_date": "2026-12-03",
+  // public address: gta-grammar-streets.<account-subdomain>.workers.dev
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
