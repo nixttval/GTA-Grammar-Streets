@@ -4,8 +4,12 @@
 
 `SETUP.md` gets you a drivable Brisbane block-out built from real data:
 - the right streets, kerbs, footpaths and markings for left-hand traffic;
-- about 3,400 buildings (those wholly inside the modelled rectangle) with the correct footprints and heights, their
-  colours and wall types as data, and a facade material that draws windows per floor;
+- about 3,560 building footprints (wholly inside the modelled rectangle, or cut at its edge: the 129 that crossed it are
+  clipped, the rest of each is Google's real building) with the correct footprints and heights, their colours and wall
+  types as data, and a facade material that draws windows per floor;
+- 549 Queenslanders built with the game's own house builder (stumps, weatherboards, verandah with posts, rails and
+  balusters, stairs, window hoods, hipped iron roof), not boxes;
+- 91 tunnel portals (a concrete headwall frame and a short liner) where road and rail tunnels start;
 - the river, the bridges and the rail lines;
 - 1 m ground;
 - about 12,600 trees and street-furniture items in their real positions, as grey stand-ins;
@@ -117,8 +121,12 @@ Priorities and references:
 - **Brisbane City Hall (1930) and its 92 m clock tower.** A neoclassical sandstone facade with a big Corinthian
   portico. Model it as a set of repeated bays (the colonnade, then window bays), since the facade repeats.
 - **Roma Street station.** The heritage 1875 station building plus the modern platforms and canopies.
-- **Queenslander kit**, for the many `house` buildings with `style: timber` (`out/meshes/buildings.json`). Build a
-  modular kit:
+- **Queenslander kit.** DONE as block-out geometry: `export-meshes.mjs` runs `src/world/brisbane/houses.js` (the game's own
+  house builder, on its plain `Batch`) for every `house` entry and writes the result into the cell's Bldg / Glass
+  files (`buildings.json`: `roof: 'queenslander'`, `kit: 'queenslander'`). Walls use `Bldg_Timber_Wall` (weatherboard
+  and trim, tint in COLOR_0), `Bldg_Concrete_Wall` (stumps), `Roof_Metal` (iron roof and hoods), windows are
+  `Bldg_Curtain_Glass`. About 1,400 triangles a house. Houses within 3 m of the modelled edge keep the plain box and hip
+  roof. What is left is art, not data: replace the primitives with a hand-made modular kit:
   - stumps (timber or concrete) and the batten screen under the house;
   - verandah with VJ boards, cast-iron or timber balustrade, and stairs;
   - corrugated-iron roof pieces: hip, gable, and bullnose verandah;
@@ -298,3 +306,26 @@ These are the things the exporters do not do yet, roughly in the order they woul
   footpath dataset is not read.
 - **Pedestrian graph** is not clipped to the modelled rectangle (lanes, spawns and props are).
 - **Lanes** stop where the junction curves start, not at the stop line; mid-block signals and zebras do not stop them.
+
+## Export gaps closed, and open ones
+
+Closed in the mesh exporter (`tools/unreal/export-meshes.mjs`):
+
+- **Buildings at the rectangle's edge:** cut at it instead of dropped (`manifest.modelledRect.buildingsClipped`,
+  `clippedPieces`; `buildingsDropped` is now only the wholly outside ones). The cut face is an ordinary wall; roof planes
+  come from the whole footprint.
+- **Wall feet in the air:** the foot is now the lowest ground under the whole footprint (ring and inside), and 1.5 m lower
+  on river / pond cells. Three buildings used to hang above the carved landscape (FV by Peppers 1.16 m inside its
+  footprint, a building on the river at Kangaroo Point 0.5 m, one 5 cm); none do now (checked against
+  `out/terrain/heightmap.r16`). The voco hotel's feet were already 0.9-1.1 m under the landscape: it stands on a steep
+  slope with two stepped parts, which can read as floating from below, but nothing is in the air.
+- **Tunnel portals:** see above. APPROXIMATE: the terrain is not cut, so on level ground a portal reads as a short covered
+  stub; Wall layer, slots `Wall_Concrete` and `Bldg_Soffit`. No interior, no lighting, no ramp down.
+
+Still open:
+
+- The sixteen `raised` building parts (Brisbane Square, Skyneedle, ...) are intentionally above ground; what carries them
+  is only the building below, if the data has one.
+- Tunnel interiors, and the ground over tunnels (it stays the DEM's), are not modelled.
+- The Queenslander meshes are unwelded (about 1.8M vertices more); fine for Nanite, but a hand-made modular kit would be
+  lighter and instanceable.

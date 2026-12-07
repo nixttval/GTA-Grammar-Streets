@@ -8,8 +8,9 @@
 // this rectangle 123,810 of 123,810 at-grade lane vertices have a road mesh under them.
 //
 // Everything is decided here once and every exporter imports it:
-//   export-meshes:     triangles whose centroid is outside are dropped; buildings are kept only if their whole ring
-//                      (and every part's ring) is inside, so the landscape hole stays a plain rectangle
+//   export-meshes:     triangles whose centroid is outside are dropped; buildings wholly inside are kept, those crossing
+//                      the edge are cut at it (Google's tiles show the rest), those wholly outside are dropped, so the
+//                      landscape hole stays a plain rectangle
 //   export-terrain:    the hole mask is 255 outside; the skirt outside is also sunk (SKIRT_DROP_M) so it hides under
 //                      Google's ground even if the hole layer is never set up; landscape.json carries the rectangle
 //   export-placements: lanes, spawns and instances are clipped to it
