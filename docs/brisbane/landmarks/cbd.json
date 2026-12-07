@@ -2986,7 +2986,7 @@
    "style": "office tower",
    "storeys": 32,
    "heightM": {
-    "value": 171,
+    "value": 142, "note": "Wikipedia infobox roof 142 m (antenna_spire 171 m includes the crown); the OSM tower part already says 142",
     "confidence": "sourced",
     "valueOf": "height"
    },

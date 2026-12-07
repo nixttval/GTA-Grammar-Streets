@@ -9,7 +9,8 @@
 //                                 bounds lie wholly inside it are not loaded); 'full': everywhere
 //     engine.setDY(dy)            vertical offset (TILES_DY, metres)
 //     engine.update()             once a frame, after the camera has moved (tiles3d.js registers it)
-//     engine.attributions()       [{ type: 'html' | 'string', value }] for the HUD credit line (null: none on screen)
+//     engine.attributions()       [{ type: 'html' | 'string', value }] for the HUD credit line (ion's attributions[], then the
+//                                 visible tiles' copyright; [] while nothing is known yet: the HUD adds its fallbacks)
 //     engine.raycastDown(x, z)    hit Y of the loaded tiles under (x, z), or null (the TILES_DY fit)
 //     engine.raycast(o, d, far)   the nearest hit { point, distance } along a ray, or null
 //     engine.stats()              tile counts, download / parse queues, cache bytes, triangles of the visible tiles
@@ -40,7 +41,7 @@ export const TILES_PERF = {
 // unlit tiles -> our HDR units: gain = K * (sun's illuminance on the ground / pi + sky), see gainFor
 // (first guess, NOT calibrated against real Google tiles: with a mock tile of known albedo it came out ~1.5x
 // brighter than our lit ground at k 1, sky 1.6 in the game at midday, hence these)
-export const TILES_GAIN = { k: 0.8, sky: 0.6, min: 0.05 };
+export const TILES_GAIN = { k: 0.17, sky: 0.6, min: 0.05 };   // (calibrated on real tiles: see below)
 
 const _box = new THREE.Box3(), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
@@ -194,7 +195,7 @@ export function makeTilesEngine(G, opts) {
     const out = [...status.ionAttributions];
     const list = []; tiles.getAttributions(list);
     for (const a of list) if (a && a.value && !out.some((b) => b.value === a.value)) out.push(a);
-    return tiles.visibleTiles.size > 0 ? out : null;   // (null: no tiles on screen, no credit line)
+    return out;   // (shown as soon as the engine runs, not only once tiles are visible: the terms want the credit whenever tiles may show; tiles3d.js adds the 'Google Maps' and 'Cesium ion' fallbacks)
   }
 
   function stats() {
