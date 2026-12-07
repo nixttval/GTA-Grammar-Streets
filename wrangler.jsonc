@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers static-assets deploy for the built game (pnpm run build -> dist/).
+  // Having this file stops Wrangler's auto-setup from trying to edit package.json / pnpm settings.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "gta-grammar-streets",
+  "compatibility_date": "2026-12-03",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
