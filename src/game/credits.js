@@ -27,6 +27,9 @@ const SECTIONS = [
     ['Changa One', 'Eduardo Tunni. SIL Open Font License 1.1.', 'https://openfontlicense.org/'],
     ['three.js', 'MIT.', 'https://threejs.org/'],
     ['Vite', 'MIT.', 'https://vite.dev/'],
+    ['earcut', 'Polygon triangulation (Mapbox). ISC.', 'https://github.com/mapbox/earcut'],
+    ['Socket.IO and node-qrcode', 'Phone controller relay and pairing code. MIT.', 'https://socket.io/'],
+    ['Reference photos', 'Landmark colours were checked against Wikimedia Commons photos (various CC licences) and Wikidata (CC0). No images are shipped.', 'https://commons.wikimedia.org/'],
   ]],
 ];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -60,7 +60,9 @@ The original asset inventory lists the source and licence for each item. The Por
 
 Poly Haven: https://polyhaven.com/license · ambientCG: https://docs.ambientcg.com/license/
 
-**Software:** three.js (MIT), Vite (MIT), Socket.IO (MIT), node-qrcode (MIT).
+**Software:** three.js (MIT), Vite (MIT), Socket.IO (MIT), node-qrcode (MIT), earcut (ISC, bundled in the game build for building footprints), clipper-lib (Boost Software License 1.0, build tools only).
+
+**Reference sources (not shipped):** landmark colours and proportions were checked against Wikimedia Commons photos (various CC licences) and Wikidata (CC0).
 
 **Motion capture (the lead's idle, walk, jog, run, sprint, starts, stops and turns):** the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/), official ASF/AMC files from http://mocap.cs.cmu.edu/subjects/, retargeted to the game's skeleton into `src/characters/mocap/clips.json` (205 KB). Not public domain. Terms as stated on the site (read 19 Nov 2026): "This dataset of motions is free for all uses." "This data is free for use in research projects. You may include this data in commercially-sold products, but you may not resell this data directly, even in converted form." FAQ: "The motion capture data may be copied, modified, or redistributed without permission." Acknowledgement the site asks for: *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
