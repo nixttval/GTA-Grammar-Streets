@@ -23,7 +23,8 @@
 //   height, minH       from OSM (height, min_height), else levels x the class's floor pitch (PITCH below: 4.0 m
 //                      offices and civic, 3.3 apartments, 3.2 houses; plus roof:height, else 1.2 m on flat roofs and
 //                      2 m on pitched), else the median of tagged buildings of the same class within 120 m, else a
-//                      default by type. hSrc says which: height | levels | outline | neighbours | default.
+//                      default by type. hSrc says which: height | levels | outline | neighbours | default | override
+//                      (tools/brisbane/overrides/buildings.json; b.osm keeps OSM's own height and looks, b.ovr the key)
 //   levels, minLevel   floors: building:levels / building:min_level when tagged, else derived from height with the same
 //                      pitch, so levels and height agree
 //   part, outline      building:part areas, and whole buildings 90% inside a bigger one, are their own extrusions
@@ -685,15 +686,26 @@ const piecesOf = (rc) => {
   if (!same) cutCount++;
   return same ? whole : out;
 };
+// ---- per-building overrides (tools/brisbane/overrides/buildings.json, from the landmark research dossiers): applied
+// after the OSM tags are read. Heights here (the record's own extrusion, so top, levels and the piece cuts agree);
+// looks (style, colours, roof, landmark) after the school pass below. An overridden record keeps what OSM alone gave in
+// b.osm, and b.ovr names the override (its dossier key).
+const OVR = (() => { try { return JSON.parse(fs.readFileSync(path.join(here, 'overrides/buildings.json'))); } catch { return { byId: {}, byName: [] }; } })();
+const ovrUsed = new Set();
+// (a name fallback only within 150 m of where the dossier found it: names like "Administration Building" repeat)
+const ctr = (ring) => [ring.reduce((a, p) => a + p[0], 0) / ring.length, ring.reduce((a, p) => a + p[1], 0) / ring.length];
+const ovrFor = (id, name, ring) => OVR.byId[String(id)] || (name && ring ? OVR.byName.find((q) => { if (q.name !== name || !q.at) return false; const c = ctr(ring); return Math.hypot(c[0] - q.at[0], c[1] - q.at[1]) < 150; }) : null) || null;
 for (const rc of recs) {
   if (rc.drop) continue;
-  const t = rc.t, o = rc.outline, ot = o ? o.t : {}, type = rc.type, height = rc.h, f = PITCH[rc.cls] || 4;
+  const ov = ovrFor(rc.id, rc.t.name || (rc.outline && rc.outline.drop ? rc.outline.t.name : ''), rc.ring);
+  const t = rc.t, o = rc.outline, ot = o ? o.t : {}, type = rc.type, height = ov?.height ?? rc.h, f = PITCH[rc.cls] || 4;
+  const osmH = rc.h, osmSrc = rc.src;
   // a part stands on its building's datum, so a tower's pieces stack on one level
   const datum = datumOf(o || rc);
   let minH = minHOf(rc);
   if (minH >= height) minH = 0;
-  const roofH = Math.min(rc.roofH || 0, height - minH);
-  const levels = okL(num(t['building:levels'])) || Math.max(1, Math.round((height - (roofH || (pitched(t, rc.cls) ? 2 : 1.2))) / f));
+  const roofH = Math.min(ov?.roofHeight ?? (rc.roofH || 0), height - minH);
+  const levels = ov?.levels ?? (okL(num(t['building:levels'])) || Math.max(1, Math.round((height - (roofH || (pitched(t, rc.cls) ? 2 : 1.2))) / f)));
   const minLevel = okL(num(t['building:min_level'])) || Math.round(minH / f);
   const r = hash(rc.id);
   // names and addresses: a part with none takes its building's (so a dropped outline's name lives on in its parts)
@@ -720,7 +732,7 @@ for (const rc of recs) {
   buildings.push({ id: rc.id, name, type, cls: rc.cls, part: rc.part, outline: o ? o.id : 0, style, landmark,
     colour: t['building:colour'] || '', roofColour: t['roof:colour'] || '', material: mat,
     roof: t['roof:shape'] || (rc.cls === 'house' ? 'hipped' : 'flat'), roofHeight: +roofH.toFixed(1),
-    levels, minLevel, hSrc: rc.src, addrStreet: inh('addr:street'), addrNum: inh('addr:housenumber'), shop: inh('shop'), amenity: inh('amenity'),
+    levels, minLevel, hSrc: ov?.height ? 'override' : rc.src, ...(ov?.height ? { osm: { height: +osmH.toFixed(1), hSrc: osmSrc } } : {}), addrStreet: inh('addr:street'), addrNum: inh('addr:housenumber'), shop: inh('shop'), amenity: inh('amenity'),
     base: +(g.lo - 0.6).toFixed(2), y0: +(datum + minH).toFixed(2), top: +top.toFixed(2), height: +height.toFixed(1), ...(top > datum + height ? { bump: +(top - datum - height).toFixed(1) } : {}), minH: +minH.toFixed(1),
     ring: pc.ring.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]), holes: pc.inner.map(simplify).filter((h) => h.length > 2 && Math.abs(area2(h)) > 6).map((h) => h.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)])) });
   }
@@ -730,6 +742,22 @@ const school = osm.areas.filter((a) => a.tags.amenity === 'school' && /brisbane 
 for (const b of buildings) {
   const cx = b.ring.reduce((s, p) => s + p[0], 0) / b.ring.length, cz = b.ring.reduce((s, p) => s + p[1], 0) / b.ring.length;
   if (!b.landmark && school.some((pl) => inRing(cx, cz, pl.outer))) { b.landmark = 'bgs'; if (b.style !== 'glass') b.style = hash(b.id + 7) < 0.6 ? 'brick' : 'stone'; }
+}
+// the overrides' looks (after the school pass, which would re-pick a school building's style)
+{
+  const LOOK = ['style', 'colour', 'roofColour', 'roof', 'material', 'landmark'], EXTRA = ['trim', 'glass', 'roofMaterial'];
+  let n = 0;
+  for (const b of buildings) {
+    const ov = ovrFor(b.id, b.name, b.ring); if (!ov) continue;
+    ovrUsed.add(OVR.byId[String(b.id)] ? String(b.id) : 'name:' + b.name);
+    const was = b.osm || {};
+    for (const k of LOOK) if (ov[k] !== undefined && ov[k] !== b[k]) { was[k] = b[k]; b[k] = ov[k]; }
+    for (const k of EXTRA) if (ov[k] !== undefined) b[k] = ov[k];
+    if (Object.keys(was).length) b.osm = was;
+    b.ovr = ov.key || 'manual'; n++;
+  }
+  const missing = Object.keys(OVR.byId).filter((id) => !ovrUsed.has(id));
+  log('overrides', n, 'records from', ovrUsed.size, 'of', Object.keys(OVR.byId).length, 'ids' + (missing.length ? '; not in the map: ' + missing.join(', ') : ''));
 }
 // parts that hang in the air (canopies, roofs on columns) are kept apart: nothing draws map.canopies yet (a later pass: they want columns, not walls)
 const canopies = [];

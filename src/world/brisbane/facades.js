@@ -18,7 +18,8 @@
 // low heritage buildings tagged hipped/gabled.
 //
 // Exports (used by buildings.js, which plans, batches per LOD cell, and adds collision):
-//   pickStyle(b, floors, district, h) -> archetype key (BNE_STYLES / 'bne_bgs');  bneStyle(key) -> S
+//   pickStyle(b, floors, district, h) -> archetype key (BNE_STYLES / 'bne_bgs'; map style families, the research
+//                                         overrides' landmark tags);  bneStyle(key) -> S
 //   pickGround(b, floors, district, fronts) -> 'retail' | 'lobby' | 'garage' | 'plain'
 //   KIT_CAP = { masonry, glass }: floors modelled by the kit; taller buildings continue as a tower shaft (towers.js)
 //   makeFacadeBuilder(G, L, SD, kit) -> { build(entry, B), stats }   one building into Batch B
@@ -37,21 +38,24 @@ import { footprintOBB } from '../backdrop/footprint.js';
 export const KIT_CAP = { masonry: 10, glass: 14 };
 const KERB = 0.15;
 
-// The Grammar School's own look (until Phase 4's landmark kit): grey-brown Brisbane sandstone, tall narrow lancet-like
-// windows close together between buttress-like pilasters, deep reveals, a stepped (crenellated) parapet.
+// The Grammar School's own look for its buildings the hero kit (landmarks/heroes.js) does not model: per the
+// research dossier (docs/brisbane/landmarks/bgs.md) the campus is dark red-brown face brick with cream render
+// dressings (Collegiate Gothic), not sandstone: tall narrow windows close together between buttress-like pilasters,
+// deep reveals, a stepped parapet. (b.colour / b.trim from the overrides tint it per building.)
 const BNE_EXTRA = {
   bne_bgs: { ...STYLES.bne_sandstone,
-    walls: ['stone_limestone|0x9c8b73', 'stone_limestone|0xa6937a', 'stone_limestone|0x8f806b'], trims: ['stone_limestone|0xb8a68a', 'stone_limestone|0xa89676'],
-    base: ['stone_granite|0x6c6056', 'stone_limestone|0x7e7060'], bay: [2.3, 2.7], winW: [0.85, 1.0], winH: 2.75, sill: 0.8, rev: 0.36, spRec: 0.1, pilaster: 0.24,
-    cornice: 'stepped', corniceMats: ['stone_limestone|0xb8a68a'], frames: ['wood_dark', 'metal_painted_black'], divX: 1, rail: 0.7, lintel: 0.34, litP: 0.26, verandah: false },
+    walls: ['brick_red|0x705048', 'brick_red|0x785850', 'brick_red|0x684840'], trims: ['stucco|0xe8e0d0', 'stucco|0xe0d8c8'],
+    base: ['brick_red|0x584038', 'stone_granite|0x6c6056'], bay: [2.3, 2.7], winW: [0.85, 1.0], winH: 2.75, sill: 0.8, rev: 0.36, spRec: 0.1, pilaster: 0.24,
+    cornice: 'stepped', corniceMats: ['stucco|0xe8e0d0'], frames: ['wood_dark', 'metal_painted_black'], divX: 1, rail: 0.7, lintel: 0.34, litP: 0.26, verandah: false },
 };
 export const bneStyle = (key) => BNE_EXTRA[key] || STYLES[key] || STYLES.bne_render;
 
 // Archetype from the map's material family, district and height (h(k): the building's own hash in [0, 1)).
 export function pickStyle(b, floors, district, h) {
-  if (b.landmark === 'bgs') return 'bne_bgs';
+  // (a school building the dossier says is glass, concrete or render keeps that family's archetype)
+  if (b.landmark === 'bgs' && !/^(glass|concrete|render)$/.test(b.style)) return 'bne_bgs';
   if (b.landmark === 'roma_station') return 'bne_brick_heritage';
-  if (b.landmark === 'city_hall') return 'bne_sandstone';
+  if (b.landmark === 'city_hall' || b.landmark === 'parliament' || b.landmark === 'st_stephens') return 'bne_sandstone';
   const cbd = district === 'cbd' || district === 'roma';
   switch (b.style) {
     case 'glass': return h(1) < 0.55 ? 'bne_curtain' : 'bne_curtain_grey';
@@ -70,7 +74,7 @@ export function pickStyle(b, floors, district, h) {
 const MAJOR = /^(primary|secondary|tertiary|trunk)/;
 export function pickGround(b, floors, district, fronts, SD) {
   const t = b.type, cls = b.cls, shop = b.shop || /^(cafe|restaurant|pub|bar|fast_food|bank|pharmacy|ice_cream|convenience|supermarket)$/.test(b.amenity);
-  if (b.landmark === 'bgs' || b.landmark === 'city_hall') return 'plain';
+  if (b.landmark === 'bgs' || b.landmark === 'city_hall' || b.landmark === 'parliament' || b.landmark === 'st_stephens') return 'plain';
   if (/^(school|university|college|kindergarten|church|temple|hospital|government|parliament|museum|civic|public|police|courthouse)$/.test(t) || cls === 'civic') return 'plain';
   if (cls === 'parking' || t === 'parking' || t === 'garages') return 'garage';
   if (shop || t === 'retail' || (t === 'commercial' && floors <= 4)) return 'retail';

@@ -8,6 +8,7 @@ so re-download only to refresh them.
 | elevation | `node tools/brisbane/fetch-dem.mjs` | `cache/dem.bin`, `cache/dem.json` (AWS Terrarium z15, resampled to 4 m) |
 | OSM extract | `node tools/brisbane/fetch-osm.mjs` (downloads the BBBike pbf, then runs the next line) | `cache/Brisbane.osm.pbf` |
 | OSM cut | `python3 tools/brisbane/extract_osm.py` (needs `pip install osmium`; about 30 s) | `cache/osm.json` |
+| overrides | `node tools/brisbane/overrides/from-dossiers.mjs` (only after a dossier changes) | `overrides/buildings.json` from `docs/brisbane/landmarks/{bgs,cbd}.json` |
 | map | `node tools/brisbane/build-map.mjs` (about 40 s) | `public/data/brisbane/{ground.bin,ground.json,class.bin,surfaces.bin,map.json}` |
 | street field | `node tools/brisbane/bake-street.mjs [--res 1]` (after map; about 25 s) | `public/data/brisbane/{street.bin,street.json}` |
 | test | `node tools/brisbane/test-streetdata.mjs` | checks `src/world/brisbane/streetdata.js`, `heights.js` and the street field (exit 1 on failure) |
@@ -21,6 +22,13 @@ so re-download only to refresh them.
 - `build-map.mjs` has a header comment with the data contracts: ground interpolation, building datum and heights,
   and the facade-kit constants. `surfaces-format.md` specifies `surfaces.bin` (v2).
 
+- `overrides/buildings.json`: per-building corrections from the landmark research (docs/brisbane/landmarks), keyed by
+  OSM id (`byId`) with a name fallback within 150 m (`byName`): `style`, `colour`, `trim`, `glass`, `roofColour`,
+  `roof`, `roofMaterial`, `material`, `landmark`, and `height` / `levels` / `roofHeight` where sourced (or, for the
+  Grammar School's hero buildings, the dossier's estimates, marked so in `hNote`), each with its `source`.
+  build-map applies them after the OSM tags: heights on the record's own extrusion (`hSrc: 'override'`), looks after
+  the school pass. An overridden record keeps OSM's own values in `b.osm` and names its override in `b.ovr`.
+  They change only `map.json` buildings: ground, class, surfaces and the street field are unaffected (no re-bake).
 - `bake-street.mjs` bakes the street field the road, kerb and footpath shaders read (`level.streetField`,
   `src/materials/noise.js` makeStreetField): per 1 m texel the signed distance to the kerb line (negative on the
   carriageway), the lane coordinate (lanes 3.3 apart), the road's heading as (cos 2θ, sin 2θ), and data2 (wheel-track
@@ -41,7 +49,9 @@ so re-download only to refresh them.
   side footpath, not into parks, pitches, water, car parks or rail land).
   `nodes[k]` is the OSM node at `pts[k]`.
 - `paths`: footways, paths, cycleways and steps on the ground (`raised: true`: a pedestrian street, paved as footpath).
-  Buildings: `landmark` is `bgs`, `city_hall`, `roma_station` or `windmill` (the Old Windmill).
+  Buildings: `landmark` is `bgs`, `city_hall`, `roma_station`, `windmill` (the Old Windmill), `parliament` or
+  `st_stephens` (the last two from the overrides). The hero models of src/world/brisbane/landmarks replace the
+  buildings listed in its ids.js.
 - `elevatedPaths`: footbridges, underpasses and covered walks, with `layer`. They are not draped.
 - `rails`: rail lines, with `layer`.
 

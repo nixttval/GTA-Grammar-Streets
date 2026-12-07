@@ -44,6 +44,8 @@ import { makeTowers, fixedTop } from './towers.js';
 import { makeHouseBuilder, houseEave, houseRise } from './houses.js';
 import { footprintOBB } from '../backdrop/footprint.js';
 import { followSun } from '../sunshadow.js';
+import { HERO_IDS } from './landmarks/ids.js';
+import { makeLandmarks } from './landmarks/index.js';
 
 const RENDER = [0xd8cfc0, 0xc9bba3, 0xe2dccf, 0xb7a892, 0xd6c7a8, 0xc4c0b4, 0xe0d2b4];
 const PAINT = [0xeeeae0, 0xe8e2c8, 0xc9d6cc, 0xbccbd6, 0xe3d3b5, 0xf1efe8, 0xd8c9b0];
@@ -55,6 +57,16 @@ const ringArea = (ring) => { let a = 0; for (let k = 0; k < ring.length; k++) { 
 const inRing = (ring, x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 const hexOf = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); return m ? parseInt(m[1], 16) : null; };
 const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };   // (Color.set from hex is already linear in three's colour management)
+// map.json colours (OSM building:colour, or the research overrides' hex) snapped to steps of 8 per channel, so nearby
+// buildings of one colour share a material (and a draw call) per cell; null when the value is not a hex colour
+const snapHex = (c) => { const v = hexOf(c); if (v === null) return null; const q = (k) => Math.min(255, Math.round(((v >> k) & 255) / 8) * 8) << k; return q(16) | q(8) | q(0); };
+const tintKey = (key, hex) => key.split('|')[0] + '|0x' + hex.toString(16).padStart(6, '0');
+// a roof material for a map roof colour and material word (slate, tile, copper, metal)
+const roofTint = (b, fallback) => {
+  const c = snapHex(b.roofColour); if (c === null) return fallback;
+  const m = b.roofMaterial || '';
+  return tintKey(m === 'slate' ? 'stone_granite' : m === 'tile' ? 'terracotta' : m === 'copper' ? 'metal_painted_green' : 'metal_painted_red', c);
+};
 
 // ---- the old builder's look for a building drawn flat (houses, sheds, landmarks it special-cases) ----------------
 function legacyLook(b) {
@@ -71,9 +83,11 @@ function legacyLook(b) {
   }
   if (b.style === 'timber' || (b.roof && b.roof !== 'flat' && b.height < 14)) { roof = 'hip'; roofKey = pick(ROOF_IRON, 4); }
   const name = b.name || '';
-  if (b.landmark === 'city_hall') { glassy = false; wall = ['stone_limestone']; if (/clock tower/i.test(name)) { roof = 'spire'; roofKey = 'metal_painted_green'; } }
+  if (b.landmark === 'city_hall' || b.landmark === 'parliament' || b.landmark === 'st_stephens') { glassy = false; wall = ['stone_limestone']; if (/clock tower/i.test(name)) { roof = 'spire'; roofKey = 'metal_painted_green'; } }
   if (b.landmark === 'roma_station' && !glassy) wall = ['brick_red'];
-  if (b.landmark === 'bgs' && /great hall/i.test(name)) { wall = ['stone_limestone']; roof = 'hip'; roofKey = 'metal_painted_red'; }
+  // the map's own colours (OSM building:colour / roof:colour, or the research overrides) where they are hex
+  const wc = snapHex(b.colour); if (wc !== null && !glassy && b.style !== 'timber') wall = [wall[0], wc];
+  if (roof !== 'flat' || b.roofMaterial) roofKey = roofTint(b, roofKey);
   // the Old Windmill (1828, Wickham Terrace): a tapering rendered stone tower under a low dark cap (until Phase 4's
   // landmark kit); taper and cap are drawn in buildFlat
   if (b.landmark === 'windmill') { glassy = false; wall = ['stucco', 0xd9cdb2]; roof = 'hip'; roofKey = 'metal_dark'; }
@@ -93,6 +107,8 @@ export function planBuildings(G, L, SD) {
     const area = Math.abs(ringArea(ring)), top = fixedTop(b);
     let maxE = 0; for (let k = 0; k < n; k++) maxE = Math.max(maxE, Math.hypot(ring[(k + 1) % n][0] - ring[k][0], ring[(k + 1) % n][1] - ring[k][1]));
     const e = { bi, b, cx, cz, area, top, cell: cellAt(cx, cz), district: district(cx, cz), look: legacyLook(b) };
+    // a hero landmark (landmarks/heroes.js) draws itself; the plan keeps it for the collision walls
+    if (HERO_IDS.has(b.id)) { e.mode = 'hero'; plan.push(e); return; }
     // a raised part (min_height) starts at its own floor; a part standing inside a lower part of the same building
     // (a tower in its podium's outline) starts at that part's roof: neither gets ground floors
     const raised = b.minH > 0.5 && b.y0 > b.base + 0.8;
@@ -124,13 +140,18 @@ export function planBuildings(G, L, SD) {
     const cap = S.curtain ? KIT_CAP.glass : KIT_CAP.masonry, mf = Math.min(floors, cap);
     const height = GROUND_H + (mf - 1) * FLOOR_H + PARAPET;
     const r = makeRng('bne_' + b.id), P = lotParams(null, S, r);
-    const tint = hexOf(b.colour); if (tint !== null && !S.curtain && /^(stucco|brick|stone)/.test(P.wall)) P.wall = P.wall.split('|')[0] + '|0x' + tint.toString(16).padStart(6, '0');
-    Object.assign(e, { mode: 'kit', info, oy, floors: mf, allFloors: floors, height, styleKey, S, P, r, gf, capped: floors > cap, obb: footprintOBB(ring) });
+    // the map's colours on the kit: walls (any masonry, render or concrete), dressings and cornices (b.trim), a
+    // curtain wall's glass (b.glass: its spandrel glass, darkened to the archetype's depth); snapped (snapHex)
+    const tint = snapHex(b.colour); if (tint !== null && !S.curtain && /^(stucco|brick|stone|concrete|terracotta)/.test(P.wall)) P.wall = tintKey(P.wall, tint);
+    const trim = snapHex(b.trim); if (trim !== null && !S.curtain) { if (/^(stucco|brick|stone|concrete|terracotta)/.test(P.trim || '')) P.trim = tintKey(P.trim, trim); if (/^(stucco|brick|stone|concrete|terracotta)/.test(P.cornice || '')) P.cornice = tintKey(P.cornice, trim); }
+    let SS = S;
+    const gl = hexOf(b.glass); if (gl !== null && S.curtain) { const d = snapHex('#' + [16, 8, 0].map((k) => Math.round(((gl >> k) & 255) * 0.42).toString(16).padStart(2, '0')).join('')); SS = { ...S, spandrel: tintKey(S.spandrel || 'glass_dark', d) }; }
+    Object.assign(e, { mode: 'kit', info, oy, floors: mf, allFloors: floors, height, styleKey, S: SS, P, r, gf, capped: floors > cap, obb: footprintOBB(ring) });
     // (the Grammar School's old stone and brick halls get their steep pitched iron roofs whatever the map says: its
     // outlines are mapped flat, and a flat parapet read as a modern block across Gregory Tce)
     const bgsOld = b.landmark === 'bgs' && /stone|brick/.test(b.style) && area <= 2600;
-    if (!e.capped && !S.curtain && mf <= 3 && (bgsOld || /hip|gabl|pyramid|mansard/.test(b.roof || ''))) {
-      e.hip = true; e.hipKey = b.landmark === 'bgs' ? 'metal_painted_red|0x4a2822' : ROOF_IRON[Math.floor(h(5) * ROOF_IRON.length)];
+    if (!e.capped && !S.curtain && mf <= 3 && (bgsOld || /hip|gabl|pyramid|mansard|gambrel/.test(b.roof || ''))) {
+      e.hip = true; e.hipKey = roofTint(b, b.landmark === 'bgs' ? 'metal_painted_red|0x4a2822' : ROOF_IRON[Math.floor(h(5) * ROOF_IRON.length)]);
       e.hipRise = bgsOld ? Math.min(6.5, 1.5 + Math.sqrt(area) * 0.15) : Math.min(3.6, 1.0 + Math.sqrt(area) * 0.12);
     }
     // (the shaft stands on the parapet top: from the roof slab it would share 1.1 m of wall plane with the parapet)
@@ -356,7 +377,7 @@ export function buildBrisbaneBuildings(G, L = G.level, SD = G.streetData) {
     e.layer = e.mode === 'kit' || e.mode === 'house' ? 'far' : 'always';
     if (e.mode === 'kit' && e.capped) e.flatTop = e.shaft.y0;   // (the shaft is always drawn above it: no coplanar walls)
   }
-  const flat = buildFlat(G, plan.filter((e) => e.mode !== 'part'), (e) => (e.layer === 'far' ? 'F' + e.cell : 'A' + Math.floor(e.cx / (TILE * 2)) + ',' + Math.floor(e.cz / (TILE * 2))));
+  const flat = buildFlat(G, plan.filter((e) => e.mode !== 'part' && e.mode !== 'hero'), (e) => (e.layer === 'far' ? 'F' + e.cell : 'A' + Math.floor(e.cx / (TILE * 2)) + ',' + Math.floor(e.cz / (TILE * 2))));
   const farK = buildFlat(G, plan.filter((e) => e.layer === 'far'), (e) => 'K' + blockOf(e.cell));
   const farGroups = new Map(), blockGroups = new Map(), always = new THREE.Group(); always.name = 'bne_flat';
   for (const m of flat.meshes) {
@@ -446,9 +467,16 @@ export function buildBrisbaneBuildings(G, L = G.level, SD = G.streetData) {
     // the shaft takes the kit's wall colour (masonry, concrete) so the podium and the tower read as one building
     let col = null;
     if (e.P && kind !== 'glass') { const c = e.P.wall.split('|')[1]; if (c) col = lin(Number(c)); }
+    // (a curtain wall with a researched glass colour: the backdrop palette's depth, ~0.3 of the daylight hex)
+    const gl = hexOf(b.glass); if (kind === 'glass' && gl !== null) col = lin([16, 8, 0].reduce((a, k) => a | (Math.round(((gl >> k) & 255) * 0.3) << k), 0));
     T.add({ id: b.id, ring: b.ring, holes: b.holes, y0: e.shaft.y0, y1: e.shaft.y1, ground: e.oy ?? b.base + 0.6, kind, col, underside: !!e.underside, part: !!e.shaft.part });
   }
   const tw = T.finish(root);
+  // ---- the hero landmarks (landmarks/: Grammar School, City Hall, Parliament House, the Old Windmill, Roma Street,
+  // St Stephen's), drawn whole and always (their plan entries are 'hero': collision only)
+  let LM = null;
+  try { LM = makeLandmarks(G, L); root.add(LM.group); followSun(G, LM.group); } catch (err) { console.warn('[bne buildings] landmarks: ' + (err && err.stack || err)); }
+  t = lap('landmarks', t);
   // sun shadows off at night (src/world/sunshadow.js) for everything built so far; each later cell does its own in step()
   for (const g of [always, ...farGroups.values(), ...blockGroups.values(), ...(tw.roof || []), ...detail]) followSun(G, g);
   t = lap('towers', t);
@@ -521,7 +549,7 @@ export function buildBrisbaneBuildings(G, L = G.level, SD = G.streetData) {
   // (detail counts grow as cells are built: read stats.kit after stats.pending() === 0 for totals)
   const stats = {
     buildings: plan.length, kitBuildings: plan.filter((e) => e.mode === 'kit').length, flatAlways: plan.filter((e) => e.layer === 'always' && e.mode !== 'part').length,
-    capped: plan.filter((e) => e.capped).length, parts: plan.filter((e) => e.mode === 'part').length, cellsWithKit: jobs.size, walls,
+    capped: plan.filter((e) => e.capped).length, parts: plan.filter((e) => e.mode === 'part').length, heroes: plan.filter((e) => e.mode === 'hero').length, landmarks: LM?.stats, cellsWithKit: jobs.size, walls,
     facade: fb.stats, houses: hb.stats, flat: { ...flat.stats }, farBlocks: { groups: blockGroups.size, ...farK.stats }, towers: tw.stats, atlas: () => kit.atl.stats?.(),
     kit: kitStats, lights: () => kit.state.lights.length, steamVents: () => kit.state.steamVents.length,
     pending: () => [...jobs.values()].filter((j) => !j.done).length,
@@ -531,5 +559,5 @@ export function buildBrisbaneBuildings(G, L = G.level, SD = G.streetData) {
     steamVents: kit.state.steamVents, lights: kit.state.lights, doors: kit.state.doors, lots: [], kit,
     store: { door: new THREE.Vector3(1e6, 0, 1e6), inside: new THREE.Vector3(1e6, 0, 1e6) },
   };
-  return { group: root, groups: { always, far: [...farGroups.values()], farBlocks: [...blockGroups.values()], detail, towers: tw.mesh }, plan, stats, publish, update };
+  return { group: root, groups: { always, far: [...farGroups.values()], farBlocks: [...blockGroups.values()], detail, towers: tw.mesh, landmarks: LM?.group }, plan, stats, publish, update };
 }

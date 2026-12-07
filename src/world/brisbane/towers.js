@@ -20,7 +20,9 @@ import { towerLook } from '../backdrop/city.js';
 import { capPoly } from './facades.js';
 import { Batch } from '../buildings/index.js';
 
-// heights map.json gets wrong (its tallest part of One William Street stops at 179 m; the tower is 260 m)
+// heights map.json gets wrong (its tallest part of One William Street stopped at 179 m; the tower is 260 m). Since the
+// research overrides (tools/brisbane/overrides/buildings.json) map.json has 267 m there, so this no longer fires; kept
+// for a map built without them.
 export const HEIGHT_FIX = [[/^One William Street \(1WS\)$/, 260]];
 export function fixedTop(b) {
   for (const [re, h] of HEIGHT_FIX) if (re.test(b.name || '') && b.top - b.base < h - 15) return b.base + 0.6 + h;
