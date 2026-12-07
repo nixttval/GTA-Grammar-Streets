@@ -103,6 +103,8 @@ export function makePause(G, world) {
     { id: 'upscale', label: 'Upscaling', when: () => typeof G.render?.setUpscale === 'function', value: () => (G.render?.upscale ? 'On' : 'Off'), act: () => G.render.setUpscale(!G.render.upscale), adjust: () => G.render.setUpscale(!G.render.upscale),
       // what the last seconds of play ran at, and with which setting (so the gain can be seen: toggle, play a little, pause again)
       sub: () => (pausedStats ? `${pausedStats.avg} fps, 1% low ${pausedStats.low} · last ${pausedStats.secs} s of play, upscaling ${pausedStats.up ? 'on' : 'off'}` : 'Play a few seconds for a frame rate') },
+    // the Brisbane level's real-world 3D tiles (src/world/brisbane/tiles3d.js): Enter opens its panel (mode, token), the arrows change the mode
+    { id: 'tiles3d', label: 'Real-world 3D tiles', when: () => !!G.brisbane?.tiles, value: () => G.brisbane.tiles.label(), act: () => G.brisbane.tiles.openPanel(), adjust: (d) => { Promise.resolve(G.brisbane.tiles.cycle(d)).then(() => api.active && paint()); } },
     { id: 'fps', label: 'Frame rate counter', value: () => (meterOn ? 'On' : 'Off'), act: () => setMeter(!meterOn), adjust: () => setMeter(!meterOn) },
     // the QR code that connects a phone as the controller (src/phone/link.js; only where the dev server's relay is running)
     { id: 'phone', label: 'Phone controller', when: () => !!G.phone?.available, value: () => (G.phone.connected ? 'Connected' : G.phone.panel ? 'Scan the code' : 'Show the code'), act: () => G.phone.toggle() },

@@ -18,6 +18,10 @@
 #                        own modelled streets show there and Google's photogrammetry everywhere else
 #   CesiumSunSky         Brisbane sun (UTC+10, no daylight saving)
 #
+# TILES_MODE (ue_config.py): 'background' = all of the above (tiles beyond the modelled rectangle only); 'full' = no
+# clip polygon (tiles everywhere) and our own meshes, props and landscape hidden VISUALLY with their collision kept
+# (apply_tiles_mode below; a 'background' run shows them again).
+#
 # Height datum. Our heights are metres above sea level (the Australian Height Datum, AHD, via the national DEM).
 # Cesium / Google heights are above the WGS84 ellipsoid: h = H_AHD + N, N = geoid-ellipsoid separation. At the origin
 # EGM96 gives N = +41.14 m (computed for this repo with npm egm96-universal). AUSGeoid2020 (the Australian model that
@@ -253,15 +257,23 @@ def run(cfg=None):
     # (World Terrain only on request: under the Google tiles it z-fights, and hidden it would still stream and collide)
     if cfg.SHOW_WORLD_TERRAIN:
         tilesets.append(make_tileset(cfg, ts_cls, geo, "GS_CesiumWorldTerrain", cfg.ION_ASSET_WORLD_TERRAIN))
-    poly, ok = make_polygon(cfg, geo)
+    mode = tiles_mode(cfg)
+    rep["tilesMode"] = mode
     rep["clipRectGame"] = list(clip_rect_game(cfg))
     rep["clipPointsUE"] = clip_points_ue(cfg)
-    if not ok:
-        rep["manual"].append("set GS_ClipPolygon's 4 spline points to clipPointsUE (world space)")
-    for t in tilesets:
-        if not add_clipping(cfg, t, poly):
-            rep["manual"].append("%s: Details > + Add > Cesium Polygon Raster Overlay; Polygons: add GS_ClipPolygon; "
-                                 "tick Exclude Selected Tiles" % t.get_actor_label())
+    if mode == "background":
+        poly, ok = make_polygon(cfg, geo)
+        if not ok:
+            rep["manual"].append("set GS_ClipPolygon's 4 spline points to clipPointsUE (world space)")
+        for t in tilesets:
+            if not add_clipping(cfg, t, poly):
+                rep["manual"].append("%s: Details > + Add > Cesium Polygon Raster Overlay; Polygons: add GS_ClipPolygon; "
+                                     "tick Exclude Selected Tiles" % t.get_actor_label())
+    else:
+        # tiles everywhere: no cut-out; their physics meshes only on request (our hidden collision is the ground)
+        for t in tilesets:
+            G.set_props(t, {"create_physics_meshes": bool(getattr(cfg, "TILES_FULL_TILE_COLLISION", False))}, t.get_actor_label())
+    rep["ours"] = apply_tiles_mode(cfg, mode)
     if cfg.DISABLE_OTHER_SKY:
         rep["hiddenSkyActors"] = disable_other_sky(cfg)
     rep["sun"] = bool(make_sun(cfg, geo))
@@ -276,6 +288,46 @@ def run(cfg=None):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+TILES_MODES = ("background", "full")
+OUR_TAGS = ("GS_Mesh", "GS_Props")   # import_meshes.TAG, place_instances.TAG: our level's visible geometry
+
+
+def tiles_mode(cfg):
+    m = str(getattr(cfg, "TILES_MODE", "background") or "background").lower()
+    if m not in TILES_MODES:
+        raise G.StepFailed("TILES_MODE must be one of %s, not %r (ue_config.py)" % (TILES_MODES, m))
+    return m
+
+
+def _set_shown(actor, shown):
+    """hidden in game + every scene component invisible (viewport), or back; collision is not touched"""
+    actor.set_actor_hidden_in_game(not shown)
+    for c in actor.get_components_by_class(unreal.SceneComponent):
+        f = getattr(c, "set_visibility", None)
+        if f:
+            try:
+                f(bool(shown), True)
+            except Exception:
+                pass
+
+
+def apply_tiles_mode(cfg, mode=None):
+    """'full': hide our meshes, props (and the landscape, TILES_FULL_HIDE_LANDSCAPE) visually, keeping collision;
+    'background': show them. Returns {mode, hidden|shown: count, landscape: count}."""
+    mode = mode or tiles_mode(cfg)
+    shown = mode != "full"
+    ours = []
+    for tag in OUR_TAGS:
+        ours += G.tagged_actors(cfg, tag)
+    land = []
+    if getattr(cfg, "TILES_FULL_HIDE_LANDSCAPE", True) or shown:
+        land = [a for a in G.all_level_actors() if a.get_class().get_name() in ("Landscape", "LandscapeStreamingProxy")]
+    for a in ours + land:
+        _set_shown(a, shown)
+    G.log("tiles mode %s: our %d actors %s, %d landscape actors" % (mode, len(ours), "shown" if shown else "hidden (collision kept)", len(land)))
+    return {"mode": mode, ("shown" if shown else "hidden"): len(ours), "landscape": len(land)}
+
+
 def set_clipping(enabled, cfg=None):
     """Switch the cut-out off (False) or on (True) on our tilesets, e.g. to compare heights inside the modelled
     area. Tiles reload over the next seconds in the viewport, not during this call."""

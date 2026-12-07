@@ -137,6 +137,19 @@ SHOW_WORLD_TERRAIN = False
 # and lanes are. Outside it the landscape is sunk 3 m (and can also get holes: SETUP.md section 11).
 # Only set this to experiment; a different rectangle leaves gaps or doubles buildings at the edge.
 CLIP_RECT_GAME = None
+# What the streamed tiles replace (the web game's equivalent is localStorage 'gs.tilesMode', docs/brisbane/real-world-tiles.md):
+#   'background'  Google's tiles only OUTSIDE the modelled rectangle (cut out inside it by GS_ClipPolygon): our own
+#                 streets, buildings and props everywhere we modelled them. The default.
+#   'full'        Google's tiles everywhere (no cut-out); OUR meshes, props and landscape are hidden VISUALLY (hidden
+#                 in game and invisible in the viewport) but keep their collision, so cars and people still drive and
+#                 walk on our roads. Run cesium_setup.py again with 'background' to show them again.
+TILES_MODE = "background"
+# 'full' only: the landscape (made by hand from our heightmap, so not tagged GS_Auto) is hidden too
+TILES_FULL_HIDE_LANDSCAPE = True
+# 'full' only: whether the Google tiles get physics meshes. Off by default: our own (hidden) collision is the ground,
+# and the photogrammetry's baked-in parked cars and trees would otherwise be solid. measure_datum_offset() traces
+# against the tiles, so it needs this True (or run it in 'background' mode with clipping off, as its docstring says).
+TILES_FULL_TILE_COLLISION = False
 # Sun: Brisbane is UTC+10 all year (Queensland has no daylight saving).
 SUN_TIME_ZONE = 10.0
 SUN_DATE = (2026, 10, 15)   # (year, month, day): a spring afternoon with jacarandas in bloom

@@ -140,6 +140,24 @@ def main():
     geo = next(a for a in S.STATE["actors"] if type(a).__name__ == "CesiumGeoreference")
     ok(geo._p["origin"] == (153.021, -27.4635, 41.14), "georeference origin lon/lat/h %s" % (geo._p["origin"],))
 
+    # TILES_MODE 'full': tiles everywhere (no clip polygon), our meshes and props hidden visually, collision kept;
+    # a 'background' run afterwards shows them again and puts the clip polygon back
+    import cesium_setup as CS, gs_common as G0
+    ours = [a for a in S.STATE["actors"] if "GS_Mesh" in a._p["tags"] or "GS_Props" in a._p["tags"]]
+    coll0 = [c._p.get("collision") for a in ours for c in a._comps if hasattr(c, "_p")]
+    cfgf = G0.config(); cfgf.TILES_MODE = "full"
+    rf = CS.run(cfgf)
+    vis = [c._p.get("visible") for a in ours for c in a._comps if isinstance(c, S.M.SceneComponent)]
+    ok(rf["tilesMode"] == "full" and rf["ours"].get("hidden") == len(ours) and len(ours) > 0, "full: %s of our actors hidden (%s)" % (len(ours), rf["ours"]))
+    ok(all(a._p.get("hidden") is True for a in ours) and vis and all(v is False for v in vis), "full: every one hidden in game and every component invisible (%d components)" % len(vis))
+    ok([c._p.get("collision") for a in ours for c in a._comps if hasattr(c, "_p")] == coll0, "full: collision settings untouched")
+    ok(not any(a._label == "GS_ClipPolygon" for a in S.STATE["actors"]), "full: no clip polygon (tiles everywhere)")
+    gt = next(a for a in S.STATE["actors"] if a._label == "GS_Google3DTiles")
+    ok(gt._p.get("create_physics_meshes") is False and not any(type(c).__name__ == "CesiumPolygonRasterOverlay" for c in gt._comps), "full: Google tiles without clip overlay or physics meshes")
+    rb = CS.run(G0.config())
+    ok(rb["tilesMode"] == "background" and all(a._p.get("hidden") is False for a in ours) and any(a._label == "GS_ClipPolygon" for a in S.STATE["actors"]),
+       "background again: our actors shown, clip polygon back (%s)" % rb["ours"])
+
     # re-runs: nothing re-imported; a changed file is; a hand-tuned instance keeps its value
     import import_meshes as IM, materials as MT, gs_common as G
     cfg = sys.modules["ue_config"]
