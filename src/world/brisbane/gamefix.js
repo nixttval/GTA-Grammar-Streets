@@ -114,10 +114,11 @@ const MIN_COMP = 200;       // parts of the graph (strongly connected) smaller t
 const PLAY_MARGIN = 12;     // the graph is clipped this far inside the playable area (its edge is a barrier)
 const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 // the solids a car on the lane point (x, z) would touch, at car heights over the ground there: every static wall, box
-// and post (building walls, barriers, poles, signals, bins, trees), and the parked cars (L.parked, a capsule each)
+// and post (building walls, barriers, poles, signals, bins, trees), and the parked cars (L.parked, a capsule each,
+// 0.25 m fatter than the car, so that a lane passes them with a gap)
 function makeSolids(C, gy, parked) {
   const pg = grid(16);
-  for (const p of parked) { const fx = Math.sin(p.heading), fz = Math.cos(p.heading); pg.add({ ax: p.x - fx * 1.45, az: p.z - fz * 1.45, bx: p.x + fx * 1.45, bz: p.z + fz * 1.45, r: 0.95, parked: p }, p.x - 3, p.z - 3, p.x + 3, p.z + 3); }
+  for (const p of parked) { const fx = Math.sin(p.heading), fz = Math.cos(p.heading); pg.add({ ax: p.x - fx * 1.45, az: p.z - fz * 1.45, bx: p.x + fx * 1.45, bz: p.z + fz * 1.45, r: 1.2, parked: p }, p.x - 3, p.z - 3, p.x + 3, p.z + 3); }
   // fn(solid, d) for every solid whose surface is within r of the point (d: the distance to it)
   function each(x, z, r, fn) {
     const y = gy(x, z);
@@ -168,7 +169,7 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
       if (on) {
         // each lane: keep it if it is clear; else the nearest offset in the carriageway (kerb to kerb, a car's radius in)
         // that is clear, then lanes of one direction that land on the same line are merged
-        const lim = Math.max(0, R.width / 2 - RAD + 0.25), cand = [];
+        const lim = Math.max(0, R.width / 2 - RAD - 0.2), cand = [];   // (a car's side at least 0.2 m off the kerb)
         for (let o = -lim; o <= lim + 1e-6; o += 0.1) cand.push(+o.toFixed(2));
         const cache = new Map(); clr = (o) => { let v = cache.get(o); if (v === undefined) cache.set(o, (v = clearAt(o))); return v; };
         const out = [];
@@ -317,17 +318,22 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
     const e = a.edges.find((q) => q.to === b), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, off = e ? e.off : 0;
     return { x: a.x + dx * t + (dz / l) * off, z: a.z + dz * t - (dx / l) * off };
   }
-  // the point `ahead` metres on along the path's lanes from where the car (pos) is beside them (police.js: the graph's
-  // edges are a road's shape segments, a few metres long, so aiming at the end of the first one would weave)
-  function aimAlong(path, pos, ahead) {
+  // the path's lanes as segments, and where the car (pos) is beside them: { segs, bi (segment), bt (t on it), bd (distance) }
+  function onPath(path, pos, max = 12) {
     const segs = [];
-    for (let i = 0; i + 1 < path.length && segs.length < 12; i++) { const p = lanePoint(path[i], path[i + 1], 0), q = lanePoint(path[i], path[i + 1], 1); segs.push([p.x, p.z, q.x, q.z]); }
-    if (!segs.length) return path.length ? { x: path[0].x, z: path[0].z } : { x: pos.x, z: pos.z };
+    for (let i = 0; i + 1 < path.length && segs.length < max; i++) { const p = lanePoint(path[i], path[i + 1], 0), q = lanePoint(path[i], path[i + 1], 1); segs.push([p.x, p.z, q.x, q.z]); }
     let bi = 0, bt = 0, bd = Infinity;
     for (let i = 0; i < Math.min(segs.length, 6); i++) {
       const [ax, az, bx, bz] = segs[i], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((pos.x - ax) * dx + (pos.z - az) * dz) / l2)), d = Math.hypot(pos.x - ax - dx * t, pos.z - az - dz * t);
       if (d < bd - 0.01) { bd = d; bi = i; bt = t; }
     }
+    return { segs, bi, bt, bd };
+  }
+  // the point `ahead` metres on along the path's lanes from where the car (pos) is beside them (police.js: the graph's
+  // edges are a road's shape segments, a few metres long, so aiming at the end of the first one would weave)
+  function aimAlong(path, pos, ahead) {
+    const { segs, bi, bt, bd } = onPath(path, pos);
+    if (!segs.length) return path.length ? { x: path[0].x, z: path[0].z } : { x: pos.x, z: pos.z };
     if (bd > 20) return { x: segs[0][0], z: segs[0][1] };
     let left = ahead;
     for (let i = bi; i < segs.length; i++) {
@@ -337,18 +343,34 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
     }
     const s = segs[segs.length - 1]; return { x: s[2], z: s[3] };
   }
+  // how far the path turns (radians, the largest heading change from the car's segment) within `dist` metres on: the
+  // police slow for a junction turn instead of cutting across its corner at speed
+  function turnAhead(path, pos, dist) {
+    const { segs, bi, bt, bd } = onPath(path, pos, 30);
+    if (segs.length < 2 || bd > 20) return 0;
+    const hd = (q) => Math.atan2(q[2] - q[0], q[3] - q[1]), h0 = hd(segs[bi]);
+    let left = dist, turn = 0;
+    for (let i = bi; i < segs.length && left > 0; i++) {
+      const q = segs[i], l = Math.hypot(q[2] - q[0], q[3] - q[1]);
+      if (l > 0.5) { let d = hd(q) - h0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; turn = Math.max(turn, Math.abs(d)); }
+      left -= i === bi ? l * (1 - bt) : l;
+    }
+    return turn;
+  }
   // where a searching unit goes next (police.js): a node 60-150 m on along the lanes from the car, by a random walk
   // that does not turn back or go against a one-way street, in the car's part of the graph
   function searchNode(pos, rng) {
     const start = nearestNode(pos.x, pos.z); if (!start) return null;
-    const want = 60 + rng() * 90; let cur = start, prv = null, dist = 0;
+    const want = 60 + rng() * 90; let cur = start, prv = null, dist = 0, good = start;
+    const ways = (n) => n.edges.filter((e) => !e.contra && !e.stitch && e.to.comp === start.comp).length;
     for (let i = 0; i < 400 && dist < want; i++) {
       let opts = cur.edges.filter((e) => e.to !== prv && !e.contra && e.to.comp === start.comp);
-      if (!opts.length) opts = cur.edges.filter((e) => e.to.comp === start.comp);
-      if (!opts.length) break;
+      if (!opts.length) break;   // (a dead end: not into it)
       const e = opts[Math.floor(rng() * opts.length) % opts.length]; dist += e.len; prv = cur; cur = e.to;
+      if (ways(cur) >= 2) good = cur;
     }
-    return cur;
+    // (end on a node with a way on, not in a dead-end stub: the last one passed)
+    return ways(cur) >= 2 ? cur : good;
   }
   // a straight run from a to b on the road all the way (police.js drives straight at a goal only then): every 2 m,
   // past the first 3 m (the car itself) and short of the last 8 m (the goal may stand on the footpath)
@@ -358,10 +380,33 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
     return true;
   }
   const compOf = (x, z) => nearestNode(x, z)?.comp ?? -1;
+  // where a car on the road starts its route: the end of the lane it is driving along (the edge nearest it that runs
+  // the way it faces), not the nearest node, which flips between the two sides of a road (or a node behind it) as the
+  // car moves, and a route from a node behind sends it round the block, again and again
+  const eg = grid(16);
+  for (const n of nodes) if (n.sig) for (const e of n.edges) if (!e.stitch && e.to.comp === n.comp) eg.add([n, e], Math.min(n.x, e.to.x), Math.min(n.z, e.to.z), Math.max(n.x, e.to.x), Math.max(n.z, e.to.z));
+  function startNode(x, z, heading, goal = null) {
+    const fx = Math.sin(heading), fz = Math.cos(heading); let best = null, bs = Infinity;
+    for (const [n, e] of eg.near(x, z, 12)) {
+      const dx = e.to.x - n.x, dz = e.to.z - n.z, l = Math.hypot(dx, dz) || 1, al = (dx * fx + dz * fz) / l;
+      if (al < 0.3) continue;
+      const p0 = lanePoint(n, e.to, 0), p1 = lanePoint(n, e.to, 1), d = segD(x, z, p0.x, p0.z, p1.x, p1.z) + (e.contra ? 3 : 0) + (1 - al) * 4;
+      if (d < 12 && d < bs) { bs = d; best = e.to; }
+    }
+    best = best || nearestNode(x, z);
+    // (off the lanes, e.g. on a verge between two parts of the graph: the goal's part, if a node of it is near)
+    if (goal && best && best.comp !== goal.comp) { const g = nearestNode(x, z, goal.comp); if (g && Math.hypot(g.x - x, g.z - z) < 40) best = g; }
+    return best;
+  }
+  // metres of road from a car (x, z, facing heading) to (gx, gz) (Infinity: not that way, another part of the graph)
+  function routeLen(x, z, heading, gx, gz) {
+    const to = nearestNode(gx, gz), from = startNode(x, z, heading, to), p = route(from, to); if (p.partial) return Infinity;
+    let l = 0; for (let i = 0; i + 1 < p.length; i++) l += p[i].edges.find((e) => e.to === p[i + 1]).len; return l;
+  }
   ns.nodes = nodes.length; ns.edges = nodes.reduce((s, n) => s + n.edges.length, 0); ns.ms = Math.round(performance.now() - t0);
   stats.lanes = ns;
   const nav = { nodes, nearestNode, route, lanePoint, aimAlong, loops: [], kind: 'lanes', RAD, CLEAR };
-  if (on) Object.assign(nav, { searchNode, clearLine, compOf });
+  if (on) Object.assign(nav, { searchNode, clearLine, compOf, turnAhead, startNode, routeLen });
   return nav;
 }
 
