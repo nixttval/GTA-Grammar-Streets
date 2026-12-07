@@ -93,9 +93,10 @@ await T.checkHorizontal();          // horizontal residual at big buildings' OSM
   The far plane is 6000 m.
 
 In both modes the tiles cast no shadows into our shadow map and receive none, because their photographs already
-carry shadows. Google's tiles are unlit, so each tile material gets a gain that follows our sun and sky
-(`TILES_GAIN` in `tiles3d_engine.js`). That keeps them matched to the HDR scene at midday and lets them darken at
-dusk and night.
+carry shadows. Google's tiles are unlit, so each tile material gets a gain that follows our sun and sky (`TILES_GAIN` in
+`tiles3d_engine.js`), so they sit in the HDR scene and darken at dusk and night. Its values are a first guess from
+a mock tile and have **not** been calibrated against real Google tiles. Compare a real background view with our
+own ground at midday and adjust `k`.
 
 Performance settings are in `TILES_PERF` in `tiles3d_engine.js`:
 

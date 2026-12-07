@@ -116,14 +116,15 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   // ---- the credit line (required by Google's and Cesium's terms while tiles are on screen) -------------------------
   const hud = { el: null, on: false, last: '' };
   function showCredits(list) {
-    let html = list && list.length ? list.map((a) => (a.type === 'html' ? sanitize(a.value) : escapeHtml(a.value))).join('<span class="sep"> · </span>') : '';
+    // (list null: no tiles on screen; an empty list still needs the Google and Cesium credits below)
+    let html = list ? list.filter((a) => a && a.value).map((a) => (a.type === 'html' ? sanitize(a.value) : escapeHtml(a.value))).join('<span class="sep"> · </span>') : null;
     // the terms want the Google Maps logo (or, where space is short, the words "Google Maps") and the Cesium ion logo
     // on screen; ion's attribution HTML is expected to carry them, and if it does not, the words stand in
-    if (html) {
-      const low = html.toLowerCase();
-      if (!/<img[^>]*(google)/.test(low)) html = '<b>Google Maps</b><span class="sep"> · </span>' + html;
-      if (!/<img[^>]*(cesium)/.test(low) && !/cesium ion/.test(low)) html += '<span class="sep"> · </span><b>Cesium ion</b>';
-    }
+    if (html !== null) {
+      const low = html.toLowerCase(), sep = '<span class="sep"> · </span>';
+      if (!/<img[^>]*(google)/.test(low)) html = '<b>Google Maps</b>' + (html ? sep + html : '');
+      if (!/<img[^>]*(cesium)/.test(low) && !/cesium ion/.test(low)) html += sep + '<b>Cesium ion</b>';
+    } else html = '';
     if (html === hud.last) return; hud.last = html;
     if (!hud.el) {
       hud.el = document.createElement('div'); hud.el.id = 'gs-tiles-credits';

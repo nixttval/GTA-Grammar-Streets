@@ -12,10 +12,16 @@ export function makePolice(G, world) {
   // sight lines and feelers stand this high above the ground: on a level on hills (level.aiGroundY) above the ground
   // there, on the flat levels above y = 0 as always
   const aiY = G.level.aiGroundY || null, up = (x, z, h) => (aiY ? aiY(x, z) + h : h), reach = G.level.policeSpawnReach || Infinity;
+  // a level's own lane graph (Brisbane: world/brisbane/gamefix.js) may bring more: compOf (the graph is in parts with no
+  // route between them: spawn in the player's), clearLine (drive straight at a goal only along the road), searchNode
+  // (where a searching unit prowls next); and then the units also back out when they make no headway (nose to nose)
+  const lanesNav = !!world.nav.searchNode;
 
   function pickSpawn(maxD = reach) {
     const p = world.player.pos; let best = null, bs = -Infinity;
+    const pc = world.nav.compOf ? world.nav.compOf(p.x, p.z) : null;
     for (const s of G.level.spawn.police) {
+      if (pc !== null && s.comp !== undefined && s.comp !== pc && maxD < Infinity) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z);
       if (d < 70 || d > maxD) continue;
       const taken = units.some((u) => Math.hypot(u.v.pos.x - s.x, u.v.pos.z - s.z) < 14);
@@ -75,9 +81,9 @@ export function makePolice(G, world) {
 
   function driveToward(u, goal, dt, vmax, stopDist) {
     const v = u.v, c = v.controls, nav = world.nav;
-    let aim = goal;
+    let aim = goal, hold = false;
     const distGoal = Math.hypot(goal.x - v.pos.x, goal.z - v.pos.z);
-    const direct = distGoal < 55 && G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 0.7), z: v.pos.z }, { x: goal.x, y: up(goal.x, goal.z, 0.7), z: goal.z });
+    const direct = distGoal < 55 && (!nav.clearLine || nav.clearLine(v.pos, goal)) && G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 0.7), z: v.pos.z }, { x: goal.x, y: up(goal.x, goal.z, 0.7), z: goal.z });
     if (!direct) {
       const from = nav.nearestNode(v.pos.x, v.pos.z), to = nav.nearestNode(goal.x, goal.z);
       const path = from && to ? nav.route(from, to) : [];
@@ -93,6 +99,8 @@ export function makePolice(G, world) {
       } else {
         // Same nearest node as the goal but no line of sight: go to the node, then on.
         const n = path[0]; aim = Math.hypot(n.x - v.pos.x, n.z - v.pos.z) > 12 ? { x: n.x, z: n.z } : goal;
+        // (the goal is in a part of the lane graph this car cannot reach: wait at the nearest point of its own)
+        if (path.partial && Math.hypot(n.x - v.pos.x, n.z - v.pos.z) <= 12) { aim = { x: n.x, z: n.z }; hold = true; }
       }
     }
     const want = Math.atan2(aim.x - v.pos.x, aim.z - v.pos.z);
@@ -100,6 +108,7 @@ export function makePolice(G, world) {
     let steer = clamp(err * 2.2, -1, 1);
     let target = vmax * (1 - 0.72 * clamp(Math.abs(err) / 0.9, 0, 1));
     if (stopDist && distGoal < stopDist + 14) target = Math.min(target, Math.max(0, (distGoal - stopDist) * 1.2));
+    if (hold) target = 0;
     // Feelers: brake and steer around solid things ahead.
     const fx = Math.sin(v.heading), fz = Math.cos(v.heading);
     o3.set(v.pos.x + fx * 1.8, up(v.pos.x + fx * 1.8, v.pos.z + fz * 1.8, 0.7), v.pos.z + fz * 1.8);
@@ -122,8 +131,15 @@ export function makePolice(G, world) {
       target = Math.min(target, Math.max(2, (fwd - 4) * 1.5 + Math.max(0, (o.speed || 0) * (o.parked ? 0 : Math.cos(angleDelta(o.heading, v.heading))))));
     }
     // Stuck: back out.
-    if (u.reverse > 0) { u.reverse -= dt; c.throttle = -1; c.brake = 0; c.steer = -steer; c.handbrake = false; return distGoal; }
-    if (Math.abs(v.speed) < 0.8 && target > 3) { u.stuck += dt; if (u.stuck > 1.4) { u.stuck = 0; u.reverse = 1.3; } } else u.stuck = 0;
+    if (u.reverse > 0) { u.reverse -= dt; c.throttle = -1; c.brake = 0; c.steer = u.revSteer ?? -steer; c.handbrake = false; return distGoal; }
+    if (Math.abs(v.speed) < 0.8 && target > 3) { u.stuck += dt; if (u.stuck > 1.4) { u.stuck = 0; u.reverse = 1.3; u.revSteer = null; } } else u.stuck = 0;
+    // No headway (lane graph levels): less than 4 m made good in 3.5 s while meaning to move, e.g. two units nose to nose,
+    // each braking for the other (target 2: the speed check above never fires). Back out for a random time, wheel to a
+    // random side, so that two units do not mirror each other.
+    if (lanesNav) {
+      if (!u.prog || Math.hypot(v.pos.x - u.prog.x, v.pos.z - u.prog.z) > 4 || target < 1 || distGoal < (stopDist || 0) + 8) u.prog = { x: v.pos.x, z: v.pos.z, t: 0 };
+      else if ((u.prog.t += dt) > 3.5) { u.prog = null; u.stuck = 0; u.reverse = 0.9 + rng() * 1.4; u.revSteer = rng() < 0.5 ? 1 : -1; }
+    }
     c.steer = steer; c.handbrake = false;
     if (v.speed < target) { c.throttle = clamp((target - v.speed) * 0.5, 0.25, 1); c.brake = 0; }
     else { c.throttle = 0; c.brake = v.speed > target + 2.5 ? clamp((v.speed - target) * 0.25, 0.2, 1) : 0; }
@@ -170,8 +186,8 @@ export function makePolice(G, world) {
       if (u.state !== 'search' && dl < 22) { u.state = 'search'; u.searchNode = null; }
       if (u.state === 'search') {
         if (!u.searchNode || Math.hypot(v.pos.x - u.searchNode.x, v.pos.z - u.searchNode.z) < 12) {
-          const here = world.nav.nearestNode(v.pos.x, v.pos.z);
-          u.searchNode = rng.pick(here.edges).to;
+          if (world.nav.searchNode) u.searchNode = world.nav.searchNode(v.pos, rng);
+          else { const here = world.nav.nearestNode(v.pos.x, v.pos.z); u.searchNode = rng.pick(here.edges).to; }
         }
         driveToward(u, u.searchNode, dt, 13, 0);
       } else driveToward(u, w.lastKnown, dt, 24, 0);
