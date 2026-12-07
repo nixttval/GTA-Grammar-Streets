@@ -3,7 +3,7 @@
 ## Grammar Streets (Brisbane)
 
 - **Map data**: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License (ODbL) 1.0, taken from [BBBike's Brisbane extract](https://download.bbbike.org/osm/bbbike/Brisbane/). The processed map in `public/data/brisbane/` (roads, buildings, parks, water, trees) is a derived database and stays under the ODbL.
-- **Elevation**: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen / Linux Foundation), Terrarium encoding at zoom 15. They combine public sources. Their [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) covers Australia's data from Geoscience Australia (CC BY 4.0).
+- **Elevation**: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen / Linux Foundation), Terrarium encoding at zoom 15. They combine public sources. Their [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) covers Australia's data from Geoscience Australia (CC BY 4.0). The CBD's building roofs, which the 30 m source carries as bumps, are replaced at build time by a fill from the surrounding ground (tools/brisbane/build-map.mjs, "bare earth"); no other elevation source is used.
 - **Grass texture** (`public/assets/materials/sparse_grass/`): [sparse_grass](https://polyhaven.com/a/sparse_grass) from Poly Haven, CC0 1.0.
 
 - **Landmark research** (`docs/brisbane/landmarks/`): building descriptions and facts from [Wikipedia](https://en.wikipedia.org/) (CC BY-SA 4.0) and, through Wikipedia's transcriptions, the Queensland Heritage Register (CC BY 4.0, State of Queensland).

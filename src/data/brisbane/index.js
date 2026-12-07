@@ -42,11 +42,14 @@ const F = new Float32Array(GQ.length); for (let i = 0; i < GQ.length; i++) F[i] 
 // to 1 m); the steepest 8 m of each at-grade road: over 30% on 190 roads before, 56 after; Edward St 66% -> 14%,
 // George St 52% -> 17%, Ann St 44% -> 23%. Cost: about 1.2 s at load. Known loss: a real hilltop next to tall blocks
 // is cut as well (Wickham Park by the Old Windmill: 59.6 -> 49.3 m).
+// Skipped when ground.json says `bare` (build-map now fills the footprints in the DEM itself; ?dtm=1 forces this repair anyway).
 // URL: ?dtm=0 off; ?dtmr=<nodes> the opening's half-width (25); ?dtmh=<h0>,<h1> the weight's heights (10,25).
 // (Phase 2 integration; the honest fix is a bare-earth DEM in tools/brisbane/fetch-dem.mjs.)
 const T_DTM = Date.now();
 const F_DSM = (() => {
   if (typeof location !== 'undefined' && /[?&]dtm=0/.test(location.search)) return null;
+  // a ground built bare (build-map's footprint fill, ground.json `bare`) needs no repair: this opening would correct it twice
+  if (meta.bare && !(typeof location !== 'undefined' && /[?&]dtm=1/.test(location.search))) return null;
   const n = NX * NZ, R = +(typeof location !== "undefined" && (/[?&]dtmr=(\d+)/.exec(location.search) || [])[1] || 25), floorY = meta.waterY + 1.5;
   // running min / max over a window of 2r + 1 along rows, then columns (van Herk / Gil-Werman: O(1) a node)
   function run(src, dst, r, isMin, alongX) {

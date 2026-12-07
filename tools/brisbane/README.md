@@ -9,7 +9,7 @@ so re-download only to refresh them.
 | OSM extract | `node tools/brisbane/fetch-osm.mjs` (downloads the BBBike pbf, then runs the next line) | `cache/Brisbane.osm.pbf` |
 | OSM cut | `python3 tools/brisbane/extract_osm.py` (needs `pip install osmium`; about 30 s) | `cache/osm.json` |
 | overrides | `node tools/brisbane/overrides/from-dossiers.mjs` (only after a dossier changes) | `overrides/buildings.json` from `docs/brisbane/landmarks/{bgs,cbd}.json` |
-| map | `node tools/brisbane/build-map.mjs` (about 40 s) | `public/data/brisbane/{ground.bin,ground.json,class.bin,surfaces.bin,map.json}` |
+| map | `node tools/brisbane/build-map.mjs` (about 60 s; `BIAS=0` skips the river-bank bias subtraction (`BANK_H`, `BIAS_L` tune it); `BARE=0` skips the bare-earth fill of the DEM, `BARE_HALO` / `BARE_BLUR` tune it) | `public/data/brisbane/{ground.bin,ground.json,class.bin,surfaces.bin,map.json}` |
 | street field | `node tools/brisbane/bake-street.mjs [--res 1]` (after map; about 25 s) | `public/data/brisbane/{street.bin,street.json}` |
 | test | `node tools/brisbane/test-streetdata.mjs` | checks `src/world/brisbane/streetdata.js`, `heights.js` and the street field (exit 1 on failure) |
 

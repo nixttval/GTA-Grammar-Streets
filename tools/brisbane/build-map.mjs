@@ -292,6 +292,124 @@ for (const a of osm.areas) {
 }
 log('cover classes done; water', water.length, 'parks', parks.length, 'pitches', pitches.length);
 
+// ---- bare earth: the DEM's building roofs are replaced by a fill from the street level around them -----------------
+// AWS Terrain Tiles are a surface model in the CBD (the towers are baked in as 20-60 m bumps: ground under the GPO read
+// 18-38 m, Central Plaza's block 80-93 m). So before anything is graded, every OSM building footprint of 300 m² or more
+// (parts included, none below ground) is dilated by a 3x3 node dilation of the 4 m DEM grid (5.7 m: the roof edges the
+// 4 m resampling smears, and a tower's lean) and its DEM nodes are replaced by the harmonic (Laplace) fill from the
+// unmasked nodes around it, never raised above the DEM. Water nodes are left alone. A block's ground is then a gentle
+// surface between the streets around it, not a plateau. It is in the pipeline (not only at load): ground.json carries
+// `bare`, and the loader (src/data/brisbane/index.js) then skips its footprint-blind opening (F_DSM) unless ?dtm=1.
+// BARE=0 turns this off (the old DEM).
+const BARE = process.env.BARE !== '0', BARE_MIN_AREA = 300, BARE_HALO = +(process.env.BARE_HALO || 36), BARE_FEATHER = 20, BARE_BLUR = +(process.env.BARE_BLUR || 16);
+const bareStats = { masked: 0, lowered: 0, meanDrop: 0, maxDrop: 0 };
+if (BARE) {
+  const nx = dm.nx, nz = dm.nz, n = nx * nz, sp = dm.spacing, DEMH = new Float32Array(n);
+  for (let k = 0; k < n; k++) DEMH[k] = dq[k] * dm.scale + dm.base;
+  const rasterEO = (rings, cb) => {   // even-odd fill of rings (metres) onto the DEM nodes
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const r of rings) for (const [x, z] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    for (let j = Math.max(0, Math.ceil((z0 - dm.minZ) / sp)); j <= Math.min(nz - 1, Math.floor((z1 - dm.minZ) / sp)); j++) {
+      const z = dm.minZ + j * sp, xs = [];
+      for (const r of rings) for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const p = r[a], q = r[b]; if ((p[1] > z) !== (q[1] > z)) xs.push(p[0] + (z - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); }
+      xs.sort((u, v) => u - v);
+      for (let m = 0; m + 1 < xs.length; m += 2) for (let i = Math.max(0, Math.ceil((xs[m] - dm.minX) / sp)); i <= Math.min(nx - 1, Math.floor((xs[m + 1] - dm.minX) / sp)); i++) cb(i, j);
+    }
+  };
+  const fp = new Uint8Array(n), tall = new Uint8Array(n), wat = new Uint8Array(n);
+  for (const a of osm.areas) {
+    const t = a.tags; if (!(t.building || t['building:part'])) continue;
+    if (t.building === 'no' || t['building:part'] === 'no' || t.location === 'underground' || levelOf(t) < 0 || /^(roof|carport)$/.test(t.building || '')) continue;
+    for (const pl of areaPolys(a)) {
+      let ar = 0; for (let k = 0; k < pl.outer.length; k++) { const p = pl.outer[k], q = pl.outer[(k + 1) % pl.outer.length]; ar += p[0] * q[1] - q[0] * p[1]; }
+      if (Math.abs(ar) / 2 < BARE_MIN_AREA) continue;
+      rasterEO([pl.outer], (i, j) => { fp[j * nx + i] = 1; });
+      // a tall building's roof is smeared over BARE_HALO m of the 30 m source: in the CBD every footprint of 300 m² or more counts (most are untagged),
+      // elsewhere those tagged 7 levels / 25 m or more
+      const [cx, cz] = pl.outer[0], lv = num(t['building:levels']) || 0, hh = num(t.height) || 0;
+      if (URBAN(cx, cz) || lv >= 7 || hh >= 25) rasterEO([pl.outer], (i, j) => { tall[j * nx + i] = 1; });
+    }
+  }
+  for (const w of water) rasterEO([w.outer], (i, j) => { wat[j * nx + i] = 1; });
+  const mask = new Uint8Array(n);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (fp[j * nx + i]) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < nx && jj < nz) mask[jj * nx + ii] = 1; }
+  const chamfer = (src) => {   // distance to the nearest src node, metres (two-pass chamfer with 1 / 1.414 weights)
+    const D = new Float32Array(n).fill(1e9), a = sp, b = sp * 1.4142;
+    for (let k = 0; k < n; k++) if (src[k]) D[k] = 0;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; let d = D[k];
+      if (i > 0) d = Math.min(d, D[k - 1] + a); if (j > 0) { d = Math.min(d, D[k - nx] + a); if (i > 0) d = Math.min(d, D[k - nx - 1] + b); if (i < nx - 1) d = Math.min(d, D[k - nx + 1] + b); } D[k] = d; }
+    for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; let d = D[k];
+      if (i < nx - 1) d = Math.min(d, D[k + 1] + a); if (j < nz - 1) { d = Math.min(d, D[k + nx] + a); if (i < nx - 1) d = Math.min(d, D[k + nx + 1] + b); if (i > 0) d = Math.min(d, D[k + nx - 1] + b); } D[k] = d; }
+    return D;
+  };
+  { const D = chamfer(tall); for (let k = 0; k < n; k++) if (D[k] <= BARE_HALO) mask[k] = 1; }   // the halo of the tall ones
+  for (let k = 0; k < n; k++) if (wat[k]) mask[k] = 0;
+  // the fill: start from the nearest anchor (breadth first), then successive over-relaxation of Laplace's equation
+  const H = Float32Array.from(DEMH), list = []; for (let k = 0; k < n; k++) if (mask[k]) list.push(k);
+  const seen = new Uint8Array(n); let front = []; for (let k = 0; k < n; k++) if (!mask[k]) seen[k] = 1;
+  const nb = (k, cb) => { const i = k % nx; if (i > 0) cb(k - 1); if (i < nx - 1) cb(k + 1); if (k >= nx) cb(k - nx); if (k + nx < n) cb(k + nx); };
+  for (const k of list) { let a = -1; nb(k, (m) => { if (a < 0 && !mask[m]) a = m; }); if (a >= 0) { front.push(k); seen[k] = 2; H[k] = DEMH[a]; } }
+  while (front.length) { const nxt = []; for (const k of front) nb(k, (m) => { if (!seen[m]) { seen[m] = 2; H[m] = H[k]; nxt.push(m); } }); front = nxt; }
+  const idx = Int32Array.from(list); let it = 0, delta = 1;
+  for (; it < 6000 && delta > 0.002; it++) {
+    delta = 0;
+    for (const k of idx) {
+      let s = 0, c = 0; nb(k, (m) => { s += H[m]; c++; });
+      const v = H[k] + 1.9 * (s / c - H[k]); delta = Math.max(delta, Math.abs(v - H[k])); H[k] = v;
+    }
+  }
+  // the 30 m source leaves the anchors jagged (3-4 m steps in 8 m along a street): the fill and a feather round it (BARE_FEATHER m)
+  // are box-blurred (BARE_BLUR passes of 3x3 nodes: 16 is about 13 m sigma), and a node rises at most 1 m above its DEM
+  const feather = chamfer(mask), W = new Float32Array(n); for (let k = 0; k < n; k++) W[k] = wat[k] ? 0 : Math.max(0, 1 - feather[k] / BARE_FEATHER);
+  let A = H, B = new Float32Array(n);
+  for (let pass = 0; pass < BARE_BLUR; pass++) {
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i; if (W[k] === 0) { B[k] = A[k]; continue; } let s = 0, c = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < nx && jj < nz && !wat[jj * nx + ii]) { s += A[jj * nx + ii]; c++; } }
+      B[k] = c ? s / c : A[k];
+    }
+    [A, B] = [B, A];
+  }
+  const idx2 = []; for (let k = 0; k < n; k++) if (W[k] > 0) idx2.push(k);
+  for (const k of idx2) H[k] = DEMH[k] * (1 - W[k]) + Math.min(DEMH[k] + 1, A[k]) * W[k];
+  for (const k of idx2) {   // (the DEM is replaced by the fill: mask nodes, and the feather round them)
+    if (mask[k]) bareStats.masked++; const d = DEMH[k] - H[k]; if (d <= 0.005) continue;
+    bareStats.lowered++; bareStats.meanDrop += d; bareStats.maxDrop = Math.max(bareStats.maxDrop, d);
+    dq[k] = Math.max(0, Math.round((H[k] - dm.base) / dm.scale));
+  }
+  // river-bank bias: the 30 m source reads ~15 m at the CBD bank where the water is at WATER_Y, and the fill anchors on that same bias.
+  // The median excess of the CBD bank nodes (land within BANK_W m of water) over BANK_H (assumed real bank level, ~3 m AHD) is subtracted,
+  // decaying with distance from the water (BIAS_L m) and tapering out at the edge of the CBD zone, so the bank meets the water.
+  // BIAS=0 turns this off. Assumptions, not surveyed values: BANK_H, and a uniform bias over the CBD.
+  if (process.env.BIAS !== '0') {
+    const BANK_H = +(process.env.BANK_H || 3), BANK_W = 12, BIAS_L = +(process.env.BIAS_L || 300), Dw = chamfer(wat), ex = [];
+    const dC = (k) => { const x = dm.minX + (k % nx) * sp, z = dm.minZ + Math.floor(k / nx) * sp; return Math.hypot(x - CBDX, z - CBDZ); };
+    for (let k = 0; k < n; k++) if (!wat[k] && Dw[k] <= BANK_W && dC(k) < 700) ex.push(dq[k] * dm.scale + dm.base - BANK_H);
+    // local bias: bank excess on a 64 m grid, spread by normalized convolution (40 passes of 3x3: ~330 m reach)
+    const CS = 64, gx = Math.ceil(nx * sp / CS) + 1, gz = Math.ceil(nz * sp / CS) + 1, Sg = new Float32Array(gx * gz), Wg = new Float32Array(gx * gz);
+    const cellOf = (k) => (Math.floor(Math.floor(k / nx) * sp / CS)) * gx + Math.floor((k % nx) * sp / CS);
+    for (let k = 0; k < n; k++) if (!wat[k] && Dw[k] <= BANK_W && dC(k) < 900) { const c = cellOf(k), e = Math.max(0, dq[k] * dm.scale + dm.base - BANK_H); Sg[c] += e; Wg[c] += 1; }
+    let S0 = Sg, W0 = Wg, S1 = new Float32Array(gx * gz), W1 = new Float32Array(gx * gz);
+    for (let pass = 0; pass < 40; pass++) {
+      for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) { let ss = 0, ww = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < gx && jj < gz) { ss += S0[jj * gx + ii]; ww += W0[jj * gx + ii]; } }
+        S1[j * gx + i] = ss / 9; W1[j * gx + i] = ww / 9; }
+      [S0, S1] = [S1, S0]; [W0, W1] = [W1, W0];
+    }
+    const biasAt = (k) => { const c = cellOf(k); return W0[c] > 1e-4 ? Math.min(14, S0[c] / W0[c]) : 0; };
+    const bias = ex.length ? ex.sort((a, b) => a - b)[Math.floor(ex.length / 2)] : 0;
+    let cnt = 0;
+    for (let k = 0; k < n; k++) {
+      if (wat[k]) continue; const taper = Math.max(0, Math.min(1, (800 - dC(k)) / 150)); if (!taper) continue;
+      const sub = biasAt(k) * Math.exp(-Dw[k] / BIAS_L) * taper, h = dq[k] * dm.scale + dm.base;
+      const nh = Math.max(0.6, h - sub); if (nh < h - 0.005) { dq[k] = Math.max(0, Math.round((nh - dm.base) / dm.scale)); cnt++; }
+    }
+    bareStats.bankBias = +bias.toFixed(2); bareStats.bankNodes = ex.length; bareStats.biasLowered = cnt;
+    log('bank bias', bias.toFixed(2), 'm from', ex.length, 'bank nodes; lowered', cnt, 'nodes');
+  }
+  bareStats.meanDrop = +(bareStats.meanDrop / Math.max(1, bareStats.lowered)).toFixed(2); bareStats.maxDrop = +bareStats.maxDrop.toFixed(1);
+  log('bare earth: masked', bareStats.masked, 'of', n, 'DEM nodes, lowered', bareStats.lowered, 'by', bareStats.meanDrop, 'm on average, up to', bareStats.maxDrop, 'm;', it, 'relaxation sweeps');
+}
+
 // ---- grading: the ground under every road is set to a smoothed profile of that road ------------------------
 const F = new Float32Array(NX * NZ);
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) F[j * NX + i] = dem(FX0 + i * CELL, FZ0 + j * CELL);
@@ -901,7 +1019,7 @@ fs.writeFileSync(path.join(out, 'class.bin'), Buffer.from(cls.buffer));
   fs.writeFileSync(path.join(out, 'surfaces.bin'), Buffer.concat([Buffer.from(table.buffer), Buffer.from(verts.buffer), Buffer.from(index.buffer)]));
   // (no 'surfaces' key: a loader still reading the old Float32 ranges fails loudly instead of drawing garbage)
   const surf = { version: 2, file: 'surfaces.bin', tile: TILE, unit: UNIT, kinds: KINDS, table: [0, list.length], verts: [tb, nv], index: [tb + vb, ni] };
-  fs.writeFileSync(path.join(out, 'ground.json'), JSON.stringify({ cell: CELL, x0: FX0, z0: FZ0, nx: NX, nz: NZ, base, scale: 0.01, classCols: CW, classRows: CH, waterY: WATER_Y, lift: LIFT,
+  fs.writeFileSync(path.join(out, 'ground.json'), JSON.stringify({ cell: CELL, x0: FX0, z0: FZ0, nx: NX, nz: NZ, base, scale: 0.01, classCols: CW, classRows: CH, waterY: WATER_Y, lift: LIFT, ...(BARE ? { bare: 'footprint-fill v1', bareStats } : {}),
     interp: 'tri2', interpNote: 'height inside a 2 m cell: the plane of its triangle; diagonal (i,j)-(i+1,j+1) when i+j is even, (i+1,j)-(i,j+1) when odd', surf }, null, 1));
   log('surfaces.bin', list.length, 'tiles,', nv, 'vertices,', ni, 'indices; most vertices in a tile', maxV);
 }

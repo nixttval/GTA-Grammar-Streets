@@ -15,6 +15,16 @@
   "path": 0.05,
   "ballast": 0.06
  },
+ "bare": "footprint-fill v1",
+ "bareStats": {
+  "masked": 224962,
+  "lowered": 180416,
+  "meanDrop": 3.48,
+  "maxDrop": 73.4,
+  "bankBias": 5.07,
+  "bankNodes": 2109,
+  "biasLowered": 92138
+ },
  "interp": "tri2",
  "interpNote": "height inside a 2 m cell: the plane of its triangle; diagonal (i,j)-(i+1,j+1) when i+j is even, (i+1,j)-(i,j+1) when odd",
  "surf": {
