@@ -90,19 +90,29 @@ export const groundRaw = (x, z) => puddleNoise(x * 1.3 + 7, z * 1.3 + 90) + 0.02
 //              may stand, 0 = too steep: bake it from the longitudinal grade), B surface code, A unused.
 // }
 // Read with linear filtering at texel centres (as the GPU does); outside the field e = 1000 (no street).
+let H2F_TABLE = null;
+const halfToFloat = () => { if (!H2F_TABLE) { H2F_TABLE = new Float32Array(65536); for (let k = 0; k < 65536; k++) H2F_TABLE[k] = THREE.DataUtils.fromHalfFloat(k); } return H2F_TABLE; };
 export function makeStreetField(f) {
   const n = f.w * f.h * 4;
   // One RGBA16F array texture: layer 0 the field, layer 1 data2 (as v / 255). One sampler, not two: road and kerb
   // programs already use 15 of the 16 fragment texture units WebGL2 guarantees (ANGLE D3D11 / Metal report exactly 16).
-  const L = f.data2 ? 2 : 1, half = new Uint16Array(n * L);
-  if (f.data instanceof Float32Array) for (let i = 0; i < n; i++) half[i] = THREE.DataUtils.toHalfFloat(f.data[i]);
-  else half.set(f.data.subarray(0, n));
-  if (f.data2) for (let i = 0; i < n; i++) half[n + i] = THREE.DataUtils.toHalfFloat(f.data2[i] / 255);
-  const vals = new Float32Array(n * L); for (let i = 0; i < n * L; i++) vals[i] = THREE.DataUtils.fromHalfFloat(half[i]);
+  // f.half: the level (Brisbane) hands over the half-float bits ready, layer 0 filled and room for layer 1 (f.halfLayers),
+  // so no 90 MB intermediate Uint16 / Uint8 pair is kept or copied; layer 1 is filled here from data2, which is then let go.
+  const L = f.half ? f.halfLayers : f.data2 ? 2 : 1, half = f.half || new Uint16Array(n * L);
+  if (!f.half) {
+    if (f.data instanceof Float32Array) for (let i = 0; i < n; i++) half[i] = THREE.DataUtils.toHalfFloat(f.data[i]);
+    else half.set(f.data.subarray(0, n));
+  }
+  if (f.data2) {
+    const t = new Uint16Array(256); for (let v = 0; v < 256; v++) t[v] = THREE.DataUtils.toHalfFloat(v / 255);
+    for (let i = 0; i < n; i++) half[n + i] = t[f.data2[i]];
+    if (f.half) f.data2 = null;
+  }
+  // (the CPU twin reads the half-float bits through a 64K table, not a Float32 copy of the whole field: 240 MB less)
+  const vals = half, vals2 = L > 1 ? half.subarray(n) : null, H2F = halfToFloat();
   const tex = new THREE.DataArrayTexture(half, f.w, f.h, L);
   tex.format = THREE.RGBAFormat; tex.type = THREE.HalfFloatType;
   tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
-  const vals2 = f.data2 ? vals.subarray(n) : null;
   const W = f.w * f.res, H = f.h * f.res;
   const xf = new THREE.Vector4(f.x0, f.z0, 1 / W, 1 / H);
   // bilinear at texel centres, clamped to the edge texels: what textureLod(.., 0) with LinearFilter returns
@@ -111,7 +121,7 @@ export function makeStreetField(f) {
     const i = Math.floor(fx), j = Math.floor(fz); fx -= i; fz -= j;
     const i0 = Math.min(f.w - 1, Math.max(0, i)), i1 = Math.min(f.w - 1, Math.max(0, i + 1)), j0 = Math.min(f.h - 1, Math.max(0, j)), j1 = Math.min(f.h - 1, Math.max(0, j + 1));
     const a = (j0 * f.w + i0) * 4, b = (j0 * f.w + i1) * 4, c = (j1 * f.w + i0) * 4, d = (j1 * f.w + i1) * 4;
-    for (let k = 0; k < 4; k++) { const p = arr[a + k] + (arr[b + k] - arr[a + k]) * fx, q = arr[c + k] + (arr[d + k] - arr[c + k]) * fx; out[k] = (p + (q - p) * fz) * scale; }
+    for (let k = 0; k < 4; k++) { const A = H2F[arr[a + k]], p = A + (H2F[arr[b + k]] - A) * fx, C = H2F[arr[c + k]], q = C + (H2F[arr[d + k]] - C) * fx; out[k] = (p + (q - p) * fz) * scale; }
     return out;
   };
   const s4 = [0, 0, 0, 0], t4 = [0, 0, 0, 0];

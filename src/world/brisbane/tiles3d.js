@@ -32,9 +32,11 @@ export const LS = { token: 'gs.cesiumIonToken', mode: 'gs.tilesMode', dy: 'gs.ti
 const MODES = ['off', 'background', 'full'];
 const LABEL = { off: 'Off', background: 'Background', full: 'Full' };
 // what 'full' hides (children of the Brisbane group, by name), besides the buildings adapter's group and the street
-// decals (furniture.js DECAL keys, in 'bne_street_detail' beside furniture that stays: matched per mesh)
+// decals (furniture.js DECAL keys, in 'bne_street_detail' beside furniture that stays: matched per mesh) and the
+// kerb inlets' concrete lintels ('concrete_dirty' there: only street/ironwork.js drain() hoods), which would hang in
+// the air over Google's kerbs once ours are hidden
 const FULL_HIDE = /^(terrain_|surface_|river$|bne_rails$|bne_trees|bne_street_ground$)/;
-const FULL_HIDE_KEYS = new Set(['@iron', '@tar', '@patch', '@void', '@leaves', '@tgsi', '@wear']);
+const FULL_HIDE_KEYS = new Set(['@iron', '@tar', '@patch', '@void', '@leaves', '@tgsi', '@wear', 'concrete_dirty']);
 const HIDE_LAYER = 30;   // a layer no camera renders
 
 const ls = {
@@ -55,7 +57,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   let mode = 'off', engine = null, engineToken = '', statusText = '', far0 = G.camera.far;
 
   // ---- our scene in each mode ------------------------------------------------------------------------------------
-  // The clip rectangle is the terrain field's extent, not map.extent (the OSM bbox, ~85 m smaller a side): the
+  // The clip rectangle is the terrain field's extent, not map.extent (the OSM bbox, ~145 m smaller a side): the
   // surfaces, roads and buildings are built out to the field's edge, so that is where our modelled city ends.
   // background: everything of ours (the Brisbane group: terrain, surfaces, rails, river, street, buildings, trees,
   //   props) is cut at the rectangle: meshes wholly outside it leave the cameras' layers, meshes crossing it get the
@@ -308,7 +310,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     setDY(v) { dy = +v; ls.set(LS.dy, String(dy)); if (engine) engine.setDY(dy); return api; },
     setToken(t) { failed = null; ls.set(LS.token, t || null); return setMode(t ? (storedMode() && storedMode() !== 'off' ? storedMode() : 'background') : tokenInfo().token ? mode : 'off'); },
     clearToken() { return api.setToken(null); },
-    stats() { return { mode, dy, tokenSource: tokenInfo().source, status: statusText, failed: failed ? failed.note : null, policy, rect, far: G.camera.far, ...(engine ? engine.stats() : {}) }; },
+    stats() { return { mode, dy, tokenSource: tokenInfo().source, status: statusText, tokenFailed: failed ? failed.note : null, policy, rect, far: G.camera.far, ...(engine ? engine.stats() : {}) }; },
     label() { const t = tokenInfo().token; return !t ? 'Off (no token)' : mode !== 'off' && failed && failed.token === t ? LABEL[mode] + ' (' + failed.note + ')' : LABEL[mode]; },
     cycle(d = 1) { if (!tokenInfo().token) { openPanel(); return; } return setMode(MODES[(MODES.indexOf(mode) + (d < 0 ? MODES.length - 1 : 1)) % MODES.length]); },
     openPanel, closePanel, fitDY, checkHorizontal, settle: (ms) => (engine ? settle(ms) : Promise.resolve(false)),

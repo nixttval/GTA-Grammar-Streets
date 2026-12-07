@@ -919,4 +919,5 @@ const map = {
   buildings, canopies, trees,
 };
 fs.writeFileSync(path.join(out, 'map.json'), JSON.stringify(map));
+await (await import('./pack-bins.mjs')).packBins(out);   // the wire formats of ground / class / surfaces (src/data/brisbane/pack.js)
 for (const f of fs.readdirSync(out)) log(f, (fs.statSync(path.join(out, f)).size / 1e6).toFixed(2), 'MB');

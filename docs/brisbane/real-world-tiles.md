@@ -87,12 +87,15 @@ await T.checkHorizontal();          // horizontal residual at big buildings' OSM
   is never downloaded. Our city, collision and gameplay are unchanged. Everything of ours is cut at the same
   rectangle, so the seam is one line: meshes wholly outside it (rail runs, street detail, buildings and trees past
   the edge) leave the cameras' layers, and meshes that cross it get four clipping planes on their materials (a
-  one-off shader recompile when the mode is entered). The rectangle is the terrain field and not `map.extent` (the
-  OSM bounding box, about 85 m smaller on every side), because the surfaces, roads and buildings are built out to the
-  field's edge. The camera's far plane goes from 2500 m to 9000 m while tiles are shown. The tiles take the scene
+  one-off shader recompile when the mode is entered, ~1.6 s under SwiftShader). The rectangle is the terrain field
+  (x -1032..1328, z -1864..1752), not `map.extent` (the OSM bounding box, x -890..1186, z -1718..1607, about 142-146 m
+  smaller on every side) nor x -948..1244, z -1776..1664: the roads, surfaces and buildings are built out to the
+  field's edge (about 1,400 road points lie between that last rectangle and the field's edge, and 74 buildings
+  straddle the field's edge), so the field is where our modelled city ends. The camera's far plane goes from 2500 m to 9000 m while tiles are shown. The tiles take the scene
   fog, so the haze still hides the distance.
 - **Full.** Google's tiles show everywhere. Our **visuals** are hidden: buildings, terrain, roads, footpaths, kerbs,
-  markings, the street decals (manholes, grates, tar and patches, tactile paving, wear, leaves), rails, river and
+  markings, the street decals (manholes, grates, kerb inlets and their lintels, tar and patches, tactile paving, wear,
+  leaves), rails, river and
   trees. They are moved to a camera layer that nothing renders, including meshes built later (the buildings' cells):
   those are caught as they are added to the scene, before their first frame. Their **collision stays**,
   and so does the street data. Traffic, people, parked cars and street furniture (lamps, signals, signs) stay visible.
