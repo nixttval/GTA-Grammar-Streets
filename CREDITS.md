@@ -6,6 +6,10 @@
 - **Elevation**: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen / Linux Foundation), Terrarium encoding at zoom 15. They combine public sources. Their [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) covers Australia's data from Geoscience Australia (CC BY 4.0).
 - **Grass texture** (`public/assets/materials/sparse_grass/`): [sparse_grass](https://polyhaven.com/a/sparse_grass) from Poly Haven, CC0 1.0.
 
+- **Landmark research** (`docs/brisbane/landmarks/`): building descriptions and facts from [Wikipedia](https://en.wikipedia.org/) (CC BY-SA 4.0) and, through Wikipedia's transcriptions, the Queensland Heritage Register (CC BY 4.0, State of Queensland).
+- **Real-world 3D tiles** (optional, off by default, streamed live and never stored): Google Photorealistic 3D Tiles through Cesium ion, with the [3d-tiles-renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS) library (Apache-2.0). While they are on, Google's and Cesium's own credit line is shown at the bottom left of the screen (see `src/world/brisbane/tiles3d.js`).
+- **In game**: the Brisbane level shows "© OpenStreetMap contributors" (linked to the OSM copyright page) in the bottom right corner at all times, and a Credits screen in the pause menu lists everything here (`src/game/credits.js`). Keep that list in step with this file and with `tools/unreal/lib/modelled.mjs`, which writes the Unreal export's `ATTRIBUTION.txt`.
+- **Textures, skies, props and people**: Poly Haven and ambientCG (CC0 1.0) and MakeHuman (CC0 1.0); see the asset inventory and motion capture notes below.
 
 ## Port Authority intersection
 
@@ -56,7 +60,9 @@ The original asset inventory lists the source and licence for each item. The Por
 
 Poly Haven: https://polyhaven.com/license · ambientCG: https://docs.ambientcg.com/license/
 
-**Software:** three.js (MIT), Vite (MIT), Socket.IO (MIT), node-qrcode (MIT).
+**Software:** three.js (MIT), Vite (MIT), Socket.IO (MIT), node-qrcode (MIT), earcut (ISC, bundled in the game build for building footprints), clipper-lib (Boost Software License 1.0, build tools only).
+
+**Reference sources (not shipped):** landmark colours and proportions were checked against Wikimedia Commons photos (various CC licences) and Wikidata (CC0).
 
 **Motion capture (the lead's idle, walk, jog, run, sprint, starts, stops and turns):** the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/), official ASF/AMC files from http://mocap.cs.cmu.edu/subjects/, retargeted to the game's skeleton into `src/characters/mocap/clips.json` (205 KB). Not public domain. Terms as stated on the site (read 19 Nov 2026): "This dataset of motions is free for all uses." "This data is free for use in research projects. You may include this data in commercially-sold products, but you may not resell this data directly, even in converted form." FAQ: "The motion capture data may be copied, modified, or redistributed without permission." Acknowledgement the site asks for: *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
