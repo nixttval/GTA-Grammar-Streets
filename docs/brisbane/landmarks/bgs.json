@@ -1,0 +1,1443 @@
+{
+ "schema": "bgs-dossier/1",
+ "generated": "2026-12-07",
+ "coords": "game metres: +X east, -Z north, Y up; origin lat -27.4635 lon 153.0210",
+ "hexNote": "all hex values are estimates (inferred) unless stated; photo-derived ones name the Commons file",
+ "sources": {
+  "qhrWiki": "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+  "qhr": "https://apps.des.qld.gov.au/heritage-register/detail/?id=600124",
+  "wiki": "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+  "aau": "https://architectureau.com/articles/lilley-cente/",
+  "c01": "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_01.jpg",
+  "c03": "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_03.jpg",
+  "c04": "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_04.jpg",
+  "c06": "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_06.jpg",
+  "c07": "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_07.jpg",
+  "c08": "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_08.jpg",
+  "c10": "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_10.jpg",
+  "swg": "https://commons.wikimedia.org/wiki/File:S_W_Griffith_Building_BGS.jpg",
+  "osm": "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)",
+  "dem": "repo: tools/brisbane/cache/dem.bin (AWS Terrarium z15, ~4.8 m cells)"
+ },
+ "buildings": [
+  {
+   "key": "main_building",
+   "osmIds": [
+    64142489
+   ],
+   "osmName": "Great Hall",
+   "name": "Main Building (Great Hall + east/west classroom wings, \"Big School\")",
+   "match": {
+    "confidence": "sourced",
+    "why": "Only footprint on the central plateau (base 52.3 m, highest) with long E-W axis ~73 m and ~31 m depth; register: Great Hall runs N-S flanked by E-W wings, principal frontage south to College Road. The OSM name \"Great Hall\" covers the whole Main Building."
+   },
+   "built": "foundation stone 28 Nov 1879; completed/occupied 1881 (contractor W MacFarlane, ~£12,000); 2nd storey added to wings 1925 (Public Works Dept, A.E. Brooks proposal modified by L.J. Kempster); Great Hall slate roof renewed 1935 (T.R. Hall); 1963 two-storey 4-classroom addition to west wing",
+   "architect": "James Cowlishaw (1879-81); 1925 PWD (A.E. Brooks / L.J. Kempster)",
+   "style": "Collegiate Gothic (Victorian Gothic Revival)",
+   "materials": [
+    "face brick (dark red-brown, appears purple-brown in photos)",
+    "rendered masonry and cement dressings (cream): toothed window surrounds, hood moulds, dentil cornices, copings, buttress weatherings",
+    "Oamaru (NZ limestone, pale cream-grey) carriage porch",
+    "banded slate roof with fish-tailed (fish-scale) slate bands",
+    "sheet-metal roofed arcaded awning on paired cast-iron columns (south)",
+    "timber verandahs (north)"
+   ],
+   "wallHex": "#73544b",
+   "wallHexNote": "inferred: k-means of sunlit brick in Commons 2020_03/06/07 (clusters #836b65, #6d554f; shade #3e3227)",
+   "trimHex": "#e6e0cf",
+   "trimHexNote": "inferred: sunlit cream render cluster ~#ebe7db/#f6f1e4 (2020_03, _06)",
+   "accentHex": {
+    "oamaruPorch": "#c9c7b4",
+    "note": "inferred from 2020_03 (porch cluster #a3a694 in partial shade, lit ~#babca8)"
+   },
+   "roof": {
+    "form": "series of intersecting steep gables (~50-55 deg) following room long axes; parapeted gables with corner buttresses at projecting bays; hall ridge N-S, wing ridges E-W",
+    "material": "slate (Bangor slate originally; renewed 1935 hall, wings re-roofed 1925)",
+    "hex": "#c3b6b2",
+    "bandHex": "#a29692",
+    "highlightHex": "#e2dad6",
+    "hexNote": "inferred: 2020_06 hall roof clusters #c6b9b6 35%, #a29692 25%, #f0e8e5 17% - pale pinkish-grey with darker/lighter horizontal bands",
+    "cresting": "cast-iron ridge cresting (original 1881; current presence not verified)"
+   },
+   "storeys": 2,
+   "heightM": {
+    "wingEaves": 8.5,
+    "wingRidge": 13,
+    "bayGableApex": 14,
+    "greatHallRidge": 16.5,
+    "porch": 6,
+    "confidence": "inferred from 2 storeys + photo proportions (2020_06); no published height found"
+   },
+   "parts": [
+    {
+     "name": "Great Hall",
+     "plan": "central, long axis N-S, ~12 m wide x ~31 m (full footprint depth), double-height single volume rising above wings",
+     "features": [
+      "large traceried pointed-arch stained-glass window at N and S gable ends (Ferguson & Urie, Melbourne, c.1881; earliest Australian-made windows in Qld)",
+      "run of lancet windows on E/W sides with one stained-glass window each side",
+      "arched braced timber trusses, sky-blue ceiling with ~500 gold stars (interior)",
+      "parapeted gable with corner buttresses and quatrefoil/rosette roundel in gable (photo)"
+     ],
+     "conf": "plan dims inferred; features sourced"
+    },
+    {
+     "name": "West classroom wing",
+     "plan": "cruciform, long axis E-W, ~30 m x ~12 m, 2 storeys (upper added 1925)",
+     "conf": "dims inferred"
+    },
+    {
+     "name": "East classroom wing",
+     "plan": "mirror of west wing",
+     "conf": "dims inferred"
+    },
+    {
+     "name": "Oamaru stone porch",
+     "plan": "single-storey aedicule on south face of Great Hall; arched entries E and W with pediments and paired half-columns, two arched openings to south; carved oak/holly/shamrock capitals; quatrefoil cornice, pediment and balustrade",
+     "conf": "sourced; ~8 x 6 m inferred"
+    },
+    {
+     "name": "South arcade",
+     "plan": "ground-floor arcaded awning between the three projecting south bays; sheet-metal roof, rendered spandrels, paired cast-iron columns with Gothic capitals",
+     "conf": "sourced"
+    },
+    {
+     "name": "North verandahs",
+     "plan": "timber verandahs giving access to first-floor classrooms, paired posts with foliate capitals, battened balustrades; part enclosed with fibre-cement on east",
+     "conf": "sourced"
+    }
+   ],
+   "features": [
+    "symmetrical south facade to College Road: three double-storey projecting bays (Great Hall + two end classrooms) with parapeted gables and corner buttresses",
+    "E and W frontages: single central double-storey projecting bay, parapeted gable, corner buttresses",
+    "projecting bays: pairs of pointed-arch tracery windows with single rosette above",
+    "rectangular windows with pointed-arch motifs between bays; timber double doors",
+    "cream render: toothed window surrounds, hood mouldings, dentil cornices, copings",
+    "no tower: the campus has no clock/bell tower (see Administration Building bellcote + fleche)",
+    "WWI Austro-Hungarian 10.4 cm field gun on plinth south of the Main Building, beside porch"
+   ],
+   "frontage": "principal frontage faces SOUTH (+Z) to College Road (~70 m away, ~13 m lower), overlooking the CBD; NOT Gregory Terrace (east, which carries the driveway/vista)",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "https://apps.des.qld.gov.au/heritage-register/detail/?id=600124",
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+    "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_03.jpg",
+    "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_06.jpg",
+    "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_07.jpg",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -365.2,
+     -399.3
+    ],
+    "footprintLxW": [
+     72.6,
+     31.1
+    ],
+    "longAxisDegFromEast": 178,
+    "groundBaseM": 52.33,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "administration_building",
+   "osmIds": [
+    64142490
+   ],
+   "osmName": "Administration Building",
+   "name": "Administration Building (former Science Wing)",
+   "match": {
+    "confidence": "sourced",
+    "why": "Name match; register: adjoins eastern wing of Main Building to the north - OSM centroid (-339,-424) is NE/N of Main Building"
+   },
+   "built": "1912 (opened 26 Jul 1912); bellcote 1928 (A.E. Brooks); converted to admin 1966 (Colin Trapp)",
+   "architect": "George David Payne (1912); A.E. Brooks (bellcote); Colin Trapp (1966 conversion)",
+   "style": "Collegiate Gothic, complementary to Main Building",
+   "materials": [
+    "brick",
+    "light-coloured masonry/render dressings",
+    "tiled pitched roof",
+    "steel mullioned windows with concrete spandrels (1966 replacements)"
+   ],
+   "wallHex": "#73544b",
+   "wallHexNote": "inferred: same brick family as Main Building (2020_07 right edge)",
+   "trimHex": "#e6e0cf",
+   "roof": {
+    "form": "pitched gables, parapeted gabled bays with corner buttresses N/E/W; pyramidal fleche (ventilator spirelet) above ridge with weathervane",
+    "material": "tiles (register: \"pitched tiled roof\")",
+    "hex": "#8a8683",
+    "hexNote": "inferred: grey tile appearance at right edge of Commons 2020_07 (cluster #99999a/#a49f9d) - colour not stated in sources"
+   },
+   "storeys": 2,
+   "heightM": {
+    "eaves": 8,
+    "ridge": 13,
+    "flecheTop": 17,
+    "confidence": "inferred"
+   },
+   "features": [
+    "W and E elevations: single gable end with two large pointed-arch windows surmounted by three small lancets",
+    "W elevation: memorial bellcote (1928, George Rylatt) in rendered surround with bell above a clock",
+    "N elevation: projecting gabled bay, two large pointed-arch windows + rosette, flanked by two single-storey gabled bays",
+    "octagonal sandstone memorial drinking fountain (T.R. Hall, Lumsden memorial) on east side"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_07.jpg",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -338.8,
+     -423.9
+    ],
+    "footprintLxW": [
+     27.6,
+     13.4
+    ],
+    "longAxisDegFromEast": 178,
+    "groundBaseM": 50.59,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "war_memorial_library",
+   "osmIds": [
+    480017436
+   ],
+   "osmName": "War Memorial Library",
+   "name": "War Memorial Library",
+   "match": {
+    "confidence": "sourced",
+    "why": "Name match; ~11x9 m octagon immediately east of Main Building on the Gregory Tce vista axis"
+   },
+   "built": "foundation stone Anzac Day 1923; opened Armistice Day (11 Nov) 1924",
+   "architect": "John Barr (competition winner), supervised by A.E. Brooks; builder Peter Frew; glass by Charles Edward Tute",
+   "style": "13th/14th-c Gothic revival, octagonal",
+   "materials": [
+    "red brick in English bond",
+    "sandstone dressings (hood moulds, toothed window surrounds, battlement, pinnacles, two courses of rough-hewn base stone)",
+    "concrete substituted for freestone in parapets",
+    "iron dormers",
+    "slate roof"
+   ],
+   "wallHex": "#8a5b45",
+   "wallHexNote": "inferred: Commons 2020_08 clusters #8b6b56/#5b3f30 - noticeably more orange-red than the Main Building",
+   "trimHex": "#cdbfa6",
+   "trimHexNote": "inferred: sandstone battlement/pinnacles (#b79a81..#e0cbb5)",
+   "roof": {
+    "form": "steep octagonal pyramid (spire-like) with four dormers on alternate faces, finial/spike at apex",
+    "material": "slate",
+    "hex": "#8f8782",
+    "hexNote": "inferred from 2020_08 (roof cluster #aea29b/#78716b)"
+   },
+   "storeys": 1,
+   "heightM": {
+    "parapet": 8.5,
+    "roofApex": 15,
+    "finialTop": 17,
+    "confidence": "inferred from 2020_08 proportions (wall ~0.58 of apex height)"
+   },
+   "features": [
+    "stepped buttresses at each corner of the octagon topped by small gabled pinnacles",
+    "faces alternate: paired lancets / single lancet with dormer above",
+    "sandstone battlement with trefoil motif and curved gables over buttresses",
+    "thin pilasters with small spires link dormers to windows below",
+    "12 high-set stained-glass windows + 4 dormer windows (Tute)",
+    "entrances N and S: pointed-arch timber double doors, sandstone gabled surround with trefoils",
+    "terminates the westward vista from Gregory Terrace, framed by two 1960s buildings (Centenary Hall / Centenary Building)"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_08.jpg",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -317.7,
+     -403.6
+    ],
+    "footprintLxW": [
+     10.9,
+     9.4
+    ],
+    "longAxisDegFromEast": 119,
+    "groundBaseM": 51.83,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  },
+  {
+   "key": "new_building",
+   "osmIds": [
+    62753309
+   ],
+   "osmName": "N Block",
+   "name": "New Building (1916)",
+   "match": {
+    "confidence": "inferred",
+    "why": "Register: 2-storey, long axis E-W, immediately north of Main Building overlooking the oval, cut into escarpment. N Block: 42.8x14.8 m, axis E-W, centroid ~46 m N of Main Building, base 46.2 m (~6 m below plateau). \"N\" plausibly = New."
+   },
+   "built": "1915-16 (contractor John MacArthur, Toowong)",
+   "architect": "George David Payne; PWD drawings by Harold James Parr",
+   "materials": [
+    "brick",
+    "rendered concrete lintels",
+    "timber verandahs (N and S)",
+    "fibro-cement tiled roof (original specification red fibro-cement slates)",
+    "brick batter retaining wall on south"
+   ],
+   "wallHex": "#7a5244",
+   "wallHexNote": "inferred (no photo obtained; assumed same brick family)",
+   "trimHex": "#e6e0cf",
+   "roof": {
+    "form": "gambrel",
+    "material": "fibro-cement tiles",
+    "hex": "#8c4a3c",
+    "hexNote": "inferred: Payne specified red fibro-cement slates; current colour not verified"
+   },
+   "storeys": 2,
+   "heightM": {
+    "eaves": 7,
+    "ridge": 11,
+    "confidence": "inferred"
+   },
+   "features": [
+    "one storey above ground on south, two on north (cut into escarpment)",
+    "entered from south by timber bridge over batter wall at first-floor level",
+    "gable ends with vertical timber battens, centred tulip motif, curved valances (S and N)",
+    "N and S verandahs; north verandahs act as grandstand for the oval",
+    "paired timber posts with tulip-motif panels"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -378.7,
+     -445.2
+    ],
+    "footprintLxW": [
+     42.8,
+     14.8
+    ],
+    "longAxisDegFromEast": 172,
+    "groundBaseM": 46.21,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "school_house",
+   "osmIds": [
+    62752010
+   ],
+   "osmName": "Roe Building",
+   "name": "School House (1887 boarders house / headmaster residence)",
+   "match": {
+    "confidence": "inferred",
+    "why": "Register: west of Main Building on slope, 1972 boarding wing directly adjoins to the north. Roe Building (24.6x24.3 m, base 48.7) sits west of Main Building with Harlin House immediately north. Named after headmaster R.H. Roe, who lived in it."
+   },
+   "built": "opened Jan 1887 (contractor H Holmes); additions 1909 (G.D. Payne); slate replaced by tiles 1950s",
+   "architect": "Richard Gailey",
+   "materials": [
+    "painted brick (originally red-and-white brick)",
+    "red terracotta tiled roof (since 1950s)",
+    "rendered masonry arches (interior)"
+   ],
+   "wallHex": "#9b5a44",
+   "wallHexNote": "inferred; register says \"painted brick\" - colour not verified, no photo obtained",
+   "trimHex": "#e3dccb",
+   "roof": {
+    "form": "central low-pitched hip with steeper edges intersected by gables; small tiled roofs over bay windows",
+    "material": "red terracotta tiles",
+    "hex": "#a3503a",
+    "hexNote": "inferred from \"red terracotta\""
+   },
+   "storeys": 3,
+   "heightM": {
+    "eaves": 10.5,
+    "ridge": 15,
+    "confidence": "inferred"
+   },
+   "features": [
+    "east/west: symmetrical gabled bays with paired windows",
+    "south (former headmaster entry): 1.5-storey portico with gable, flanked by bay windows",
+    "triangular-head windows top floor, arched windows first floor, flatter arches ground floor",
+    "rounded triangular vent at each gable peak",
+    "projecting brick string courses at floor and sill level with diagonal brick-end pattern"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -463.4,
+     -402.4
+    ],
+    "footprintLxW": [
+     24.6,
+     24.3
+    ],
+    "longAxisDegFromEast": 89,
+    "groundBaseM": 48.73,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  },
+  {
+   "key": "boarding_wing_1972",
+   "osmIds": [
+    62751998
+   ],
+   "osmName": "Harlin House (boarding)",
+   "name": "1972 boarding/dormitory wing (Harlin House)",
+   "match": {
+    "confidence": "inferred",
+    "why": "Register: 3-storey reinforced-concrete dormitory wing (Colin Trapp, 1972) directly adjoining School House to the north; Harlin House lies immediately N of Roe Building."
+   },
+   "built": "1972",
+   "architect": "Colin Trapp",
+   "materials": [
+    "reinforced concrete"
+   ],
+   "wallHex": "#cfc8b8",
+   "wallHexNote": "inferred (no photo)",
+   "trimHex": "#a3503a",
+   "roof": {
+    "form": "unknown (assume low pitched)",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 3,
+   "heightM": {
+    "top": 10.5,
+    "confidence": "inferred"
+   },
+   "features": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -465.3,
+     -421.9
+    ],
+    "footprintLxW": [
+     40.9,
+     19.2
+    ],
+    "longAxisDegFromEast": 0,
+    "groundBaseM": 45.42,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  },
+  {
+   "key": "old_correspondence_school",
+   "osmIds": [
+    62752069
+   ],
+   "osmName": "S.W. Griffith Building",
+   "name": "S.W. Griffith Building (Old Correspondence School / former Stock Institute)",
+   "match": {
+    "confidence": "sourced",
+    "why": "Register: acquired 1992 and renamed S.W. Griffith Building; west of School House on a lower terrace fronting College Road"
+   },
+   "built": "1899 (PWD, contractor William Herd); 3-storey rear wing 1923-25; acquired by BGS 1992",
+   "architect": "Queensland Public Works Department",
+   "materials": [
+    "banded red brick",
+    "sandstone courses (1899) / beige brick courses (1920s)",
+    "deep band of blue-grey brick at base",
+    "red corrugated-iron hipped roof",
+    "weatherboard enclosed verandahs"
+   ],
+   "wallHex": "#a85c3e",
+   "wallHexNote": "inferred: Commons S_W_Griffith_Building_BGS.jpg brick cluster #9d6145 (shaded) - bright orange-red",
+   "trimHex": "#d9ccb0",
+   "baseBandHex": "#5d6066",
+   "roof": {
+    "form": "hipped, plus pyramid roof over N toilet bay",
+    "material": "corrugated iron",
+    "hex": "#8e3b2e",
+    "hexNote": "inferred from \"red corrugated iron\""
+   },
+   "storeys": 2,
+   "heightM": {
+    "eaves": 8,
+    "ridge": 11.5,
+    "confidence": "inferred"
+   },
+   "features": [
+    "south entry portico: rusticated brick pilasters, sandstone arch with toothed voussoirs, brick gable with dentilled sandstone cornice",
+    "upper windows: flat arches with splayed brick voussoirs",
+    "ground windows (1899): square heads, sandstone lintels + keystones",
+    "corrugated-iron sunshades on timber brackets to west openings"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "https://commons.wikimedia.org/wiki/File:S_W_Griffith_Building_BGS.jpg",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -516.9,
+     -404.8
+    ],
+    "footprintLxW": [
+     44.5,
+     34.4
+    ],
+    "longAxisDegFromEast": 8,
+    "groundBaseM": 36.25,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  },
+  {
+   "key": "west_addition_1963",
+   "osmIds": [
+    64142488
+   ],
+   "osmName": "W Block",
+   "name": "1963 west-wing classroom addition (probable)",
+   "match": {
+    "confidence": "inferred (low)",
+    "why": "Register: 1963 two-storey 4-classroom addition extending the Main Building north at its western end. W Block (19.6x12.6 m, base 53.3) sits NW of the Main Building footprint."
+   },
+   "built": "1963",
+   "architect": "unknown",
+   "materials": [
+    "brick (assumed to match)"
+   ],
+   "wallHex": "#73544b",
+   "trimHex": "#e6e0cf",
+   "roof": {
+    "form": "gable (assumed)",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 2,
+   "heightM": {
+    "ridge": 12,
+    "confidence": "inferred"
+   },
+   "features": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -392.4,
+     -419.2
+    ],
+    "footprintLxW": [
+     19.6,
+     12.6
+    ],
+    "longAxisDegFromEast": 178,
+    "groundBaseM": 53.26,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "toilet_block",
+   "osmIds": [
+    62751996
+   ],
+   "osmName": "(unnamed, amenity=toilets)",
+   "name": "Heritage toilet block (probable)",
+   "match": {
+    "confidence": "inferred",
+    "why": "Register: double-storey brick toilet block on escarpment NW of Main Building; OSM 62751996 is tagged amenity=toilets, 11.7x8.7 m, W-NW of Main Building"
+   },
+   "built": "unknown (pre-1992)",
+   "architect": "unknown",
+   "materials": [
+    "brick",
+    "corrugated iron roof",
+    "rendered concrete lintels",
+    "rendered masonry portico"
+   ],
+   "wallHex": "#7a5244",
+   "trimHex": "#e3dccb",
+   "roof": {
+    "form": "pitched",
+    "material": "corrugated iron",
+    "hex": "#7d7f80"
+   },
+   "storeys": 2,
+   "heightM": {
+    "ridge": 8,
+    "confidence": "inferred"
+   },
+   "features": [
+    "unglazed high-set openings"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -431,
+     -423.1
+    ],
+    "footprintLxW": [
+     11.7,
+     8.7
+    ],
+    "longAxisDegFromEast": 61,
+    "groundBaseM": 53.54,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  },
+  {
+   "key": "centenary_hall",
+   "osmIds": [
+    63603060
+   ],
+   "osmName": "Centenary Hall",
+   "name": "Centenary Hall (Centennial Hall, 1969)",
+   "match": {
+    "confidence": "sourced (name) / position inferred",
+    "why": "Name match; register: one of two 1960s buildings framing the Gregory Tce vista to the War Memorial Library"
+   },
+   "built": "opened 14 Oct 1969 by Governor Sir Alan Mansfield (plaque, Commons 2020_10)",
+   "architect": "not found (Colin Trapp was school architect for centenary programme - inferred)",
+   "materials": [
+    "unknown - likely brick (inferred)"
+   ],
+   "wallHex": "#8a6a58",
+   "wallHexNote": "guess; no photo",
+   "trimHex": "#d8d2c4",
+   "roof": {
+    "form": "unknown",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 2,
+   "heightM": {
+    "top": 11,
+    "confidence": "inferred"
+   },
+   "features": [
+    "hall seating whole senior school with gallery above"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+    "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_10.jpg",
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -281.1,
+     -385.4
+    ],
+    "footprintLxW": [
+     53.5,
+     24.1
+    ],
+    "longAxisDegFromEast": 178,
+    "groundBaseM": 47.62,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "centenary_building",
+   "osmIds": [
+    63603064
+   ],
+   "osmName": "Centenary Building",
+   "name": "Centenary Building (probably 1969 centenary library block)",
+   "match": {
+    "confidence": "inferred",
+    "why": "Second of the two 1960s buildings framing the vista; centenary project = hall + library"
+   },
+   "built": "c.1969",
+   "architect": "not found",
+   "materials": [
+    "unknown"
+   ],
+   "wallHex": "#8a6a58",
+   "trimHex": "#d8d2c4",
+   "roof": {
+    "form": "unknown",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 2,
+   "heightM": {
+    "top": 10,
+    "confidence": "inferred"
+   },
+   "features": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -275.4,
+     -426
+    ],
+    "footprintLxW": [
+     46.1,
+     21.9
+    ],
+    "longAxisDegFromEast": 178,
+    "groundBaseM": 45.39,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "lilley_centre",
+   "osmIds": [
+    62753308
+   ],
+   "osmName": "The Lilley Centre",
+   "name": "The Lilley Centre (2010)",
+   "match": {
+    "confidence": "sourced",
+    "why": "Name match; on College Road side, footprint ~2x any other campus building (92.6x36 m)"
+   },
+   "built": "opened 26 Feb 2010 (A$26m; builder Evans Harch)",
+   "architect": "Wilson Architects (Hamilton Wilson)",
+   "materials": [
+    "dark zinc cladding",
+    "mirrored glass facade facing/reflecting the Great Hall",
+    "frameless green glass (Learning Commons)",
+    "perforated aluminium sunshade fringe",
+    "brick datum walls (west, south)",
+    "translucent cast-glass channels (south, \"barcode\")",
+    "vertical sunshade fins (SW)",
+    "timber"
+   ],
+   "wallHex": "#2f3d4b",
+   "wallHexNote": "inferred: dark blue-grey zinc, Commons 2020_01 (cluster #1a3a5a includes sky reflection)",
+   "trimHex": "#9fb9d0",
+   "trimHexNote": "mirror glass - render as reflective",
+   "roof": {
+    "form": "folded floating roof plane / no visible roof (screens conceal it)",
+    "material": "metal (inferred)",
+    "hex": "#4a4f55"
+   },
+   "storeys": 4,
+   "heightM": {
+    "fromCollegeRoad": 16,
+    "fromCampus": 8,
+    "confidence": "inferred: 4 storeys on College Rd side, lower two hidden by topography, reads 2 storeys from campus"
+   },
+   "features": [
+    "two-storey-high mirror facade reflecting Great Hall (NE corner)",
+    "\"Ned Kelly\" balcony slot window",
+    "zinc-clad lecture-theatre carapace",
+    "outdoor brick pavilion entry to east",
+    "cliff-top billboard to College Road"
+   ],
+   "sources": [
+    "https://architectureau.com/articles/lilley-cente/",
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+    "https://commons.wikimedia.org/wiki/File:Brisbane_Grammar_School_Buildings,_2020,_01.jpg",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -429.6,
+     -362
+    ],
+    "footprintLxW": [
+     92.6,
+     36
+    ],
+    "longAxisDegFromEast": 179,
+    "groundBaseM": 43.81,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  },
+  {
+   "key": "sports_centre",
+   "osmIds": [
+    9858931
+   ],
+   "osmName": "Brisbane Grammar Sports Centre",
+   "name": "Indoor Sports Centre (2000)",
+   "match": {
+    "confidence": "sourced",
+    "why": "Name match"
+   },
+   "built": "opened 3 Mar 2000",
+   "architect": "not found",
+   "materials": [
+    "unknown (large-span sports hall + 25 m 10-lane pool)"
+   ],
+   "wallHex": "#b9b4aa",
+   "wallHexNote": "guess; no photo",
+   "trimHex": "#6e7378",
+   "roof": {
+    "form": "large low-pitch/curved metal (inferred)",
+    "material": "metal deck (inferred)",
+    "hex": "#a7aaad"
+   },
+   "storeys": 2,
+   "heightM": {
+    "top": 12,
+    "confidence": "inferred"
+   },
+   "features": [
+    "double basketball court hall",
+    "10-lane 25 m heated pool",
+    "gymnastics hall"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -555.8,
+     -552.3
+    ],
+    "footprintLxW": [
+     103.9,
+     47.3
+    ],
+    "longAxisDegFromEast": 143,
+    "groundBaseM": 35.9,
+    "mapJsonNow": {
+     "style": "render",
+     "material": "",
+     "roof": "flat",
+     "height": 9,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "centre_for_art",
+   "osmIds": [
+    64142478
+   ],
+   "osmName": "Centre for Art",
+   "name": "Centre for Art (former gymnasium)",
+   "match": {
+    "confidence": "inferred",
+    "why": "Wikipedia: old gymnasium renovated as Centre for Art after 2000; register: Frank Walker Gymnasium opened 1953 - identity of the two is inferred"
+   },
+   "built": "1953 (gym, inferred) / converted after 2000",
+   "architect": "not found",
+   "materials": [
+    "unknown"
+   ],
+   "wallHex": "#8a6a58",
+   "trimHex": "#d8d2c4",
+   "roof": {
+    "form": "unknown",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 2,
+   "heightM": {
+    "top": 9,
+    "confidence": "inferred"
+   },
+   "features": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -302.7,
+     -464
+    ],
+    "footprintLxW": [
+     31,
+     14.7
+    ],
+    "longAxisDegFromEast": 12,
+    "groundBaseM": 45.29,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "middle_school",
+   "osmIds": [
+    64142477
+   ],
+   "osmName": "Middle School",
+   "name": "Middle School (2002-03)",
+   "match": {
+    "confidence": "sourced",
+    "why": "Name match"
+   },
+   "built": "2002 (first intake 2003)",
+   "architect": "not found",
+   "materials": [
+    "unknown"
+   ],
+   "wallHex": "#b7a48c",
+   "trimHex": "#5d6670",
+   "roof": {
+    "form": "unknown",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 3,
+   "heightM": {
+    "top": 13,
+    "confidence": "inferred"
+   },
+   "features": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -260.5,
+     -457.7
+    ],
+    "footprintLxW": [
+     53.9,
+     45.2
+    ],
+    "longAxisDegFromEast": 12,
+    "groundBaseM": 41.99,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 13.2,
+     "levels": 3
+    }
+   }
+  },
+  {
+   "key": "middle_school_amphitheatre",
+   "osmIds": [
+    64142479
+   ],
+   "osmName": "Middle School Amphitheatre",
+   "name": "Middle School Amphitheatre",
+   "match": {
+    "confidence": "sourced",
+    "why": "Name match"
+   },
+   "built": "c.2002 (inferred)",
+   "architect": "not found",
+   "materials": [
+    "unknown"
+   ],
+   "wallHex": "#b7a48c",
+   "trimHex": "#5d6670",
+   "roof": {
+    "form": "unknown",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 2,
+   "heightM": {
+    "top": 8,
+    "confidence": "inferred"
+   },
+   "features": [],
+   "sources": [
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -304.7,
+     -483.4
+    ],
+    "footprintLxW": [
+     21.4,
+     18.9
+    ],
+    "longAxisDegFromEast": 176,
+    "groundBaseM": 39.28,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "key": "music_block",
+   "osmIds": [
+    64142487
+   ],
+   "osmName": "Music Block",
+   "name": "Music Block (probably incl. 1982 Music Auditorium)",
+   "match": {
+    "confidence": "inferred",
+    "why": "Register lists Music Auditorium (1982); OSM \"Music Block\" 4 levels"
+   },
+   "built": "1982 (inferred)",
+   "architect": "not found",
+   "materials": [
+    "unknown"
+   ],
+   "wallHex": "#8a6a58",
+   "trimHex": "#d8d2c4",
+   "roof": {
+    "form": "unknown",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 4,
+   "heightM": {
+    "top": 15,
+    "confidence": "inferred"
+   },
+   "features": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -239.8,
+     -499.4
+    ],
+    "footprintLxW": [
+     32.9,
+     14.9
+    ],
+    "longAxisDegFromEast": 164,
+    "groundBaseM": 37.08,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 17.2,
+     "levels": 4
+    }
+   }
+  },
+  {
+   "key": "cricket_pavilion",
+   "osmIds": [
+    62752048
+   ],
+   "osmName": "Cricket Pavilion",
+   "name": "Cricket Pavilion",
+   "match": {
+    "confidence": "inferred",
+    "why": "Register: players pavilion erected on the oval 1961 - may or may not be this structure"
+   },
+   "built": "1961? (unverified)",
+   "architect": "not found",
+   "materials": [
+    "unknown"
+   ],
+   "wallHex": "#8a6a58",
+   "trimHex": "#e3dccb",
+   "roof": {
+    "form": "unknown",
+    "material": "unknown",
+    "hex": "#8a8683"
+   },
+   "storeys": 2,
+   "heightM": {
+    "top": 7,
+    "confidence": "inferred"
+   },
+   "features": [],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ],
+   "osm": {
+    "centroidXZ": [
+     -458.4,
+     -513
+    ],
+    "footprintLxW": [
+     13,
+     9.1
+    ],
+    "longAxisDegFromEast": 68,
+    "groundBaseM": 32.31,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 9,
+     "levels": 2
+    }
+   }
+  }
+ ],
+ "ambiguous": [
+  {
+   "osmIds": [
+    62751995
+   ],
+   "osmName": "Science Labs",
+   "candidates": [
+    "1960 science block",
+    "1965 Advanced Science Laboratories"
+   ],
+   "confidence": "unverified",
+   "osm": {
+    "centroidXZ": [
+     -436,
+     -456.1
+    ],
+    "footprintLxW": [
+     46.9,
+     19.5
+    ],
+    "longAxisDegFromEast": 30,
+    "groundBaseM": 39.02,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 9.2,
+     "levels": 2
+    }
+   }
+  },
+  {
+   "osmIds": [
+    64142491
+   ],
+   "osmName": "H Block",
+   "candidates": [
+    "1975 Humanities Building",
+    "1967 Manual Training Building (+2 floors 1981 as Language Laboratory)"
+   ],
+   "confidence": "unverified",
+   "osm": {
+    "centroidXZ": [
+     -326.4,
+     -466
+    ],
+    "footprintLxW": [
+     32.9,
+     16
+    ],
+    "longAxisDegFromEast": 102,
+    "groundBaseM": 40.93,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 17.2,
+     "levels": 4
+    }
+   }
+  },
+  {
+   "osmIds": [
+    62752103
+   ],
+   "osmName": "Assistant Head of Boarding Residence",
+   "candidates": [
+    "1962 brick headmaster residence",
+    "other staff house"
+   ],
+   "confidence": "unverified",
+   "osm": {
+    "centroidXZ": [
+     -492.4,
+     -390.9
+    ],
+    "footprintLxW": [
+     21.1,
+     12.9
+    ],
+    "longAxisDegFromEast": 98,
+    "groundBaseM": 46.31,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 12,
+     "levels": 3
+    }
+   }
+  },
+  {
+   "osmIds": [
+    479987194
+   ],
+   "osmName": "(unnamed 6.7x6.4 m, beside School House)",
+   "candidates": [
+    "loggia/outbuilding of School House"
+   ],
+   "confidence": "unverified",
+   "osm": {
+    "centroidXZ": [
+     -489.1,
+     -400.4
+    ],
+    "footprintLxW": [
+     6.7,
+     6.4
+    ],
+    "longAxisDegFromEast": 89,
+    "groundBaseM": 46.38,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  },
+  {
+   "osmIds": [
+    479987195
+   ],
+   "osmName": "(unnamed 6.2x5.5 m, west of S.W. Griffith)",
+   "candidates": [
+    "annex/outbuilding"
+   ],
+   "confidence": "unverified",
+   "osm": {
+    "centroidXZ": [
+     -531.5,
+     -399.4
+    ],
+    "footprintLxW": [
+     6.2,
+     5.5
+    ],
+    "longAxisDegFromEast": 98,
+    "groundBaseM": 40.14,
+    "mapJsonNow": {
+     "style": "stone",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  },
+  {
+   "osmIds": [
+    480017412
+   ],
+   "osmName": "(unnamed 7.3x7 m, south of oval)",
+   "candidates": [
+    "shed/kiosk"
+   ],
+   "confidence": "unverified",
+   "osm": {
+    "centroidXZ": [
+     -438.1,
+     -538.4
+    ],
+    "footprintLxW": [
+     7.3,
+     7
+    ],
+    "longAxisDegFromEast": 56,
+    "groundBaseM": 30.49,
+    "mapJsonNow": {
+     "style": "brick",
+     "material": "",
+     "roof": "flat",
+     "height": 5.2,
+     "levels": 1
+    }
+   }
+  }
+ ],
+ "offCampus": {
+  "osmIds": [
+   1495327944,
+   1495441429,
+   1495441430,
+   1549831418
+  ],
+  "note": "Tagged landmark=bgs by build-map (inside school polygons) but lie at z<-590, i.e. in the \"Brisbane Grammar School Playing Fields\"/tennis area north of the railway, not on the Gregory Tce hill campus. 1495327944 (38.8x13.8 m) may be the Tennis Centre grandstand (unverified). Not described here."
+ },
+ "site": {
+  "name": "Brisbane Grammar School, 24 Gregory Terrace, Spring Hill QLD 4000",
+  "heritage": {
+   "register": "Queensland Heritage Register",
+   "id": 600124,
+   "listed": "1992-08-21",
+   "url": "https://apps.des.qld.gov.au/heritage-register/detail/?id=600124",
+   "note": "register page not directly reachable from this environment (returned page-not-found); facts taken from the CC-BY Wikipedia transcription https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings"
+  },
+  "wikiCoord": {
+   "lat": -27.4598,
+   "lon": 153.0171,
+   "note": "Wikipedia infobox; ~ (x=-385, z=-411) in game coords (inferred, flat-earth conversion from origin -27.4635,153.0210)"
+  },
+  "boundaries": {
+   "south": "College Road (formerly New Road) - z~-326 at x=-360, running WNW to (-632,-426)",
+   "east": "Gregory Terrace - x~-226..-260 between z -290 and -400; main entrance from Gregory Tce",
+   "north": "North Coast railway line (cutting) with playing fields/Victoria Park beyond",
+   "source": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "repo: tools/brisbane/cache/osm.json + public/data/brisbane/map.json (OSM, ODbL)"
+   ]
+  },
+  "terrain": {
+   "summary": "Buildings sit on the crest of a ridge: a finger-shaped plateau running westward from Gregory Terrace. Primary heritage buildings (Main Building, Administration, War Memorial Library) on the highest point; secondary buildings on slopes N and E; sports grounds NW on a lower terrace cut into the hillside; south side screened from College Road by a vegetated embankment.",
+   "elevationsM": {
+    "plateauAtMainBuilding": "~56 (DEM) / 52.3 (map.json footprint base)",
+    "boardersLawn": 57.5,
+    "collegeRoadBelowMainBuilding": 42.4,
+    "collegeRoadAtLilley": 44.9,
+    "collegeRoadGregoryTceJunction": 51,
+    "gregoryTce": "50-52",
+    "mainOval": 42.8,
+    "lowerOval": 26.5,
+    "swGriffith": 44.1,
+    "sportsCentre": 42.4,
+    "note": "inferred from repo DEM (coarse ~4.8 m cells) - shows ~13 m drop plateau->College Rd and ~13 m plateau->oval"
+   },
+   "retaining": [
+    "brick batter wall retaining the escarpment at the New Building (sourced)",
+    "vegetated embankment to College Road (sourced)",
+    "oval terrace cut out of hillside (sourced)",
+    "Lilley Centre lower two storeys built into the College Road cliff (sourced, AAU)"
+   ],
+   "sources": [
+    "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings",
+    "https://architectureau.com/articles/lilley-cente/",
+    "repo: tools/brisbane/cache/dem.bin (AWS Terrarium z15, ~4.8 m cells)"
+   ]
+  },
+  "boundaryWalls": [
+   {
+    "what": "porphyry (Brisbane tuff) square-necked rubble wall along part of the southern (College Rd) boundary",
+    "hex": "#9a7a74",
+    "hexNote": "inferred: Brisbane tuff is typically pink-purple-grey",
+    "source": "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings"
+   },
+   {
+    "what": "pair of steel gates hinged from brick posts, SE boundary (disused entry)",
+    "source": "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings"
+   },
+   {
+    "what": "low stone wall and garden beds at College Road entrance (1955)",
+    "source": "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings"
+   },
+   {
+    "what": "entrance gates (1959)",
+    "source": "https://en.wikipedia.org/wiki/Brisbane_Grammar_School_Buildings"
+   }
+  ],
+  "landscape": [
+   "avenue of Moreton Bay figs from gates to main buildings (1879; remnants), figs on north side replaced by cocos palms 1918",
+   "three \"royal trees\" incl. two figs planted 1881 by Princes Albert Victor and George",
+   "four Lone Pine descendants on the bank near the field gun (1978)",
+   "Boarders Lawn west of the Main Building (OSM park)",
+   "tall palms and bromeliad beds around Main Building forecourt; asphalt car park south of Main Building (photos 2020_06/07)"
+  ],
+  "memorials": [
+   "10.4 cm Feldkanone M.15 field gun south of Main Building (unveiled 11 Aug 1921)",
+   "octagonal sandstone memorial drinking fountain east of Administration Building"
+  ],
+  "sportsFields": {
+   "onCampus": "main oval NW/N of Main Building on lower terrace (cricket/rugby), soccer pitches and cricket nets further N/E (OSM pitches)",
+   "offCampus": "Northgate playing fields (not in map); Tennis Centre/Playing Fields across railway"
+  },
+  "missingFromMap": [
+   "STEAM precinct (opened 2024, near Indoor Sports Centre) - no OSM footprint found",
+   "Old caretaker cottage etc. not mapped"
+  ],
+  "knownMapJsonErrors": [
+   "all bgs footprints roof=flat - heritage buildings have steep slate/tile gables or hips",
+   "Main Building (64142489) style \"stone\", height 9.2 m - should be brick Collegiate Gothic, ~13 m wing ridges, ~16.5 m hall ridge",
+   "War Memorial Library style \"stone\", 5.2 m - red brick + sandstone octagon, ~15-17 m to apex",
+   "S.W. Griffith style \"stone\", 5.2 m - red brick 2 storeys",
+   "Lilley Centre 5.2 m - 4 storeys from College Rd",
+   "There is no clock/bell tower at BGS: the only vertical accents are the Great Hall gables, the Administration fleche + bellcote/clock, and the Library spire roof"
+  ]
+ }
+}
