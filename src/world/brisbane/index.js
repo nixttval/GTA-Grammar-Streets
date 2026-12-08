@@ -85,7 +85,12 @@ export async function create(G) {
     const V = (i, j) => j * (n + 1) + i;
     const cov = (i, j) => coverAt(x0 + (i + 0.5) * s, z0 + (j + 0.5) * s);
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
-      const c = cov(i, j), a = V(i, j), b = V(i + 1, j), cc = V(i + 1, j + 1), d = V(i, j + 1);
+      let c = cov(i, j); const a = V(i, j), b = V(i + 1, j), cc = V(i + 1, j + 1), d = V(i, j + 1);
+      if (c === 1 || c === 5) { // steep natural ground (river banks, cliffs): bare earth, a shaded band before it, not sunlit lawn
+        const ya = pos[a * 3 + 1], yb = pos[b * 3 + 1], yc = pos[cc * 3 + 1], yd = pos[d * 3 + 1];
+        const sl = Math.hypot(yb + yc - ya - yd, yd + yc - ya - yb) / (2 * s);
+        if (sl > 1.0) c = 2; else if (sl > 0.65 && c === 1) c = 5;
+      }
       if ((i + j) & 1) idx[c].push(a, d, b, b, d, cc); else idx[c].push(a, d, cc, a, cc, b);
     }
     // skirts: each edge hangs a strip 3 m down (in the cover of the quad above it)

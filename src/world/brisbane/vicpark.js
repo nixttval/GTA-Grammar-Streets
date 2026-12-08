@@ -177,7 +177,7 @@ export function buildVicPark(G, L, group) {
     for (let k = 0, g = 0; k < 50 && g < 500; g++) {
       const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (!inRing(o, x, z) || !inRing(o, x + 4, z - 4) || !inRing(o, x - 4, z + 4)) continue;
       if (decks.some((d) => d.pts.some((p, i) => i && Math.hypot((p[0] + d.pts[i - 1][0]) / 2 - x, (p[1] + d.pts[i - 1][1]) / 2 - z) < 4))) continue;
-      const sc = 0.45 + rnd() * 0.5; lilyL.push(M4(x, wl + 0.05, z, rnd() * 6, sc, 1, sc)); lilyC.push(colOf(rnd() < 0.18 ? 0xe8a0c0 : (rnd() < 0.5 ? 0x4f8a3c : 0x3d7634))); k++; stats.lilies++;
+      const sc = 0.3 + rnd() * 0.3; lilyL.push(M4(x, wl + 0.05, z, rnd() * 6, sc, 1, sc)); lilyC.push(colOf(rnd() < 0.18 ? 0xe8a0c0 : (rnd() < 0.5 ? 0x4f8a3c : 0x3d7634))); k++; stats.lilies++;
     }
     for (let i = 0; i < o.length; i++) {
       const a = o[i], b = o[(i + 1) % o.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -190,7 +190,7 @@ export function buildVicPark(G, L, group) {
     // statue at the east end (bronze figure on a stone plinth), shifted onto dry grass
     let sx = 233, sz = -1015; for (let k = 0; k < 14 && (inLake(sx, sz, 3) || !grass(sx, sz)); k++) sx += 2;
     if (grass(sx, sz) && inPark(sx, sz)) {
-      const gy = Ty(sx, sz); box(S, 0x8c8780, sx, gy - 0.1, sz, 2.2, 0.5, 2.2); box(S, 0x9a958c, sx, gy + 0.4, sz, 1.4, 1.5, 1.4);
+      const gy = Ty(sx, sz), gMin = Math.min(gy, Ty(sx - 1.1, sz - 1.1), Ty(sx + 1.1, sz - 1.1), Ty(sx - 1.1, sz + 1.1), Ty(sx + 1.1, sz + 1.1)); box(S, 0x8c8780, sx, gMin - 0.4, sz, 2.2, gy + 0.4 - (gMin - 0.4), 2.2); box(S, 0x9a958c, sx, gy + 0.4, sz, 1.4, 1.5, 1.4);
       cyl(S, 0x5c4a2e, sx, gy + 1.9, sz, 0.32, 0.22, 1.1, 6); S.add(new THREE.IcosahedronGeometry(0.2, 0), M4(sx, gy + 3.15, sz), 0x5c4a2e); cyl(S, 0x5c4a2e, sx, gy + 3.0, sz, 0.12, 0.1, 0.15, 6);
       G.collision.addBox({ minX: sx - 1.1, maxX: sx + 1.1, minZ: sz - 1.1, maxZ: sz + 1.1, y0: gy - 1, y1: gy + 3.4, tag: 'prop' }); stats.colliders++;
     }
@@ -305,7 +305,7 @@ export function buildVicPark(G, L, group) {
     for (let i = 0; i < 9; i++) fr(i / 9 * 6.2832, 0xffffff);
     const pg = P.geo(); pg.deleteAttribute('color'); inst('vicpark_palms', pg, palmL, palmC, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), true);
   }
-  { const g = new THREE.CircleGeometry(1, 7); g.rotateX(-Math.PI / 2); inst('vicpark_lilies', g, lilyL, lilyC, new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), false); }
+  { const g = new THREE.CircleGeometry(1, 12); g.rotateX(-Math.PI / 2); inst('vicpark_lilies', g, lilyL, lilyC, new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), false); }
   { const g = new THREE.ConeGeometry(0.06, 1.3, 3, 1, true); g.translate(0, 0.65, 0); inst('vicpark_reeds', g, reedL, reedC, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), false); }
   inst('vicpark_rocks', new THREE.IcosahedronGeometry(1, 0), rockL, rockC, flat, true);
   {

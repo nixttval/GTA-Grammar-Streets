@@ -86,11 +86,81 @@ export function makePolice(G, world) {
     return world.nav.lanePoint(a, b, t);
   }
 
+
+  // ---- turning round (lane graph levels) -------------------------------------------------------------------------------
+  // A unit facing away from where it must go, on a road with room, turns round at once (a 3-point turn: lock over and
+  // forward, lock the other way and back, again) rather than carry on the way it faces round a long loop of streets or
+  // swing a wide slow circle at the goal's bearing. `u.uturn` is the manoeuvre in progress.
+  const UT_WIDTH = 6.5, UT_SAVE = 90;
+  const isRoad = (x, z) => G.level.surfaceAt(x, z) === 'road';
+  function roadRoom(v, sx, sz) {   // metres of road from the car along (sx, sz), to 8 m
+    let n = 0; for (; n < 8; n++) if (!isRoad(v.pos.x + sx * (n + 1), v.pos.z + sz * (n + 1))) break; return n;
+  }
+  function pathCost(path) { let c = 0; for (let i = 0; i + 1 < path.length; i++) { const e = path[i].edges.find((q) => q.to === path[i + 1]); c += e ? e.cost : 60; } return c; }
+  function startUTurn(u, hd, direct) {
+    const v = u.v, lx = Math.cos(v.heading), lz = -Math.sin(v.heading);
+    const rp = roadRoom(v, lx, lz), rn = roadRoom(v, -lx, -lz);
+    if (rp + rn + 1 < UT_WIDTH) return false;
+    u.uturn = { hd, direct, side: rp >= rn ? 1 : -1, ph: 'stop', pt: 0, t: 0, n: 0 };
+    return true;
+  }
+  // steers the unit through the manoeuvre; false once it is round (or has given up), then the unit drives on as usual
+  function runUTurn(u, dt, goal) {
+    const v = u.v, c = v.controls, m = u.uturn, fx = Math.sin(v.heading), fz = Math.cos(v.heading);
+    m.t += dt; m.pt += dt;
+    if (m.direct) m.hd = Math.atan2(goal.x - v.pos.x, goal.z - v.pos.z);
+    const diff = angleDelta(v.heading, m.hd);
+    if (Math.abs(diff) < (m.direct ? 0.7 : 0.8) || m.t > 14 || m.n > 9) { u.uturn = null; u.utCool = Math.abs(diff) < 0.9 ? 4 : 18; u.stuck = 0; u.prog = null; return false; }
+    const blocked = (dir) => {   // something solid, a car or the verge, 3.5 m on the way the car is going (dir 1 ahead, -1 behind)
+      const sx = fx * dir, sz = fz * dir, ox = v.pos.x + sx * (dir > 0 ? 1.8 : 2.2), oz = v.pos.z + sz * (dir > 0 ? 1.8 : 2.2);
+      o3.set(ox, up(ox, oz, 0.7), oz); d3.set(sx, 0, sz);
+      const h = G.collision.raycast(o3, d3, 2.6, { staticOnly: true, noGround: true }); if (h) return true;
+      for (const k of [3.4]) { const ang = v.heading + (dir > 0 ? 1 : -1) * 0.5 * m.side * dir, tx = v.pos.x + Math.sin(ang) * k * dir, tz = v.pos.z + Math.cos(ang) * k * dir; if (!isRoad(tx, tz)) return true; }
+      for (const o of G.vehicles.list) { if (o === v) continue; const dx = o.pos.x - v.pos.x, dz = o.pos.z - v.pos.z, f = (dx * fx + dz * fz) * dir; if (f > 0.5 && f < 5.5 && Math.abs(dx * fz - dz * fx) < 2.3) return true; }
+      return false;
+    };
+    c.handbrake = false;
+    const sp = v.speed;
+    if (m.ph === 'stop') {   // brake to walking pace first
+      c.steer = m.side; c.throttle = 0; c.brake = 1; if (Math.abs(sp) < 5.5 || m.pt > 2.5) { m.ph = 'fwd'; m.pt = 0; } return true;
+    }
+    if (m.ph === 'fwd') {
+      c.steer = m.side; if (sp < -0.8) { c.throttle = 0; c.brake = 1; return true; }
+      c.brake = 0; c.throttle = sp < 6 ? 1 : 0;
+      if (m.pt > 0.35 && (blocked(1) || (m.pt > 0.8 && Math.abs(sp) < 0.4) || m.pt > 3.5)) { m.ph = 'rev'; m.pt = 0; m.n++; }
+    } else {
+      c.steer = -m.side; if (sp > 0.8) { c.throttle = 0; c.brake = 1; return true; }
+      c.brake = 0; c.throttle = sp > -4.5 ? -1 : 0;
+      if (m.pt > 0.35 && (blocked(-1) || (m.pt > 0.8 && Math.abs(sp) < 0.4) || m.pt > 3)) { m.ph = 'fwd'; m.pt = 0; m.n++; }
+    }
+    return true;
+  }
+
   function driveToward(u, goal, dt, vmax, stopDist) {
     const v = u.v, c = v.controls, nav = world.nav;
     let aim = goal, hold = false, slowTo = Infinity;
     const distGoal = Math.hypot(goal.x - v.pos.x, goal.z - v.pos.z);
+    u.utCool = Math.max(0, (u.utCool || 0) - dt);
+    if (u.uturn && runUTurn(u, dt, goal)) return distGoal;
     const direct = distGoal < 55 && (!nav.clearLine || nav.clearLine(v.pos, goal)) && G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 0.7), z: v.pos.z }, { x: goal.x, y: up(goal.x, goal.z, 0.7), z: goal.z });
+    if (lanesNav && !u.uturn && !u.utCool && !u.reverse && !hold && distGoal > 14 && Math.abs(v.speed) < 16 && (u.utT = (u.utT || 0) - dt) < 0) {
+      // (twice a second, for a unit that points well away from the goal)
+      u.utT = 0.4;
+      const bearing = Math.atan2(goal.x - v.pos.x, goal.z - v.pos.z), away = Math.abs(angleDelta(v.heading, bearing));
+      if (away > 2.0 && direct) startUTurn(u, bearing, true);
+      else if (away > 1.7 && !direct && nav.startNode) {
+        const to = nav.nearestNode(goal.x, goal.z), fwd = nav.startNode(v.pos.x, v.pos.z, v.heading, to), back = nav.startNode(v.pos.x, v.pos.z, v.heading + Math.PI, to);
+        if (fwd && back && to && back !== fwd) {
+          const pf = nav.route(fwd, to), pb = nav.route(back, to);
+          if (!pb.partial && pb.length > 1 && pb[0].edges.some((e) => e.to === pb[1] && !e.contra) && (pf.partial || pf.length < 2 || pathCost(pf) - pathCost(pb) > UT_SAVE && pathCost(pf) > pathCost(pb) * 1.6)) {
+            // (round, to the way the lane of the shorter route runs)
+            const e = pb[0].edges.find((q) => q.to === pb[1]), p0 = nav.lanePoint(pb[0], pb[1], 0), p1 = nav.lanePoint(pb[0], pb[1], 1);
+            if (e) startUTurn(u, Math.atan2(p1.x - p0.x, p1.z - p0.z), false);
+          }
+        }
+      }
+      if (u.uturn && runUTurn(u, 0, goal)) return distGoal;
+    }
     if (!direct) {
       const to = nav.nearestNode(goal.x, goal.z), from = nav.startNode ? nav.startNode(v.pos.x, v.pos.z, v.heading, to) : nav.nearestNode(v.pos.x, v.pos.z);
       const path = from && to ? nav.route(from, to) : [];
