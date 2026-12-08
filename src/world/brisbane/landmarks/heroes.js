@@ -675,17 +675,66 @@ function treasury(L, byId) {
     windows(M, b.ring, { y0: y0 + 4.2, fh: 5.5, storeys: 1, glass: KEYS.dark, surround: trim, kind: 'round', w: 3.0, h: 4.6, sill: 0.1, bay: 4.2, minEdge: 4, skip: arc });
     windows(M, b.ring, { y0: y0 + 9.7, fh: 4.5, storeys: 1, glass: KEYS.dark, surround: trim, kind: 'round', w: 3.0, h: 3.9, sill: 0.1, bay: 4.2, minEdge: 4, skip: arc });
     windows(M, b.ring, { y0: y0 + 14.2, fh: 4.5, storeys: 1, glass: KEYS.glass, surround: trim, kind: 'flat', w: 1.4, h: 2.6, sill: 0.4, bay: 4.2, minEdge: 4 });
-    windows(M, b.ring, { y0: y0 + 4.2, fh: 5.0, storeys: 3, glass: KEYS.glass, surround: trim, kind: 'flat', w: 1.4, h: 2.8, sill: 0.4, bay: 4.2, minEdge: 4, skip: (e) => !arc(e), yMax: () => y0 + 18 });
     windows(M, b.ring, { y0: y0 + 1.2, fh: 2.8, storeys: 1, glass: KEYS.dark, kind: 'flat', w: 1.0, h: 1.4, sill: 0.4, bay: 4.2, minEdge: 4 });
     M.cap(roof, b.ring, top + 0.05);
+    // L3b: per arcade face (NE George / NW Queen / SW William): two tiers of round-arched bays on piers proud of the wall,
+    // corner pavilions that terminate each run, a one-storey-higher central tower (four engaged columns, three arched
+    // openings, pediment: triangular on Queen St, segmental on the secondary fronts) and a flight of steps on Queen St
+    const ef = (e) => { const f = frame(e.a, e.t); return dotE({ n: [f.v[0], f.v[1]] }, e.n) >= 0 ? f : frame(e.b, [-e.t[0], -e.t[1]]); };
+    const stack = (key, Fe, u0, u1, v0, v1, ya, yb) => { if (yb - ya > 0.05) M.box(key, Fe, u0, u1, v0, v1, ya, yb, { top: false }); };
+    const BAY = 4.2, PW = 4.4, TH = 8.4;
     for (const dir of [D_NE, D_NW, D_SW]) {
-      const Ff = faceF(b.ring, F, dir), half = 7;
-      M.box(sand, Ff, -half, half, -4, 0.45, y0 + 4, top + 4.5, { top: false });
-      M.box(trim, Ff, -half - 0.3, half + 0.3, -4, 0.55, top + 3.4, top + 4.5);
-      pediment(M, roof, sand, trim, Ff, half + 0.3, -4, 0.55, top + 4.5, 3.0);
-      for (const s of [-4.4, -1.5, 1.5, 4.4]) { const q = Ff.w(s, 0.5); M.arch(KEYS.glass, [q[0], top + 0.4, q[1]], Ff.u, Ff.v, 1.4, 2.8, 'round', 0.02); }
-      // the entrance stair and doors (centre)
-      const dc = Ff.w(0, 0.1); M.arch(KEYS.dark, [dc[0], y0 + 4.3, dc[1]], Ff.u, Ff.v, 3.2, 4.6, 'round', 0.06);
+      const es = E.filter((e) => dotE(e, dir) > 0.9 && e.l >= 14), main = es.reduce((m, e) => (!m || e.l > m.l ? e : m), null);
+      for (const e of es) {
+        const Fe = ef(e), l = e.l, gmin = Math.min(...[0, 0.5, 1].map((k) => L.groundY(...Fe.w(l * k, 1)))) - 0.6, isMain = e === main, mid = l / 2;
+        const pier = (u) => M.box(sand, Fe, u - 0.45, u + 0.45, 0, 1.6, y0 + 4, y0 + 14.2, { top: false });
+        // arcade run between the end pavilions, leaving the tower's width to the tower
+        const runs = isMain ? [[PW, mid - TH], [mid + TH, l - PW]] : [[PW, l - PW]];
+        for (const [r0, r1] of runs) {
+          const nb = Math.round((r1 - r0) / BAY); if (nb < 1) continue; const bw = (r1 - r0) / nb;
+          stack(sand2, Fe, r0 - 0.45, r1 + 0.45, -0.2, 1.7, gmin, y0 + 4);
+          for (let k = 0; k <= nb; k++) pier(r0 + k * bw);
+          for (let k = 0; k < nb; k++) {
+            const c = Fe.w(r0 + (k + 0.5) * bw, 0);
+            M.arch(KEYS.dark, [c[0], y0 + 4.3, c[1]], Fe.u, Fe.v, bw - 1.2, 4.7, 'round', 0.05);
+            M.arch(KEYS.dark, [c[0], y0 + 9.8, c[1]], Fe.u, Fe.v, bw - 1.2, 3.9, 'round', 0.05);
+          }
+          for (const y of [y0 + 9.5, y0 + 14.0]) M.box(trim, Fe, r0 - 0.5, r1 + 0.5, 0, 1.75, y, y + 0.4);
+        }
+        // corner pavilions
+        for (const [u0, u1] of [[0, PW], [l - PW, l]]) {
+          stack(sand2, Fe, u0, u1, -2, 1.3, gmin, y0 + 4);
+          M.box(sand, Fe, u0, u1, -2, 1.3, y0 + 4, top + 0.3, { top: false });
+          M.box(trim, Fe, u0 - 0.15, u1 + 0.15, -2, 1.55, top - 1.1, top + 0.4);
+          for (const y of [y0 + 9.5, y0 + 14]) M.box(trim, Fe, u0 - 0.1, u1 + 0.1, 0, 1.4, y, y + 0.35);
+          const c = Fe.w((u0 + u1) / 2, 0);
+          for (const [yy, h] of [[y0 + 4.5, 4.4], [y0 + 10, 3.7]]) M.arch(KEYS.dark, [c[0], yy, c[1]], Fe.u, Fe.v, 2.2, h, 'round', 1.35);
+          M.arch(KEYS.glass, [c[0], y0 + 14.8, c[1]], Fe.u, Fe.v, 1.4, 2.6, 'flat', 1.35);
+        }
+        if (!isMain) continue;
+        // central tower
+        const mp = Fe.w(mid, 0), Ft = frame(mp, [Fe.v[1], -Fe.v[0]]), nw = dir === D_NW, rise = nw ? 3.6 : 2.6, T = 2.4;
+        stack(sand2, Ft, -TH, TH, -2, T, gmin, y0 + 4);
+        M.box(sand, Ft, -TH, TH, -4, T, y0 + 4, top + 4.5, { top: false });
+        M.box(trim, Ft, -TH - 0.35, TH + 0.35, -4, T + 0.4, top + 3.3, top + 4.5);
+        M.box(trim, Ft, -TH - 0.25, TH + 0.25, -4, T + 0.3, y0 + 14.0, y0 + 14.9);
+        M.box(trim, Ft, -TH - 0.2, TH + 0.2, -4, T + 0.2, y0 + 9.5, y0 + 9.9);
+        const pe = nw ? 0 : 1;
+        if (pe === 0) pediment(M, roof, sand, trim, Ft, TH + 0.35, -4, T + 0.4, top + 4.5, rise);
+        else segPed(M, sand, Ft, TH + 0.35, -4, T + 0.4, top + 4.5, rise);
+        const colE = { a: Ft.w(-TH, 0), t: Ft.u, n: Ft.v, l: 2 * TH };
+        colonnade(M, colE, { s0: 1.5, s1: 2 * TH - 1.5, pitch: 4.6, d: T + 0.5, r: 0.5, y0: y0 + 4.2, y1: y0 + 14.0, key: trim, cap: trim, sides: 10 });
+        for (const s of [-4.6, 0, 4.6]) {
+          const q = Ft.w(s, T + 0.04);
+          M.arch(KEYS.dark, [q[0], y0 + 4.3, q[1]], Ft.u, Ft.v, 2.4, 4.6, 'round', 0.02);
+          M.arch(KEYS.glass, [q[0], y0 + 9.9, q[1]], Ft.u, Ft.v, 2.4, 3.6, 'round', 0.02);
+          M.arch(KEYS.glass, [q[0], top + 0.6, q[1]], Ft.u, Ft.v, 1.8, 3.2, 'round', 0.02);
+        }
+        if (nw) {   // the Queen St flight: granite steps across the three doorways
+          const g = L.groundY(...Ft.w(0, T + 3)), rs = y0 + 4.2 - g, n = Math.max(3, Math.min(14, Math.ceil(rs / 0.17)));
+          for (let k = 0; k < n; k++) M.box(gran, Ft, -6.8, 6.8, T, T + 0.45 * (n - k), g - 0.4, g + rs * (k + 1) / n);
+        }
+      }
     }
   }
   return { key: 'treasury', name: 'Treasury Building', ids, M };

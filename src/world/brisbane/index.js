@@ -28,6 +28,7 @@ import { buildBrisbaneStreet } from './furniture.js';
 import { buildBrisbaneBuildings } from './buildings.js';
 import { makeCrowdLayout, makeCrowdPool } from './crowd.js';
 import { makeTiles3d } from './tiles3d.js';
+import { buildMall } from './mall.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
 
@@ -331,6 +332,11 @@ export async function create(G) {
     timed('trees');
   }
 
+  // ---- Queen Street Mall detail: paving, planters, lamps, kiosks, the sky-roof canopy (mall.js; instanced, 5 draws) ----
+  let mall = null;
+  try { mall = buildMall(G, L, group); } catch (err) { console.warn('[bne mall] ' + (err && err.stack || err)); }
+  timed('mall');
+
   // ---- the edge of the map: tall invisible walls (the hills go on beyond it) ----------------------------------
   {
     const p = L.playable, b = { minX: p.minX - 30, maxX: p.maxX + 30, minZ: p.minZ - 30, maxZ: p.maxZ + 30 };
@@ -348,7 +354,8 @@ export async function create(G) {
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    stats: { chunks: chunks.length, ms, street: street.stats, buildings: bres.stats },
+    mall,
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
