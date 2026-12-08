@@ -41,7 +41,7 @@ export const TILES_PERF = {
 // unlit tiles -> our HDR units: gain = K * (sun's illuminance on the ground / pi + sky), see gainFor
 // (first guess, NOT calibrated against real Google tiles: with a mock tile of known albedo it came out ~1.5x
 // brighter than our lit ground at k 1, sky 1.6 in the game at midday, hence these)
-export const TILES_GAIN = { k: 0.17, sky: 0.6, min: 0.05 };   // (calibrated on real tiles: see below)
+export const TILES_GAIN = { k: 0.17, sky: 1.0, min: 0.15 };   // (calibrated on real tiles: day k 0.17; dusk and night 2026-12-08: sky 1.0, floor 0.15, see docs/brisbane/real-world-tiles.md)
 
 const _box = new THREE.Box3(), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
