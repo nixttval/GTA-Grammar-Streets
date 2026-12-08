@@ -30,6 +30,7 @@ import { makeCrowdLayout, makeCrowdPool } from './crowd.js';
 import { makeTiles3d } from './tiles3d.js';
 import { buildMall } from './mall.js';
 import { buildParkland } from './parkland.js';
+import { buildVicPark } from './vicpark.js';
 import { inShrine } from './landmarks/ids.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
@@ -328,6 +329,7 @@ export async function create(G) {
       all.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere();
       im.castShadow = true; im.receiveShadow = true; im.name = 'trees_far'; far.add(im);
     }
+    G.bneTrees = { foliage, variants, farGeo: far.children[0]?.geometry };   // (vicpark.js reuses the same family at a larger scale)
     G.lod?.splitGroup(trees, () => 'detail');
     G.lod?.splitGroup(far, () => 'far');
     if (!G.lod?.on) far.visible = false;   // (?lod=0: the full trees everywhere, no stand-ins inside them)
@@ -343,6 +345,9 @@ export async function create(G) {
   let parkland = null;
   try { parkland = buildParkland(G, L, group); } catch (err) { console.warn('[bne parkland] ' + (err && err.stack || err)); }
   timed('parkland');
+  let vicpark = null;
+  try { vicpark = buildVicPark(G, L, group); } catch (err) { console.warn('[bne vicpark] ' + (err && err.stack || err)); }
+  timed('vicpark');
 
   // ---- the edge of the map: tall invisible walls (the hills go on beyond it) ----------------------------------
   {
@@ -361,8 +366,8 @@ export async function create(G) {
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    mall, parkland,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, street: street.stats, buildings: bres.stats },
+    mall, parkland, vicpark,
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
