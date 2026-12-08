@@ -272,12 +272,12 @@ export function buildSouthBank(G, L, group) {
     for (let k = 0; k < N; k++) {
       const p0 = profile(k, W, HH), p1 = profile(k + 1, W, HH), pi0 = profile(k, W - 0.28, HH - 0.1), pi1 = profile(k + 1, W - 0.28, HH - 0.1);
       const v = (p, z) => [p[0], p[1], z];
-      A.quad(v(p0, -rl), v(p1, -rl), v(pi1, -rl), v(pi0, -rl), 0x6f8486);
-      A.quad(v(p0, rl), v(pi0, rl), v(pi1, rl), v(p1, rl), 0x6f8486);
-      A.quad(v(p0, -rl), v(p0, rl), v(p1, rl), v(p1, -rl), 0x7a8f90);
-      A.quad(v(pi0, -rl), v(pi1, -rl), v(pi1, rl), v(pi0, rl), 0x5f7476);
+      A.quad(v(p0, -rl), v(p1, -rl), v(pi1, -rl), v(pi0, -rl), 0x6a8683);
+      A.quad(v(p0, rl), v(pi0, rl), v(pi1, rl), v(p1, rl), 0x6a8683);
+      A.quad(v(p0, -rl), v(p0, rl), v(p1, rl), v(p1, -rl), 0x748f8b);
+      A.quad(v(pi0, -rl), v(pi1, -rl), v(pi1, rl), v(pi0, rl), 0x587570);
     }
-    for (const sg of [-1, 1]) { const x = sg * W, xi = sg * (W - 0.28); A.quad([x, -1.0, -rl], [xi, -1.0, -rl], [xi, 0, -rl], [x, 0, -rl], 0x6f8486); A.quad([x, -1.0, rl], [x, 0, rl], [xi, 0, rl], [xi, -1.0, rl], 0x6f8486); A.quad([x, -1.0, -rl], [x, 0, -rl], [x, 0, rl], [x, -1.0, rl], 0x7a8f90); A.quad([xi, -1.0, -rl], [xi, -1.0, rl], [xi, 0, rl], [xi, 0, -rl], 0x5f7476); }
+    for (const sg of [-1, 1]) { const x = sg * W, xi = sg * (W - 0.28); A.quad([x, -1.0, -rl], [xi, -1.0, -rl], [xi, 0, -rl], [x, 0, -rl], 0x6a8683); A.quad([x, -1.0, rl], [x, 0, rl], [xi, 0, rl], [xi, -1.0, rl], 0x6a8683); A.quad([x, -1.0, -rl], [x, 0, -rl], [x, 0, rl], [x, -1.0, rl], 0x748f8b); A.quad([xi, -1.0, -rl], [xi, -1.0, rl], [xi, 0, rl], [xi, 0, -rl], 0x587570); }
     // bougainvillea: a lumpy double sheet over the arch, 3 bands along the walk, magenta flowers over green leaves
     const BL = 1.95, BANDS = 2;
     const shell = (off, bias) => {
@@ -287,9 +287,9 @@ export function buildSouthBank(G, L, group) {
           const j = (kk * 7 + Math.round((z + 9) * 5) * 13 + off * 31) % 17, lump = 0.12 + 0.34 * ((j % 5) / 4), pr = profile(kk, W + 0.18 + lump * 0.8, HH + 0.1 + lump);
           return [pr[0], pr[1] - (kk === 0 || kk === N ? 0.8 : 0), z + (((j * 3) % 7) - 3) * 0.05];
         };
-        const cc = (kk, z) => { const j = (kk * 5 + Math.round((z + 9) * 5) * 11 + off * 19) % 23; return bougCol[(j + bias) % (j % 3 === 0 ? 6 : 4)]; };
+        const cc = (kk, z) => { const j = (kk * 5 + Math.round((z + 9) * 5) * 11 + off * 19) % 23; return bougCol[(j + bias) % (j % 2 === 0 ? 6 : 4)]; };
         const a = pt(k, zA), bq = pt(k + 1, zA), c = pt(k + 1, zB), d = pt(k, zB);
-        if (((k * 3 + b * 5 + off) % 9) === 0) continue;   // gaps: the ribs and the sky show through
+        if (((k * 3 + b * 5 + off) % 6) === 0) continue;   // gaps: the ribs and the sky show through
         const cA = cc(k, zA), cB = cc(k + 1, zB);
         A.tri(a, bq, c, cA); A.tri(a, c, d, cB);
         A.tri(a, c, bq, cB); A.tri(a, d, c, cA);   // (both faces: the shell is seen from under and above)
