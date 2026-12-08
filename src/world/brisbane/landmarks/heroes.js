@@ -227,26 +227,13 @@ function bayWin(M, e, s, o) {
   for (const f of [-0.33, 0.33]) { const m = F.w(f * o.W, vs * (P + 0.04)); M.quad(KEYS.dark, [m[0] - e.t[0] * 0.03, y + 0.5, m[1] - e.t[1] * 0.03], [m[0] + e.t[0] * 0.03, y + 0.5, m[1] + e.t[1] * 0.03], [m[0] + e.t[0] * 0.03, y + o.h - 0.6, m[1] + e.t[1] * 0.03], [m[0] - e.t[0] * 0.03, y + o.h - 0.6, m[1] - e.t[1] * 0.03], [n2[0], 0, n2[1]]); }
   M.hip(o.roof, F, -W, W, ...v(-0.1, P), y + o.h, y + o.h + 0.95, 0.22);
 }
-const blob = (M, key, cx, cy, cz, r, hh) => {
-  const P = (i, j) => { const th = i / 7 * 6.2832, ph = -Math.PI / 2 + j / 3 * Math.PI, rr = Math.cos(ph) * r; return [cx + Math.cos(th) * rr, cy + Math.sin(ph) * hh, cz + Math.sin(th) * rr]; };
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 7; i++) { const A = P(i, j), B = P(i + 1, j), C = P(i + 1, j + 1), D = P(i, j + 1), m = [(A[0] + C[0]) / 2 - cx, (A[1] + C[1]) / 2 - cy, (A[2] + C[2]) / 2 - cz]; if (j === 0) M.tri(key, A, C, D, m); else if (j === 2) M.tri(key, A, B, C, m); else M.quad(key, A, B, C, D, m); }
-};
-// a cocos palm (trunk and 10 quad fronds), a Moreton Bay fig (buttressed trunk, broad dark crown) and a Lone Pine (stacked cones)
+// a cocos palm (trunk and 10 quad fronds) and a Lone Pine (stacked cones)
 function palm(M, T, x, z, h, seed) {
   const g = T(x, z); M.cylinder('bark', x, z, 0.27, 0.17, g - 0.2, g + h, 7, true);
   for (let i = 0; i < 10; i++) {
     const a = i / 10 * 6.2832 + seed, c = [Math.cos(a), Math.sin(a)], tg = [-c[1], c[0]], P = (r, w, y) => [x + c[0] * r + tg[0] * w, g + h + y, z + c[1] * r + tg[1] * w], L = 3.4 + (i % 3) * 0.4;
     for (const sg of [1, -1]) M.quad('leaves|0x3a6128', P(0, 0, 0.2), P(L * 0.5, -0.6, 0.9), P(L, 0, -1.2), P(L * 0.5, 0.6, 0.9), [0, sg, 0]);
   }
-}
-function fig(M, T, x, z, sc, seed) {
-  const g = T(x, z), r = 1.1 * sc;
-  M.cylinder('bark', x, z, r * 1.6, r, g - 0.3, g + 1.6 * sc, 8, false); M.cylinder('bark', x, z, r, r * 0.8, g + 1.6 * sc, g + 5 * sc, 8, true);
-  const K = ['leaves|0x2c4a22', 'leaves|0x355a28'];
-  [[0, 0, 11, 6.2, 2.8], [4.2, 1.5, 9.4, 4.8, 2.4], [-3.8, 2.4, 9.6, 5.0, 2.4], [0.5, -4.2, 9.8, 4.8, 2.4]].forEach(([dx, dz, cy, rr, hh], k) => {
-    const a = seed + k, ox = dx * Math.cos(a) - dz * Math.sin(a), oz = dx * Math.sin(a) + dz * Math.cos(a);
-    blob(M, K[k % 2], x + ox * sc, g + cy * sc, z + oz * sc, rr * sc, hh * sc);
-  });
 }
 function pine(M, T, x, z, h) {
   const g = T(x, z); M.cylinder('bark', x, z, 0.35, 0.16, g - 0.2, g + h, 6, true);
@@ -596,11 +583,10 @@ function bgsSite(M, L) {
   }
   // the Administration Building's lawn pocket and the octagonal sandstone fountain east of it
   hedge([-321.6, -417.4], [-321.6, -428]); { const g = Ty(-318, -423); M.cylinder(STONE(), -318, -423, 0.7, 0.6, g - 0.2, g + 0.85, 8, true, Math.PI / 8); M.cylinder(STONE(), -318, -423, 0.25, 0.2, g + 0.85, g + 1.3, 8, true); }
-  // cocos palms (1918) on the north side of the drive and before the Main Building's east wing; Moreton Bay figs (1879 avenue's
-  // remnants) on its south side and at the oval's south-west entrance; four Lone Pines on the bank by the field gun (1978)
+  // cocos palms (1918) on the north side of the drive and before the Main Building's east wing; four Lone Pines on the bank
+  // by the field gun (1978). (The Moreton Bay figs are left to a tree pass that can use the map's makeTree trees.)
   [[-247, -417], [-241, -417.5], [-235, -417], [-229, -416.5]].forEach(([x, z], i) => palm(M, Ty, x, z, 11 + i % 3, i * 1.7));
   [[-355, -381], [-350, -380.5], [-345, -381], [-340, -380.5], [-335, -381]].forEach(([x, z], i) => palm(M, Ty, x, z, 10 + i % 3 * 1.5, i * 2.3));
-  [[-247, -392], [-238, -392.5], [-455, -490], [-448, -496]].forEach(([x, z], i) => fig(M, Ty, x, z, 0.95 + (i % 2) * 0.15, i * 1.3));
   [[-366, -370], [-371, -369], [-361, -368], [-368, -364]].forEach(([x, z], i) => pine(M, Ty, x, z, 13 + i));
   // the terrace wall below the School House's west entry
   wallAlong([[-478.5, -411], [-478.5, -392]], tuff, 1.1, 0.4, null);
