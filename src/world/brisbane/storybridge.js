@@ -8,6 +8,7 @@
 // landmark seen across the water, so there are no colliders, and since the game draws no ground out there the two banks are small
 // embankment blocks of its own (the OSM at-grade roads / terrain stop at x 1328).
 //   structure  one merged vertex-coloured mesh: piers, truss (chords, verticals, diagonals, sway bracing), deck, footpaths, railings
+//   lights     one unlit HDR mesh of thin LED strips (top/bottom chords, tower posts + portals, deck edge); colour follows tod glow.fixtures: off and not drawn by day
 //   banks      one small mesh: the two bank blocks the abutments stand on
 import * as THREE from 'three';
 
@@ -128,11 +129,34 @@ export function buildStoryBridge(G, L, group) {
   };
   bank(-360, -104, 22, GRASS);       // Fortitude Valley cliff top (~22 m)
   bank(158, 470, GS, GRASS);         // Kangaroo Point
+  // ---- night lights: thin emissive LED strips on the top chords, tower posts and portals, the deck edge (one unlit mesh) ----
+  // (no real lights: an unlit material whose colour follows preset.glow.fixtures, so it is off (and not drawn) by day and on at sunset / night)
+  const Lt = Acc(), LW = 0xfff1d6, LB = 0x9cc4ff, LP = 0xd9a8ff;
+  for (let i = 0; i < KEY.length - 1; i++) for (const sx of [-1, 1]) {
+    const a = KEY[i], b = KEY[i + 1], x = sx * (TX + 0.0);
+    member(Lt, LW, [x, topY(a) + 1.25, a], [x, topY(b) + 1.25, b], 0.5, 0.3);                   // top chord
+    member(Lt, LB, [x, deckY(a) - 0.4 - 0.9, a], [x, deckY(b) - 0.4 - 0.9, b], 0.4, 0.3);       // bottom chord (under, clear of the deck)
+  }
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < st.length; i++) {      // verticals: a strip on the outer face of each post
+      const z = st[i], near = Math.abs(z - tower(z)) < 14, ox = sx * (TX + (near ? 1.35 : 0.7));
+      const near0 = Math.abs(z - tower(z)) < 0.5;
+      member(Lt, near0 ? LP : LB, [ox, deckY(z) + 1.8, z], [ox, topY(z) - 0.5, z], near0 ? 0.5 : 0.28, 0.28);
+    }
+    for (let i = 0; i < dz.length - 1; i++) member(Lt, LW, [sx * (HALF + 0.2), deckY(dz[i]) - 0.2, dz[i]], [sx * (HALF + 0.2), deckY(dz[i + 1]) - 0.2, dz[i + 1]], 0.3, 0.3);   // deck edge
+  }
+  for (const zt of ZT) {   // portal outline at each tower: the tops and the cross bracing, face-on from the river
+    for (const f of [0.18, 0.45, 0.72, 0.97]) { const yb = deckY(zt) + 5.5 + (topY(zt) - deckY(zt) - 6) * f * 0.97; member(Lt, LP, [-TX, yb + 0.9, zt - 1.5], [TX, yb + 0.9, zt - 1.5], 0.4, 0.3); }
+    for (const sx of [-1, 1]) member(Lt, LP, [sx * TX, topY(zt) + 1.8, zt - 1.5], [sx * TX, topY(zt) + 1.8, zt + 1.5], 0.7, 0.5);   // tower-head beacons
+  }
   // ---- assemble ----
   const out = new THREE.Group(); out.name = 'bne_storybridge'; out.position.set(X0, 0, 0); out.rotation.y = TILT; group.add(out);
   const mk = (geo, m, name) => { const mesh = new THREE.Mesh(geo, m); mesh.name = name; mesh.castShadow = false; mesh.receiveShadow = false; out.add(mesh); stats.draws++; stats.tris += geo.attributes.position.count / 3; return mesh; };
   mk(S.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.25 }), 'storybridge_structure');
   mk(B.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), 'storybridge_banks');
+  const lm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }); lm.color.setRGB(3.2, 3.2, 3.2);   // HDR: past the bloom threshold
+  mk(Lt.geo(), lm, 'storybridge_lights').frustumCulled = false;
+  if (G.tod) G.tod.bindColor(lm, 'fixtures'); else lm.visible = false;
   stats.members = Math.round(S.tris() / 12);
   stats.tris = Math.round(stats.tris); stats.ms = Math.round(performance.now() - t0);
   return { group: out, stats };
