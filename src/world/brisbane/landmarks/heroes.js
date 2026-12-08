@@ -694,7 +694,7 @@ function treasury(L, byId) {
 // ---- 2. Land Administration Building (1905-06, Edwardian Baroque): rusticated two-storey base, giant Ionic colonnade
 // over two storeys on the Queens Gardens / George / William faces, pavilions with open segmental pediments
 function lands(L, byId) {
-  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#d8c4a0'), trim = KEYS.stone('#e5d7b8'), rust = KEYS.stone('#cdb88f'), gran = KEYS.granite('#7f7b78'), roof = KEYS.iron('#7d7f80');
+  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#d8c4a0'), trim = KEYS.stone('#e5d7b8'), col = KEYS.stone('#f3ecd8'), rust = KEYS.stone('#cdb88f'), gran = KEYS.granite('#7f7b78'), roof = KEYS.iron('#7d7f80');
   for (const b of byId.get(20588068) || []) {
     ids.add(b.id);
     const F = obbFrame(b.ring), E = edgesOf(b.ring), y0 = b.y0, top = y0 + 24, yc0 = y0 + 10, yc1 = y0 + 20.8;
@@ -709,7 +709,7 @@ function lands(L, byId) {
     windows(M, b.ring, { y0: yc0 + 0.6, fh: 5.2, storeys: 2, glass: KEYS.dark, surround: trim, kind: 'flat', w: 1.7, h: 3.7, sill: 0.4, bay: 3.6, minEdge: 3.6, skip: (e) => !main(e) });
     windows(M, b.ring, { y0: yc0 + 0.6, fh: 5.2, storeys: 2, glass: KEYS.glass, surround: trim, kind: 'flat', w: 1.4, h: 3.0, sill: 0.4, bay: 3.8, minEdge: 3.6, skip: (e) => main(e) });
     for (const e of E) if (main(e)) {
-      colonnade(M, e, { pitch: 3.6, d: 0.95, r: 0.42, y0: yc0 + 0.35, y1: yc1, key: sand, cap: trim, s0: 1.2, s1: e.l - 1.2 });
+      colonnade(M, e, { pitch: 3.6, d: 0.95, r: 0.42, y0: yc0 + 0.35, y1: yc1, key: col, cap: trim, s0: 1.2, s1: e.l - 1.2 });
       M.quad(trim, [e.a[0] + e.n[0] * 0.5, y0 + 15.4, e.a[1] + e.n[1] * 0.5], [e.b[0] + e.n[0] * 0.5, y0 + 15.4, e.b[1] + e.n[1] * 0.5], [e.b[0] + e.n[0] * 0.5, y0 + 15.9, e.b[1] + e.n[1] * 0.5], [e.a[0] + e.n[0] * 0.5, y0 + 15.9, e.a[1] + e.n[1] * 0.5], [e.n[0], 0, e.n[1]]);
     }
     M.cap(roof, b.ring, top + 0.05);
@@ -717,7 +717,7 @@ function lands(L, byId) {
       const Ff = faceF(b.ring, F, dir);
       M.box(sand, Ff, -w, w, -3, pr, b.base + 0.5, top, { top: false });
       M.box(rust, Ff, -w - 0.2, w + 0.2, -3, pr + 0.2, y0 + 1, yc0);
-      for (const s of [-w + 1.3, -w / 3, w / 3, w - 1.3]) colonnade(M, { a: Ff.w(s, 0), t: Ff.u, n: Ff.v, l: 0.01 }, { pitch: 1, d: pr + 0.3, r: 0.42, y0: yc0 + 0.35, y1: yc1, key: sand, cap: trim, s0: 0, s1: 0.01 });
+      for (const s of [-w + 1.3, -w / 3, w / 3, w - 1.3]) colonnade(M, { a: Ff.w(s, 0), t: Ff.u, n: Ff.v, l: 0.01 }, { pitch: 1, d: pr + 0.3, r: 0.42, y0: yc0 + 0.35, y1: yc1, key: col, cap: trim, s0: 0, s1: 0.01 });
       segPed(M, trim, Ff, w + 0.4, -1, pr + 0.9, top, 3.2);
       const dc = Ff.w(0, pr + 0.02); M.arch(KEYS.dark, [dc[0], y0 + 1.3, dc[1]], Ff.u, Ff.v, 2.6, 4.8, 'round', 0.08);
       // the sculpture group (mining and agriculture): a few blocks on the pediment
