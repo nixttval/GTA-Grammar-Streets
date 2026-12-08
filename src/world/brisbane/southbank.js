@@ -158,8 +158,8 @@ export function buildSouthBank(G, L, group) {
   // gondolas: enclosed capsule cabins (white/glass tint), hung from the rim, kept upright every frame
   const gg = (() => {
     const A = Acc();
-    A.add(CYL8, M4(0, -1.35, 0, 0, 2.5, 2.0, 2.5), 0xf4f6f6);                                    // cabin body
-    A.add(CYL8, M4(0, -1.35, 0, 0, 2.54, 0.9, 2.54), 0x6aa0b6);                                   // glazing band
+    A.add(CYL6, M4(0, -1.35, 0, 0, 2.5, 2.0, 2.5), 0xf4f6f6);                                    // cabin body
+    A.add(CYL6, M4(0, -1.35, 0, 0, 2.54, 0.9, 2.54), 0x6aa0b6);                                   // glazing band
     A.add(new THREE.CylinderGeometry(0.2, 1.25, 0.45, 8), M4(0, -0.12, 0), 0xe0e4e6);             // roof cap
     A.add(CYL4, M4(0, -2.45, 0, 0, 2.2, 0.2, 2.2), 0x8d9396);                                     // floor
     A.add(BOX, M4(0, 0.45, 0, 0, 0.12, 0.7, 0.12), 0x9aa2a4);                                      // hanger
@@ -297,14 +297,14 @@ export function buildSouthBank(G, L, group) {
       // bougainvillea: broken masses of small clumps (0.4-0.9 m) of magenta flowers and green leaves clinging to the upper rib, sky gaps between
       {
         const patch = 0.5 + 0.5 * Math.sin(i * 0.9 + 1.3) * Math.sin(i * 0.31);   // coherent thin/thick stretches along the walk
-        const nS = Math.round(2 + 6 * patch * (0.5 + rnd()));
+        const nS = Math.round(1 + 2.6 * patch * (0.5 + rnd()));
         for (let c = 0; c < nS; c++) {
-          const a0 = Math.PI * (0.5 + (rnd() - 0.5) * (rnd() < 0.3 ? 1.4 : 0.6)), z0 = (rnd() + rnd() + rnd() - 1.5) * 1.3, nb = 3 + Math.floor(rnd() * 3);
+          const a0 = Math.PI * (0.5 + (rnd() - 0.5) * (rnd() < 0.3 ? 1.4 : 0.6)), z0 = (rnd() + rnd() + rnd() - 1.5) * 1.2, nb = 4 + Math.floor(rnd() * 3);
           const mag = rnd() < 0.2 + 0.55 * Math.sin(Math.min(Math.PI * 0.86, Math.max(Math.PI * 0.14, a0)));   // flowers over the top, leaves lower down
           for (let q = 0; q < nb; q++) {
-            const ta = Math.min(Math.PI * 0.86, Math.max(Math.PI * 0.14, a0 + (rnd() - 0.5) * 0.28)), off = 0.02 + rnd() * 0.3, z = z0 + (rnd() - 0.5) * 0.9;
+            const ta = Math.min(Math.PI * 0.86, Math.max(Math.PI * 0.14, a0 + (rnd() - 0.5) * 0.28)), off = 0.02 + rnd() * 0.3, z = z0 + (rnd() - 0.5) * 1.0;
             cp.set(-Math.cos(ta) * (W + off), Math.sin(ta) * (HH + off * 0.6), z).applyMatrix4(bm);
-            const sz = 0.4 + rnd() * 0.5;
+            const sz = 0.45 + rnd() * 0.5;
             cq.setFromEuler(ce.set(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28)); cs.set(sz, sz * (0.6 + rnd() * 0.4), sz * (0.8 + rnd() * 0.3));
             clumpM.push(new THREE.Matrix4().compose(cp.clone(), cq.clone(), cs.clone()));
             const pal = (mag ? rnd() < 0.8 : rnd() < 0.15) ? MAG : GRN;
@@ -350,7 +350,7 @@ export function buildSouthBank(G, L, group) {
           if (Math.abs(dy) > 3) { prev = null; continue; }
           cyl(S, RC, x, y - 0.1, z, 0.04, 1.15, CYL4);
           if (prev && Math.hypot(x - prev.x, z - prev.z) < STEP * 1.6) {
-            beam(S, RC, [prev.x, prev.y + 1.08, prev.z], [x, y + 1.08, z], 0.07); beam(S, RC, [prev.x, prev.y + 0.55, prev.z], [x, y + 0.55, z], 0.035); beam(S, RC, [prev.x, prev.y + 0.15, prev.z], [x, y + 0.15, z], 0.03);
+            beam(S, RC, [prev.x, prev.y + 1.08, prev.z], [x, y + 1.08, z], 0.07); beam(S, RC, [prev.x, prev.y + 0.55, prev.z], [x, y + 0.55, z], 0.035);
           }
           prev = { x, y, z }; stats.rails++;
         }
@@ -436,19 +436,20 @@ export function buildSouthBank(G, L, group) {
   // ---- assemble ----
   const out = new THREE.Group(); out.name = 'bne_southbank'; group.add(out);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 });
-  const count = (geo, n = 1) => { stats.draws++; stats.tris += (geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3) * n; };
-  { const g = S.geo(), m = new THREE.Mesh(g, mat); m.name = 'southbank_structure'; m.castShadow = true; m.receiveShadow = true; out.add(m); count(g); }
-  if (waterGeo) { const wm = new THREE.MeshPhysicalMaterial({ color: 0x1fb5c4, roughness: 0.05, metalness: 0, clearcoat: 0.4, transparent: true, opacity: 0.88 }); const m = new THREE.Mesh(waterGeo, wm); m.name = 'streets_beach_water'; m.receiveShadow = true; out.add(m); count(waterGeo); }
+  stats.by = {};
+  const count = (geo, n = 1, tag = 'x') => { const t = (geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3) * n; stats.draws++; stats.tris += t; stats.by[tag] = Math.round((stats.by[tag] || 0) + t); };
+  { const g = S.geo(), m = new THREE.Mesh(g, mat); m.name = 'southbank_structure'; m.castShadow = true; m.receiveShadow = true; out.add(m); count(g, 1, 'structure'); }
+  if (waterGeo) { const wm = new THREE.MeshPhysicalMaterial({ color: 0x1fb5c4, roughness: 0.05, metalness: 0, clearcoat: 0.4, transparent: true, opacity: 0.88 }); const m = new THREE.Mesh(waterGeo, wm); m.name = 'streets_beach_water'; m.receiveShadow = true; out.add(m); count(waterGeo, 1, 'water'); }
   {
-    const g = rimAcc.geo(), m = new THREE.Mesh(g, mat); m.name = 'wheel_rim'; m.castShadow = true; m.receiveShadow = true; rot.add(m); count(g);
-    out.add(wheelGroup); count(gg, NG); wheelGroup.updateMatrixWorld(true);
+    const g = rimAcc.geo(), m = new THREE.Mesh(g, mat); m.name = 'wheel_rim'; m.castShadow = true; m.receiveShadow = true; rot.add(m); count(g, 1, 'rim');
+    out.add(wheelGroup); count(gg, NG, 'gondolas'); wheelGroup.updateMatrixWorld(true);
     // colliders: the feet were added above; the hub area is above head height
   }
-  if (arbMesh) { out.add(arbMesh); count(arbMesh.geometry, nArb); }
-  if (arbClumps) { out.add(arbClumps); count(arbClumps.geometry, arbClumps.count); }
+  if (arbMesh) { out.add(arbMesh); count(arbMesh.geometry, nArb, 'ribs'); }
+  if (arbClumps) { out.add(arbClumps); count(arbClumps.geometry, arbClumps.count, 'clumps'); }
   if (figL.length) {
     const trees = new THREE.Group(); trees.name = 'southbank_figs'; out.add(trees);
-    for (const { geo, mat: m } of TV.variants[1]) { const im = new THREE.InstancedMesh(geo, m, figL.length); figL.forEach((mm, i) => im.setMatrixAt(i, mm)); im.castShadow = true; im.receiveShadow = true; im.name = 'southbank_figs'; im.computeBoundingSphere(); trees.add(im); count(geo, figL.length); }
+    for (const { geo, mat: m } of TV.variants[1]) { const im = new THREE.InstancedMesh(geo, m, figL.length); figL.forEach((mm, i) => im.setMatrixAt(i, mm)); im.castShadow = true; im.receiveShadow = true; im.name = 'southbank_figs'; im.computeBoundingSphere(); trees.add(im); count(geo, figL.length, 'figs'); }
     if (TV.farGeo) {
       const far = new THREE.Group(); far.name = 'southbank_figs_far'; out.add(far);
       const im = new THREE.InstancedMesh(TV.farGeo, TV.foliage.mat, figL.length); figL.forEach((mm, i) => im.setMatrixAt(i, mm)); im.castShadow = true; im.receiveShadow = true; im.name = 'southbank_figs_far'; im.computeBoundingSphere(); far.add(im); stats.draws++;
@@ -463,7 +464,7 @@ export function buildSouthBank(G, L, group) {
     for (let i = 0; i < 9; i++) fr(i / 9 * 6.2832, 0xffffff);
     const pg = P.geo(); pg.deleteAttribute('color');
     const im = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), palmL.length);
-    palmL.forEach((mm, i) => { im.setMatrixAt(i, mm); im.setColorAt(i, palmC[i]); }); im.instanceColor.needsUpdate = true; im.name = 'southbank_palms'; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); out.add(im); count(pg, palmL.length);
+    palmL.forEach((mm, i) => { im.setMatrixAt(i, mm); im.setColorAt(i, palmC[i]); }); im.instanceColor.needsUpdate = true; im.name = 'southbank_palms'; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); out.add(im); count(pg, palmL.length, 'palms');
   }
   try { followSun(G, out); } catch (e) { /* (node test: no scene) */ }
   stats.tris = Math.round(stats.tris); stats.ms = Math.round(performance.now() - t0);
