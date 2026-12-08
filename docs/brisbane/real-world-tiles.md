@@ -171,6 +171,13 @@ positive value means their wall is outside ours. Measured: George Street 0.22, -
 -1.37 and a 13.8 m outlier (a podium or awning in the ray); Brisbane Grammar School never settled. No consistent sign:
 there is no horizontal shift to correct, only +-1-3 m of OSM and mesh scatter.
 
+**Re-check, 2026-12-08 (real tiles, 960x540).** Mean sRGB luminance of the rendered lower half of Full George was 0.246
+against 0.289 for the visible tiles' own textures (gain 2, no blown-out pixels: 0.04 % above 0.95). `fitDY` at the two
+river points read the tiles' water at Y +0.15 and +0.12 with `TILES_DY` -38.0, against `WATER_Y` +0.3: a 0.15 m
+difference, so -38.0 stands. (Its `suggestedDY` compares with the river bed, -2.5, and reads -40.6 there: ignore it at
+river points.) The wall check did not settle in that run. The credit line showed in every shot (Cesium ion logo, Google
+Maps, "Google; Vexcel Imaging US, Inc."). `BUILD_TOKEN_MODE` is 'background'.
+
 Expect a metre or so either way. Google's tiles carry their own error, and OSM outlines are not survey-grade.
 
 ## 6. Terms (read before shipping)
@@ -197,3 +204,5 @@ This summarises `docs/brisbane/landmarks/tile-terms.md`, which has the quotes an
     under that.
 
   Decide both before enabling the build token on the public site.
+
+**Decision, 2026-12-08:** `BUILD_TOKEN_MODE` is back to `'off'`. Day gain, the credit line and the vertical datum are verified on real tiles, but the night/dusk gain (floor `TILES_GAIN.min` 0.05) and a settled horizontal residual are not. Before enabling `'background'`: run `__tod('night')` with real tiles in Background mode and confirm the tiles are neither black nor brighter than our scene, re-run `checkHorizontal` with longer waits on 2-3 towers, and consider an errorTarget or tile budget for Background (about 2500 Google tile requests for 4 viewpoints; every visitor uses the owner's quota).

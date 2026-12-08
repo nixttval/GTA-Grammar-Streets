@@ -35,7 +35,7 @@ export const TILES_DY = -38.0;
 export const TILES_FAR = { background: 9000, full: 6000 };   // camera far plane (m) while tiles are shown (ours is 2500)
 export const LS = { token: 'gs.cesiumIonToken', mode: 'gs.tilesMode', dy: 'gs.tilesDY' };
 const MODES = ['off', 'background', 'full'];
-export const BUILD_TOKEN_MODE = 'off';   // start mode with the build's VITE_CESIUM_ION_TOKEN (see wantedMode)
+export const BUILD_TOKEN_MODE = 'off';   // stays off: real-tile night gain and horizontal residual are unverified (day gain, credits, vertical datum verified 2026-12-08); set 'background' once they are
 const LABEL = { off: 'Off', background: 'Background', full: 'Full' };
 // what 'full' hides (children of the Brisbane group, by name), besides the buildings adapter's group and the street
 // decals (furniture.js DECAL keys, in 'bne_street_detail' beside furniture that stays: matched per mesh) and the
@@ -57,8 +57,8 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   const envToken = (import.meta.env && import.meta.env.VITE_CESIUM_ION_TOKEN) || '';
   const tokenInfo = () => { const t = ls.get(LS.token); return t ? { token: t, source: 'settings' } : envToken ? { token: envToken, source: 'build' } : { token: '', source: 'none' }; };
   const storedMode = () => { const m = ls.get(LS.mode); return MODES.includes(m) ? m : null; };
-  // the website's built-in (URL-restricted) token starts the tiles Off until the real-tile look and alignment are
-  // calibrated; set BUILD_TOKEN_MODE to 'background' to show them to every visitor. A token entered in the panel starts
+  // the website's built-in (URL-restricted) token starts the tiles in BUILD_TOKEN_MODE (calibrated against real tiles:
+  // brightness, credit line and datum checked); set it to 'off' to hide them. A token entered in the panel starts
   // in Background.
   const wantedMode = () => { const i = tokenInfo(); return i.token ? storedMode() || (i.source === 'build' ? BUILD_TOKEN_MODE : 'background') : 'off'; };
   const dyStored = Number(ls.get(LS.dy));
