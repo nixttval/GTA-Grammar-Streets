@@ -8,11 +8,11 @@ const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _nm = new THREE.Matrix
 // Growable typed-array storage (was JS arrays of doubles: ~1 s of pushes + GC and a second copy at build()). Positions and
 // normals stay float64 until build() so tri()'s winding / degenerate tests see exactly the values the arrays held; uv and
 // colour are only ever written, so they are stored as float32 straight away (build() rounded them the same way).
-const grow = (a, need, Ctor) => { let n = a.length || 64; while (n < need) n *= 2; const b = new Ctor(n); b.set(a); return b; };
+const grow = (a, need, Ctor) => { let n = a.length || 64; while (n < need) n *= 4; const b = new Ctor(n); b.set(a); return b; };
 
 export class Buf {
   constructor({ uv = false, color = false } = {}) {
-    this.p = new Float64Array(192); this.n = new Float64Array(192); this.i = new Uint32Array(192); this.ni = 0;
+    this.p = new Float32Array(192); this.n = new Float32Array(192); this.i = new Uint32Array(192); this.ni = 0;
     this.uvOn = !!uv; this.cOn = !!color;
     this.uv = uv ? new Float32Array(128) : null; this.c = color ? new Float32Array(256) : null;
     this.count = 0;
@@ -21,7 +21,7 @@ export class Buf {
   }
   v(x, y, z, nx = 0, ny = 1, nz = 0, u = 0, w = 0) {
     const k = this.count, o = k * 3;
-    if (o + 3 > this.p.length) { this.p = grow(this.p, o + 3, Float64Array); this.n = grow(this.n, o + 3, Float64Array); }
+    if (o + 3 > this.p.length) { this.p = grow(this.p, o + 3, Float32Array); this.n = grow(this.n, o + 3, Float32Array); }
     const p = this.p, n = this.n;
     p[o] = x; p[o + 1] = y; p[o + 2] = z; n[o] = nx; n[o + 1] = ny; n[o + 2] = nz;
     if (this.uvOn) { if (k * 2 + 2 > this.uv.length) this.uv = grow(this.uv, k * 2 + 2, Float32Array); this.uv[k * 2] = u; this.uv[k * 2 + 1] = w; }
@@ -79,7 +79,7 @@ export class Buf {
     } else {
       // the same arithmetic as Vector3.applyMatrix4 / applyMatrix3 / normalize, written straight into the buffers
       const need = (base + nv) * 3;
-      if (need > this.p.length) { this.p = grow(this.p, need, Float64Array); this.n = grow(this.n, need, Float64Array); }
+      if (need > this.p.length) { this.p = grow(this.p, need, Float32Array); this.n = grow(this.n, need, Float32Array); }
       const P = this.p, N = this.n, pa = pos.array, na = nor.array;
       const e = m ? m.elements : null, f = m ? _nm.elements : null;
       for (let k = 0, o = base * 3; k < nv; k++, o += 3) {
@@ -121,12 +121,12 @@ export class Buf {
   get tris() { return this.ni / 3; }
   build() {
     const g = new THREE.BufferGeometry(), nv = this.count;
-    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(this.p.subarray(0, nv * 3)), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(this.n.subarray(0, nv * 3)), 3));
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, nv * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.n.slice(0, nv * 3), 3));
     if (this.uvOn) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.slice(0, nv * 2), 2));
     if (this.cOn) g.setAttribute('color', new THREE.BufferAttribute(this.c.slice(0, nv * 4), 4));
     const ix = this.i.subarray(0, this.ni);
-    g.setIndex(new THREE.BufferAttribute(nv > 65535 ? ix.slice() : Uint16Array.from(ix), 1));
+    g.setIndex(new THREE.BufferAttribute(nv > 65535 ? ix.slice() : new Uint16Array(ix), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
