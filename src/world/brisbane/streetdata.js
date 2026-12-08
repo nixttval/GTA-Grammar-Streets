@@ -88,6 +88,7 @@ const TAU = Math.PI * 2;
 const wrapPi = (a) => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
 const hash1 = (n) => { let h = (Math.floor(n) * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
+const EMPTY = [];
 // a uniform grid of items keyed by their bounding boxes
 function makeGrid(size) {
   const m = new Map(), key = (i, j) => i * 65536 + j;
@@ -95,16 +96,21 @@ function makeGrid(size) {
     add(item, x0, z0, x1, z1) {
       for (let i = Math.floor(x0 / size); i <= Math.floor(x1 / size); i++) for (let j = Math.floor(z0 / size); j <= Math.floor(z1 / size); j++) { const k = key(i, j); let l = m.get(k); if (!l) m.set(k, (l = [])); l.push(item); }
     },
+    // the items of the cells the circle's box touches, each once, in first-seen order (an array: one cell is returned as is)
     near(x, z, r) {
+      const i0 = Math.floor((x - r) / size), i1 = Math.floor((x + r) / size), j0 = Math.floor((z - r) / size), j1 = Math.floor((z + r) / size);
+      if (i0 === i1 && j0 === j1) return m.get(key(i0, j0)) || EMPTY;
       const out = new Set();
-      for (let i = Math.floor((x - r) / size); i <= Math.floor((x + r) / size); i++) for (let j = Math.floor((z - r) / size); j <= Math.floor((z + r) / size); j++) { const l = m.get(key(i, j)); if (l) for (const it of l) out.add(it); }
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = m.get(key(i, j)); if (l) for (let a = 0; a < l.length; a++) out.add(l[a]); }
       return out;
     },
   };
 }
-const segDist = (x, z, ax, az, bx, bz) => {
+// the same, the parameter t left in segT (no array per call)
+let segT = 0;
+const segD = (x, z, ax, az, bx, bz) => {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-12, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
-  return [Math.hypot(x - ax - dx * t, z - az - dz * t), t];
+  segT = t; return Math.hypot(x - ax - dx * t, z - az - dz * t);
 };
 
 const MAJOR = /^(motorway|trunk|primary|secondary)(_link)?$|^busway$/;
@@ -167,15 +173,15 @@ export function makeStreetData(src) {
     let best = null, bd = reach;
     for (const [ri, k] of rgrid.near(x, z, reach)) {
       if (filter && !filter(roads[ri])) continue;
-      const p = roadsL[ri].pts, [d, t] = segDist(x, z, p[k][0], p[k][1], p[k + 1][0], p[k + 1][1]);
-      if (d < bd) { bd = d; const dx = p[k + 1][0] - p[k][0], dz = p[k + 1][1] - p[k][1]; best = { ri, info: roads[ri], d, x: p[k][0] + dx * t, z: p[k][1] + dz * t, heading: Math.atan2(dx, dz), seg: k, t }; }
+      const p = roadsL[ri].pts, d = segD(x, z, p[k][0], p[k][1], p[k + 1][0], p[k + 1][1]);
+      if (d < bd) { const t = segT; bd = d; const dx = p[k + 1][0] - p[k][0], dz = p[k + 1][1] - p[k][1]; best = { ri, info: roads[ri], d, x: p[k][0] + dx * t, z: p[k][1] + dz * t, heading: Math.atan2(dx, dz), seg: k, t }; }
     }
     return best;
   };
   // the lane frame of road ri at (x, z): nearest segment of that road only
   const laneFrame = (ri, x, z) => {
     const R = roads[ri], p = roadsL[ri].pts; let bd = Infinity, bk = 0, bt = 0;
-    for (let k = 0; k + 1 < p.length; k++) { const [d, t] = segDist(x, z, p[k][0], p[k][1], p[k + 1][0], p[k + 1][1]); if (d < bd) { bd = d; bk = k; bt = t; } }
+    for (let k = 0; k + 1 < p.length; k++) { const d = segD(x, z, p[k][0], p[k][1], p[k + 1][0], p[k + 1][1]); if (d < bd) { bd = d; bk = k; bt = segT; } }
     const dx = p[bk + 1][0] - p[bk][0], dz = p[bk + 1][1] - p[bk][1], h = Math.atan2(dx, dz), fx = p[bk][0] + dx * bt, fz = p[bk][1] + dz * bt;
     const s = (x - fx) * Math.cos(h) - (z - fz) * Math.sin(h), across = R.width / 2 - s;
     const li = Math.floor((across - R.x0) / R.laneW), lane = li >= 0 && li < R.n ? li : -1;
@@ -365,8 +371,9 @@ export function makeStreetData(src) {
     let best = null, bd = reach;
     for (const [run, i] of kgrid.near(x, z, reach)) {
       if (filter && !filter(run)) continue;
-      const P = run.pts, [d, t] = segDist(x, z, P[i * 2], P[i * 2 + 1], P[i * 2 + 2], P[i * 2 + 3]);
+      const P = run.pts, d = segD(x, z, P[i * 2], P[i * 2 + 1], P[i * 2 + 2], P[i * 2 + 3]);
       if (d < bd) {
+        const t = segT;
         bd = d; const ax = P[i * 2], az = P[i * 2 + 1], dx = P[i * 2 + 2] - ax, dz = P[i * 2 + 3] - az;
         best = { run, s: run.s[i] + (run.s[i + 1] - run.s[i]) * t, d, x: ax + dx * t, z: az + dz * t, side: (x - ax) * dz - (z - az) * dx >= 0 ? 1 : -1 };
       }
@@ -645,7 +652,7 @@ export function makeStreetData(src) {
   // ---- building fronts (critique A4): what each footprint edge faces ---------------------------------------------
   const B = map.buildings, pathsG = makeGrid(32), mall = (map.paths || []).filter((p) => p.cls === 'pedestrian');
   mall.forEach((p) => { for (let k = 0; k + 1 < p.pts.length; k++) { const [ax, az] = p.pts[k], [bx, bz] = p.pts[k + 1]; pathsG.add([p, k], Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz)); } });
-  const nearestMall = (x, z, reach) => { let best = null, bd = reach; for (const [p, k] of pathsG.near(x, z, reach)) { const [d] = segDist(x, z, p.pts[k][0], p.pts[k][1], p.pts[k + 1][0], p.pts[k + 1][1]); if (d < bd) { bd = d; best = p; } } return best; };
+  const nearestMall = (x, z, reach) => { let best = null, bd = reach; for (const [p, k] of pathsG.near(x, z, reach)) { const d = segD(x, z, p.pts[k][0], p.pts[k][1], p.pts[k + 1][0], p.pts[k + 1][1]); if (d < bd) { bd = d; best = p; } } return best; };
   const frontsBy = new Array(B.length), fgrid = makeGrid(32), bgridF = makeGrid(32), CHECK = new Set([0.75, 1.75, 3.25, 5.25, 8.25, 12.25, 18.25]);
   const inRing = (x, z, r) => { let c = false; for (let k = 0, m = r.length - 1; k < r.length; m = k++) { const a = r[k], b = r[m]; if ((a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   // (raised parts and canopies hang over the street or a podium: they do not block)

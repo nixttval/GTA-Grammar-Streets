@@ -161,6 +161,12 @@ export function planBuildings(G, L, SD) {
   return plan;
 }
 
+// a growable float32 run (the flat builder's scratch: values reach a Float32Array in the end anyway)
+class Acc {
+  constructor() { this.a = new Float32Array(256); this.length = 0; }
+  room(k) { const need = this.length + k; if (need > this.a.length) { let n = this.a.length; while (n < need) n *= 2; const b = new Float32Array(n); b.set(this.a.subarray(0, this.length)); this.a = b; } }
+}
+
 // ---- the flat builder -------------------------------------------------------------------------------------------
 // entries: plan entries; each drawn in layer e.layer ('always' | 'far'), from e.foot (or the lowest ground) to e.flatTop
 // (or its top). sink(e) -> bucket set id. Returns { meshes, tris }.
@@ -176,13 +182,26 @@ function buildFlat(G, entries, into) {
     // (a building is built once into scratch buckets, then appended to each of its sets: the far stand-ins go to both
     // their cell and their block)
     const scratch = new Map();
-    const bucket = (key, m) => { let q = scratch.get(key); if (!q) { q = { mat: m, key, pos: [], nor: [], flo: [] }; scratch.set(key, q); } return q; };
+    const bucket = (key, m) => { let q = scratch.get(key); if (!q) { q = { mat: m, key, pos: new Acc(), nor: new Acc(), flo: new Acc() }; scratch.set(key, q); } return q; };
     stats.buildings++;
     const base = b.base, raised = !!e.underside, foot = e.foot ?? base, top = e.flatTop ?? e.top, kit = e.mode === 'kit';
     // the floor grid this building's windows and streaks follow
     const F0 = kit ? [e.oy, GROUND_H, FLOOR_H] : [Math.max(base, b.y0 - (b.y0 > base + 0.8 ? 0 : 2)), FLOOR, FLOOR];
-    const quad = (q, p0, p1, p2, p3, nv) => { q.pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); for (let k = 0; k < 6; k++) { q.nor.push(nv[0], nv[1], nv[2]); q.flo.push(F0[0], F0[1], F0[2]); } };
-    const tri = (q, a, c, d, nv) => { q.pos.push(...a, ...c, ...d); for (let k = 0; k < 3; k++) { q.nor.push(nv[0], nv[1], nv[2]); q.flo.push(F0[0], F0[1], F0[2]); } };
+    const quad = (q, p0, p1, p2, p3, nv) => {
+      const P = q.pos, N = q.nor, FL = q.flo; P.room(18); N.room(18); FL.room(18);
+      const a = P.a, na = N.a, fa = FL.a; let o = P.length;
+      a[o] = p0[0]; a[o + 1] = p0[1]; a[o + 2] = p0[2]; a[o + 3] = p1[0]; a[o + 4] = p1[1]; a[o + 5] = p1[2]; a[o + 6] = p2[0]; a[o + 7] = p2[1]; a[o + 8] = p2[2];
+      a[o + 9] = p0[0]; a[o + 10] = p0[1]; a[o + 11] = p0[2]; a[o + 12] = p2[0]; a[o + 13] = p2[1]; a[o + 14] = p2[2]; a[o + 15] = p3[0]; a[o + 16] = p3[1]; a[o + 17] = p3[2];
+      for (let k = 0; k < 18; k += 3) { na[o + k] = nv[0]; na[o + k + 1] = nv[1]; na[o + k + 2] = nv[2]; fa[o + k] = F0[0]; fa[o + k + 1] = F0[1]; fa[o + k + 2] = F0[2]; }
+      P.length = N.length = FL.length = o + 18;
+    };
+    const tri = (q, a0, c, d, nv) => {
+      const P = q.pos, N = q.nor, FL = q.flo; P.room(9); N.room(9); FL.room(9);
+      const a = P.a, na = N.a, fa = FL.a; const o = P.length;
+      a[o] = a0[0]; a[o + 1] = a0[1]; a[o + 2] = a0[2]; a[o + 3] = c[0]; a[o + 4] = c[1]; a[o + 5] = c[2]; a[o + 6] = d[0]; a[o + 7] = d[1]; a[o + 8] = d[2];
+      for (let k = 0; k < 9; k += 3) { na[o + k] = nv[0]; na[o + k + 1] = nv[1]; na[o + k + 2] = nv[2]; fa[o + k] = F0[0]; fa[o + k + 1] = F0[1]; fa[o + k + 2] = F0[2]; }
+      P.length = N.length = FL.length = o + 9;
+    };
     // look: the kit's own wall and glass for its far stand-in, the old look otherwise
     let wallKey, wallMat, glassy, glassKey = 'glass_window', roof = kit ? (e.hip ? 'hip' : 'flat') : lk.roof, roofKey = kit ? (e.hip ? e.hipKey : 'roof_tar') : lk.roofKey;
     if (kit) {
@@ -307,7 +326,7 @@ function buildFlat(G, entries, into) {
   const out = [];
   for (const q of buckets.values()) {
     const pos = new Float32Array(q.n), nor = new Float32Array(q.n), flo = new Float32Array(q.n);
-    for (let i = 0, o = 0; i < q.parts.length; o += q.parts[i++].pos.length) { const r = q.parts[i]; pos.set(r.pos, o); nor.set(r.nor, o); flo.set(r.flo, o); }
+    for (let i = 0, o = 0; i < q.parts.length; o += q.parts[i++].pos.length) { const r = q.parts[i]; pos.set(r.pos.a.subarray(0, r.pos.length), o); nor.set(r.nor.a.subarray(0, r.nor.length), o); flo.set(r.flo.a.subarray(0, r.flo.length), o); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('aRfFloor', new THREE.BufferAttribute(flo, 3));
     g.computeBoundingSphere(); g.computeBoundingBox();

@@ -34,12 +34,20 @@ const SERVICEISH = /^(service|driveway|parking_aisle|alley|living_street|track)$
 const RAD = 0.955;            // the sedan's collision radius (vehicles: ph.rad)
 const CLEAR = RAD + 0.15;     // what an AI lane keeps from a building wall
 
+const NONE = [];
 // a uniform grid of items by bounding box
 function grid(size) {
   const m = new Map(), key = (i, j) => i * 65536 + j;
   return {
     add(it, x0, z0, x1, z1) { for (let i = Math.floor(x0 / size); i <= Math.floor(x1 / size); i++) for (let j = Math.floor(z0 / size); j <= Math.floor(z1 / size); j++) { const k = key(i, j); let l = m.get(k); if (!l) m.set(k, (l = [])); l.push(it); } },
-    near(x, z, r) { const out = new Set(); for (let i = Math.floor((x - r) / size); i <= Math.floor((x + r) / size); i++) for (let j = Math.floor((z - r) / size); j <= Math.floor((z + r) / size); j++) { const l = m.get(key(i, j)); if (l) for (const it of l) out.add(it); } return out; },
+    // each item once, in first-seen order (an array; a single cell is returned as it is)
+    near(x, z, r) {
+      const i0 = Math.floor((x - r) / size), i1 = Math.floor((x + r) / size), j0 = Math.floor((z - r) / size), j1 = Math.floor((z + r) / size);
+      if (i0 === i1 && j0 === j1) return m.get(key(i0, j0)) || NONE;
+      const out = new Set();
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = m.get(key(i, j)); if (l) for (let a = 0; a < l.length; a++) out.add(l[a]); }
+      return out;
+    },
   };
 }
 const drivable = (r) => !r.bridge && !r.tunnel && !NONDRIVE.test(r.cls);
@@ -135,7 +143,8 @@ function makeSolids(C, gy, parked) {
     for (const q of pg.near(x, z, r)) { const d = Math.hypot(x - Math.max(q.minX, Math.min(x, q.maxX)), z - Math.max(q.minZ, Math.min(z, q.maxZ))); if (d < r) fn(q, d); }
   }
   let m;
-  const clearance = (x, z, r) => { m = Infinity; each(x, z, r, (o, d) => { if (d < m) m = d; }); return m; };
+  const minD = (o, d) => { if (d < m) m = d; };
+  const clearance = (x, z, r) => { m = Infinity; each(x, z, r, minD); return m; };
   const kind = (o) => (o.parked ? 'parked' : o._wall ? (o.tag === 'building' ? 'wall' : 'otherWall') : o._box ? 'box' : 'post');
   return { each, clearance, kind };
 }
@@ -148,7 +157,7 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
   const nodeAt = (p) => { const k = key(p); let n = byKey.get(k); if (!n) { n = { id: nodes.length, x: p[0], z: p[1], edges: [] }; nodes.push(n); byKey.set(k, n); } return n; };
   const ns = { roads: 0, segs: 0, clipped: 0, lanesBefore: 0, shifted: 0, merged: 0, droppedSeg: 0, droppedService: 0, droppedRoad: 0, contra: 0, stitched: 0, byCls: {}, ex: [] };
   // the solids touching a car on the lanes (in the playable area), by kind: before (the raw lanes) and after
-  const touchB = new Map(), touchA = new Map(), note = (into) => (o, d) => { if (d < RAD) into.set(o, S.kind(o)); };
+  const touchB = new Map(), touchA = new Map(), note = (into) => (o, d) => { if (d < RAD) into.set(o, S.kind(o)); }, noteB = note(touchB), noteA = note(touchA);
   const STEP = 1;
   L.roads.forEach((r, ri) => {
     if (!drivable(r)) return; const R = SD.roads[ri]; if (!R || r.pts.length < 2) return;
@@ -164,7 +173,7 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
       const at = (t, off) => [a[0] + dx * t + lx * off, a[1] + dz * t + lz * off];
       const clearAt = (off) => { let mm = Infinity; for (const t of samples) { const [x, z] = at(t, off); const c = S.clearance(x, z, CLEAR + 0.5); if (c < mm) mm = c; if (mm < CLEAR) return mm; } return mm; };
       const raw = R.lanes.map((ln) => ln.off);
-      if (play) for (const off of raw) { ns.lanesBefore++; for (const t of samples) { const [x, z] = at(t, off); S.each(x, z, RAD, note(touchB)); } }
+      if (play) for (const off of raw) { ns.lanesBefore++; for (const t of samples) { const [x, z] = at(t, off); S.each(x, z, RAD, noteB); } }
       let lanes = R.lanes.map((ln, j) => ({ off: ln.off, dir: ln.dir, src: j }));
       let clr = null;
       const dirs = new Set(lanes.map((q) => q.dir));
@@ -203,7 +212,7 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
       }
     }
     for (const { k, a, b, len, play, samples, at, lanes, dirs } of recs) {
-      if (play) for (const ln of lanes) for (const t of samples) { const [x, z] = at(t, ln.off); S.each(x, z, RAD, note(touchA)); }
+      if (play) for (const ln of lanes) for (const t of samples) { const [x, z] = at(t, ln.off); S.each(x, z, RAD, noteA); }
       const A = nodeAt(a), B = nodeAt(b);
       // directed edges: along pts carry the dir +1 lanes, against pts the dir -1 ones; lane offsets left of TRAVEL
       const fw = lanes.filter((q) => q.dir > 0).map((q) => q.off), bw = lanes.filter((q) => q.dir < 0).map((q) => -q.off);

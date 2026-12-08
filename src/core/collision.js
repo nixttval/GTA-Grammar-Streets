@@ -59,8 +59,14 @@ export function makeCollision() {
       for (let i = 0; i < a.length; i++) { const o = a[i]; if (o._st !== stamp) { o._st = stamp; cand.push(o); } }
     }
     if (withMoving) gatherMoving(x0, x1, z0, z1);
-    if (cand.length > 1) cand.sort((a, b) => a._id - b._id);
+    sortCand();
     return cand;
+  }
+  // (the candidates in the order added; they come mostly in order already, so look before sorting)
+  function sortCand() {
+    const n = cand.length; if (n < 2) return;
+    let prev = cand[0]._id;
+    for (let i = 1; i < n; i++) { const id = cand[i]._id; if (id < prev) { cand.sort((a, b) => a._id - b._id); return; } prev = id; }
   }
   // the cells a ray crosses in plan (a 2D walk), gathering their solids
   function gatherRay(ox, oz, dx, dz, len) {

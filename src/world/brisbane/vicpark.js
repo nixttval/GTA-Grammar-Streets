@@ -108,7 +108,7 @@ export function buildVicPark(G, L, group) {
     } else if (kind === 'euc') {
       const h = 10 + rnd() * 6, w = 0.9 + rnd() * 0.4;
       trunkL.push(M4(x, y, z, 0, 0.4 * w, h, 0.4 * w)); trunkC.push(colOf(rnd() < 0.5 ? 0xb9b2a0 : 0x9a9484));
-      crownL.push(M4(x + (rnd() - 0.5) * 1.4, y + h + 1.2, z + (rnd() - 0.5) * 1.4, rnd() * 6, 2.8 * w, 4.4 * w, 2.8 * w)); crownC.push(colOf(rnd() < 0.5 ? 0x34502e : 0x3d5a35));
+      crownL.push(M4(x + (rnd() - 0.5) * 1.4, y + h + 1.2, z + (rnd() - 0.5) * 1.4, rnd() * 6, 3.3 * w, 3.6 * w, 3.3 * w)); crownC.push(colOf(rnd() < 0.5 ? 0x34502e : 0x3d5a35));
       addC(x, z, 0.35 * w, h, 'tree', y); hadd(x, z, 2.2); stats.eucs++;
     } else if (kind === 'orn') {
       trunkL.push(M4(x, y, z, 0, 0.25, 2.4, 0.25)); trunkC.push(colOf(0x6a5a48));
@@ -274,6 +274,8 @@ export function buildVicPark(G, L, group) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02 });
   const flat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true });
   const mk = (geo, m, name, shadow) => { const mesh = new THREE.Mesh(geo, m); mesh.name = name; mesh.castShadow = shadow; mesh.receiveShadow = true; out.add(mesh); stats.draws++; stats.tris += geo.attributes.position.count / 3; return mesh; };
+  // lumpy crown: radial jitter hashed on the (shared) vertex position, so the blob stays watertight but is not a perfect ball
+  const lumpy = (g) => { const a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453, k = 0.78 + 0.44 * (h - Math.floor(h)); a.setXYZ(i, x * k, y * k * 0.9, z * k); } return g; };
   const inst = (name, geo, list, cols, m, shadow) => {
     if (!list.length) return;
     const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mm, i) => { im.setMatrixAt(i, mm); im.setColorAt(i, cols[i]); });
@@ -282,7 +284,7 @@ export function buildVicPark(G, L, group) {
   };
   if (S.tris()) mk(S.geo(), mat, 'vicpark_structure', true);
   { const g = new THREE.CylinderGeometry(0.7, 1, 1, 6, 1, true); g.translate(0, 0.5, 0); inst('vicpark_trunks', g, trunkL, trunkC, flat, true); }
-  inst('vicpark_crowns', new THREE.IcosahedronGeometry(1, 1), crownL, crownC, new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), true);
+  inst('vicpark_crowns', lumpy(new THREE.IcosahedronGeometry(1, 1)), crownL, crownC, new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), true);
   if (palmL.length) {
     const P = Acc(), fr = (a, hex) => { const c = [Math.cos(a), Math.sin(a)], t = [-c[1] * 0.45, c[0] * 0.45]; P.tri([0, 0, 0], [c[0] * 1.6 + t[0], 0.45, c[1] * 1.6 + t[1]], [c[0] * 3.3, -1.2, c[1] * 3.3], hex); P.tri([0, 0, 0], [c[0] * 3.3, -1.2, c[1] * 3.3], [c[0] * 1.6 - t[0], 0.45, c[1] * 1.6 - t[1]], hex); };
     for (let i = 0; i < 9; i++) fr(i / 9 * 6.2832, 0xffffff);
