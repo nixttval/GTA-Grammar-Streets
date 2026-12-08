@@ -56,11 +56,11 @@ export function buildKGSquare(G, L, group) {
   const blds = L.map.buildings.filter((b) => b.ring && b.ring[0] && Math.abs(b.ring[0][0] - 300) < 140 && Math.abs(b.ring[0][1] - 560) < 140).map((b) => b.ring);
   const inBld = (x, z, m = 0) => blds.some((r) => inRing(r, x, z) || (m > 0 && ringDist(r, x, z) < m));
   const onRoad = (x, z) => surf(x, z) === 'road';
-  const S = Acc();
+  const S = Acc(), PV = Acc(), PV2 = Acc();   // PV: granite paving, PV2: inlay + tactile (own meshes with a stronger polygonOffset than the footpath surface below)
   const GRAN = 0x9d9a92, GRAN2 = 0xaaa7a0, INLAY = 0x5a5a5c, TACT = 0xd4b84a, STONE = 0x6e6e6a, DARK = 0x3d4440, PLINTH = 0x2f3335, GLASS = 0xa8d0d4, STEEL = 0x8d9195, BRONZE = 0x6b5a3a, VERD = 0x5c6a4a, TIMBER = 0x7a5c3c, BLK = 0x3c4146;
 
   // ---- drape a rectangle of the local frame on the terrain (skip(x,z) drops cells) ----
-  const drapeUV = (hex, u0, u1, v0, v1, dy, cs = 4, skip = null) => {
+  const drapeUV = (hex, u0, u1, v0, v1, dy, cs = 4, skip = null, A = PV) => {
     const nu = Math.max(1, Math.round((u1 - u0) / cs)), nv = Math.max(1, Math.round((v1 - v0) / cs));
     const P = (u, v) => { const x = fx(u, v), z = fz(u, v); return [x, Ty(x, z) + dy, z]; };
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
@@ -68,7 +68,7 @@ export function buildKGSquare(G, L, group) {
       const mx = fx((a0 + a1) / 2, (b0 + b1) / 2), mz = fz((a0 + a1) / 2, (b0 + b1) / 2);
       if (skip && skip(mx, mz)) continue;
       const p00 = P(a0, b0), p10 = P(a1, b0), p11 = P(a1, b1), p01 = P(a0, b1);
-      S.tri(p00, p10, p11, hex, true); S.tri(p00, p11, p01, hex, true);
+      A.tri(p00, p10, p11, hex, true); A.tri(p00, p11, p01, hex, true);
     }
   };
   // a box in the frame (centre u,v; size along u,v) standing on the terrain at its centre
@@ -76,13 +76,15 @@ export function buildKGSquare(G, L, group) {
 
   // ---- granite plaza: the open square u 3..87, v 7..84, minus buildings, the carriageways and the hall footprint ----
   const skipPlaza = (x, z) => inBld(x, z, 0.5) || onRoad(x, z);
-  drapeUV(GRAN, 3, 88, 7, 85, 0.12, 4, skipPlaza);
+  // (the footpath surface under the plaza sits at terrainY+0.17 with a polygonOffset: the paving is lifted to +0.40, sampled on the 2 m
+  // field and drawn from its own meshes with a stronger polygonOffset, so it reads as one continuous granite from above)
+  drapeUV(GRAN, 3, 88, 7, 85, 0.2, 2, skipPlaza);
   // forecourt landing in front of the portico steps (u 28..55, v 5..13), a paler granite
-  drapeUV(GRAN2, 28, 55, 12, 19, 0.16, 3.5, (x, z) => inBld(x, z, 0.3));
+  drapeUV(GRAN2, 28, 55, 12, 19, 0.24, 2, (x, z) => inBld(x, z, 0.3));
   // thin dark inlay bands (every 8 m along u and v) + yellow tactile strip along the Adelaide St kerb
-  for (let u = 11; u < 88; u += 8) drapeUV(INLAY, u - 0.12, u + 0.12, 8, 84, 0.2, 4, skipPlaza);
-  for (let v = 14; v < 85; v += 8) drapeUV(INLAY, 4, 87, v - 0.12, v + 0.12, 0.2, 4, skipPlaza);
-  drapeUV(TACT, 86.6, 87.2, 7, 85, 0.24, 4, skipPlaza);
+  for (let u = 11; u < 88; u += 8) drapeUV(INLAY, u - 0.12, u + 0.12, 8, 84, 0.28, 2, skipPlaza, PV2);
+  for (let v = 14; v < 85; v += 8) drapeUV(INLAY, 4, 87, v - 0.12, v + 0.12, 0.28, 2, skipPlaza, PV2);
+  drapeUV(TACT, 86.6, 87.2, 7, 85, 0.32, 2, skipPlaza, PV2);
 
   // ---- planter boxes + trees (the 5 map garden spots) ----
   const TV0 = G.bneTrees, TV = TV0 && TV0.variants.length > 3 ? { ...TV0, variants: [TV0.variants[1], TV0.variants[3]] } : null, tl = TV ? TV.variants.map(() => []) : [];
@@ -186,6 +188,9 @@ export function buildKGSquare(G, L, group) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02 });
   const mk = (geo, m, name, shadow) => { const mesh = new THREE.Mesh(geo, m); mesh.name = name; mesh.castShadow = shadow; mesh.receiveShadow = true; out.add(mesh); stats.draws++; stats.tris += geo.attributes.position.count / 3; return mesh; };
   if (S.tris()) mk(S.geo(), mat, 'kgsquare_structure', true);
+  const pmat = (f, u) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: u });
+  if (PV.tris()) { const m = mk(PV.geo(), pmat(-3, -6), 'kgsquare_paving', false); m.renderOrder = 1; }
+  if (PV2.tris()) { const m = mk(PV2.geo(), pmat(-5, -10), 'kgsquare_inlay', false); m.renderOrder = 2; }
   if (TV) {
     const trees = new THREE.Group(); trees.name = 'kgsquare_trees'; out.add(trees);
     const used = TV.variants.map((parts, k) => ({ parts, ml: tl[k] })).filter((u) => u.ml.length);
