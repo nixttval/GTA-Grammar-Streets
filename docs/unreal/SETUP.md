@@ -459,6 +459,11 @@ until then put the text in your video description or a title card.
 
 ## Troubleshooting
 
+**Buildings come in white or with the wrong tint**
+- The exporter stores vertex colours as normalised 16-bit values (smaller files). If your Unreal version's glTF
+  importer reads them wrongly, export with float colours instead: in PowerShell `$env:GS_COLOR_F32=1; npm run export`
+  (then copy the `out` folder again).
+
 **The `check` step says the exports "do not come from the same data"**
 - The heightmap, meshes and placements were made from different copies of the map data (for example you re-ran
   only one exporter after pulling new data). Run `npm run export` and copy the whole `out` folder again.

@@ -8,8 +8,6 @@
 // One GLB = one node = one mesh, all three named the same (a UE-safe name), at the identity transform: whatever the
 // importer does with node transforms (bake or not), the result is the same.
 import { Document, NodeIO } from '@gltf-transform/core';
-import { weld, dedup, prune } from '@gltf-transform/functions';
-import { PropertyType } from '@gltf-transform/core';
 
 // A growing float/int array (plain JS arrays get slow and fat past a few million entries).
 class Grow {
@@ -79,19 +77,33 @@ export async function writeGLB(file, mb, corner, extras = {}) {
   for (const p of [...mb.prims.values()].sort((a, b) => (a.slot < b.slot ? -1 : 1))) {
     if (!p.tris) continue;
     // compact to the vertices the indices use (triangles clipped by Prim.keep leave their vertices behind; they must
-    // not reach the file or its bounds)
-    const I0 = p.I.view(), remap = new Int32Array(p.count).fill(-1); let nv = 0;
-    for (let k = 0; k < I0.length; k++) if (remap[I0[k]] < 0) remap[I0[k]] = nv++;
-    const pick = (G, w) => { if (!G) return null; const A = G.view(), out = new Float32Array(nv * w); for (let v = 0; v < p.count; v++) { const r = remap[v]; if (r >= 0) for (let j = 0; j < w; j++) out[r * w + j] = A[v * w + j]; } return out; };
-    const IDX = new Uint32Array(I0.length); for (let k = 0; k < I0.length; k++) IDX[k] = remap[I0[k]];
-    const P = pick(p.P, 3), U1c = pick(p.U1, 2), Cc = pick(p.C, 4);
+    // not reach the file or its bounds) AND weld: vertices whose rounded position, normal, UV0, UV1 and colour are all
+    // equal collapse to one (so flat faces stay flat: two corners with different normals never merge). gltf-transform's
+    // weld() left exact duplicates behind on the landmark meshes, hence our own pass on the rounded values.
+    const I0 = p.I.view(), remap = new Int32Array(p.count).fill(-1), seen = new Map(), rows = []; let nv = 0;
+    const PA = p.P.view(), NA = p.N.view(), UA = p.U.view(), U1A = p.U1 && p.U1.view(), CA = p.C && p.C.view();
+    const r4 = (v) => Math.round(v * 1e4);
+    for (let k = 0; k < I0.length; k++) {
+      const v = I0[k]; if (remap[v] >= 0) continue;
+      const key = [r4(PA[v * 3] - cx), r4(PA[v * 3 + 1]), r4(PA[v * 3 + 2] - cz), r4(NA[v * 3]), r4(NA[v * 3 + 1]), r4(NA[v * 3 + 2]), r4(UA[v * 2]), r4(UA[v * 2 + 1])];
+      if (U1A) key.push(r4(U1A[v * 2]), r4(U1A[v * 2 + 1]));
+      if (CA) key.push(Math.round(CA[v * 4] * 65535), Math.round(CA[v * 4 + 1] * 65535), Math.round(CA[v * 4 + 2] * 65535), Math.round(CA[v * 4 + 3] * 65535));
+      const ks = key.join(','), hit = seen.get(ks);
+      if (hit !== undefined) remap[v] = hit; else { seen.set(ks, nv); remap[v] = nv++; rows.push(v); }
+    }
+    const pick = (A, w) => { if (!A) return null; const out = new Float32Array(nv * w); for (let r = 0; r < nv; r++) for (let j = 0; j < w; j++) out[r * w + j] = A[rows[r] * w + j]; return out; };
+    // Uint16 indices when the vertex count allows (65535 is the restart index, so at most 65535 vertices = max index 65534)
+    const IDX = nv <= 65535 ? new Uint16Array(I0.length) : new Uint32Array(I0.length); for (let k = 0; k < I0.length; k++) IDX[k] = remap[I0[k]];
+    const P = pick(PA, 3), U1c = pick(U1A, 2), Cf = pick(CA, 4);
+    // colour as normalized Uint16 (core glTF 2.0 allows it for COLOR_n): 8 bytes a vertex instead of 16, error < 1e-5
+    const Cc = Cf && (process.env.GS_COLOR_F32 ? Cf : Uint16Array.from(Cf, (x) => Math.round(Math.min(1, Math.max(0, x)) * 65535)));
     for (let k = 0; k < P.length; k += 3) {
       P[k] = Math.round((P[k] - cx) * 1e4) / 1e4; P[k + 1] = Math.round(P[k + 1] * 1e4) / 1e4; P[k + 2] = Math.round((P[k + 2] - cz) * 1e4) / 1e4;
       for (let j = 0; j < 3; j++) { if (P[k + j] < min[j]) min[j] = P[k + j]; if (P[k + j] > max[j]) max[j] = P[k + j]; }
     }
     // (normals rounded too, to 1e-4: smooth normals computed from the same inputs on two sides of a seam agree)
-    const N = pick(p.N, 3); for (let k = 0; k < N.length; k++) N[k] = Math.round(N[k] * 1e4) / 1e4;
-    const U = pick(p.U, 2); for (let k = 0; k < U.length; k++) U[k] = Math.round(U[k] * 1e4) / 1e4;
+    const N = pick(NA, 3); for (let k = 0; k < N.length; k++) N[k] = Math.round(N[k] * 1e4) / 1e4;
+    const U = pick(UA, 2); for (let k = 0; k < U.length; k++) U[k] = Math.round(U[k] * 1e4) / 1e4;
     let m = mats.get(p.slot);
     if (!m) { m = doc.createMaterial(p.slot).setBaseColorFactor([0.8, 0.8, 0.8, 1]).setRoughnessFactor(0.8).setMetallicFactor(0); mats.set(p.slot, m); }
     const prim = doc.createPrimitive().setMaterial(m)
@@ -100,16 +112,11 @@ export async function writeGLB(file, mb, corner, extras = {}) {
       .setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(U).setBuffer(buffer))
       .setIndices(doc.createAccessor().setType('SCALAR').setArray(IDX).setBuffer(buffer));
     if (p.U1) prim.setAttribute('TEXCOORD_1', doc.createAccessor().setType('VEC2').setArray(U1c).setBuffer(buffer));
-    if (p.C) prim.setAttribute('COLOR_0', doc.createAccessor().setType('VEC4').setArray(Cc).setBuffer(buffer));
+    if (p.C) prim.setAttribute('COLOR_0', doc.createAccessor().setType('VEC4').setArray(Cc).setNormalized(Cc instanceof Uint16Array).setBuffer(buffer));
     mesh.addPrimitive(prim);
   }
   if (Object.keys(extras).length) node.setExtras(extras);
-  // weld: merge bitwise-identical vertices; dedup: accessors only (materials keep their slot names, never merged);
-  // prune: ACCESSORS only (weld leaves the pre-weld ones behind, which would double the file), keepAttributes so the
-  // UVs and colours no texture reads stay. No quantize / meshopt / draco: UE's importer takes core glTF 2.0 only.
-  await doc.transform(weld(), dedup({ propertyTypes: [PropertyType.ACCESSOR], keepUniqueNames: true }),
-    prune({ propertyTypes: [PropertyType.ACCESSOR], keepAttributes: true, keepLeaves: true, keepSolidTextures: true, keepExtras: true }));
-  // weld may write Uint16 indices for small primitives; that is core glTF and fine.
+  // (welded above; no quantize / meshopt / draco: UE's importer takes core glTF 2.0 only)
   let tris = 0, verts = 0; const slots = [];
   for (const prim of mesh.listPrimitives()) { tris += prim.getIndices().getCount() / 3; verts += prim.getAttribute('POSITION').getCount(); slots.push(prim.getMaterial().getName()); }
   const bin = await io.writeBinary(doc);
