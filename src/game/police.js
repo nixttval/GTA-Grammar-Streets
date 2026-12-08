@@ -98,9 +98,7 @@ export function makePolice(G, world) {
       else if (path.length > 1 && nav.turnAhead) {
         // (a lane graph of short edges: aim nearer at low speed, and slow for the turns ahead rather than cut the corner)
         const sp = Math.abs(v.speed); aim = nav.aimAlong(path, v.pos, clamp(6 + sp * 0.45, 8, 16));
-        const turn = nav.turnAhead(path, v.pos, 12 + sp * 1.6); if (turn > 0.35) slowTo = Math.max(turn > 1 ? 4.5 : 6, 22 - turn * 12);
-        // (a lane graph: a car beside its lane, e.g. out of a junction on the footpath, rejoins it slowly, not at speed)
-        const dev = nav.laneDev ? nav.laneDev(path, v.pos) : 0; if (dev > 2.5 && dev < 20) slowTo = Math.min(slowTo, Math.max(4.5, 13 - dev));
+        const turn = nav.turnAhead(path, v.pos, 12 + sp * 1.6); if (turn > 0.35) slowTo = Math.max(6, 22 - turn * 12);
       } else if (path.length > 1 && nav.aimAlong) aim = nav.aimAlong(path, v.pos, 16);   // (a lane graph of short edges)
       else if (path.length > 1) {
         // Already past `from` along the first leg? Then skip it.
