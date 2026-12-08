@@ -17,6 +17,7 @@ export const HERO_IDS = new Set([
   27150587,     // Old Museum Building
   26384715,     // St John's Cathedral (Anglican)
   146577878,    // Albert Street Uniting Church
+  23731495, 1460165987, 1460165999,   // Nepal Peace Pagoda and its two side pavilions (southbank.js builds them; collision walls stay)
   141298955,    // Brisbane Arcade (Queen St Mall / Adelaide St fronts; the Shrine and Anzac Square planting are node-sited sites without OSM ids)
 ]);
 
