@@ -4,7 +4,7 @@
 export const HERO_IDS = new Set([
   // Brisbane Grammar School: Main Building, Administration, War Memorial Library, School House, New Building,
   // S.W. Griffith Building, 1963 west addition, heritage toilet block
-  64142489, 64142490, 480017436, 62752010, 62753309, 62752069, 64142488, 62751996,
+  64142489, 64142490, 480017436, 62752010, 62753309, 62752069, 64142488, 62751996, 62753308,   // + the Lilley Centre (2010)
   243893440,    // Brisbane City Hall clock tower (the hall stays the facade kit's; its dome and portico are added)
   8040447,      // Parliament House
   1384456307,   // The Old Windmill
