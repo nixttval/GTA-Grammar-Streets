@@ -1170,6 +1170,9 @@ function anzacShrine(L) {
 
 // ---- 16. Anzac Square's planting (the OSM trees stay): Washingtonia-like palms along the Ann St side, tall dark Bribie
 // Island pines on the lawns and three bottle trees
+export const ANZAC = { pines: [[528, 334], [574, 320], [583, 331], [541, 347]], bottles: [[543, 340], [588, 350], [592, 356]], palmS: [3, 7, 12, 44, 49, 53], palmA: [512, 325.7], palmTo: [555.5, 287.8] };
+// palm trunk positions (x, z), shared with the collision (parkland.js)
+export function anzacPalms() { const A = ANZAC.palmA, d = norm2([ANZAC.palmTo[0] - A[0], ANZAC.palmTo[1] - A[1]]), n = [-d[1], d[0]]; return ANZAC.palmS.map((s) => [A[0] + d[0] * s + n[0] * 3.4, A[1] + d[1] * s + n[1] * 3.4]); }
 function anzacTrees(L) {
   const M = meshSet(), T = L.terrainY, bark = 'bark', pl = 'leaves|0x3a6128', pn = 'leaves|0x14261a', bt = 'leaves|0x486a2c';
   const A = [512, 325.7], d = norm2([555.5 - 512, 287.8 - 325.7]), nrm = [-d[1], d[0]];
@@ -1181,16 +1184,34 @@ function anzacTrees(L) {
       for (const sg of [1, -1]) M.quad(pl, P(0, 0, 0.1), P(1.6, -0.5, 0.5), P(3.0, 0, -0.7), P(1.6, 0.5, 0.5), [0, sg, 0]);
     }
   }
-  for (const [x, z] of [[528, 334], [574, 320], [583, 331], [541, 347]]) {
+  for (const [x, z] of ANZAC.pines) {
     const g = T(x, z);
     M.cylinder(bark, x, z, 0.42, 0.2, g - 0.2, g + 17, 8, true);
     for (let k = 0; k < 6; k++) { const r0 = 3.3 * (1 - k / 6.5) + 0.7, y0 = g + 5.5 + k * 2.0; M.cylinder(pn, x, z, r0, r0 * 0.35, y0, y0 + 2.4, 9, true); }
   }
-  for (const [x, z] of [[543, 340], [588, 350], [592, 356]]) {
-    const g = T(x, z);
-    M.cylinder(bark, x, z, 0.7, 1.15, g - 0.2, g + 2, 11, false); M.cylinder(bark, x, z, 1.15, 0.55, g + 2, g + 4.8, 11, false); M.cylinder(bark, x, z, 0.55, 0.32, g + 4.8, g + 6.4, 8, true);
-    M.dome(bt, x, z, 3.4, g + 6.0, 2.4, 12, 3, 0);
-  }
+  // Queensland bottle trees (Brachychiton rupestris; Wikipedia + two Commons photos): a fat belly low on the trunk (widest
+  // ~1.2 m up), narrowing to a neck where it forks, 5-6 stout limbs and an open, rounded crown of leaf blobs (not a flat cap)
+  ANZAC.bottles.forEach(([x, z], bi) => {
+    const g = T(x, z), sc = [0.9, 1.0, 1.15][bi % 3], prof = [[0, 1.25], [1.2, 1.65], [3, 1.45], [5, 0.95], [7, 0.55], [8, 0.45]];
+    for (let i = 0; i + 1 < prof.length; i++) M.cylinder(bark, x, z, prof[i][1] * sc, prof[i + 1][1] * sc, g - 0.2 + prof[i][0] * sc, g + prof[i + 1][0] * sc, 12, i + 2 === prof.length);
+    const neck = g + 8 * sc, nR = 0.45 * sc;
+    for (let k = 0; k < 6; k++) {   // limbs: 5-sided tapered tubes, tilted 35-50 degrees up and outward
+      const a = k / 6 * 6.2832 + bi * 0.9, el = (35 + (k * 7) % 16) * Math.PI / 180, len = (3 + (k % 2)) * sc, c = [Math.cos(a), Math.sin(a)];
+      const p0 = [x + c[0] * nR * 0.6, neck - 0.3, z + c[1] * nR * 0.6], p1 = [p0[0] + c[0] * Math.cos(el) * len, p0[1] + Math.sin(el) * len, p0[2] + c[1] * Math.cos(el) * len];
+      const tg = [-c[1], c[0]], R0 = 0.28 * sc, R1 = 0.12 * sc, ring = (p, r, i) => { const b2 = i / 5 * 6.2832, o = [Math.cos(b2) * r, Math.sin(b2) * r]; return [p[0] + tg[0] * o[0], p[1] + o[1], p[2] + tg[1] * o[0]]; };
+      for (let i = 0; i < 5; i++) { const b2 = (i + 0.5) / 5 * 6.2832; M.quad(bark, ring(p0, R0, i), ring(p0, R0, i + 1), ring(p1, R1, i + 1), ring(p1, R1, i), [tg[0] * Math.cos(b2), Math.sin(b2), tg[1] * Math.cos(b2)]); }
+    }
+    // crown: 6 leaf blobs (squashed 8 x 4 spheres, ~64 triangles each), centres 8.5-11 m up, 2-3.5 m off the axis
+    for (let k = 0; k < 6; k++) {
+      const a = k / 6 * 6.2832 + 0.5 + bi * 1.3, off = (k === 5 ? 0.4 : 2 + (k % 3) * 0.7) * sc, r = (2.2 + (k % 3) * 0.45) * sc, hh = (2.0 + (k % 2) * 0.5) * sc;
+      const cx = x + Math.cos(a) * off, cz = z + Math.sin(a) * off, cy = g + (k === 5 ? 11 : 8.7 + (k % 3) * 0.9) * sc, key = k % 2 ? bt : 'leaves|0x5b8038';
+      const P = (i, j) => { const th = i / 8 * 6.2832, ph = -Math.PI / 2 + j / 4 * Math.PI, rr = Math.cos(ph) * r; return [cx + Math.cos(th) * rr, cy + Math.sin(ph) * hh, cz + Math.sin(th) * rr]; };
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) {
+        const A = P(i, j), B = P(i + 1, j), C2 = P(i + 1, j + 1), D = P(i, j + 1), m = [(A[0] + C2[0]) / 2 - cx, (A[1] + C2[1]) / 2 - cy, (A[2] + C2[2]) / 2 - cz];
+        if (j === 0) M.tri(key, A, C2, D, m); else M.quad(key, A, B, C2, D, m);
+      }
+    }
+  });
   return { key: 'anzac_trees', name: 'Anzac Square planting', ids: new Set(), M };
 }
 
