@@ -181,8 +181,8 @@ function buildFlat(G, entries, into) {
     const base = b.base, raised = !!e.underside, foot = e.foot ?? base, top = e.flatTop ?? e.top, kit = e.mode === 'kit';
     // the floor grid this building's windows and streaks follow
     const F0 = kit ? [e.oy, GROUND_H, FLOOR_H] : [Math.max(base, b.y0 - (b.y0 > base + 0.8 ? 0 : 2)), FLOOR, FLOOR];
-    const quad = (q, p0, p1, p2, p3, nv) => { q.pos.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p0[0], p0[1], p0[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]); const nor = q.nor, flo = q.flo, n0 = nv[0], n1 = nv[1], n2 = nv[2], f0 = F0[0], f1 = F0[1], f2 = F0[2]; for (let k = 0; k < 6; k++) { nor.push(n0, n1, n2); flo.push(f0, f1, f2); } };
-    const tri = (q, a, c, d, nv) => { q.pos.push(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); const nor = q.nor, flo = q.flo, n0 = nv[0], n1 = nv[1], n2 = nv[2], f0 = F0[0], f1 = F0[1], f2 = F0[2]; for (let k = 0; k < 3; k++) { nor.push(n0, n1, n2); flo.push(f0, f1, f2); } };
+    const quad = (q, p0, p1, p2, p3, nv) => { q.pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); for (let k = 0; k < 6; k++) { q.nor.push(nv[0], nv[1], nv[2]); q.flo.push(F0[0], F0[1], F0[2]); } };
+    const tri = (q, a, c, d, nv) => { q.pos.push(...a, ...c, ...d); for (let k = 0; k < 3; k++) { q.nor.push(nv[0], nv[1], nv[2]); q.flo.push(F0[0], F0[1], F0[2]); } };
     // look: the kit's own wall and glass for its far stand-in, the old look otherwise
     let wallKey, wallMat, glassy, glassKey = 'glass_window', roof = kit ? (e.hip ? 'hip' : 'flat') : lk.roof, roofKey = kit ? (e.hip ? e.hipKey : 'roof_tar') : lk.roofKey;
     if (kit) {
