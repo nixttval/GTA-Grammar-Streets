@@ -253,6 +253,42 @@ export function buildSouthBank(G, L, group) {
   // =============================================================================================================================
   // THE GRAND ARBOUR: steel ribs every ~3.9 m along the OSM footway, sheared so they lean and twist, under magenta bougainvillea
   // =============================================================================================================================
+
+  // bougainvillea sprig cards: a crossed pair of quads (4 tris), alpha-tested canvas texture of small bracts / leaves, no sorting.
+  // Normals point up so the cards shade like a soft mass and never go black from below.
+  const sprigTex = {};
+  function sprigMat(mag) {
+    const key = mag ? 'm' : 'l';
+    if (sprigTex[key]) return sprigTex[key];
+    let map = null;
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+      let sd = mag ? 7 : 19; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      const dot = (x, y, rad, col, ell) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rad, rad * ell, r() * 6.28, 0, 6.28); g.fill(); };
+      const MG = ['#b0206c', '#c9308a', '#d9459c', '#9a1860', '#e05aa8'], GR = ['#3d6b2c', '#2f5a24', '#4f7f33', '#25461d', '#5d8c3a'];
+      // twigs
+      g.strokeStyle = '#3a2a1c'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(64 + (r() - 0.5) * 60, 128); g.quadraticCurveTo(64, 64, r() * 128, r() * 70); g.stroke(); }
+      for (let i = 0; i < (mag ? 40 : 34); i++) dot(8 + r() * 112, 8 + r() * 112, 4 + r() * 4, GR[Math.floor(r() * GR.length)], 0.55);
+      if (mag) for (let i = 0; i < 70; i++) { const x = 8 + r() * 112, y = 8 + r() * 112, col = MG[Math.floor(r() * MG.length)]; dot(x, y, 5 + r() * 4, col, 0.75); if (r() < 0.3) dot(x, y, 1.6, '#f3e6a0', 1); }
+      else for (let i = 0; i < 28; i++) dot(8 + r() * 112, 8 + r() * 112, 5 + r() * 3, GR[Math.floor(r() * GR.length)], 0.5);
+      if (!mag) for (let i = 0; i < 8; i++) dot(8 + r() * 112, 8 + r() * 112, 4 + r() * 3, MG[Math.floor(r() * MG.length)], 0.75);
+      // pixel alpha: make the canvas hard-edged for alphaTest
+      const id = g.getImageData(0, 0, 128, 128), d = id.data; for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0; g.putImageData(id, 0, 0);
+      map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    }
+    const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, color: map ? 0xffffff : (mag ? 0xc2237c : 0x35592a) });
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'); };
+    return (sprigTex[key] = m);
+  }
+  let sprigG = null;
+  function sprigGeo() {
+    if (sprigG) return sprigG;
+    const pos = [], uv = [], nor = [], idx = [];
+    const quad = (ax) => { const b = pos.length / 3, h = 0.5; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const a = (u - 0.5) * 2 * h, y = v * 2 * h - h; pos.push(ax ? a : 0, y, ax ? 0 : a); uv.push(u, v); nor.push(0, 1, 0); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    quad(true); quad(false);
+    sprigG = new THREE.BufferGeometry(); sprigG.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sprigG.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sprigG.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); sprigG.setIndex(idx);
+    return sprigG;
+  }
   const arbPath = L.map.paths.find((p) => p.id === 23034579);
   let nArb = 0, arbMesh = null, arbClumps = null;
   const arbPts = [];
@@ -271,16 +307,16 @@ export function buildSouthBank(G, L, group) {
     for (let k = 0; k < N; k++) {
       const p0 = profile(k, W, HH), p1 = profile(k + 1, W, HH), pi0 = profile(k, W - 0.28, HH - 0.1), pi1 = profile(k + 1, W - 0.28, HH - 0.1);
       const v = (p, z) => [p[0], p[1], z];
-      A.quad(v(p0, -rl), v(p1, -rl), v(pi1, -rl), v(pi0, -rl), 0x3f4d43);
-      A.quad(v(p0, rl), v(pi0, rl), v(pi1, rl), v(p1, rl), 0x3f4d43);
-      A.quad(v(p0, -rl), v(p0, rl), v(p1, rl), v(p1, -rl), 0x48584c);
-      A.quad(v(pi0, -rl), v(pi1, -rl), v(pi1, rl), v(pi0, rl), 0x2f3b33);
+      A.quad(v(p0, -rl), v(p1, -rl), v(pi1, -rl), v(pi0, -rl), 0x3b403a);
+      A.quad(v(p0, rl), v(pi0, rl), v(pi1, rl), v(p1, rl), 0x3b403a);
+      A.quad(v(p0, -rl), v(p0, rl), v(p1, rl), v(p1, -rl), 0x464b43);
+      A.quad(v(pi0, -rl), v(pi1, -rl), v(pi1, rl), v(pi0, rl), 0x2a2e29);
     }
-    for (const sg of [-1, 1]) { const x = sg * W, xi = sg * (W - 0.28); A.quad([x, -1.0, -rl], [xi, -1.0, -rl], [xi, 0, -rl], [x, 0, -rl], 0x3f4d43); A.quad([x, -1.0, rl], [x, 0, rl], [xi, 0, rl], [xi, -1.0, rl], 0x3f4d43); A.quad([x, -1.0, -rl], [x, 0, -rl], [x, 0, rl], [x, -1.0, rl], 0x48584c); A.quad([xi, -1.0, -rl], [xi, -1.0, rl], [xi, 0, rl], [xi, 0, -rl], 0x2f3b33); }
+    for (const sg of [-1, 1]) { const x = sg * W, xi = sg * (W - 0.28); A.quad([x, -1.0, -rl], [xi, -1.0, -rl], [xi, 0, -rl], [x, 0, -rl], 0x3b403a); A.quad([x, -1.0, rl], [x, 0, rl], [xi, 0, rl], [xi, -1.0, rl], 0x3b403a); A.quad([x, -1.0, -rl], [x, 0, -rl], [x, 0, rl], [x, -1.0, rl], 0x464b43); A.quad([xi, -1.0, -rl], [xi, -1.0, rl], [xi, 0, rl], [xi, 0, -rl], 0x2a2e29); }
     arbMesh = A.geo();
     stats.arbourTrisEach = Math.round(arbMesh.attributes.position.count / 3);
-    const inst = [], cols = [], clumpM = [], clumpC = [];
-    const MAG = [0xa3185f, 0xc2237c, 0xd63a92, 0x8a1456], GRN = [0x35592a, 0x2a4d21, 0x47702d, 0x1f3d1a];
+    const inst = [], cols = [], clumpM = [], clumpC = [], leafM = [], leafC = [];
+    const MAG = [0xffffff, 0xf2d6ea, 0xffe3f2, 0xd9a9c8], GRN = [0xffffff, 0xd8e8c4, 0xb9d19a, 0xeaf2d6];   // tints on the sprig textures
     const cq = new THREE.Quaternion(), ce = new THREE.Euler(), cp = new THREE.Vector3(), cs = new THREE.Vector3();
     const bm = new THREE.Matrix4(), sh = new THREE.Matrix4(), basis = new THREE.Matrix4(), X = new THREE.Vector3(), Z = new THREE.Vector3();
     for (let i = 0; i < arbPts.length; i++) {
@@ -297,18 +333,19 @@ export function buildSouthBank(G, L, group) {
       // bougainvillea: broken masses of small clumps (0.4-0.9 m) of magenta flowers and green leaves clinging to the upper rib, sky gaps between
       {
         const patch = 0.5 + 0.5 * Math.sin(i * 0.9 + 1.3) * Math.sin(i * 0.31);   // coherent thin/thick stretches along the walk
-        const nS = Math.round(2 + 4.2 * patch * (0.5 + rnd()));
+        const nS = Math.round(3 + 6.6 * patch * (0.5 + rnd()));
         for (let c = 0; c < nS; c++) {
           const a0 = Math.PI * (0.5 + (rnd() - 0.5) * (rnd() < 0.3 ? 1.4 : 0.6)), z0 = (rnd() + rnd() + rnd() - 1.5) * 1.2, nb = 6 + Math.floor(rnd() * 4);
           const mag = rnd() < 0.2 + 0.55 * Math.sin(Math.min(Math.PI * 0.86, Math.max(Math.PI * 0.14, a0)));   // flowers over the top, leaves lower down
           for (let q = 0; q < nb; q++) {
             const ta = Math.min(Math.PI * 0.86, Math.max(Math.PI * 0.14, a0 + (rnd() - 0.5) * 0.28)), off = 0.02 + rnd() * 0.3, z = z0 + (rnd() - 0.5) * 1.0;
             cp.set(-Math.cos(ta) * (W + off), Math.sin(ta) * (HH + off * 0.6), z).applyMatrix4(bm);
-            const sz = 0.36 + rnd() * 0.4;
-            cq.setFromEuler(ce.set(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28)); cs.set(sz, sz * (0.6 + rnd() * 0.4), sz * (0.8 + rnd() * 0.3));
-            clumpM.push(new THREE.Matrix4().compose(cp.clone(), cq.clone(), cs.clone()));
-            const pal = (mag ? rnd() < 0.72 : rnd() < 0.12) ? MAG : GRN;
-            clumpC.push(colOf(pal[Math.floor(rnd() * pal.length)]));
+            const sz = 0.55 + rnd() * 0.5, hang = rnd() < 0.14;
+            if (hang) cp.y -= 0.5 + rnd() * 0.9;   // trailing sprigs hanging below the rib
+            cq.setFromEuler(ce.set((rnd() - 0.5) * (hang ? 0.5 : 2.2), rnd() * 6.28, (rnd() - 0.5) * (hang ? 0.5 : 2.2))); cs.set(sz, sz * (hang ? 1.5 : 1), sz);
+            const isMag = hang ? rnd() < 0.5 : (mag ? rnd() < 0.72 : rnd() < 0.12), pal = isMag ? MAG : GRN;
+            (isMag ? clumpM : leafM).push(new THREE.Matrix4().compose(cp.clone(), cq.clone(), cs.clone()));
+            (isMag ? clumpC : leafC).push(colOf(pal[Math.floor(rnd() * pal.length)]));
           }
         }
       }
@@ -320,11 +357,12 @@ export function buildSouthBank(G, L, group) {
       const im = new THREE.InstancedMesh(arbMesh, amat, nArb); inst.forEach((m, i) => im.setMatrixAt(i, m));
       im.name = 'arbour'; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.instanceMatrix.needsUpdate = true;
       arbMesh = im;
-      if (clumpM.length) {
-        const cg = new THREE.TetrahedronGeometry(0.6, 0), cmat = new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true });
-        const ci = new THREE.InstancedMesh(cg, cmat, clumpM.length); clumpM.forEach((m, i) => { ci.setMatrixAt(i, m); ci.setColorAt(i, clumpC[i]); });
-        ci.instanceColor.needsUpdate = true; ci.name = 'arbour_bougainvillea'; ci.castShadow = true; ci.receiveShadow = true; ci.computeBoundingSphere();
-        arbClumps = ci; stats.clumps = clumpM.length;
+      arbClumps = [];
+      for (const [isMag, ms, cs2] of [[true, clumpM, clumpC], [false, leafM, leafC]]) {
+        if (!ms.length) continue;
+        const ci = new THREE.InstancedMesh(sprigGeo(), sprigMat(isMag), ms.length); ms.forEach((m, i) => { ci.setMatrixAt(i, m); ci.setColorAt(i, cs2[i]); });
+        ci.instanceColor.needsUpdate = true; ci.name = isMag ? 'arbour_blossom' : 'arbour_leaves'; ci.castShadow = true; ci.receiveShadow = true; ci.computeBoundingSphere();
+        arbClumps.push(ci); stats.clumps = (stats.clumps || 0) + ms.length;
       }
     } else arbMesh = null;
   }
@@ -446,7 +484,7 @@ export function buildSouthBank(G, L, group) {
     // colliders: the feet were added above; the hub area is above head height
   }
   if (arbMesh) { out.add(arbMesh); count(arbMesh.geometry, nArb, 'ribs'); }
-  if (arbClumps) { out.add(arbClumps); count(arbClumps.geometry, arbClumps.count, 'clumps'); }
+  for (const ci of arbClumps || []) { out.add(ci); count(ci.geometry, ci.count, 'clumps'); }
   if (figL.length) {
     const trees = new THREE.Group(); trees.name = 'southbank_figs'; out.add(trees);
     for (const { geo, mat: m } of TV.variants[1]) { const im = new THREE.InstancedMesh(geo, m, figL.length); figL.forEach((mm, i) => im.setMatrixAt(i, mm)); im.castShadow = true; im.receiveShadow = true; im.name = 'southbank_figs'; im.computeBoundingSphere(); trees.add(im); count(geo, figL.length, 'figs'); }
