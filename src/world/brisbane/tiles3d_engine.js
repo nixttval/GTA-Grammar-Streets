@@ -8,6 +8,7 @@
 //     engine.setMode(m)           'background': only outside `rect` (discarded per fragment inside it, and tiles whose
 //                                 bounds lie wholly inside it are not loaded); 'full': everywhere
 //     engine.setDY(dy)            vertical offset (TILES_DY, metres)
+//     engine.setShift(dx, dz)     horizontal correction (TILES_DX east, TILES_DZ south, metres)
 //     engine.update()             once a frame, after the camera has moved (tiles3d.js registers it)
 //     engine.attributions()       [{ type: 'html' | 'string', value }] for the HUD credit line (ion's attributions[], then the
 //                                 visible tiles' copyright; [] while nothing is known yet: the HUD adds its fallbacks)
@@ -31,7 +32,12 @@ export const ION_ASSET_ID = 2275207;   // Google Photorealistic 3D Tiles on Cesi
 
 // Performance settings per mode (screen-space error in pixels: higher = coarser, fewer tiles)
 export const TILES_PERF = {
-  background: { errorTarget: 16, maxDepth: 40 },
+  // Background: errorTarget 32 (measured on real tiles at a seam view, 960x540: 205 Google requests at 16, 134 at 32, 98 at
+  // 64, and at 64 the middle distance turns to visibly blobby buildings, so 32). maxDepth is left alone: 14 loads almost
+  // nothing. `budget` is a soft cap on tiles loaded in one session: past it the error target doubles, so a long drive or
+  // fly-over stops refining and stops fetching finer tiles. (The ion quota counts root-tile sessions, not requests: this
+  // saves bandwidth and the 15 GB/month streaming quota, not the 1,000 sessions.)
+  background: { errorTarget: 32, maxDepth: 40, budget: 700 },
   full: { errorTarget: 8, maxDepth: 60 },
   cacheBytes: [400e6, 560e6],      // LRU: unload down to the first once the second is passed (GPU-ish bytes)
   cacheTiles: [4000, 6000],        // and the same in tiles
@@ -41,13 +47,13 @@ export const TILES_PERF = {
 // unlit tiles -> our HDR units: gain = K * (sun's illuminance on the ground / pi + sky), see gainFor
 // (first guess, NOT calibrated against real Google tiles: with a mock tile of known albedo it came out ~1.5x
 // brighter than our lit ground at k 1, sky 1.6 in the game at midday, hence these)
-export const TILES_GAIN = { k: 0.17, sky: 0.6, min: 0.05 };   // (calibrated on real tiles: see below)
+export const TILES_GAIN = { k: 0.17, sky: 1.0, min: 0.15 };   // (calibrated on real tiles: day k 0.17; dusk and night 2026-12-08: sky 1.0, floor 0.15, see docs/brisbane/real-world-tiles.md)
 
 const _box = new THREE.Box3(), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 export function makeTilesEngine(G, opts) {
   const { token, rect, onStatus = () => {} } = opts;
-  let mode = opts.mode, dy = opts.dy, disposed = false;
+  let mode = opts.mode, dy = opts.dy, dx = opts.dx || 0, dz = opts.dz || 0, disposed = false;
   const status = { state: 'loading', error: null, ionAttributions: [] };
   const say = (state, error = null) => { status.state = state; status.error = error; onStatus(state, error); };
 
@@ -96,7 +102,7 @@ export function makeTilesEngine(G, opts) {
   const group = tiles.group; group.name = 'bne_tiles3d';
   function place() {
     group.matrixAutoUpdate = false;
-    group.matrix.fromArray(ecefToLocalMatrix(TILES_ORIGIN, dy));
+    group.matrix.fromArray(ecefToLocalMatrix(TILES_ORIGIN, dy, dx, dz));
     group.matrix.decompose(group.position, group.quaternion, group.scale);
     group.updateMatrixWorld(true);
   }
@@ -159,8 +165,12 @@ export function makeTilesEngine(G, opts) {
     return Math.max(TILES_GAIN.min, TILES_GAIN.k * (I * Math.max(0, sunDir.y) / Math.PI + TILES_GAIN.sky * envI));
   }
   let gainOverride = null;   // calibration / debugging: a fixed gain (null: follow the sun)
+  let modelsLoaded = 0, budgetHit = false;
+  tiles.addEventListener('load-model', () => { modelsLoaded++; });
   function update() {
     if (disposed) return;
+    const over = mode === 'background' && modelsLoaded > (TILES_PERF.background.budget || Infinity);
+    if (over !== budgetHit) { budgetHit = over; setMode(mode); }
     const cam = G.camera;
     if (!tiles.hasCamera(cam)) tiles.setCamera(cam);
     tiles.setResolutionFromRenderer(cam, G.renderer);
@@ -173,7 +183,7 @@ export function makeTilesEngine(G, opts) {
     mode = m;
     U.uTilesClip.value = m === 'background' ? 1 : 0;
     const p = TILES_PERF[m] || TILES_PERF.background;
-    tiles.errorTarget = p.errorTarget; tiles.maxDepth = p.maxDepth;
+    tiles.errorTarget = p.errorTarget * (m === 'background' && budgetHit ? 2 : 1); tiles.maxDepth = p.maxDepth;
     const upd = tiles.getPluginByName('UPDATE_ON_CHANGE_PLUGIN'); if (upd) upd.needsUpdate = true;
   }
   setMode(mode);
@@ -207,7 +217,7 @@ export function makeTilesEngine(G, opts) {
       mode, dy, state: status.state, error: status.error,
       visible: tiles.visibleTiles.size, active: tiles.activeTiles.size, inCache: s.inCache, queued: s.queued, downloading: s.downloading, parsing: s.parsing, loaded: s.loaded, failed: s.failed,
       cacheMB: +(tiles.lruCache.cachedBytes / 1e6).toFixed(1), cacheMaxMB: P.cacheBytes[1] / 1e6, errorTarget: tiles.errorTarget, maxDepth: tiles.maxDepth,
-      loadedMeshes: meshes, loadedTris: tris, gain: +U.uTilesGain.value.toFixed(2), loading: !!tiles.isLoading,
+      loadedMeshes: meshes, loadedTris: tris, modelsLoaded, budgetHit, gain: +U.uTilesGain.value.toFixed(2), loading: !!tiles.isLoading,
     };
   }
 
@@ -239,7 +249,7 @@ export function makeTilesEngine(G, opts) {
   }
 
   return {
-    group, tiles, status, update, setMode, setDY(v) { dy = v; place(); const upd = tiles.getPluginByName('UPDATE_ON_CHANGE_PLUGIN'); if (upd) upd.needsUpdate = true; },
-    raycast, raycastDown, attributions, stats, textureStats, dispose, setGainOverride(v) { gainOverride = v; }, get mode() { return mode; }, get dy() { return dy; },
+    group, tiles, status, update, setMode, setShift(x, z) { dx = +x || 0; dz = +z || 0; place(); const upd = tiles.getPluginByName('UPDATE_ON_CHANGE_PLUGIN'); if (upd) upd.needsUpdate = true; }, setDY(v) { dy = v; place(); const upd = tiles.getPluginByName('UPDATE_ON_CHANGE_PLUGIN'); if (upd) upd.needsUpdate = true; },
+    raycast, raycastDown, attributions, stats, textureStats, dispose, setGainOverride(v) { gainOverride = v; }, setBudget(n) { TILES_PERF.background.budget = n; }, get mode() { return mode; }, get dy() { return dy; },
   };
 }

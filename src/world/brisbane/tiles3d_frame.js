@@ -27,11 +27,12 @@ export function enuAxes(latDeg, lonDeg) {
 }
 
 // ECEF -> game world, as a column-major 4x4 (three.js Matrix4.fromArray order), with dy added to Y
-export function ecefToLocalMatrix(origin = TILES_ORIGIN, dy = 0) {
+// (dx, dz: a horizontal correction in game metres, east and south, added after the rotation: tiles3d.js TILES_DX / TILES_DZ)
+export function ecefToLocalMatrix(origin = TILES_ORIGIN, dy = 0, dx = 0, dz = 0) {
   const O = geodeticToEcef(origin.lat, origin.lon, origin.h || 0), { east: E, north: N, up: U } = enuAxes(origin.lat, origin.lon);
   const rows = [E, U, N.map((v) => -v)];
   const t = rows.map((r) => -(r[0] * O[0] + r[1] * O[1] + r[2] * O[2]));
-  t[1] += dy;
+  t[0] += dx; t[1] += dy; t[2] += dz;
   return [
     rows[0][0], rows[1][0], rows[2][0], 0,
     rows[0][1], rows[1][1], rows[2][1], 0,

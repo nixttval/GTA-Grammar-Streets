@@ -66,7 +66,7 @@ The token comes from the first of these that is set:
 2. the build's `VITE_CESIUM_ION_TOKEN`;
 3. none.
 
-With a token, the default mode is **Background**.
+With a token, the user's mode is saved; a panel token defaults to Background, and the build token uses `BUILD_TOKEN_MODE` (currently `'off'`).
 
 From the console or a test, the same controls are on `G.brisbane.tiles`:
 
@@ -112,11 +112,21 @@ rendered the real scan blown out to white: the mean luminance of the lower half 
 match is near gain 2 at midday; `k` is 0.17 (midday gain about 2). `engine.setGainOverride(v)` pins a gain and
 `engine.textureStats()` reports the mean colour of the visible tiles' textures, for re-checking.
 
+**Dusk and night (real tiles, Background, 960x540, a seam view from x 1200, z 640 looking east, 2026-12-08).** The gain is
+`max(min, k * (sun * sunY / pi + sky * envIntensity))`. With the first values (sky 0.6, min 0.05) the sunset gain was 0.26
+and the night gain sat on the 0.05 floor: the tiles' mean luminance (pixels that change when the tile group is hidden) was
+0.188 at sunset against 0.30 for our unchanged pixels, and 0.010 at night against 0.046 (the buildings were near black
+silhouettes). With `sky` 1.0 and `min` 0.15: sunset gain 0.37 (tiles 0.207), night gain 0.15 (tiles 0.056 against ours
+0.052). In the screenshots the tiles are dim like our grass and water at night, neither black nor glowing, and midday moves
+from 2.00 to 2.17 (about 8 %, inside the calibration). Names: the clear night is `__tod('night')` and 'sunset' is the
+dusk; `__tod('dusk')` is an alias for night in the rain. In the rain the same gain gave tiles 0.091 against 0.099 (our
+pixels) before the change. The windows of our buildings are lit and Google's are not: the tiles never glow at night.
+
 Performance settings are in `TILES_PERF` in `tiles3d_engine.js`:
 
 | setting | value |
 |---|---|
-| error target, Background | 16 px |
+| error target, Background | 32 px (doubles to 64 after 700 tiles are loaded in one session) |
 | error target, Full | 8 px |
 | LRU cache | 400 to 560 MB, and 4000 to 6000 tiles |
 | downloads per origin | 8 |
@@ -169,14 +179,35 @@ out of the median.
 of the biggest OSM buildings (or those nearest `near` = [x, z]) and reports how far Google's wall is from ours. A
 positive value means their wall is outside ours. Measured: George Street 0.22, -2.94, -1.45, 0.81 m; CBD -2.61, 0.61,
 -1.37 and a 13.8 m outlier (a podium or awning in the ray); Brisbane Grammar School never settled. No consistent sign:
-there is no horizontal shift to correct, only +-1-3 m of OSM and mesh scatter.
+there is no horizontal shift to correct, only +-1-3 m of OSM and mesh scatter. (Superseded below: `checkHorizontal` takes
+one ray per wall and a podium or neighbour spoils it.)
+
+**Horizontal, with many rays (real tiles, Full mode, 2026-12-08).** Per tower: the four longest OSM walls, 15 rays each
+(5 positions along the wall x 3 heights, 20 m outside to 25 m inside), the median per wall, and for each pair of opposite
+walls half the difference is the shift of the tiles along that axis (the half-sum is the size difference: the tiles'
+towers are 1-7 m narrower than the OSM outlines, which is outline scatter, not alignment). Walls were stable to 0.1-0.5 m
+across the 15 rays. Shift of the tiles relative to our OSM towers, east / south in metres (settled, 25-250 s each):
+
+| tower | before TILES_DX | after TILES_DX -1.6 |
+|---|---|---|
+| Hitachi (221, 747), 134 m | +0.13 / +1.02 | -1.50 / +0.99 |
+| Santos Place (-51, 592), 150 m | +1.82 / +2.07 | +0.24 / +2.07 |
+| 93414424 (751, 434), 122 m | +2.36 / +1.20 | +0.74 / +1.17 |
+| Spring Hill, 1434282467 (70, -371), 34 m, Wickham Tce | +2.00 / -2.63 | +0.39 / -2.65 |
+| median / mean | +1.91 / +1.72 east | +0.32 / -0.03 east |
+
+East: 4 of 4 positive, mean 1.7 m: a consistent offset, so `TILES_DX = -1.6` in `tiles3d.js` (frame: `ecefToLocalMatrix(origin, dy,
+dx, dz)`, `engine.setShift`, `G.brisbane.tiles.setShift(dx, dz)`). The re-measure shows the east residual centred (mean
+-0.03 m, largest 1.5 m, Hitachi). South: three CBD towers read +1.0 to +2.1 and the Spring Hill one -2.6 m, so there is no
+consistent north-south offset and `TILES_DZ` stays 0 (the median is +1.1 m, inside the +-2.6 m scatter). The Grand
+Chancellor (17-point outline) is not measurable this way (rays hit the wings: -0.6 to -21 m).
 
 **Re-check, 2026-12-08 (real tiles, 960x540).** Mean sRGB luminance of the rendered lower half of Full George was 0.246
 against 0.289 for the visible tiles' own textures (gain 2, no blown-out pixels: 0.04 % above 0.95). `fitDY` at the two
 river points read the tiles' water at Y +0.15 and +0.12 with `TILES_DY` -38.0, against `WATER_Y` +0.3: a 0.15 m
 difference, so -38.0 stands. (Its `suggestedDY` compares with the river bed, -2.5, and reads -40.6 there: ignore it at
 river points.) The wall check did not settle in that run. The credit line showed in every shot (Cesium ion logo, Google
-Maps, "Google; Vexcel Imaging US, Inc."). `BUILD_TOKEN_MODE` is 'background'.
+Maps, "Google; Vexcel Imaging US, Inc."). `BUILD_TOKEN_MODE` is 'off' (see Decision B1).
 
 Expect a metre or so either way. Google's tiles carry their own error, and OSM outlines are not survey-grade.
 
@@ -205,4 +236,38 @@ This summarises `docs/brisbane/landmarks/tile-terms.md`, which has the quotes an
 
   Decide both before enabling the build token on the public site.
 
-**Decision, 2026-12-08:** `BUILD_TOKEN_MODE` is back to `'off'`. Day gain, the credit line and the vertical datum are verified on real tiles, but the night/dusk gain (floor `TILES_GAIN.min` 0.05) and a settled horizontal residual are not. Before enabling `'background'`: run `__tod('night')` with real tiles in Background mode and confirm the tiles are neither black nor brighter than our scene, re-run `checkHorizontal` with longer waits on 2-3 towers, and consider an errorTarget or tile budget for Background (about 2500 Google tile requests for 4 viewpoints; every visitor uses the owner's quota).
+**Earlier decision, 2026-12-08 (superseded below):** `BUILD_TOKEN_MODE` was back to `'off'`. Day gain, the credit line and the vertical datum are verified on real tiles, but the night/dusk gain (floor `TILES_GAIN.min` 0.05) and a settled horizontal residual are not. Before enabling `'background'`: run `__tod('night')` with real tiles in Background mode and confirm the tiles are neither black nor brighter than our scene, re-run `checkHorizontal` with longer waits on 2-3 towers, and consider an errorTarget or tile budget for Background (about 2500 Google tile requests for 4 viewpoints; every visitor uses the owner's quota).
+
+### Tile budget for Background (real tiles, 2026-12-08)
+
+The ion quota is **root-tile sessions** (about 1,000 a month on the free plan), one per visitor who starts the tileset.
+Fewer tile requests per session do **not** change that count; they cut bandwidth (the 15 GB/month streaming quota), load
+time and memory. Measured at the seam view (960x540, settled, Google requests including the root tileset, one session):
+
+| Background errorTarget / maxDepth | requests | visible tiles | triangles | look |
+|---|---|---|---|---|
+| 16 / 40 (before) | 205 | 71 | 265 k | reference |
+| **32 / 40 (now)** | **134 (-35 %)** | 35 | 148 k | indistinguishable at 960x540 |
+| 64 / 40 | 98 (-52 %) | 19 | 95 k | mid-distance towers turn to blobs |
+| 64 / 14 | 52 | 2 | 10 k | nearly empty: rejected |
+
+So `errorTarget` is 32 and `maxDepth` stays 40. `TILES_PERF.background.budget` (700) is a soft cap: once 700 tiles have
+loaded in a session the error target doubles, so a long fly-over stops fetching finer tiles. Tiles wholly inside our
+rectangle were already never loaded. The earlier four-viewpoint figure (about 2,500 requests) was Full mode and the
+first-guess 16 px. A Full-mode five-tower session cost 1,850 requests: Full is the heavy mode and stays opt-in. (The
+engine's `errorTarget` is re-applied when the tileset root loads: set a value only after `load-root-tileset`.)
+
+### Decision, 2026-12-08 (B1)
+
+Checklist for `BUILD_TOKEN_MODE = 'background'`:
+
+- [x] Day gain, credit line, vertical datum (verified earlier on real tiles).
+- [x] Dusk and night gain: tiles dim like the surroundings (sky 1.0, floor 0.15).
+- [x] Horizontal alignment: re-measured on 4 towers incl. Wickham Tce / Spring Hill; `TILES_DX` -1.6, residual centred.
+- [x] Tile budget: errorTarget 32 (-35 % requests), soft cap of 700 tiles per session.
+- [x] Gates: `window.__errors` is `[]` with the mode off and in Background; the build without a token stays Off with zero
+  Cesium / Google requests.
+- [ ] **Owner decisions, not testable here:** the COPPA wording, "near a non-Google map" (section 6), and whether the
+  free plan's 1,000 sessions a month are enough for the public site (past it, tiles stop and the game falls back to our
+  map). Technical checks 1-3 pass, but `BUILD_TOKEN_MODE` stays `'off'` because tile-terms.md says to keep Google tiles out of the shipped game until COPPA is answered; set it to `'background'` once the owner accepts
+  these.

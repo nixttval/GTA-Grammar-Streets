@@ -32,10 +32,14 @@ import * as THREE from 'three';
 // surface model with the CBD towers baked in (our CBD streets stand 13-18 m above the real ground, Spring Hill 1-7 m).
 // To re-measure: G.brisbane.tiles.fitDY({ points: [[x, z], ...] }) at river points, compare its `tiles` with WATER_Y.
 export const TILES_DY = -38.0;
+// TILES_DX / TILES_DZ: metres added to the tiles' X (east) and Z (south). Measured 2026-12-08 on real tiles with 4 simple
+// towers, rays across their long walls (see docs/brisbane/real-world-tiles.md section 5): the tiles' towers sat 1.6 m east
+// of our OSM outlines (4 of 4 east), no consistent north-south sign.
+export const TILES_DX = -1.6, TILES_DZ = 0;
 export const TILES_FAR = { background: 9000, full: 6000 };   // camera far plane (m) while tiles are shown (ours is 2500)
 export const LS = { token: 'gs.cesiumIonToken', mode: 'gs.tilesMode', dy: 'gs.tilesDY' };
 const MODES = ['off', 'background', 'full'];
-export const BUILD_TOKEN_MODE = 'off';   // stays off: real-tile night gain and horizontal residual are unverified (day gain, credits, vertical datum verified 2026-12-08); set 'background' once they are
+export const BUILD_TOKEN_MODE = 'off';   // verified on real tiles 2026-12-08: day and night gain, credits, vertical datum, horizontal (TILES_DX), request budget. Owner's open terms questions (COPPA, non-Google map, 1,000 sessions/month) are in docs/brisbane/real-world-tiles.md section 6; set 'background' to switch the tiles on for every visitor once they are accepted
 const LABEL = { off: 'Off', background: 'Background', full: 'Full' };
 // what 'full' hides (children of the Brisbane group, by name), besides the buildings adapter's group and the street
 // decals (furniture.js DECAL keys, in 'bne_street_detail' beside furniture that stays: matched per mesh) and the
@@ -152,7 +156,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
     try { lib = await libPromise; } catch (err) { console.warn('[tiles3d] could not start: ' + (err && err.message || err)); setStatus('Could not load the tiles library'); return null; }
     if (my !== gen || mode === 'off' || tokenInfo().token !== token) return null;   // (superseded while loading)
     const e = lib.makeTilesEngine(G, {
-      token, mode, dy, rect,
+      token, mode, dy, dx: TILES_DX, dz: TILES_DZ, rect,
       onStatus: (state, err) => {
         setStatus(state === 'error' ? err : state === 'streaming' ? 'Streaming' : state);
         if (state !== 'error') return;
@@ -329,6 +333,7 @@ export function makeTiles3d(G, { group, buildingsGroup }) {
   const api = {
     get mode() { return mode; }, get dy() { return dy; }, rect, TILES_DY,
     setMode,
+    setShift(x, z) { if (engine) engine.setShift(x, z); return api; },
     setDY(v) { dy = +v; ls.set(LS.dy, String(dy)); if (engine) engine.setDY(dy); return api; },
     setToken(t) { failed = null; ls.set(LS.token, t || null); return setMode(t ? (storedMode() && storedMode() !== 'off' ? storedMode() : 'background') : tokenInfo().token ? mode : 'off'); },
     clearToken() { return api.setToken(null); },
