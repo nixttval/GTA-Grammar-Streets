@@ -9,7 +9,8 @@
 //                                 bounds lie wholly inside it are not loaded); 'full': everywhere
 //     engine.setDY(dy)            vertical offset (TILES_DY, metres)
 //     engine.update()             once a frame, after the camera has moved (tiles3d.js registers it)
-//     engine.attributions()       [{ type: 'html' | 'string', value }] for the HUD credit line (null: none on screen)
+//     engine.attributions()       [{ type: 'html' | 'string', value }] for the HUD credit line (ion's attributions[], then the
+//                                 visible tiles' copyright; [] while nothing is known yet: the HUD adds its fallbacks)
 //     engine.raycastDown(x, z)    hit Y of the loaded tiles under (x, z), or null (the TILES_DY fit)
 //     engine.raycast(o, d, far)   the nearest hit { point, distance } along a ray, or null
 //     engine.stats()              tile counts, download / parse queues, cache bytes, triangles of the visible tiles
@@ -40,7 +41,7 @@ export const TILES_PERF = {
 // unlit tiles -> our HDR units: gain = K * (sun's illuminance on the ground / pi + sky), see gainFor
 // (first guess, NOT calibrated against real Google tiles: with a mock tile of known albedo it came out ~1.5x
 // brighter than our lit ground at k 1, sky 1.6 in the game at midday, hence these)
-export const TILES_GAIN = { k: 0.8, sky: 0.6, min: 0.05 };
+export const TILES_GAIN = { k: 0.17, sky: 0.6, min: 0.05 };   // (calibrated on real tiles: see below)
 
 const _box = new THREE.Box3(), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
@@ -157,12 +158,13 @@ export function makeTilesEngine(G, opts) {
     const I = sun && sun.isLight ? sun.intensity : 0, envI = G.scene.environment ? (G.scene.environmentIntensity ?? 1) : 0;
     return Math.max(TILES_GAIN.min, TILES_GAIN.k * (I * Math.max(0, sunDir.y) / Math.PI + TILES_GAIN.sky * envI));
   }
+  let gainOverride = null;   // calibration / debugging: a fixed gain (null: follow the sun)
   function update() {
     if (disposed) return;
     const cam = G.camera;
     if (!tiles.hasCamera(cam)) tiles.setCamera(cam);
     tiles.setResolutionFromRenderer(cam, G.renderer);
-    U.uTilesGain.value = gainFor();
+    U.uTilesGain.value = gainOverride ?? gainFor();
     cam.updateMatrixWorld();
     tiles.update();
   }
@@ -193,7 +195,7 @@ export function makeTilesEngine(G, opts) {
     const out = [...status.ionAttributions];
     const list = []; tiles.getAttributions(list);
     for (const a of list) if (a && a.value && !out.some((b) => b.value === a.value)) out.push(a);
-    return tiles.visibleTiles.size > 0 ? out : null;   // (null: no tiles on screen, no credit line)
+    return out;   // (shown as soon as the engine runs, not only once tiles are visible: the terms want the credit whenever tiles may show; tiles3d.js adds the 'Google Maps' and 'Cesium ion' fallbacks)
   }
 
   function stats() {
@@ -209,6 +211,25 @@ export function makeTilesEngine(G, opts) {
     };
   }
 
+  // Mean colour of the textures of the tiles on screen: { n, srgb: [r,g,b] 0..1 (mean of the bytes), lum, linLum } (the
+  // gain calibration compares it with the rendered pixels)
+  let _cv = null;
+  function textureStats(max = 400) {
+    _cv = _cv || document.createElement('canvas'); _cv.width = _cv.height = 32;
+    const c = _cv.getContext('2d', { willReadFrequently: true });
+    let n = 0, tex = 0, r = 0, g = 0, b = 0, ll = 0;
+    const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    for (const t of tiles.visibleTiles) {
+      const sc = t.engineData && t.engineData.scene; if (!sc) continue;
+      sc.traverse((o) => {
+        const m = o.isMesh && o.material, img = m && m.map && m.map.image; if (!img || tex >= max) return;
+        tex++;
+        try { c.drawImage(img, 0, 0, 32, 32); const d = c.getImageData(0, 0, 32, 32).data; for (let i = 0; i < d.length; i += 16) { const R = d[i] / 255, G_ = d[i + 1] / 255, B = d[i + 2] / 255; r += R; g += G_; b += B; ll += 0.2126 * lin(R) + 0.7152 * lin(G_) + 0.0722 * lin(B); n++; } } catch { /* a texture that cannot be read */ }
+      });
+    }
+    return n ? { textures: tex, srgb: [r / n, g / n, b / n].map((v) => +v.toFixed(3)), lum: +(0.2126 * r / n + 0.7152 * g / n + 0.0722 * b / n).toFixed(3), linLum: +(ll / n).toFixed(3) } : null;
+  }
+
   function dispose() {
     if (disposed) return; disposed = true;
     tiles.removeEventListener('load-model', onLoadModel);
@@ -219,6 +240,6 @@ export function makeTilesEngine(G, opts) {
 
   return {
     group, tiles, status, update, setMode, setDY(v) { dy = v; place(); const upd = tiles.getPluginByName('UPDATE_ON_CHANGE_PLUGIN'); if (upd) upd.needsUpdate = true; },
-    raycast, raycastDown, attributions, stats, dispose, get mode() { return mode; }, get dy() { return dy; },
+    raycast, raycastDown, attributions, stats, textureStats, dispose, setGainOverride(v) { gainOverride = v; }, get mode() { return mode; }, get dy() { return dy; },
   };
 }
