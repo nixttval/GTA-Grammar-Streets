@@ -6,6 +6,15 @@
 // PMREM and shared by every vehicle material. It is refreshed only when that car has moved, one
 // face every other frame, so a parked scene costs nothing per frame after the first capture.
 //
+// Pacing: a face is a whole-scene draw (hundreds of calls, over a million triangles), and the old fixed
+// "one face every third frame" kept queuing them whatever the GPU was doing. On a GPU that is already
+// busy (a weak card, a software renderer, a frame that uploads textures) the queue backs up and the
+// driver blocks the main thread inside whichever call fills it: seconds-long frames in vehicles.update.
+// Now a face or the filter is only issued once the GPU has finished the previous one (a fence polled
+// without waiting), so the probe never has more than one step in flight. ?probepace=0 restores the fixed
+// cadence; test mode (?q=test, shots) keeps the fixed cadence by default so captures land on the same
+// frames every run, and ?probepace=1 turns pacing on there.
+//
 // The capture renders the scene directly (no post chain), with the wet-road mirror uniforms
 // switched off for its duration exactly as the planar pass does, and with the focus car hidden.
 import * as THREE from 'three';
@@ -23,6 +32,11 @@ export function createProbe(G, mats, list) {
   let pmrt = null;
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
   const capPos = new THREE.Vector3(0, -999, 0), fp = new THREE.Vector3();
+  const gl = renderer.getContext(), canFence = typeof gl.fenceSync === 'function';
+  const pace = canFence && (G.params.probepace === '1' || (G.params.probepace !== '0' && !G.testMode));
+  let fence = null;
+  const gpuBusy = () => { if (!fence) return false; if (gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(fence); fence = null; return false; } return true; };
+  const mark = () => { if (!pace) return; if (fence) gl.deleteSync(fence); fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); };
   let has = false, firstFrame = 0, second = false, face = -1, focus = null, hidden = null, spotGroups = null;
 
   function renderFaces(a, b) {
@@ -70,8 +84,9 @@ export function createProbe(G, mats, list) {
       if (d < bs) { bs = d; best = v; }
     }
     if (!best || frame < 3) return;
+    if (pace && gpuBusy()) return;   // the last face is still being drawn: wait for it, queue nothing behind it
     if (face >= 0) { // a refresh is in flight: one face every third frame, then filter on a frame of its own
-      if (frame % 3 === 0) { if (face === 6) { filter(); face = -1; } else { renderFaces(face, face + 1); face++; } }
+      if (pace || frame % 3 === 0) { if (face === 6) { filter(); face = -1; } else { renderFaces(face, face + 1); face++; } mark(); }
       return;
     }
     focus = best;
@@ -79,10 +94,10 @@ export function createProbe(G, mats, list) {
     const sp = Math.abs(best.speed || 0);
     if (best.built && sp > 1) fp.addScaledVector(best.vel, 0.3);
     const moved = fp.distanceTo(capPos);
-    if (!has) { begin(best, true); has = true; firstFrame = frame; return; }
+    if (!has) { begin(best, true); has = true; firstFrame = frame; mark(); return; }
     // Keep the last complete reflection while collecting the next six faces, even after a camera cut.
     // Drawing six extra city views on a single driving frame made the car hitch at high speed.
-    if (!second && frame - firstFrame >= 16) { second = true; begin(best, false); return; } // once more when the world's textures have arrived
+    if (!second && frame - firstFrame >= 16) { second = true; begin(best, false); mark(); return; } // once more when the world's textures have arrived
     if (moved > (sp > 3 ? 14 : 1.5)) begin(best, false);
   };
   // cost of one full refresh (six faces + filter), GPU included, in ms
