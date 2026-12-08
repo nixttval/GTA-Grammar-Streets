@@ -32,6 +32,7 @@ import { buildMall } from './mall.js';
 import { buildParkland } from './parkland.js';
 import { buildVicPark } from './vicpark.js';
 import { buildKGSquare } from './kgsquare.js';
+import { buildStoryBridge } from './storybridge.js';
 import { inShrine } from './landmarks/ids.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
@@ -353,6 +354,10 @@ export async function create(G) {
   let kgsquare = null;
   try { kgsquare = buildKGSquare(G, L, group); } catch (err) { console.warn('[bne kgsquare] ' + (err && err.stack || err)); }
   timed('kgsquare');
+  // Story Bridge: a distant backdrop east of the playable area (storybridge.js)
+  let storybridge = null;
+  try { storybridge = buildStoryBridge(G, L, group); } catch (err) { console.warn('[bne storybridge] ' + (err && err.stack || err)); }
+  timed('storybridge');
 
   // ---- the edge of the map: tall invisible walls (the hills go on beyond it) ----------------------------------
   {
@@ -371,8 +376,8 @@ export async function create(G) {
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    mall, parkland, vicpark, kgsquare,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, street: street.stats, buildings: bres.stats },
+    mall, parkland, vicpark, kgsquare, storybridge,
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
