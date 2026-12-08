@@ -100,19 +100,19 @@ export function buildVicPark(G, L, group) {
   const tree = (kind, x, z, y = Ty(x, z), sc = 1) => {
     if (kind === 'fig') {
       const r = (8 + rnd() * 4) * sc, th = 3.5 + rnd() * 1.5;
-      trunkL.push(M4(x, y, z, rnd() * 6, 1.3 * sc, th, 1.3 * sc)); trunkC.push(colOf(0x6f6558));
-      const hc = y + th + r * 0.35, g = rnd() < 0.5 ? 0x244a24 : 0x2d5530;
+      trunkL.push(M4(x, y, z, rnd() * 6, 1.9 * sc, th + 1.5, 1.9 * sc)); trunkC.push(colOf(0x6f6558));
+      const hc = y + th + r * 0.35, g = rnd() < 0.5 ? 0x1b3a1c : 0x244a22;
       crownL.push(M4(x, hc, z, rnd() * 6, r, r * 0.62, r)); crownC.push(colOf(g));
-      const a = rnd() * 6.28; crownL.push(M4(x + Math.cos(a) * r * 0.45, hc + r * 0.12, z + Math.sin(a) * r * 0.45, 0, r * 0.62, r * 0.45, r * 0.62)); crownC.push(colOf(0x1f4220));
+      const a = rnd() * 6.28; crownL.push(M4(x + Math.cos(a) * r * 0.45, hc + r * 0.12, z + Math.sin(a) * r * 0.45, 0, r * 0.62, r * 0.45, r * 0.62)); crownC.push(colOf(0x173317));
       addC(x, z, 1.0 * sc, 9, 'tree', y); hadd(x, z, r * 0.4); stats.figs++;
     } else if (kind === 'euc') {
       const h = 10 + rnd() * 6, w = 0.9 + rnd() * 0.4;
       trunkL.push(M4(x, y, z, 0, 0.4 * w, h, 0.4 * w)); trunkC.push(colOf(rnd() < 0.5 ? 0xb9b2a0 : 0x9a9484));
-      crownL.push(M4(x + (rnd() - 0.5) * 1.4, y + h + 1.2, z + (rnd() - 0.5) * 1.4, rnd() * 6, 2.8 * w, 4.4 * w, 2.8 * w)); crownC.push(colOf(rnd() < 0.5 ? 0x4a6440 : 0x56704a));
+      crownL.push(M4(x + (rnd() - 0.5) * 1.4, y + h + 1.2, z + (rnd() - 0.5) * 1.4, rnd() * 6, 2.8 * w, 4.4 * w, 2.8 * w)); crownC.push(colOf(rnd() < 0.5 ? 0x34502e : 0x3d5a35));
       addC(x, z, 0.35 * w, h, 'tree', y); hadd(x, z, 2.2); stats.eucs++;
     } else if (kind === 'orn') {
       trunkL.push(M4(x, y, z, 0, 0.25, 2.4, 0.25)); trunkC.push(colOf(0x6a5a48));
-      crownL.push(M4(x, y + 4.2, z, rnd() * 6, 2.6, 2.1, 2.6)); crownC.push(colOf(rnd() < 0.5 ? 0x3a6a30 : 0x477838));
+      crownL.push(M4(x, y + 4.2, z, rnd() * 6, 2.6, 2.1, 2.6)); crownC.push(colOf(rnd() < 0.5 ? 0x2c5624 : 0x366530));
       addC(x, z, 0.22, 4, 'tree', y); hadd(x, z, 1.5);
     } else {   // palm
       const h = 6 + rnd() * 5;
@@ -175,7 +175,7 @@ export function buildVicPark(G, L, group) {
   const lilyL = [], lilyC = [], reedL = [], reedC = [], rockL = [], rockC = [];
   if (lake) {
     const o = lake.outer; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of o) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
-    for (let k = 0, g = 0; k < 90 && g < 500; g++) {
+    for (let k = 0, g = 0; k < 50 && g < 500; g++) {
       const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (!inRing(o, x, z) || !inRing(o, x + 4, z - 4) || !inRing(o, x - 4, z + 4)) continue;
       if (decks.some((d) => d.pts.some((p, i) => i && Math.hypot((p[0] + d.pts[i - 1][0]) / 2 - x, (p[1] + d.pts[i - 1][1]) / 2 - z) < 4))) continue;
       const sc = 0.45 + rnd() * 0.5; lilyL.push(M4(x, wl + 0.05, z, rnd() * 6, sc, 1, sc)); lilyC.push(colOf(rnd() < 0.18 ? 0xe8a0c0 : (rnd() < 0.5 ? 0x4f8a3c : 0x3d7634))); k++; stats.lilies++;
@@ -198,8 +198,10 @@ export function buildVicPark(G, L, group) {
   }
 
   // ---- Centenary Pool (leisure=swimming_pool 29336886 at 500,-945; 29336889 at 478,-967), lined with a paving apron and a fence ----
-  for (const [px, pz, w, d, ang] of [[500, -945, 40, 23, 0], [478, -967, 21, 11, 0]]) {
-    if (inBld(px, pz) && false) continue;
+  for (let [px, pz, w, d, ang] of [[500, -945, 40, 23, 0], [478, -967, 21, 11, 0]]) {
+    const hitB = (qx, qz) => { for (const b of blds) if (qx > b[0] && qx < b[1] && qz > b[2] && qz < b[3] && inRing(b[4], qx, qz)) return true; return false; };
+    const hits = (qx, qz) => { for (let a = -w / 2 - 4; a <= w / 2 + 4; a += 3) for (const b of [-d / 2 - 4, -d / 4, 0, d / 4, d / 2 + 4]) if (hitB(qx + a, qz + b)) return true; return false; };
+    if (hits(px, pz)) { let ok = false; for (const [ox, oz] of [[0, 8], [0, -8], [8, 0], [-8, 0], [0, 16], [0, -16], [16, 0], [-16, 0], [12, 12], [-12, 12], [12, -12], [-12, -12]]) if (!hits(px + ox, pz + oz)) { px += ox; pz += oz; ok = true; break; } if (!ok) continue; }
     drape(0xd9d5c8, px, pz, w / 2 + 3, d / 2 + 3, ang, 0.06, 4);
     drape(0x2f9ec4, px, pz, w / 2, d / 2, ang, 0.12, 4);
     for (let l = 1; l < 5 && w > 30; l++) drape(0xe8f0f2, px, pz + (l - 2.5) * d / 5, w / 2 - 0.5, 0.06, ang, 0.15, 6);
@@ -253,9 +255,9 @@ export function buildVicPark(G, L, group) {
   // eucalypts on the fairway lawns, the Gundoo Memorial Grove, palms at the pool and the gate
   for (const r of rings.slice(0, 2)) {
     let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9; for (const p of r) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); c0 = Math.min(c0, p[1]); c1 = Math.max(c1, p[1]); }
-    scatter('euc', r === rings[0] ? 62 : 24, a0, a1, c0, c1, 3.5);
+    scatter('euc', r === rings[0] ? 48 : 14, a0, a1, c0, c1, 3.5);
   }
-  { const n0 = stats.eucs; scatter('euc', 18, 718, 774, -1230, -1170, 3); stats.grove = stats.eucs - n0; }
+  { const n0 = stats.eucs; scatter('euc', 14, 718, 774, -1230, -1170, 3); stats.grove = stats.eucs - n0; }
   scatter('palm', 24, 440, 560, -1010, -890, 2);
   scatter('palm', 8, 750, 800, -1235, -1190, 2);
   // path lamps: footway / cycleway pieces inside the park, every ~55 m, kept off the carriageway
@@ -280,7 +282,7 @@ export function buildVicPark(G, L, group) {
   };
   if (S.tris()) mk(S.geo(), mat, 'vicpark_structure', true);
   { const g = new THREE.CylinderGeometry(0.7, 1, 1, 6, 1, true); g.translate(0, 0.5, 0); inst('vicpark_trunks', g, trunkL, trunkC, flat, true); }
-  inst('vicpark_crowns', new THREE.IcosahedronGeometry(1, 1), crownL, crownC, flat, true);
+  inst('vicpark_crowns', new THREE.IcosahedronGeometry(1, 1), crownL, crownC, new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), true);
   if (palmL.length) {
     const P = Acc(), fr = (a, hex) => { const c = [Math.cos(a), Math.sin(a)], t = [-c[1] * 0.45, c[0] * 0.45]; P.tri([0, 0, 0], [c[0] * 1.6 + t[0], 0.45, c[1] * 1.6 + t[1]], [c[0] * 3.3, -1.2, c[1] * 3.3], hex); P.tri([0, 0, 0], [c[0] * 3.3, -1.2, c[1] * 3.3], [c[0] * 1.6 - t[0], 0.45, c[1] * 1.6 - t[1]], hex); };
     for (let i = 0; i < 9; i++) fr(i / 9 * 6.2832, 0xffffff);

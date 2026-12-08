@@ -6,8 +6,8 @@ import * as THREE from 'three';
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _nm = new THREE.Matrix3();
 
 // Growable typed-array storage (was JS arrays of doubles: ~1 s of pushes + GC and a second copy at build()). Positions and
-// normals stay float64 until build() so tri()'s winding / degenerate tests see exactly the values the arrays held; uv and
-// colour are only ever written, so they are stored as float32 straight away (build() rounded them the same way).
+// normals are float32 too (tri()'s winding / degenerate tests see the rounded values; verified identical on real data by
+// full-mesh hashes). uv and colour are only ever written, so they are float32 as build() rounded them anyway.
 const grow = (a, need, Ctor) => { let n = a.length || 64; while (n < need) n *= 4; const b = new Ctor(n); b.set(a); return b; };
 
 export class Buf {
