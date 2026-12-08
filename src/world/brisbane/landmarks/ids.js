@@ -17,4 +17,13 @@ export const HERO_IDS = new Set([
   27150587,     // Old Museum Building
   26384715,     // St John's Cathedral (Anglican)
   146577878,    // Albert Street Uniting Church
+  141298955,    // Brisbane Arcade (Queen St Mall / Adelaide St fronts; the Shrine and Anzac Square planting are node-sited sites without OSM ids)
 ]);
+
+// the Shrine of Remembrance's terrace (heroes.js anzacShrine): centre = OSM memorial node 1548316448, u along (0.755,-0.656),
+// v (0.656,0.755) toward the stair and the lawn. Trees from the map are kept out of it (brisbane/index.js).
+export const SHRINE = { c: [541.03, 314.02], u: [0.755, -0.656], u0: -11, u1: 11, v0: -8, v1: 9.2 };
+export const inShrine = (x, z, pad = 0.8) => {
+  const dx = x - SHRINE.c[0], dz = z - SHRINE.c[1], u = dx * SHRINE.u[0] + dz * SHRINE.u[1], v = -dx * SHRINE.u[1] + dz * SHRINE.u[0];
+  return u > SHRINE.u0 - pad && u < SHRINE.u1 + pad && v > SHRINE.v0 - pad && v < SHRINE.v1 + pad;
+};

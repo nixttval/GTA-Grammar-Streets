@@ -66,7 +66,7 @@ The token comes from the first of these that is set:
 2. the build's `VITE_CESIUM_ION_TOKEN`;
 3. none.
 
-With a token, the default mode is **Background**.
+With a token, the user's mode is saved; a panel token defaults to Background, and the build token uses `BUILD_TOKEN_MODE` (currently `'off'`).
 
 From the console or a test, the same controls are on `G.brisbane.tiles`:
 
@@ -207,7 +207,7 @@ against 0.289 for the visible tiles' own textures (gain 2, no blown-out pixels: 
 river points read the tiles' water at Y +0.15 and +0.12 with `TILES_DY` -38.0, against `WATER_Y` +0.3: a 0.15 m
 difference, so -38.0 stands. (Its `suggestedDY` compares with the river bed, -2.5, and reads -40.6 there: ignore it at
 river points.) The wall check did not settle in that run. The credit line showed in every shot (Cesium ion logo, Google
-Maps, "Google; Vexcel Imaging US, Inc."). `BUILD_TOKEN_MODE` is 'background'.
+Maps, "Google; Vexcel Imaging US, Inc."). `BUILD_TOKEN_MODE` is 'off' (see Decision B1).
 
 Expect a metre or so either way. Google's tiles carry their own error, and OSM outlines are not survey-grade.
 
@@ -269,5 +269,5 @@ Checklist for `BUILD_TOKEN_MODE = 'background'`:
   Cesium / Google requests.
 - [ ] **Owner decisions, not testable here:** the COPPA wording, "near a non-Google map" (section 6), and whether the
   free plan's 1,000 sessions a month are enough for the public site (past it, tiles stop and the game falls back to our
-  map). `BUILD_TOKEN_MODE` is `'background'` on the strength of the technical checks; set it to `'off'` to hold the tiles
-  back until those are settled.
+  map). Technical checks 1-3 pass, but `BUILD_TOKEN_MODE` stays `'off'` because tile-terms.md says to keep Google tiles out of the shipped game until COPPA is answered; set it to `'background'` once the owner accepts
+  these.
