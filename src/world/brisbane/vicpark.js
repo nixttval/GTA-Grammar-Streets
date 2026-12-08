@@ -246,7 +246,7 @@ export function buildVicPark(G, L, group) {
     const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i + 1], l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l;
     for (let s = 6; s < l - 3; s += 38) {
       const sd = (i + (s / 38 | 0)) & 1 ? 1 : -1, hw = (r.width || 4) / 2 + 9, x = x0 + ux * s - uz * sd * hw, z = z0 + uz * s + ux * sd * hw;
-      if (stats.figs < 30 && okAt(x, z, 8)) tree('fig', x, z, undefined, 0.85);
+      if (stats.figs < 26 && okAt(x, z, 8)) tree('fig', x, z, undefined, 0.85);
     }
     // path/road lamps: both verges every ~45 m
     for (let s = 12; s < l - 3; s += 45) { const sd = (s / 45 | 0) & 1 ? 1 : -1, hw = (r.width || 4) / 2 + 2.6, x = x0 + ux * s - uz * sd * hw, z = z0 + uz * s + ux * sd * hw; if (inPark(x, z) && grass(x, z, 0.4) && !hnear(x, z, 0.5)) lampList.push([x, Ty(x, z), z]); }
@@ -254,9 +254,9 @@ export function buildVicPark(G, L, group) {
   // eucalypts on the fairway lawns, the Gundoo Memorial Grove, palms at the pool and the gate
   for (const r of rings.slice(0, 2)) {
     let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9; for (const p of r) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); c0 = Math.min(c0, p[1]); c1 = Math.max(c1, p[1]); }
-    scatter('euc', r === rings[0] ? 26 : 8, a0, a1, c0, c1, 3.5);
+    scatter('euc', r === rings[0] ? 20 : 6, a0, a1, c0, c1, 3.5);
   }
-  { const n0 = stats.eucs; scatter('euc', 8, 718, 774, -1230, -1170, 3); stats.grove = stats.eucs - n0; }
+  { const n0 = stats.eucs; scatter('euc', 6, 718, 774, -1230, -1170, 3); stats.grove = stats.eucs - n0; }
   scatter('palm', 24, 440, 560, -1010, -890, 2);
   scatter('palm', 8, 750, 800, -1235, -1190, 2);
   // path lamps: footway / cycleway pieces inside the park, every ~55 m, kept off the carriageway
@@ -294,7 +294,7 @@ export function buildVicPark(G, L, group) {
       const far = new THREE.Group(); far.name = 'vicpark_trees_far'; out.add(far);
       const im = new THREE.InstancedMesh(TV.farGeo, TV.foliage.mat, all.length); all.forEach((mm, i) => im.setMatrixAt(i, mm));
       im.castShadow = true; im.receiveShadow = true; im.name = 'vicpark_trees_far'; im.computeBoundingSphere(); far.add(im); stats.draws++;
-      G.lod?.splitGroup(trees, () => 'detail'); G.lod?.splitGroup(far, () => 'far');
+      G.lod?.splitGroup(trees, () => 'detail', 120); G.lod?.splitGroup(far, () => 'far', 120);
       if (!G.lod?.on) far.visible = false;
       try { followSun(G, far); } catch (e) { /* node test */ }
     }
