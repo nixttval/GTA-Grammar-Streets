@@ -407,6 +407,19 @@ function makeBrisbaneNav(G, L, SD, on, stats) {
       const [ax, az, bx, bz] = segs[i], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((pos.x - ax) * dx + (pos.z - az) * dz) / l2)), d = Math.hypot(pos.x - ax - dx * t, pos.z - az - dz * t);
       if (d < bd - 0.01) { bd = d; bi = i; bt = t; }
     }
+    // (a car still short of the path's first lane (on the edge that leads to its start node) is not beside the path further
+    // on, where it comes back past the car: a route that turns round, or goes round the block, runs back alongside the start.
+    // Steered at that later part, the car cuts across the footpath and the lot or verge beside the road for it. It is at
+    // the start of the path until it has driven up to it: when the nearest part is more than 15 m of path past where the
+    // car's own distance to the start would put it.)
+    if (on && bi > 0) {
+      const [ax, az, bx, bz] = segs[0], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, d0 = Math.hypot(pos.x - ax, pos.z - az);
+      if (((pos.x - ax) * dx + (pos.z - az) * dz) / l < 0) {
+        let cum = 0; for (let i = 0; i < bi; i++) cum += Math.hypot(segs[i][2] - segs[i][0], segs[i][3] - segs[i][1]);
+        cum += bt * Math.hypot(segs[bi][2] - segs[bi][0], segs[bi][3] - segs[bi][1]);
+        if (cum - d0 > 15) { bi = 0; bt = 0; bd = d0; }
+      }
+    }
     return { segs, bi, bt, bd };
   }
   // the point `ahead` metres on along the path's lanes from where the car (pos) is beside them (police.js: the graph's
