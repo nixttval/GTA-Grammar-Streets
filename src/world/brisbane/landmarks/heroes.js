@@ -188,6 +188,70 @@ function block(M, b, cfg) {
 // cream render, stone (porch, Library dressings), slate + slate band, tile, grey iron, cast iron, copper.
 const BRICK = () => KEYS.brick('#7e4c3e'), BRICK2 = () => KEYS.brick('#a4503a'), CREAM = () => KEYS.render('#ecdfc0'), STONE = () => KEYS.stone('#cdbf98');
 const SLATE = () => KEYS.slate('#c3b6b2'), SLATE_BAND = () => KEYS.slate('#a29692'), TILE = () => KEYS.tile('#904a3a'), IRON = () => KEYS.iron('#808888');
+// a gabled entry portico on a wall edge e at distance s along it: plinth, returns, a front wall with a dark arched opening
+// (o.kind) under a stone surround, optional pilasters with rustication grooves, voussoirs and dentils, a cornice and a gable
+// cap. o: { W, D, ph, gy, aw, ah, kind, rise, wall, stone, roof, groove, pw, dent, vouss, cope }
+function portico(M, e, s, o) {
+  const c = [e.a[0] + e.t[0] * s - e.n[0] * 0.05, e.a[1] + e.t[1] * s - e.n[1] * 0.05], F = frame(c, e.t), vs = (F.v[0] * e.n[0] + F.v[1] * e.n[1]) > 0 ? 1 : -1;
+  const v = (a, b) => (vs > 0 ? [a, b] : [-b, -a]), W = o.W / 2, D = o.D, gy = o.gy, ph = gy + o.ph, at = (u, d, y) => { const q = F.w(u, vs * d); return [q[0], y, q[1]]; };
+  const dk = KEYS.dark, n2 = [e.n[0], e.n[1]];
+  M.box(o.stone, F, -W - 0.12, W + 0.12, ...v(0, D + 0.12), gy - 0.8, gy + 0.2);
+  M.box(o.wall, F, -W, W, ...v(D - 0.5, D), gy + 0.2, ph);
+  for (const sg of [-1, 1]) M.box(o.wall, F, sg > 0 ? W - 0.45 : -W, sg > 0 ? W : -W + 0.45, ...v(0, D - 0.5), gy + 0.2, ph);
+  M.box(o.stone, F, -W - 0.25, W + 0.25, ...v(0, D + 0.25), ph, ph + 0.25);
+  const sy = gy + 0.2, fw = o.aw + 0.7;
+  M.arch(o.stone, at(0, D + 0.03, sy), e.t, n2, fw, o.ah + 0.45, o.kind, 0);
+  M.arch(dk, at(0, D + 0.06, sy), e.t, n2, o.aw, o.ah, o.kind, 0);
+  if (o.pw) for (const sg of [-1, 1]) {
+    const u0 = sg > 0 ? W - o.pw : -W, u1 = sg > 0 ? W : -W + o.pw;
+    M.box(o.wall, F, u0, u1, ...v(D, D + 0.12), gy + 0.2, ph);
+    for (let y = gy + 0.55; y < ph - 0.2; y += 0.7) M.quad(o.groove, at(u0, D + 0.125, y), at(u1, D + 0.125, y), at(u1, D + 0.125, y + 0.07), at(u0, D + 0.125, y + 0.07), [n2[0], 0, n2[1]]);
+  }
+  if (o.vouss) {
+    const hw = fw / 2, ys = sy + o.ah + 0.45 - hw;
+    for (let i = 0; i < o.vouss; i++) { const a = (i + 0.5) / o.vouss * Math.PI, p = at(Math.cos(a) * (o.aw / 2 + 0.3), D + 0.1, ys + Math.sin(a) * (o.aw / 2 + 0.3) - 0.2); M.box(o.stone, frame([p[0], p[2]], e.t), -0.17, 0.17, ...v(-0.07, 0.09), p[1], p[1] + 0.4); }
+  }
+  if (o.dent) for (let u = -W + 0.15; u < W - 0.1; u += 0.3) M.box(o.stone, F, u - 0.07, u + 0.07, ...v(D, D + 0.15), ph - 0.2, ph, { top: false });
+  const Fg = frame(F.w(0, vs * D / 2), n2);
+  const tris = M.gable(o.roof, Fg, -D / 2 - 0.05, D / 2 + 0.25, -W - 0.1, W + 0.1, ph + 0.25, ph + 0.25 + o.rise, 0.1);
+  gableEnds(M, o.wall, o.cope || o.stone, [tris[1]], Fg, true);
+}
+// a one-storey canted bay window on a wall: wall-keyed box, glazed front, cream sill, small hipped roof
+function bayWin(M, e, s, o) {
+  const c = [e.a[0] + e.t[0] * s, e.a[1] + e.t[1] * s], F = frame(c, e.t), vs = (F.v[0] * e.n[0] + F.v[1] * e.n[1]) > 0 ? 1 : -1, v = (a, b) => (vs > 0 ? [a, b] : [-b, -a]);
+  const W = o.W / 2, P = o.P, y = o.y, n2 = [e.n[0], e.n[1]], q = F.w(0, vs * (P + 0.02));
+  M.box(o.wall, F, -W, W, ...v(-0.1, P), y, y + o.h);
+  M.box(o.trim, F, -W - 0.1, W + 0.1, ...v(0, P + 0.12), y - 0.3, y + 0.1);
+  M.box(o.trim, F, -W - 0.1, W + 0.1, ...v(0, P + 0.1), y + o.h - 0.15, y + o.h);
+  M.arch(KEYS.glass, [q[0], y + 0.5, q[1]], e.t, n2, o.W - 0.6, o.h - 1.1, 'flat', 0);
+  for (const f of [-0.33, 0.33]) { const m = F.w(f * o.W, vs * (P + 0.04)); M.quad(KEYS.dark, [m[0] - e.t[0] * 0.03, y + 0.5, m[1] - e.t[1] * 0.03], [m[0] + e.t[0] * 0.03, y + 0.5, m[1] + e.t[1] * 0.03], [m[0] + e.t[0] * 0.03, y + o.h - 0.6, m[1] + e.t[1] * 0.03], [m[0] - e.t[0] * 0.03, y + o.h - 0.6, m[1] - e.t[1] * 0.03], [n2[0], 0, n2[1]]); }
+  M.hip(o.roof, F, -W, W, ...v(-0.1, P), y + o.h, y + o.h + 0.95, 0.22);
+}
+const blob = (M, key, cx, cy, cz, r, hh) => {
+  const P = (i, j) => { const th = i / 7 * 6.2832, ph = -Math.PI / 2 + j / 3 * Math.PI, rr = Math.cos(ph) * r; return [cx + Math.cos(th) * rr, cy + Math.sin(ph) * hh, cz + Math.sin(th) * rr]; };
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 7; i++) { const A = P(i, j), B = P(i + 1, j), C = P(i + 1, j + 1), D = P(i, j + 1), m = [(A[0] + C[0]) / 2 - cx, (A[1] + C[1]) / 2 - cy, (A[2] + C[2]) / 2 - cz]; if (j === 0) M.tri(key, A, C, D, m); else if (j === 2) M.tri(key, A, B, C, m); else M.quad(key, A, B, C, D, m); }
+};
+// a cocos palm (trunk and 10 quad fronds), a Moreton Bay fig (buttressed trunk, broad dark crown) and a Lone Pine (stacked cones)
+function palm(M, T, x, z, h, seed) {
+  const g = T(x, z); M.cylinder('bark', x, z, 0.27, 0.17, g - 0.2, g + h, 7, true);
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * 6.2832 + seed, c = [Math.cos(a), Math.sin(a)], tg = [-c[1], c[0]], P = (r, w, y) => [x + c[0] * r + tg[0] * w, g + h + y, z + c[1] * r + tg[1] * w], L = 3.4 + (i % 3) * 0.4;
+    for (const sg of [1, -1]) M.quad('leaves|0x3a6128', P(0, 0, 0.2), P(L * 0.5, -0.6, 0.9), P(L, 0, -1.2), P(L * 0.5, 0.6, 0.9), [0, sg, 0]);
+  }
+}
+function fig(M, T, x, z, sc, seed) {
+  const g = T(x, z), r = 1.1 * sc;
+  M.cylinder('bark', x, z, r * 1.6, r, g - 0.3, g + 1.6 * sc, 8, false); M.cylinder('bark', x, z, r, r * 0.8, g + 1.6 * sc, g + 5 * sc, 8, true);
+  const K = ['leaves|0x2c4a22', 'leaves|0x355a28'];
+  [[0, 0, 11, 6.2, 2.8], [4.2, 1.5, 9.4, 4.8, 2.4], [-3.8, 2.4, 9.6, 5.0, 2.4], [0.5, -4.2, 9.8, 4.8, 2.4]].forEach(([dx, dz, cy, rr, hh], k) => {
+    const a = seed + k, ox = dx * Math.cos(a) - dz * Math.sin(a), oz = dx * Math.sin(a) + dz * Math.cos(a);
+    blob(M, K[k % 2], x + ox * sc, g + cy * sc, z + oz * sc, rr * sc, hh * sc);
+  });
+}
+function pine(M, T, x, z, h) {
+  const g = T(x, z); M.cylinder('bark', x, z, 0.35, 0.16, g - 0.2, g + h, 6, true);
+  for (let k = 0; k < 5; k++) { const r0 = 2.6 * (1 - k / 6) + 0.5, y0 = g + h * 0.3 + k * h * 0.14; M.cylinder('leaves|0x14261a', x, z, r0, r0 * 0.35, y0, y0 + h * 0.17, 8, true); }
+}
 function bgs(L, byId) {
   const M = meshSet(), ids = new Set();
   const brick = BRICK(), trim = CREAM(), slate = SLATE();
@@ -303,6 +367,20 @@ function bgs(L, byId) {
     ids.add(b.id);
     block(M, b, { wall: BRICK2(), trim, roof: TILE(), eaveH: 10.5, storeys: 3, pitch: 40, maxRise: () => 4.5,
       form: (r) => ((r[1] - r[0]) * (r[3] - r[2]) > 250 ? 'hip' : 'gable'), win: { kind: 'round', w: 1.0, h: 1.9, sill: 0.9, bay: 3.0 } });
+    // QHR: two cream string courses a storey (sill and lintel), the south front's 1.5-storey entry portico (gable end over a
+    // round arch) flanked by first-floor bay windows with small tiled roofs, and the small loggia at the east entry
+    for (let f = 0; f < 3; f++) { band(M, trim, b.ring, b.y0 + f * 3.5 + 0.95, 0.2, 0.06); band(M, trim, b.ring, b.y0 + f * 3.5 + 2.85, 0.2, 0.06); }
+    const Eb = edgesOf(b.ring), se = Eb.filter((e) => e.n[1] > 0.95 && e.l > 15).sort((p, q) => q.l - p.l)[0], ee = Eb.filter((e) => e.n[0] > 0.95 && e.l > 5 && e.l < 8)[0];
+    if (se) {
+      const m = se.l / 2, gy = L.terrainY(se.a[0] + se.t[0] * m, se.a[1] + se.t[1] * m);
+      portico(M, se, m, { W: 4.6, D: 2.4, ph: 4.4, gy, aw: 2.2, ah: 2.9, kind: 'round', rise: 1.5, wall: trim, stone: trim, roof: TILE() });
+      for (const sg of [-1, 1]) bayWin(M, se, m + sg * 5.7, { W: 2.4, P: 1.2, y: b.y0 + 3.7, h: 3.0, wall: BRICK2(), trim, roof: TILE() });
+    }
+    if (ee) {
+      const m = ee.l / 2, c = [ee.a[0] + ee.t[0] * m, ee.a[1] + ee.t[1] * m], F = frame(c, ee.t), vs = (F.v[0] * ee.n[0] + F.v[1] * ee.n[1]) > 0 ? 1 : -1, v = (a, d) => (vs > 0 ? [a, d] : [-d, -a]), gy = L.terrainY(c[0] + ee.n[0] * 1.5, c[1] + ee.n[1] * 1.5);
+      M.box(IRON(), F, -1.1, 1.1, ...v(0, 2.3), gy + 3.0, gy + 3.15); M.box(trim, F, -1.1, 1.1, ...v(0, 2.3), gy - 0.4, gy + 0.1);
+      for (const sg of [-1, 1]) M.box(trim, F, sg * 1.0 - 0.07, sg * 1.0 + 0.07, ...v(2.15, 2.29), gy + 0.1, gy + 3.0, { top: false });
+    }
   }
   // New Building (1916): brick, gambrel roof of red fibro slates, verandahs to the oval (north)
   for (const b of get(62753309)) {
@@ -310,15 +388,95 @@ function bgs(L, byId) {
     const { F } = block(M, b, { wall: brick, trim, roof: TILE(), gableKey: trim, eaveH: 7, storeys: 2, form: () => 'gambrel', maxRise: () => 4,
       ridgeAlong: () => true, win: { kind: 'flat', w: 1.6, h: 2.0, sill: 0.9, bay: 3.2 } });
     for (const e of edgesOf(b.ring)) if (e.l > 12 && e.n[0] * F.v[0] + e.n[1] * F.v[1] < -0.8) verandah(M, e, 0.3, e.l - 0.3, b.base, b.y0 + 6.6, 2.4, { roofKey: IRON(), postKey: trim, floorY: b.y0 + 3.4, railKey: trim, paired: true });
+    // QHR: cut into the escarpment (one storey above ground on the south, retained by a brick batter wall), entered from the
+    // south over a timber bridge across the wall to the first floor, a gable end marking the entry on both sides; the south
+    // verandah is the upper level only, with paired posts and a battened balustrade
+    const Tn = L.terrainY, yF = b.y0 + 3.4, sE = edgesOf(b.ring).filter((e) => e.n[1] > 0.9 && e.l > 30)[0], timb = KEYS.timber('#e6d6a0');
+    const gableEntry = (cp, n2, t2) => {
+      const Fg = frame([cp[0] + n2[0] * 1.35, cp[1] + n2[1] * 1.35], n2), tris = M.gable(roofGable(), Fg, -1.35, 1.4, -1.6, 1.6, b.y0 + 6.8, b.y0 + 8.4, 0.1);
+      gableEnds(M, timb, trim, [tris[1]], Fg, true);
+      const tp = (u, y) => [cp[0] + n2[0] * 2.77 + t2[0] * u, y, cp[1] + n2[1] * 2.77 + t2[1] * u];
+      M.arch(KEYS.dark, tp(0, b.y0 + 7.0), t2, n2, 0.5, 0.45, 'round', 0); for (const u of [-0.32, 0.32]) M.arch(KEYS.dark, tp(u, b.y0 + 7.35), t2, n2, 0.26, 0.4, 'round', 0);
+      for (const sg of [-1, 1]) M.arch(trim, tp(sg * 1.1, b.y0 + 6.9), t2, n2, 0.4, 0.5, 'round', 0);   // the curved valances
+    };
+    const roofGable = () => TILE();
+    if (sE) {
+      const mid = sE.l / 2, cp = [sE.a[0] + sE.t[0] * mid, sE.a[1] + sE.t[1] * mid], nn = sE.n, tt = sE.t, Fm = frame(cp, tt), vs = (Fm.v[0] * nn[0] + Fm.v[1] * nn[1]) > 0 ? 1 : -1, v = (a, d) => (vs > 0 ? [a, d] : [-d, -a]);
+      // the batter wall: brick face leaning out 1:8 from the first-floor line to the ground, cream coping
+      const nS = Math.ceil(sE.l / 4);
+      for (let k = 0; k < nS; k++) {
+        const s0 = sE.l * k / nS, s1 = sE.l * (k + 1) / nS, P = (s, d, y) => [sE.a[0] + sE.t[0] * s + nn[0] * d, y, sE.a[1] + sE.t[1] * s + nn[1] * d];
+        const g0 = Tn(P(s0, 0, 0)[0], P(s0, 0, 0)[2]), g1 = Tn(P(s1, 0, 0)[0], P(s1, 0, 0)[2]), yb0 = Math.min(g0 - 0.3, yF - 1.2), yb1 = Math.min(g1 - 0.3, yF - 1.2), yb = Math.min(yb0, yb1);
+        M.quad(brick, P(s0, (yF - yb0) / 8, yb0), P(s1, (yF - yb1) / 8, yb1), P(s1, 0, yF), P(s0, 0, yF), [nn[0], 0.3, nn[1]]);
+        M.box(trim, frame([(P(s0, 0, 0)[0] + P(s1, 0, 0)[0]) / 2 + nn[0] * 0.05, (P(s0, 0, 0)[2] + P(s1, 0, 0)[2]) / 2 + nn[1] * 0.05], tt), -(s1 - s0) / 2, (s1 - s0) / 2, -0.2, 0.2, yF, yF + 0.1);
+      }
+      const half = 1.75;
+      verandah(M, sE, 0.3, mid - half, yF, b.y0 + 6.6, 2.4, { roofKey: IRON(), postKey: trim, floorY: yF, railKey: trim, paired: true });
+      verandah(M, sE, mid + half, sE.l - 0.3, yF, b.y0 + 6.6, 2.4, { roofKey: IRON(), postKey: trim, floorY: yF, railKey: trim, paired: true });
+      gableEntry(cp, nn, tt);
+      // the bridge: 2.2 m of planked deck at first-floor level from the verandah to the plateau, paired posts and a battened balustrade
+      const d0 = 2.4, d1 = 8.0, Pb = (u, d, y) => [cp[0] + tt[0] * u + nn[0] * d, y, cp[1] + tt[1] * u + nn[1] * d], Fb = frame([cp[0] + nn[0] * (d0 + d1) / 2, cp[1] + nn[1] * (d0 + d1) / 2], tt);
+      M.box(KEYS.timber('#8a6a4a'), Fb, -1.1, 1.1, ...v(-(d1 - d0) / 2, (d1 - d0) / 2), yF - 0.16, yF);
+      for (const d of [3.6, 5.2, 6.8]) for (const u of [-0.95, 0.95]) { const q = Pb(u, d, 0); M.box(KEYS.timber('#8a6a4a'), frame([q[0], q[2]], tt), -0.08, 0.08, -0.08, 0.08, Math.min(Tn(q[0], q[2]) - 0.3, yF - 0.8), yF - 0.16, { top: false }); }
+      for (const sg of [-1, 1]) {
+        for (let d = d0; d <= d1 + 0.01; d += 2.8) { const q = Pb(sg * 1.05, d, 0); M.box(trim, frame([q[0], q[2]], tt), -0.06, 0.06, -0.06, 0.06, yF, yF + 1.05, { top: true }); }
+        M.quad(trim, Pb(sg * 1.05, d0, yF + 0.95), Pb(sg * 1.05, d1, yF + 0.95), Pb(sg * 1.05, d1, yF + 1.03), Pb(sg * 1.05, d0, yF + 1.03), [-tt[0] * sg, 0, -tt[1] * sg]);
+        for (let d = d0 + 0.2; d < d1; d += 0.26) for (const f of [1, -1]) M.quad(trim, Pb(sg * 1.05, d - 0.02, yF + 0.1), Pb(sg * 1.05, d + 0.02, yF + 0.1), Pb(sg * 1.05, d + 0.02, yF + 0.95), Pb(sg * 1.05, d - 0.02, yF + 0.95), [tt[0] * sg * f, 0, tt[1] * sg * f]);
+      }
+    }
+    const nE = edgesOf(b.ring).filter((e) => e.n[1] < -0.9 && e.l > 12);
+    if (nE.length === 2) { const j = nE[0].b[0] === nE[1].a[0] && nE[0].b[1] === nE[1].a[1] ? nE[0].b : nE[0].a, nn = norm2([nE[0].n[0] + nE[1].n[0], nE[0].n[1] + nE[1].n[1]]); gableEntry(j, nn, [-nn[1], nn[0]]); }
   }
   // S.W. Griffith Building (1899): banded red brick, red corrugated-iron hipped roofs
   for (const b of get(62752069)) {
     ids.add(b.id);
-    block(M, b, { wall: BRICK2(), trim: STONE(), roof: TILE(), eaveH: 8, storeys: 2, pitch: 30, maxRise: () => 3.5, form: () => 'hip', win: { kind: 'flat', w: 1.1, h: 2.2, sill: 0.9, bay: 3.0 } });
+    // QHR: banded red brick (sandstone and beige courses above and below the windows) on a deep blue-grey brick base,
+    // red corrugated-iron hipped roof, and the south entry portico (rusticated brick pilasters, a sandstone arch with toothed
+    // voussoirs, a brick gable end with a dentilled sandstone cornice) on the College Road front
+    const blue = KEYS.brick('#5b6a73'), stoneG = STONE();
+    block(M, b, { wall: BRICK2(), trim: stoneG, plinth: blue, roof: KEYS.iron('#8e3b2e'), eaveH: 8, storeys: 2, pitch: 30, maxRise: () => 3.5, form: () => 'hip', win: { kind: 'flat', w: 1.1, h: 2.2, sill: 0.9, bay: 3.0 } });
+    band(M, blue, b.ring, b.y0 + 0.6, 0.3, 0.04);
+    for (const dy of [0.85, 3.1, 4.85, 7.1]) band(M, stoneG, b.ring, b.y0 + dy, 0.14, 0.05);
+    const sf = edgesOf(b.ring).filter((e) => e.n[1] > 0.9 && e.l > 12 && e.l < 16 && e.a[0] < -505 && e.a[0] > -530)[0];
+    if (sf) {
+      const m = sf.l / 2, gy = L.terrainY(sf.a[0] + sf.t[0] * m + sf.n[0] * 1.3, sf.a[1] + sf.t[1] * m + sf.n[1] * 1.3);
+      portico(M, sf, m, { W: 6.0, D: 2.6, ph: 4.7, gy, aw: 3.0, ah: 3.4, kind: 'round', rise: 1.25, wall: BRICK2(), stone: stoneG, roof: KEYS.iron('#8e3b2e'), groove: BRICK(), pw: 1.3, dent: true, vouss: 9 });
+    }
   }
   // the 1963 west addition and the heritage toilet block: brick under pitched roofs
   for (const b of get(64142488)) { ids.add(b.id); block(M, b, { wall: brick, roof: IRON(), eaveH: 7.6, storeys: 2, pitch: 15, maxRise: () => 1.4, form: () => 'hip', win: { kind: 'flat', w: 2.0, h: 1.3, sill: 1.1, bay: 2.8 } }); }   // 1963: plain brick, ribbon windows, low roof
   for (const b of get(62751996)) { ids.add(b.id); block(M, b, { wall: brick, roof: IRON(), eaveH: 5, storeys: 1, pitch: 30, maxRise: () => 2.5, form: () => 'hip', win: { kind: 'flat', w: 0.9, h: 0.6, sill: 3.4, bay: 2.4 } }); }
+  // The Lilley Centre (2010, Wilson Architects): a dark zinc carapace four storeys over College Road and two to the campus, brick
+  // datum walls west and south, a cast-glass 'barcode' and a 'Ned Kelly' slot on the south, vertical fins on the south-west
+  // corner, a mirror-glass box with a low dark canopy at the north-east
+  for (const b of get(62753308)) {
+    ids.add(b.id);
+    const Ty = L.terrainY, zinc = KEYS.iron('#4a5560'), roofK = KEYS.iron('#4a4f55'), dk = KEYS.dark, ring = b.ring, roofY = b.y0 + 13.2, E = edgesOf(ring), brk = BRICK();
+    M.wallRing(zinc, ring, b.base, roofY + 0.45); M.cap(roofK, ring, roofY + 0.1, true);
+    for (const e of E) {
+      if (e.l < 2) continue;
+      const P = (p, d, y) => [p[0] + e.n[0] * d, y, p[1] + e.n[1] * d], mid = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+      if (e.n[1] > 0.7 || e.n[0] < -0.7) M.quad(brk, P(e.a, 0.05, b.base), P(e.b, 0.05, b.base), P(e.b, 0.05, Ty(e.b[0], e.b[1]) + 3.2), P(e.a, 0.05, Ty(e.a[0], e.a[1]) + 3.2), [e.n[0], 0, e.n[1]]);
+      if (e.n[0] > 0.3 && mid[0] > -396 && mid[1] > -372 && mid[1] < -354) {   // the mirror-glass box on the north-east chamfer
+        const g0 = Ty(mid[0], mid[1]), g1 = g0 + 8;
+        M.quad(KEYS.glass, P(e.a, 0.07, g0), P(e.b, 0.07, g0), P(e.b, 0.07, g1), P(e.a, 0.07, g1), [e.n[0], 0, e.n[1]]);
+        for (const f of [0.33, 0.66]) { const q = [e.a[0] + (e.b[0] - e.a[0]) * f, e.a[1] + (e.b[1] - e.a[1]) * f]; M.box(dk, frame([q[0] + e.n[0] * 0.09, q[1] + e.n[1] * 0.09], e.t), -0.04, 0.04, -0.03, 0.03, g0, g1, { top: false }); }
+        const cF = frame([mid[0] + e.n[0] * 2.3, mid[1] + e.n[1] * 2.3], e.t);
+        M.box(dk, cF, -e.l / 2 - 1.2, e.l / 2 + 1.2, -2.3, 2.3, g0 + 4.4, g0 + 4.7);
+        for (const u of [-e.l / 2 - 1, e.l / 2 + 1]) { const q = cF.w(u, 2.1); M.box(dk, frame(q, e.t), -0.08, 0.08, -0.08, 0.08, Ty(q[0], q[1]), g0 + 4.4, { top: false }); }
+      }
+      if (e.n[1] > 0.3 && e.n[0] < -0.2 && e.l > 5) for (let s = 0.6; s < e.l - 0.4; s += 1.2) {   // the south-west fins
+        const q = [e.a[0] + e.t[0] * s + e.n[0] * 0.3, e.a[1] + e.t[1] * s + e.n[1] * 0.3], g = Ty(q[0], q[1]);
+        M.box(dk, frame(q, e.t), -0.075, 0.075, -0.3, 0.3, g, g + 6.0);
+      }
+      if (e.n[1] > 0.9 && e.l > 25) {   // the south face: the cast-glass barcode and the slot window
+        for (const f of [0.28, 0.45]) { const q0 = [e.a[0] + (e.b[0] - e.a[0]) * f, e.a[1] + (e.b[1] - e.a[1]) * f], q1 = [e.a[0] + (e.b[0] - e.a[0]) * (f + 0.14), e.a[1] + (e.b[1] - e.a[1]) * (f + 0.14)];
+          M.quad(KEYS.glass, P(q0, 0.06, b.base + 4.5), P(q1, 0.06, b.base + 4.5), P(q1, 0.06, b.base + 13.5), P(q0, 0.06, b.base + 13.5), [e.n[0], 0, e.n[1]]);
+          for (let k = 1; k < 5; k++) { const q = [q0[0] + (q1[0] - q0[0]) * k / 5, q0[1] + (q1[1] - q0[1]) * k / 5]; M.quad(dk, P(q, 0.08, b.base + 4.5), P([q[0] + e.t[0] * 0.05, q[1] + e.t[1] * 0.05], 0.08, b.base + 4.5), P([q[0] + e.t[0] * 0.05, q[1] + e.t[1] * 0.05], 0.08, b.base + 13.5), P(q, 0.08, b.base + 13.5), [e.n[0], 0, e.n[1]]); } }
+        const q = [e.a[0] + e.t[0] * e.l * 0.78, e.a[1] + e.t[1] * e.l * 0.78]; M.arch(dk, [q[0] + e.n[0] * 0.06, b.base + 9, q[1] + e.n[1] * 0.06], e.t, e.n, 1.6, 0.35, 'flat', 0);
+      }
+    }
+  }
   bgsSite(M, L);
   return { key: 'bgs', name: 'Brisbane Grammar School', ids, M };
 }
@@ -415,6 +573,37 @@ function bgsSite(M, L) {
     // sightscreens at both ends
     for (const s of [-1, 1]) { const p = F.w(0, 0), q = Fc.w(s * (F.hu - 6), 0), Fs = frame(q, F.u), g = Ty(q[0], q[1]); M.box(white, Fs, -4, 4, -0.15, 0.15, g, g + 4); }
   }
+  // ---- the grounds' planting and details (QHR; the photo-sourced Newell Quadrangle between the Centenary blocks) ----
+  const HEDGE = 'leaves|0x4a7a2c', hedge = (p, q, h = 1.3, w = 0.6) => {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(l / 5)), t = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+    for (let k = 0; k < n; k++) {
+      const a = [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n], c = [p[0] + (q[0] - p[0]) * (k + 1) / n, p[1] + (q[1] - p[1]) * (k + 1) / n];
+      M.box(HEDGE, frame([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], t), -l / n / 2, l / n / 2, -w / 2, w / 2, Math.min(Ty(a[0], a[1]), Ty(c[0], c[1])) - 0.3, Math.max(Ty(a[0], a[1]), Ty(c[0], c[1])) + h);
+    }
+  };
+  const granite = KEYS.granite('#b9ad9c');
+  // Newell Quadrangle: clipped hedges along the lawn, granite paving, then the five-riser stair between random-rubble planters
+  hedge([-303, -398.4], [-275, -398.4]); hedge([-303, -411.8], [-275, -411.8]);
+  for (let x = -296; x < -274; x += 3.7) for (let z = -411.6; z < -398.6; z += 3.25) {
+    const x1 = Math.min(x + 3.7, -274), z1 = Math.min(z + 3.25, -398.6), P = (a, c) => [a, Ty(a, c) + 0.05, c];
+    M.quad(granite, P(x, z), P(x1, z), P(x1, z1), P(x, z1), [0, 1, 0]);
+  }
+  { const g0 = Ty(-268, -405);
+    for (let k = 1; k <= 5; k++) M.box(granite, frame([-270.5, -405], [1, 0]), -2.5, 2.5 - (k - 1), -6.5, 6.5, g0 - 0.6, g0 + 0.17 * k, { top: true });
+    for (const z of [-398.3, -411.9]) { wallAlong([[-274, z], [-266, z]], tuff, 0.9, 0.7, STONE()); hedge([-273.6, z], [-266.4, z], 0.6, 0.5); }
+    for (const z of [-401, -404, -407, -410]) M.cylinder(KEYS.castIron, -265.3, z, 0.1, 0.1, Ty(-265.3, z) - 0.1, Ty(-265.3, z) + 1.0, 6, true);
+    M.box(KEYS.castIron, frame([-308, -405], [1, 0]), -0.6, 0.6, -0.3, 0.3, Ty(-308, -405) - 0.1, Ty(-308, -405) + 0.45);
+  }
+  // the Administration Building's lawn pocket and the octagonal sandstone fountain east of it
+  hedge([-321.6, -417.4], [-321.6, -428]); { const g = Ty(-318, -423); M.cylinder(STONE(), -318, -423, 0.7, 0.6, g - 0.2, g + 0.85, 8, true, Math.PI / 8); M.cylinder(STONE(), -318, -423, 0.25, 0.2, g + 0.85, g + 1.3, 8, true); }
+  // cocos palms (1918) on the north side of the drive and before the Main Building's east wing; Moreton Bay figs (1879 avenue's
+  // remnants) on its south side and at the oval's south-west entrance; four Lone Pines on the bank by the field gun (1978)
+  [[-247, -417], [-241, -417.5], [-235, -417], [-229, -416.5]].forEach(([x, z], i) => palm(M, Ty, x, z, 11 + i % 3, i * 1.7));
+  [[-355, -381], [-350, -380.5], [-345, -381], [-340, -380.5], [-335, -381]].forEach(([x, z], i) => palm(M, Ty, x, z, 10 + i % 3 * 1.5, i * 2.3));
+  [[-247, -392], [-238, -392.5], [-455, -490], [-448, -496]].forEach(([x, z], i) => fig(M, Ty, x, z, 0.95 + (i % 2) * 0.15, i * 1.3));
+  [[-366, -370], [-371, -369], [-361, -368], [-368, -364]].forEach(([x, z], i) => pine(M, Ty, x, z, 13 + i));
+  // the terrace wall below the School House's west entry
+  wallAlong([[-478.5, -411], [-478.5, -392]], tuff, 1.1, 0.4, null);
 }
 
 // ---- Brisbane City Hall (Hall & Prentice, 1920-30) --------------------------------------------------------------

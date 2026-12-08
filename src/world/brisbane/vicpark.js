@@ -240,13 +240,13 @@ export function buildVicPark(G, L, group) {
 
   // ---- trees ----
   // figs: the Gregory Terrace ridge edge (south of the lawns) and Gilchrist Avenue's verges
-  scatter('fig', 18, 280, 720, -1010, -760, 8, (x, z) => Ty(x, z) > 28);
+  scatter('fig', 8, 280, 720, -1010, -760, 8, (x, z) => Ty(x, z) > 28);
   const gil = L.map.roads.filter((r) => r.name === 'Gilchrist Avenue' && r.atGrade && r.pts.some((p) => inPark(p[0], p[1])));
   for (const r of gil) for (let i = 0; i + 1 < r.pts.length; i++) {
     const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i + 1], l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l;
     for (let s = 6; s < l - 3; s += 38) {
       const sd = (i + (s / 38 | 0)) & 1 ? 1 : -1, hw = (r.width || 4) / 2 + 9, x = x0 + ux * s - uz * sd * hw, z = z0 + uz * s + ux * sd * hw;
-      if (stats.figs < 26 && okAt(x, z, 8)) tree('fig', x, z, undefined, 0.85);
+      if (stats.figs < 14 && okAt(x, z, 8)) tree('fig', x, z, undefined, 0.85);
     }
     // path/road lamps: both verges every ~45 m
     for (let s = 12; s < l - 3; s += 45) { const sd = (s / 45 | 0) & 1 ? 1 : -1, hw = (r.width || 4) / 2 + 2.6, x = x0 + ux * s - uz * sd * hw, z = z0 + uz * s + ux * sd * hw; if (inPark(x, z) && grass(x, z, 0.4) && !hnear(x, z, 0.5)) lampList.push([x, Ty(x, z), z]); }
@@ -254,9 +254,9 @@ export function buildVicPark(G, L, group) {
   // eucalypts on the fairway lawns, the Gundoo Memorial Grove, palms at the pool and the gate
   for (const r of rings.slice(0, 2)) {
     let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9; for (const p of r) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); c0 = Math.min(c0, p[1]); c1 = Math.max(c1, p[1]); }
-    scatter('euc', r === rings[0] ? 20 : 6, a0, a1, c0, c1, 3.5);
+    scatter('euc', r === rings[0] ? 11 : 4, a0, a1, c0, c1, 3.5);
   }
-  { const n0 = stats.eucs; scatter('euc', 6, 718, 774, -1230, -1170, 3); stats.grove = stats.eucs - n0; }
+  { const n0 = stats.eucs; scatter('euc', 4, 718, 774, -1230, -1170, 3); stats.grove = stats.eucs - n0; }
   scatter('palm', 24, 440, 560, -1010, -890, 2);
   scatter('palm', 8, 750, 800, -1235, -1190, 2);
   // path lamps: footway / cycleway pieces inside the park, every ~55 m, kept off the carriageway
