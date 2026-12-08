@@ -9,7 +9,7 @@
 //               Streets Beach (sand, rock + kerb edge, boardwalk, lifeguard tower), palm trunks
 //   water       the lagoon (flat, turquoise)
 //   wheel       rim + spokes (rotating group) and 42 gondolas (InstancedMesh, kept upright every frame)
-//   arbour      InstancedMesh: one steel rib + bougainvillea shell per ~3.9 m, sheared so the ribs lean and twist
+//   arbour      InstancedMesh: one steel rib per ~3.9 m + a second InstancedMesh of small bougainvillea clumps, sheared so the ribs lean and twist
 //   trees       big figs through G.bneTrees (never blobs), palm fronds (InstancedMesh)
 // The Wheel turns only if the coordinator calls the returned update(dt) (index.js: updaters.push).
 import * as THREE from 'three';
@@ -188,7 +188,7 @@ export function buildSouthBank(G, L, group) {
     for (const p of ring) { hu = Math.max(hu, Math.abs((p[0] - c[0]) * ex + (p[1] - c[1]) * ez)); hv = Math.max(hv, Math.abs((p[0] - c[0]) * nx + (p[1] - c[1]) * nz)); }
     const gy = ring.reduce((m, p) => Math.max(m, Ty(p[0], p[1])), Ty(c[0], c[1]));
     const P = (a, b, y) => [c[0] + ex * a + nx * b, y, c[1] + ez * a + nz * b];
-    const w = Math.max(hu, hv) + 0.35 * scale, yBase = gy - 0.5, yCore = Math.max(topAbs + 0.3, gy + 9.4 * scale);
+    const w = Math.max(hu, hv) + 0.35 * scale, yBase = gy - 0.5, yCore = withTop ? Math.max(topAbs + 0.3, gy + 9.4 * scale) : gy + 9.4 * scale;   // (the little pavilions keep their own 4 m height, not the OSM box's)
     const core = [c[0], (yBase + yCore) / 2, c[1]];
     // plinth + dark timber core walls with a lighter band at each tier
     const wall = (y0, y1, ww, col) => {
@@ -254,7 +254,7 @@ export function buildSouthBank(G, L, group) {
   // THE GRAND ARBOUR: steel ribs every ~3.9 m along the OSM footway, sheared so they lean and twist, under magenta bougainvillea
   // =============================================================================================================================
   const arbPath = L.map.paths.find((p) => p.id === 23034579);
-  let nArb = 0, arbMesh = null;
+  let nArb = 0, arbMesh = null, arbClumps = null;
   const arbPts = [];
   if (arbPath) {
     // resample the footway every 3.9 m (inside the modelled area)
@@ -267,7 +267,6 @@ export function buildSouthBank(G, L, group) {
     const W = 2.3, HH = 5.4, N = 8;
     const profile = (k, ww, hh) => { const a = Math.PI * k / N; return [-Math.cos(a) * ww, Math.sin(a) * hh]; };
     const A = Acc(), rt = 0.17, rl = 0.16;
-    const bougCol = [0x7a1555, 0x8e1c66, 0x6a1148, 0x922268, 0x355f28, 0x284e20];
     // steel rib (a flat section, thin along the walk, deeper across): legs sunk 1 m
     for (let k = 0; k < N; k++) {
       const p0 = profile(k, W, HH), p1 = profile(k + 1, W, HH), pi0 = profile(k, W - 0.28, HH - 0.1), pi1 = profile(k + 1, W - 0.28, HH - 0.1);
@@ -278,27 +277,11 @@ export function buildSouthBank(G, L, group) {
       A.quad(v(pi0, -rl), v(pi1, -rl), v(pi1, rl), v(pi0, rl), 0x587570);
     }
     for (const sg of [-1, 1]) { const x = sg * W, xi = sg * (W - 0.28); A.quad([x, -1.0, -rl], [xi, -1.0, -rl], [xi, 0, -rl], [x, 0, -rl], 0x6a8683); A.quad([x, -1.0, rl], [x, 0, rl], [xi, 0, rl], [xi, -1.0, rl], 0x6a8683); A.quad([x, -1.0, -rl], [x, 0, -rl], [x, 0, rl], [x, -1.0, rl], 0x748f8b); A.quad([xi, -1.0, -rl], [xi, -1.0, rl], [xi, 0, rl], [xi, 0, -rl], 0x587570); }
-    // bougainvillea: a lumpy double sheet over the arch, 3 bands along the walk, magenta flowers over green leaves
-    const BL = 1.95, BANDS = 2;
-    const shell = (off, bias) => {
-      for (let b = 0; b < BANDS; b++) for (let k = 1; k < N - 1; k++) {
-        const zA = -BL + b * 2 * BL / BANDS, zB = zA + 2 * BL / BANDS;
-        const pt = (kk, z) => {
-          const j = (kk * 7 + Math.round((z + 9) * 5) * 13 + off * 31) % 17, lump = 0.12 + 0.34 * ((j % 5) / 4), pr = profile(kk, W + 0.18 + lump * 0.8, HH + 0.1 + lump);
-          return [pr[0], pr[1] - (kk === 0 || kk === N ? 0.8 : 0), z + (((j * 3) % 7) - 3) * 0.05];
-        };
-        const cc = (kk, z) => { const j = (kk * 5 + Math.round((z + 9) * 5) * 11 + off * 19) % 23; return bougCol[(j + bias) % (j % 2 === 0 ? 6 : 4)]; };
-        const a = pt(k, zA), bq = pt(k + 1, zA), c = pt(k + 1, zB), d = pt(k, zB);
-        if (((k * 3 + b * 5 + off) % 6) === 0) continue;   // gaps: the ribs and the sky show through
-        const cA = cc(k, zA), cB = cc(k + 1, zB);
-        A.tri(a, bq, c, cA); A.tri(a, c, d, cB);
-        A.tri(a, c, bq, cB); A.tri(a, d, c, cA);   // (both faces: the shell is seen from under and above)
-      }
-    };
-    shell(0, 0);
     arbMesh = A.geo();
     stats.arbourTrisEach = Math.round(arbMesh.attributes.position.count / 3);
-    const inst = [], cols = [];
+    const inst = [], cols = [], clumpM = [], clumpC = [];
+    const MAG = [0xa3185f, 0xc2237c, 0xd63a92, 0x8a1456], GRN = [0x35592a, 0x2a4d21, 0x47702d];
+    const cq = new THREE.Quaternion(), ce = new THREE.Euler(), cp = new THREE.Vector3(), cs = new THREE.Vector3();
     const bm = new THREE.Matrix4(), sh = new THREE.Matrix4(), basis = new THREE.Matrix4(), X = new THREE.Vector3(), Z = new THREE.Vector3();
     for (let i = 0; i < arbPts.length; i++) {
       const p = arbPts[i]; if (p.z > ZMAX - 3) continue;
@@ -311,6 +294,24 @@ export function buildSouthBank(G, L, group) {
       sh.set(1, k, 0, 0,  0, hs, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1);
       bm.multiplyMatrices(basis, sh); inst.push(bm.clone()); cols.push(i);
       // columns: both legs stand on the ground (the legs lean with the shear only above the ground)
+      // bougainvillea: broken masses of small clumps (0.4-0.9 m) of magenta flowers and green leaves clinging to the upper rib, sky gaps between
+      {
+        const patch = 0.5 + 0.5 * Math.sin(i * 0.9 + 1.3) * Math.sin(i * 0.31);   // coherent thin/thick stretches along the walk
+        const nS = Math.round(2 + 6 * patch * (0.5 + rnd()));
+        for (let c = 0; c < nS; c++) {
+          const a0 = Math.PI * (0.5 + (rnd() - 0.5) * (rnd() < 0.3 ? 1.4 : 0.6)), z0 = (rnd() + rnd() + rnd() - 1.5) * 1.3, nb = 3 + Math.floor(rnd() * 3);
+          const mag = rnd() < 0.2 + 0.55 * Math.sin(Math.min(Math.PI * 0.86, Math.max(Math.PI * 0.14, a0)));   // flowers over the top, leaves lower down
+          for (let q = 0; q < nb; q++) {
+            const ta = Math.min(Math.PI * 0.86, Math.max(Math.PI * 0.14, a0 + (rnd() - 0.5) * 0.28)), off = 0.02 + rnd() * 0.3, z = z0 + (rnd() - 0.5) * 0.9;
+            cp.set(-Math.cos(ta) * (W + off), Math.sin(ta) * (HH + off * 0.6), z).applyMatrix4(bm);
+            const sz = 0.4 + rnd() * 0.5;
+            cq.setFromEuler(ce.set(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28)); cs.set(sz, sz * (0.6 + rnd() * 0.4), sz * (0.8 + rnd() * 0.3));
+            clumpM.push(new THREE.Matrix4().compose(cp.clone(), cq.clone(), cs.clone()));
+            const pal = (mag ? rnd() < 0.8 : rnd() < 0.15) ? MAG : GRN;
+            clumpC.push(colOf(pal[Math.floor(rnd() * pal.length)]));
+          }
+        }
+      }
       for (const sg of [-1, 1]) { addC(p.x + sg * X.x * W, p.z + sg * X.z * W, 0.2, 2.6, 'pole', Ty(p.x + sg * X.x * W, p.z + sg * X.z * W)); stats.columns++; }
     }
     nArb = inst.length; stats.ribs = nArb;
@@ -319,6 +320,12 @@ export function buildSouthBank(G, L, group) {
       const im = new THREE.InstancedMesh(arbMesh, amat, nArb); inst.forEach((m, i) => im.setMatrixAt(i, m));
       im.name = 'arbour'; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.instanceMatrix.needsUpdate = true;
       arbMesh = im;
+      if (clumpM.length) {
+        const cg = new THREE.OctahedronGeometry(0.5, 0), cmat = new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true });
+        const ci = new THREE.InstancedMesh(cg, cmat, clumpM.length); clumpM.forEach((m, i) => { ci.setMatrixAt(i, m); ci.setColorAt(i, clumpC[i]); });
+        ci.instanceColor.needsUpdate = true; ci.name = 'arbour_bougainvillea'; ci.castShadow = true; ci.receiveShadow = true; ci.computeBoundingSphere();
+        arbClumps = ci; stats.clumps = clumpM.length;
+      }
     } else arbMesh = null;
   }
 
@@ -438,6 +445,7 @@ export function buildSouthBank(G, L, group) {
     // colliders: the feet were added above; the hub area is above head height
   }
   if (arbMesh) { out.add(arbMesh); count(arbMesh.geometry, nArb); }
+  if (arbClumps) { out.add(arbClumps); count(arbClumps.geometry, arbClumps.count); }
   if (figL.length) {
     const trees = new THREE.Group(); trees.name = 'southbank_figs'; out.add(trees);
     for (const { geo, mat: m } of TV.variants[1]) { const im = new THREE.InstancedMesh(geo, m, figL.length); figL.forEach((mm, i) => im.setMatrixAt(i, mm)); im.castShadow = true; im.receiveShadow = true; im.name = 'southbank_figs'; im.computeBoundingSphere(); trees.add(im); count(geo, figL.length); }
