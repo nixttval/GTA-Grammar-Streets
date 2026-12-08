@@ -74,6 +74,8 @@ SLOT_DEFAULTS = {
     "Bldg_Metal_Wall":     dict(tint=(1, 1, 1), rough=0.50, metal=0.8, tile=2.0, vt=1.0, find="ambientCG 'CorrugatedSteel' / 'Metal' cladding"),
     "Bldg_Curtain_Ground": dict(tint=(1, 1, 1), rough=0.40, tile=3.0, vt=1.0, find="a shopfront / mullion set; Fab 'storefront'"),
     "Bldg_Coping":         dict(tint=(0.70, 0.69, 0.66), rough=0.70, tile=1.0, wa=True, find="same set as Kerb_Concrete"),
+    "Veg_Bark":            dict(tint=(0.30, 0.24, 0.18), rough=0.90, tile=2.0, find="ambientCG 'Bark' (tree trunks on hero landmark sites; per-vertex COLOR_0 tint)"),
+    "Veg_Foliage":         dict(tint=(1, 1, 1), rough=0.80, tile=2.0, find="ambientCG 'Leaf' / foliage card (palm fronds, pine tiers, bottle-tree crowns; COLOR_0 tint)"),
     "Bldg_Soffit":         dict(tint=(0.75, 0.74, 0.72), rough=0.90, tile=2.0, find="ambientCG 'Plaster' white"),
     "Roof_Flat":           dict(tint=(0.50, 0.50, 0.49), rough=0.90, tile=4.0, find="ambientCG 'Concrete' / 'Roofing' membrane, gravel roof"),
     "Roof_Metal":          dict(tint=(0.60, 0.62, 0.62), rough=0.45, metal=0.9, tile=2.0, vt=1.0, find="ambientCG 'CorrugatedSteel' (Colorbond roofing; per-building colour comes from COLOR_0)"),

@@ -7,7 +7,8 @@
 //
 // Material keys are G.mats names with an optional tint: 'brick_red|0x73544b'. Colours are snapped to a 4-bit
 // palette per channel (snap()) so nearby heroes share materials.
-import { meshSet, obbFrame, frame, rectCells, centroid, area2, inRing } from './geom.js';
+import { meshSet, obbFrame, frame, rectCells, centroid, area2, inRing, earClip } from './geom.js';
+import { SHRINE } from './ids.js';
 
 const norm2 = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
 const snap = (hex) => { const v = parseInt(String(hex).replace('#', ''), 16), q = (c) => Math.min(255, Math.round(c / 8) * 8); return '0x' + ((q((v >> 16) & 255) << 16) | (q((v >> 8) & 255) << 8) | q(v & 255)).toString(16).padStart(6, '0'); };
@@ -1007,11 +1008,197 @@ function albertSt(L, byId) {
   return { key: 'albert_st_uniting', name: 'Albert Street Uniting Church', ids, M };
 }
 
+// ---- 14. Brisbane Arcade (Richard Gailey, 1923-24, QHR 600058): a 90 m strip of face brick with cement dressings, three
+// storeys and five bays at each end (Queen St Mall to the SE, Adelaide St to the NW). Wrought-iron balconies on the end bays
+// (Queen: both floors; Adelaide: first floor at the ends and centre), triangular pediments over the Queen St end bays,
+// pale-green bracketed cornice, a lettered centre parapet panel, a dark-green verandah fascia and a central entry. The street
+// falls ~3.7 m to Adelaide St, so each front stands on its own street and the parapet steps down with it (per the photo of
+// the Adelaide front: shopfronts and awning at the pavement). Party walls stay plain brick.
+function arcadeFront(M, Ff, W, fl, H, K, o, gmin) {
+  const { cream, sage, fascia, gran, iron, glass, dark } = K;
+  const bx = (key, s0, s1, d0, d1, y0, y1, top = true, bottom = false) => M.box(key, Ff, s0, s1, d0, d1, y0, y1, { top, bottom });
+  const P = (s, d, y) => { const q = Ff.w(s, d); return [q[0], y, q[1]]; }, t = Ff.u, n = Ff.v, nv = [n[0], 0, n[1]];
+  const hw = W / 2, pitch = (W - 1.2) / 5, sc = (k) => (k - 2) * pitch;
+  bx(gran, -hw - 0.05, hw + 0.05, 0, 0.14, gmin - 0.5, fl + 0.02, false);   // granite plinth to the pavement
+  bx(K.brick, -hw, hw, -0.4, -0.005, gmin - 1, fl + H + 0.9, false);   // backing: the front plane stands proud of the ring's kinked wall
+  for (const y of [fl + 4.4, fl + 8.8]) bx(cream, -hw, hw, 0, 0.12, y - 0.15, y + 0.15);
+  bx(sage, -hw - 0.1, hw + 0.1, 0, 0.6, fl + H - 0.45, fl + H, true, true);
+  bx(cream, -hw - 0.05, hw + 0.05, 0, 0.2, fl + H - 1.2, fl + H - 0.45, false);
+  for (let s = -hw + 0.6; s < hw - 0.3; s += 1.15) bx(cream, s - 0.12, s + 0.12, 0, 0.45, fl + H - 0.95, fl + H - 0.45, false);
+  for (const sg of [-1, 1]) {   // end pilasters and parapet stubs
+    const a = sg < 0 ? -hw : hw - 0.55; bx(cream, a, a + 0.55, 0, 0.16, fl + 3.6, fl + H - 1.2, false);
+    const b = sg < 0 ? -hw - 0.05 : hw - 0.7; bx(cream, b, b + 0.75, 0, 0.25, fl + H, fl + H + 1.2);
+  }
+  // ground floor: granite piers, glazed shopfronts, recessed central entry, verandah fascia and sign panel
+  for (let i = 0; i <= 5; i++) { const s = (i - 2.5) * pitch; bx(gran, s - 0.25, s + 0.25, 0, 0.2, fl, fl + 3.3, false); }
+  for (let k = 0; k < 5; k++) {
+    const s = sc(k);
+    if (k === 2) { M.arch(dark, P(s, 0, fl + 0.05), t, [n[0], n[1]], 2.7, 3.1, 'flat', 0.09); bx(gran, s - 1.9, s - 1.35, 0, 0.32, fl, fl + 3.3, false); bx(gran, s + 1.35, s + 1.9, 0, 0.32, fl, fl + 3.3, false); }
+    else { M.arch(glass, P(s, 0, fl + 0.5), t, n, pitch - 1.0, 2.6, 'flat', 0.06); }
+  }
+  bx(fascia, -hw - 0.1, hw + 0.1, 0, 2.5, fl + 3.35, fl + 3.6, true, true);
+  bx(fascia, -hw - 0.1, hw + 0.1, 2.35, 2.5, fl + 2.85, fl + 3.35, false);
+  bx(cream, -2.3, 2.3, 2.5, 2.56, fl + 2.95, fl + 3.4, false);
+  // upper storeys
+  const win = (s, yb, kind, w, h, hood) => {
+    M.arch(cream, P(s, 0, yb + 0.6), t, n, w + 0.3, h + 0.22, kind, 0.03); M.arch(glass, P(s, 0, yb + 0.7), t, n, w, h, kind, 0.055);
+    if (hood) bx(sage, s - w / 2 - 0.25, s + w / 2 + 0.25, 0, 0.22, yb + 0.7 + h + 0.12, yb + 0.7 + h + 0.34);
+  };
+  const balcony = (s, yb) => {
+    M.arch(cream, P(s, 0, yb + 0.08), t, n, 1.5, 2.85, 'flat', 0.03); M.arch(glass, P(s, 0, yb + 0.15), t, n, 1.2, 2.7, 'flat', 0.055);
+    bx(cream, s - 1.6, s + 1.6, 0, 1.15, yb - 0.18, yb + 0.1, true, true);
+    for (const sg of [-0.9, 0.9]) bx(sage, s + sg - 0.1, s + sg + 0.1, 0.1, 0.9, yb - 0.6, yb - 0.18, false);
+    bx(iron, s - 1.6, s + 1.6, 1.08, 1.14, yb + 0.98, yb + 1.04); bx(iron, s - 1.6, s - 1.54, 0, 1.14, yb + 0.98, yb + 1.04); bx(iron, s + 1.54, s + 1.6, 0, 1.14, yb + 0.98, yb + 1.04);
+    for (let i = 0; i <= 10; i++) bx(iron, s - 1.55 + i * 0.31 - 0.014, s - 1.55 + i * 0.31 + 0.014, 1.09, 1.12, yb + 0.1, yb + 0.98, false);
+    for (const sg of [-1, 1]) for (let i = 1; i <= 3; i++) bx(iron, s + sg * 1.57 - 0.014, s + sg * 1.57 + 0.014, i * 0.28, i * 0.28 + 0.028, yb + 0.1, yb + 0.98, false);
+  };
+  for (let f = 1; f <= 2; f++) {
+    const yb = fl + 4.4 * f;
+    for (let k = 0; k < 5; k++) {
+      const s = sc(k), end = k === 0 || k === 4;
+      if (o.queen) {
+        if (end) balcony(s, yb);
+        else { for (const sg of [-1, 1]) win(s + sg * 0.62, yb, 'flat', 0.95, 2.3, false); bx(sage, s - 1.45, s + 1.45, 0, 0.1, yb + 3.0, yb + 3.5, false); }
+      } else if (f === 1 && (end || k === 2)) balcony(s, yb);
+      else if (f === 2 && end) win(s, yb, 'round', 1.4, 3.0, false);
+      else { for (const sg of [-1, 1]) win(s + sg * 0.62, yb, 'flat', 0.95, 2.3, true); }
+    }
+  }
+  // parapet panel with its lettering, then the pediments (Queen) or raised sections (Adelaide)
+  bx(cream, -2.9, 2.9, 0, 0.22, fl + H, fl + H + 1.7); bx(sage, -2.5, 2.5, 0.22, 0.26, fl + H + 0.3, fl + H + 1.4);
+  for (let i = 0; i < 14; i++) bx(iron, -2.2 + i * 0.34, -2.2 + i * 0.34 + 0.2, 0.26, 0.29, fl + H + 0.58, fl + H + 1.1, false);
+  const ys = fl + H + 0.9;
+  for (const k of [0, 4]) {
+    const s = sc(k);
+    if (o.queen) {
+      M.tri(sage, P(s - 1.7, 0.3, ys), P(s + 1.7, 0.3, ys), P(s, 0.3, ys + 1.3), nv);
+      for (const sg of [-1, 1]) M.quad(cream, P(s + sg * 1.8, 0, ys), P(s, 0, ys + 1.45), P(s, 0.3, ys + 1.45), P(s + sg * 1.8, 0.3, ys), [0, 1, 0]);
+      bx(cream, s - 1.8, s + 1.8, 0, 0.3, ys - 0.9, ys, false);
+    } else bx(cream, s - 1.6, s + 1.6, 0, 0.2, fl + H, fl + H + 1.0);
+  }
+  if (!o.queen) bx(cream, -hw, hw, 0, 0.05, fl + H, fl + H + 0.05, false);
+}
+function arcade(L, byId) {
+  const M = meshSet(), ids = new Set(), T = L.terrainY;
+  const K = { brick: KEYS.brick('#a8553f'), cream: KEYS.render('#e6dcc3'), sage: KEYS.render('#a9bfa8'), fascia: KEYS.render('#2f5545'), gran: KEYS.granite('#4a4a48'), iron: KEYS.castIron, glass: KEYS.glass, dark: KEYS.dark };
+  const brick = KEYS.brick('#a8553f'), roof = KEYS.iron('#7e8285');
+  for (const b of byId.get(141298955) || []) {
+    ids.add(b.id);
+    const F = obbFrame(b.ring), H = 13.2, ends = [];
+    for (const sg of [1, -1]) {
+      const pts = b.ring.filter((p) => sg * F.l(p[0], p[1])[0] > F.hu - 1.6);
+      if (pts.length < 2) continue;
+      pts.sort((p, q) => F.l(p[0], p[1])[1] - F.l(q[0], q[1])[1]);
+      const A = pts[0], B = pts[pts.length - 1], out = [F.u[0] * sg, F.u[1] * sg], m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+      let u = norm2([B[0] - A[0], B[1] - A[1]]); if (-u[1] * out[0] + u[0] * out[1] < 0) u = [-u[0], -u[1]];
+      const vv = [-u[1], u[0]], bulge = Math.max(0, ...pts.map((p) => (p[0] - m[0]) * vv[0] + (p[1] - m[1]) * vv[1])), Ff = frame([m[0] + vv[0] * (bulge + 0.01), m[1] + vv[1] * (bulge + 0.01)], u), W = Math.hypot(B[0] - A[0], B[1] - A[1]), gs = [-0.45, -0.2, 0, 0.2, 0.45].map((f) => T(...Ff.w(f * W, 2.5)));
+      ends.push({ Ff, W, gmax: Math.max(...gs), gmin: Math.min(...gs), us: F.l(m[0], m[1])[0] });
+    }
+    if (ends.length !== 2) continue;
+    ends.sort((p, q) => q.gmax - p.gmax); const [qE, aE] = ends;   // Queen St end is the high one
+    const flQ = qE.gmax + 0.15, flA = aE.gmax + 0.15;   // each front stands on its own street: three storeys at both ends
+    // parapet top follows the fall of the street (linear in position along the strip)
+    const topAt = (x, z) => { const t = Math.max(0, Math.min(1, (F.l(x, z)[0] - aE.us) / (qE.us - aE.us))); return flA + H + 0.9 + (flQ - flA) * t; };
+    for (const e of edgesOf(b.ring)) {
+      const ya = topAt(e.a[0], e.a[1]), yb = topAt(e.b[0], e.b[1]);
+      M.quad(brick, [e.a[0], b.base, e.a[1]], [e.b[0], b.base, e.b[1]], [e.b[0], yb, e.b[1]], [e.a[0], ya, e.a[1]], [e.n[0], 0, e.n[1]]);
+    }
+    for (const [p, q, r] of earClip(b.ring)) M.tri(roof, [p[0], topAt(...p) - 0.87, p[1]], [q[0], topAt(...q) - 0.87, q[1]], [r[0], topAt(...r) - 0.87, r[1]], [0, 1, 0]);
+    arcadeFront(M, qE.Ff, qE.W, flQ, H, K, { queen: true }, qE.gmin);
+    arcadeFront(M, aE.Ff, aE.W, flA, H, K, { queen: false }, aE.gmin);
+  }
+  return { key: 'brisbane_arcade', name: 'Brisbane Arcade', ids, M };
+}
+
+// ---- 15. Anzac Square: the Shrine of Remembrance (1930; a Greek tholos of 18 Doric columns in Helidon sandstone on a
+// three-tier granite base, open to the sky round the Eternal Flame) on its sandstone terrace with the checkerboard forecourt,
+// the stair down to the lawn flanked by two reflecting pools, and the South African War equestrian memorial. Sited on OSM's
+// memorial node (no building): the park's ground is flat, so the terrace stands proud of the lawn.
+function anzacShrine(L) {
+  const M = meshSet(), T = L.terrainY, C = SHRINE.c, Fs = frame(C, SHRINE.u), W = (u, v) => Fs.w(u, v);
+  const sand = KEYS.stone('#d8c49c'), sand2 = KEYS.stone('#cdb98f'), gran = KEYS.granite('#8a8a86'), cream = KEYS.stone('#e4d8bc'), iron = KEYS.castIron, bronze = KEYS.copper('#7a5a2e'), water = KEYS.dark;
+  let gmin = 1e9; for (const [u, v] of [[-11, -8], [11, -8], [11, 11], [-11, 11], [0, 0], [0, 9]]) gmin = Math.min(gmin, T(...W(u, v)));
+  const g = T(C[0], C[1]), yp = g + 1.2, yb = yp + 0.9, yc = yb + 4.0;
+  M.box(sand, Fs, -11, 11, -8, 6, gmin - 0.4, yp, { top: false });
+  for (let i = 0; i < 11; i++) for (let j = 0; j < 7; j++) {   // checkerboard forecourt
+    const u0 = -11 + i * 2, v0 = -8 + j * 2, p = (u, v) => { const q = W(u, v); return [q[0], yp, q[1]]; };
+    M.quad((i + j) % 2 ? gran : cream, p(u0, v0), p(u0 + 2, v0), p(u0 + 2, v0 + 2), p(u0, v0 + 2), [0, 1, 0]);
+  }
+  for (let k = 0; k < 6; k++) M.box(k % 2 ? sand2 : sand, Fs, -4, 4, 6, 6 + 0.4 * (6 - k), gmin - 0.3, g + 0.2 * (k + 1), { top: true });
+  for (const sg of [-1, 1]) {     // reflecting pools beside the stair
+    const u0 = sg < 0 ? -10 : 4.6, u1 = sg < 0 ? -4.6 : 10;
+    M.box(sand, Fs, u0, u1, 6, 8.8, gmin - 0.3, g + 0.55, { top: false });
+    const p = (u, v) => { const q = W(u, v); return [q[0], g + 0.56, q[1]]; };
+    M.quad(sand2, p(u0, 6), p(u1, 6), p(u1, 8.8), p(u0, 8.8), [0, 1, 0]);
+    const q2 = (u, v) => { const q = W(u, v); return [q[0], g + 0.58, q[1]]; };
+    M.quad(water, q2(u0 + 0.35, 6.35), q2(u1 - 0.35, 6.35), q2(u1 - 0.35, 8.45), q2(u0 + 0.35, 8.45), [0, 1, 0]);
+  }
+  for (let k = 0; k < 3; k++) M.cylinder(gran, C[0], C[1], 6.0 - k * 0.4, 6.0 - k * 0.4, yp + k * 0.3, yp + (k + 1) * 0.3, 28, true);
+  const aSE = Math.atan2(D_SE[1], D_SE[0]), N = 18, step = Math.PI * 2 / N, RC = 4.8;
+  const pc = (r, a) => [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r];
+  for (let i = 0; i < N; i++) {
+    const a = aSE + (i + 0.5) * step, [x, z] = pc(RC, a), Fc = frame([x, z], [-Math.sin(a), Math.cos(a)]);
+    M.cylinder(sand, x, z, 0.34, 0.28, yb + 0.25, yc - 0.3, 10, false);
+    M.box(sand, Fc, -0.42, 0.42, -0.42, 0.42, yb, yb + 0.25); M.box(sand, Fc, -0.5, 0.5, -0.5, 0.5, yc - 0.3, yc);
+    if (i < N - 1) {   // iron railing in the gap to the next column (the last gap faces the stair: open)
+      const [x2, z2] = pc(RC, a + step), m = [(x + x2) / 2, (z + z2) / 2], tt = norm2([x2 - x, z2 - z]), Fr = frame(m, tt);
+      M.box(iron, Fr, -0.5, 0.5, -0.03, 0.03, yb + 0.92, yb + 0.98); M.box(iron, Fr, -0.5, 0.5, -0.03, 0.03, yb + 0.25, yb + 0.31);
+      for (let q = -2; q <= 2; q++) M.box(iron, Fr, q * 0.22 - 0.012, q * 0.22 + 0.012, -0.012, 0.012, yb + 0.31, yb + 0.92, { top: false });
+    }
+  }
+  // entablature: outer and inner faces, soffit, top, cornice; rosettes on the frieze
+  const Rin = 4.1, Rout = 5.5, ring = (r, y, n2 = 36) => Array.from({ length: n2 }, (_, i) => [C[0] + Math.cos(i / n2 * 6.2832) * r, y, C[1] + Math.sin(i / n2 * 6.2832) * r]);
+  const n2 = 36, ro = ring(Rout, yc), ri = ring(Rin, yc), roT = ring(Rout, yc + 1.2), riT = ring(Rin, yc + 1.2), rc = ring(Rout + 0.25, yc + 1.2), rcT = ring(Rout + 0.25, yc + 1.5);
+  for (let i = 0; i < n2; i++) {
+    const j = (i + 1) % n2, am = (i + 0.5) / n2 * 6.2832, nn = [Math.cos(am), 0, Math.sin(am)], nI = [-nn[0], 0, -nn[2]];
+    M.quad(sand, ro[i], ro[j], roT[j], roT[i], nn); M.quad(sand, ri[i], ri[j], riT[j], riT[i], nI);
+    M.quad(sand2, ro[i], ro[j], ri[j], ri[i], [0, -1, 0]); M.quad(sand, roT[i], roT[j], rc[j], rc[i], [0, 1, 0]);
+    M.quad(sand, rc[i], rc[j], rcT[j], rcT[i], nn); M.quad(sand, rcT[i], rcT[j], riT[j], riT[i], [0, 1, 0]);
+  }
+  for (let i = 0; i < N; i++) { const a = aSE + (i + 0.5) * step, [x, z] = pc(Rout + 0.04, a); M.box(cream, frame([x, z], [-Math.sin(a), Math.cos(a)]), -0.22, 0.22, -0.04, 0.1, yc + 0.35, yc + 0.8, { top: false }); }
+  // the Eternal Flame in its urn on a granite plinth
+  M.cylinder(gran, C[0], C[1], 0.9, 0.9, yb, yb + 0.35, 12, true);
+  M.cylinder(bronze, C[0], C[1], 0.45, 0.62, yb + 0.35, yb + 1.15, 12, true);
+  M.cylinder(bronze, C[0], C[1], 0.3, 0.0, yb + 1.15, yb + 1.9, 8, false);
+  // South African War memorial (1919): bronze horse and rider on a granite pedestal
+  const Fm = frame([580.7, 361.18], D_NE), gm = T(580.7, 361.18);
+  M.box(gran, Fm, -1.3, 1.3, -0.8, 0.8, gm - 0.3, gm + 0.4); M.box(gran, Fm, -1.0, 1.0, -0.55, 0.55, gm + 0.4, gm + 3.0);
+  M.box(bronze, Fm, -1.0, 1.0, -0.3, 0.3, gm + 3.0, gm + 4.1); M.box(bronze, Fm, -0.25, 0.25, -0.25, 0.25, gm + 4.1, gm + 5.0);
+  M.box(bronze, Fm, 0.7, 1.15, -0.2, 0.2, gm + 3.8, gm + 4.7);
+  return { key: 'anzac_shrine', name: 'Shrine of Remembrance, Anzac Square', ids: new Set(), M };
+}
+
+// ---- 16. Anzac Square's planting (the OSM trees stay): Washingtonia-like palms along the Ann St side, tall dark Bribie
+// Island pines on the lawns and three bottle trees
+function anzacTrees(L) {
+  const M = meshSet(), T = L.terrainY, bark = 'bark', pl = 'leaves|0x3a6128', pn = 'leaves|0x14261a', bt = 'leaves|0x486a2c';
+  const A = [512, 325.7], d = norm2([555.5 - 512, 287.8 - 325.7]), nrm = [-d[1], d[0]];
+  for (const s of [3, 7, 12, 44, 49, 53]) {
+    const x = A[0] + d[0] * s + nrm[0] * 3.4, z = A[1] + d[1] * s + nrm[1] * 3.4, g = T(x, z), h = 6.5 + (s % 5) * 0.5;
+    M.cylinder(bark, x, z, 0.24, 0.16, g - 0.2, g + h, 7, true);
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * 6.2832 + s, c = [Math.cos(a), Math.sin(a)], tg = [-c[1], c[0]], P = (r, w, y) => [x + c[0] * r + tg[0] * w, g + h + y, z + c[1] * r + tg[1] * w];
+      for (const sg of [1, -1]) M.quad(pl, P(0, 0, 0.1), P(1.6, -0.5, 0.5), P(3.0, 0, -0.7), P(1.6, 0.5, 0.5), [0, sg, 0]);
+    }
+  }
+  for (const [x, z] of [[528, 334], [574, 320], [583, 331], [541, 347]]) {
+    const g = T(x, z);
+    M.cylinder(bark, x, z, 0.42, 0.2, g - 0.2, g + 17, 8, true);
+    for (let k = 0; k < 6; k++) { const r0 = 3.3 * (1 - k / 6.5) + 0.7, y0 = g + 5.5 + k * 2.0; M.cylinder(pn, x, z, r0, r0 * 0.35, y0, y0 + 2.4, 9, true); }
+  }
+  for (const [x, z] of [[543, 340], [588, 350], [592, 356]]) {
+    const g = T(x, z);
+    M.cylinder(bark, x, z, 0.7, 1.15, g - 0.2, g + 2, 11, false); M.cylinder(bark, x, z, 1.15, 0.55, g + 2, g + 4.8, 11, false); M.cylinder(bark, x, z, 0.55, 0.32, g + 4.8, g + 6.4, 8, true);
+    M.dome(bt, x, z, 3.4, g + 6.0, 2.4, 12, 3, 0);
+  }
+  return { key: 'anzac_trees', name: 'Anzac Square planting', ids: new Set(), M };
+}
+
 // every hero site, from the level's map (L.map.buildings, L.terrainY); byId: osm id -> map records
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);

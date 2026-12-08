@@ -622,12 +622,13 @@ if (want('Bldg')) {
       for (const [key, bb] of site.M.out) {
         const [name, col] = key.split('|'), hex = col ? Number(col) : null;
         const roofy = /^(stone_granite|terracotta)$/.test(name) ? 'Roof_Tile' : /^metal_painted|^metal_dark/.test(name) ? 'Roof_Metal' : null;
-        const wallSlot = /^glass/.test(name) ? 'Bldg_Curtain_Glass' : /^brick/.test(name) ? 'Bldg_Brick_Wall' : /^stone_limestone|^stone_granite/.test(name) ? 'Bldg_Sandstone_Wall' : /^stucco/.test(name) ? 'Bldg_Render_Wall'
+        const vegSlot = name === 'bark' ? 'Veg_Bark' : name === 'leaves' ? 'Veg_Foliage' : null;
+        const wallSlot = vegSlot ? vegSlot : /^glass/.test(name) ? 'Bldg_Curtain_Glass' : /^brick/.test(name) ? 'Bldg_Brick_Wall' : /^stone_limestone|^stone_granite/.test(name) ? 'Bldg_Sandstone_Wall' : /^stucco/.test(name) ? 'Bldg_Render_Wall'
           : /^wood/.test(name) ? 'Bldg_Timber_Wall' : /^concrete/.test(name) ? 'Bldg_Concrete_Wall' : /^(metal|cast_iron)/.test(name) ? 'Bldg_Metal_Wall' : 'Bldg_Render_Wall';
         const cv = hex !== null ? [...sRGB(hex), H(site.key.length * 7919 + (hex & 0xffff), 3)] : [1, 1, 1, 0.5];
         for (let i = 0; i < bb.pos.length; i += 9) {
           const ny = bb.nor[i + 1], up = ny > 0.35;
-          const slot = up && roofy ? roofy : up && !/^glass/.test(name) && wallSlot !== 'Bldg_Metal_Wall' ? (roofy || 'Bldg_Coping') : roofy && ny > 0.05 ? roofy : wallSlot;
+          const slot = vegSlot ? vegSlot : up && roofy ? roofy : up && !/^glass/.test(name) && wallSlot !== 'Bldg_Metal_Wall' ? (roofy || 'Bldg_Coping') : roofy && ny > 0.05 ? roofy : wallSlot;
           const p = mb.prim(slot); p.uv1 = [3.4, 3.4]; p.col = cv;
           const ids = [0, 3, 6].map((o) => { const x = bb.pos[i + o], y = bb.pos[i + o + 1], z = bb.pos[i + o + 2], nx = bb.nor[i + o], nyy = bb.nor[i + o + 1], nz = bb.nor[i + o + 2];
             // UV0: world metres on the dominant plane (as the cell meshes' triplanar-ish mapping)

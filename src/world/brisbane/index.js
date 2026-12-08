@@ -29,6 +29,7 @@ import { buildBrisbaneBuildings } from './buildings.js';
 import { makeCrowdLayout, makeCrowdPool } from './crowd.js';
 import { makeTiles3d } from './tiles3d.js';
 import { buildMall } from './mall.js';
+import { inShrine } from './landmarks/ids.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
 
@@ -292,6 +293,7 @@ export async function create(G) {
     const lists = variants.map(() => []);
     const tm = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
     for (const [x, z, h] of L.map.trees) {
+      if (inShrine(x, z)) continue;   // the Shrine of Remembrance's terrace (landmarks/heroes.js)
       const k = Math.floor(rng() * variants.length), s = h > 3 ? Math.min(2.6, Math.max(0.8, h / 8)) : rng.range(1.0, 1.9);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * Math.PI * 2); sv.set(s, s * rng.range(0.9, 1.15), s); pv.set(x, Ty(x, z) - 0.1, z);
       lists[k].push(tm.compose(pv, q, sv).clone());
