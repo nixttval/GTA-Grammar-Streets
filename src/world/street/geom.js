@@ -5,19 +5,32 @@ import * as THREE from 'three';
 
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _nm = new THREE.Matrix3();
 
+// Growable typed-array storage (was JS arrays of doubles: ~1 s of pushes + GC and a second copy at build()). Positions and
+// normals are float32 too (tri()'s winding / degenerate tests see the rounded values; verified identical on real data by
+// full-mesh hashes). uv and colour are only ever written, so they are float32 as build() rounded them anyway.
+const grow = (a, need, Ctor) => { let n = a.length || 64; while (n < need) n *= 4; const b = new Ctor(n); b.set(a); return b; };
+
 export class Buf {
   constructor({ uv = false, color = false } = {}) {
-    this.p = []; this.n = []; this.i = [];
-    this.uv = uv ? [] : null; this.c = color ? [] : null;
+    this.p = new Float32Array(192); this.n = new Float32Array(192); this.i = new Uint32Array(192); this.ni = 0;
+    this.uvOn = !!uv; this.cOn = !!color;
+    this.uv = uv ? new Float32Array(128) : null; this.c = color ? new Float32Array(256) : null;
     this.count = 0;
     // current vertex colour / uv transform used by add helpers
     this.col = [1, 1, 1, 1];
   }
   v(x, y, z, nx = 0, ny = 1, nz = 0, u = 0, w = 0) {
-    this.p.push(x, y, z); this.n.push(nx, ny, nz);
-    if (this.uv) this.uv.push(u, w);
-    if (this.c) this.c.push(this.col[0], this.col[1], this.col[2], this.col[3]);
+    const k = this.count, o = k * 3;
+    if (o + 3 > this.p.length) { this.p = grow(this.p, o + 3, Float32Array); this.n = grow(this.n, o + 3, Float32Array); }
+    const p = this.p, n = this.n;
+    p[o] = x; p[o + 1] = y; p[o + 2] = z; n[o] = nx; n[o + 1] = ny; n[o + 2] = nz;
+    if (this.uvOn) { if (k * 2 + 2 > this.uv.length) this.uv = grow(this.uv, k * 2 + 2, Float32Array); this.uv[k * 2] = u; this.uv[k * 2 + 1] = w; }
+    if (this.cOn) { if (k * 4 + 4 > this.c.length) this.c = grow(this.c, k * 4 + 4, Float32Array); const c = this.c, col = this.col; c[k * 4] = col[0]; c[k * 4 + 1] = col[1]; c[k * 4 + 2] = col[2]; c[k * 4 + 3] = col[3]; }
     return this.count++;
+  }
+  _tri(a, b, c) {
+    if (this.ni + 3 > this.i.length) this.i = grow(this.i, this.ni + 3, Uint32Array);
+    const i = this.i, k = this.ni; i[k] = a; i[k + 1] = b; i[k + 2] = c; this.ni = k + 3;
   }
   // Triangle, wound so that its face agrees with the stored normal of its first vertex.
   tri(a, b, c) {
@@ -28,7 +41,7 @@ export class Buf {
     const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
     if (cx * cx + cy * cy + cz * cz < 1e-14) return; // degenerate
     const nx = n[a * 3] + n[b * 3] + n[c * 3], ny = n[a * 3 + 1] + n[b * 3 + 1] + n[c * 3 + 1], nz = n[a * 3 + 2] + n[b * 3 + 2] + n[c * 3 + 2];
-    if (cx * nx + cy * ny + cz * nz >= 0) this.i.push(a, b, c); else this.i.push(a, c, b);
+    if (cx * nx + cy * ny + cz * nz >= 0) this._tri(a, b, c); else this._tri(a, c, b);
   }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   // Flat quad from four points [x,y,z] in ring order, with one normal. uvs optional [[u,v] x4].
@@ -53,28 +66,67 @@ export class Buf {
   // Append a THREE.BufferGeometry transformed by a Matrix4. uvr remaps the geometry's 0..1 uvs.
   addGeo(geo, m, uvr = null) {
     const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, idx = geo.index;
-    const base = this.count;
+    const base = this.count, nv = pos.count;
     if (m) _nm.getNormalMatrix(m);
-    for (let k = 0; k < pos.count; k++) {
-      _v.fromBufferAttribute(pos, k); _n.fromBufferAttribute(nor, k);
-      if (m) { _v.applyMatrix4(m); _n.applyMatrix3(_nm).normalize(); }
-      let u = 0, w = 0;
-      if (this.uv && uv) { u = uv.getX(k); w = uv.getY(k); if (uvr) { u = uvr[0] + (uvr[2] - uvr[0]) * u; w = uvr[1] + (uvr[3] - uvr[1]) * w; } }
-      this.v(_v.x, _v.y, _v.z, _n.x, _n.y, _n.z, u, w);
+    if (pos.isInterleavedBufferAttribute || nor.isInterleavedBufferAttribute || pos.normalized || nor.normalized) {
+      for (let k = 0; k < nv; k++) {
+        _v.fromBufferAttribute(pos, k); _n.fromBufferAttribute(nor, k);
+        if (m) { _v.applyMatrix4(m); _n.applyMatrix3(_nm).normalize(); }
+        let u = 0, w = 0;
+        if (this.uvOn && uv) { u = uv.getX(k); w = uv.getY(k); if (uvr) { u = uvr[0] + (uvr[2] - uvr[0]) * u; w = uvr[1] + (uvr[3] - uvr[1]) * w; } }
+        this.v(_v.x, _v.y, _v.z, _n.x, _n.y, _n.z, u, w);
+      }
+    } else {
+      // the same arithmetic as Vector3.applyMatrix4 / applyMatrix3 / normalize, written straight into the buffers
+      const need = (base + nv) * 3;
+      if (need > this.p.length) { this.p = grow(this.p, need, Float32Array); this.n = grow(this.n, need, Float32Array); }
+      const P = this.p, N = this.n, pa = pos.array, na = nor.array;
+      const e = m ? m.elements : null, f = m ? _nm.elements : null;
+      for (let k = 0, o = base * 3; k < nv; k++, o += 3) {
+        let x = pa[k * 3], y = pa[k * 3 + 1], z = pa[k * 3 + 2], nx = na[k * 3], ny = na[k * 3 + 1], nz = na[k * 3 + 2];
+        if (m) {
+          const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+          const px = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w, py = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w, pz = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+          x = px; y = py; z = pz;
+          const qx = f[0] * nx + f[3] * ny + f[6] * nz, qy = f[1] * nx + f[4] * ny + f[7] * nz, qz = f[2] * nx + f[5] * ny + f[8] * nz;
+          const inv = 1 / (Math.sqrt(qx * qx + qy * qy + qz * qz) || 1);
+          nx = qx * inv; ny = qy * inv; nz = qz * inv;
+        }
+        P[o] = x; P[o + 1] = y; P[o + 2] = z; N[o] = nx; N[o + 1] = ny; N[o + 2] = nz;
+      }
+      if (this.uvOn) {
+        if ((base + nv) * 2 > this.uv.length) this.uv = grow(this.uv, (base + nv) * 2, Float32Array);
+        const U = this.uv, ua = uv ? uv.array : null;
+        for (let k = 0, o = base * 2; k < nv; k++, o += 2) {
+          let u = 0, w = 0;
+          if (ua) { u = uv.getX(k); w = uv.getY(k); if (uvr) { u = uvr[0] + (uvr[2] - uvr[0]) * u; w = uvr[1] + (uvr[3] - uvr[1]) * w; } }
+          U[o] = u; U[o + 1] = w;
+        }
+      }
+      if (this.cOn) {
+        if ((base + nv) * 4 > this.c.length) this.c = grow(this.c, (base + nv) * 4, Float32Array);
+        const C = this.c, col = this.col, c0 = col[0], c1 = col[1], c2 = col[2], c3 = col[3];
+        for (let k = 0, o = base * 4; k < nv; k++, o += 4) { C[o] = c0; C[o + 1] = c1; C[o + 2] = c2; C[o + 3] = c3; }
+      }
+      this.count = base + nv;
     }
     const flip = m ? m.determinant() < 0 : false;
-    const push = (a, b, c) => { if (flip) this.i.push(base + a, base + c, base + b); else this.i.push(base + a, base + b, base + c); };
-    if (idx) for (let k = 0; k < idx.count; k += 3) push(idx.getX(k), idx.getX(k + 1), idx.getX(k + 2));
-    else for (let k = 0; k < pos.count; k += 3) push(k, k + 1, k + 2);
+    const need = this.ni + (idx ? idx.count : nv);
+    if (need > this.i.length) this.i = grow(this.i, need, Uint32Array);
+    const I = this.i; let w = this.ni;
+    if (idx) { for (let k = 0; k < idx.count; k += 3) { const a = idx.getX(k), b = idx.getX(k + 1), c = idx.getX(k + 2); if (flip) { I[w++] = base + a; I[w++] = base + c; I[w++] = base + b; } else { I[w++] = base + a; I[w++] = base + b; I[w++] = base + c; } } }
+    else for (let k = 0; k < nv; k += 3) { if (flip) { I[w++] = base + k; I[w++] = base + k + 2; I[w++] = base + k + 1; } else { I[w++] = base + k; I[w++] = base + k + 1; I[w++] = base + k + 2; } }
+    this.ni = w;
   }
-  get tris() { return this.i.length / 3; }
+  get tris() { return this.ni / 3; }
   build() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    if (this.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    if (this.c) g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 4));
-    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
+    const g = new THREE.BufferGeometry(), nv = this.count;
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, nv * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.n.slice(0, nv * 3), 3));
+    if (this.uvOn) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.slice(0, nv * 2), 2));
+    if (this.cOn) g.setAttribute('color', new THREE.BufferAttribute(this.c.slice(0, nv * 4), 4));
+    const ix = this.i.subarray(0, this.ni);
+    g.setIndex(new THREE.BufferAttribute(nv > 65535 ? ix.slice() : new Uint16Array(ix), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
