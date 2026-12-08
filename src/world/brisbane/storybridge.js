@@ -44,7 +44,7 @@ export function buildStoryBridge(G, L, group) {
   const WY = L.waterY ?? 0.3;
   const X0 = 1457, TILT = Math.atan(0.025);   // OSM carriageways: x ~1452 at z -198, 1463 at z 244
   const S = Acc(), B = Acc();
-  const STEEL = 0x6c7278, STEEL2 = 0x60666b, CONC = 0x9a9892, CONC2 = 0xa9a79f, PITCH = 0x303236, PATH = 0xa4a29b, LINE = 0xd8d4c4, ROCK = 0x6b6458, GRASS = 0x58673f, RAIL = 0x6f7479;
+  const STEEL = 0x555b61, STEEL2 = 0x4a5056, CONC = 0x9a9892, CONC2 = 0xa9a79f, PITCH = 0x303236, PATH = 0xa4a29b, LINE = 0xd8d4c4, ROCK = 0x6b6458, GRASS = 0x4a5636, RAIL = 0x6f7479;
   // ---- profile (local z along the axis; the north towards -z) ----
   const ZA = -214, ZB = 420;                                   // first / last deck station
   const deckY = (z) => lerpK([[ZA, 27.5], [-60, 30.7], [166, 30.7], [290, 24.5], [ZB, 14.5]], z);   // top of the road surface
