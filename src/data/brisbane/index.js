@@ -49,31 +49,61 @@ const F_DSM = (() => {
   if (typeof location !== 'undefined' && /[?&]dtm=0/.test(location.search)) return null;
   const n = NX * NZ, R = +(typeof location !== "undefined" && (/[?&]dtmr=(\d+)/.exec(location.search) || [])[1] || 25), floorY = meta.waterY + 1.5;
   // running min / max over a window of 2r + 1 along rows, then columns (van Herk / Gil-Werman: O(1) a node)
+  // (same min / max, node for node: the block prefix / suffix scans without the modulo, the column pass 16 columns at
+  // a time through small buffers so it does not stride the whole 8.5 MB field per element)
+  function scan(line, g, h, L2, w, isMin) {
+    for (let s = 0; s < L2; s += w) {
+      const e = Math.min(s + w, L2); let m = line[s]; g[s] = m;
+      if (isMin) for (let k = s + 1; k < e; k++) { const v = line[k]; m = m < v ? m : v; g[k] = m; }
+      else for (let k = s + 1; k < e; k++) { const v = line[k]; m = m > v ? m : v; g[k] = m; }
+      m = line[e - 1]; h[e - 1] = m;
+      if (isMin) for (let k = e - 2; k >= s; k--) { const v = line[k]; m = m < v ? m : v; h[k] = m; }
+      else for (let k = e - 2; k >= s; k--) { const v = line[k]; m = m > v ? m : v; h[k] = m; }
+    }
+  }
   function run(src, dst, r, isMin, alongX) {
-    const len = alongX ? NX : NZ, lines = alongX ? NZ : NX, w = 2 * r + 1, L2 = len + 2 * r, pad = isMin ? Infinity : -Infinity;
-    const line = new Float32Array(L2), g = new Float32Array(L2), h = new Float32Array(L2), sx = alongX ? 1 : NX, sl = alongX ? NX : 1;
-    for (let l = 0; l < lines; l++) {
-      for (let k = 0; k < L2; k++) { const q = k - r; line[k] = q < 0 || q >= len ? pad : src[l * sl + q * sx]; }
-      if (isMin) {
-        for (let k = 0; k < L2; k++) g[k] = k % w === 0 ? line[k] : Math.min(g[k - 1], line[k]);
-        for (let k = L2 - 1; k >= 0; k--) h[k] = k % w === w - 1 || k === L2 - 1 ? line[k] : Math.min(h[k + 1], line[k]);
-        for (let q = 0; q < len; q++) dst[l * sl + q * sx] = Math.min(h[q], g[q + 2 * r]);
-      } else {
-        for (let k = 0; k < L2; k++) g[k] = k % w === 0 ? line[k] : Math.max(g[k - 1], line[k]);
-        for (let k = L2 - 1; k >= 0; k--) h[k] = k % w === w - 1 || k === L2 - 1 ? line[k] : Math.max(h[k + 1], line[k]);
-        for (let q = 0; q < len; q++) dst[l * sl + q * sx] = Math.max(h[q], g[q + 2 * r]);
+    const w = 2 * r + 1, pad = isMin ? Infinity : -Infinity;
+    if (alongX) {
+      const L2 = NX + 2 * r, line = new Float32Array(L2), g = new Float32Array(L2), h = new Float32Array(L2);
+      for (let l = 0; l < NZ; l++) {
+        const o = l * NX;
+        for (let k = 0; k < r; k++) line[k] = pad; for (let k = 0; k < NX; k++) line[k + r] = src[o + k]; for (let k = NX + r; k < L2; k++) line[k] = pad;
+        scan(line, g, h, L2, w, isMin);
+        if (isMin) for (let q = 0; q < NX; q++) { const a = h[q], b = g[q + 2 * r]; dst[o + q] = a < b ? a : b; }
+        else for (let q = 0; q < NX; q++) { const a = h[q], b = g[q + 2 * r]; dst[o + q] = a > b ? a : b; }
       }
+      return;
+    }
+    const B = 16, L2 = NZ + 2 * r, line = new Float32Array(L2 * B), g = new Float32Array(L2 * B), h = new Float32Array(L2 * B);
+    const lc = new Float32Array(L2), gc = new Float32Array(L2), hc = new Float32Array(L2);
+    for (let c0 = 0; c0 < NX; c0 += B) {
+      const nb = Math.min(B, NX - c0);
+      for (let k = 0; k < L2; k++) { const q = k - r, o = k * B; if (q < 0 || q >= NZ) for (let c = 0; c < nb; c++) line[o + c] = pad; else { const so = q * NX + c0; for (let c = 0; c < nb; c++) line[o + c] = src[so + c]; } }
+      for (let c = 0; c < nb; c++) {
+        for (let k = 0; k < L2; k++) lc[k] = line[k * B + c];
+        scan(lc, gc, hc, L2, w, isMin);
+        for (let k = 0; k < L2; k++) { g[k * B + c] = gc[k]; h[k * B + c] = hc[k]; }
+      }
+      for (let q = 0; q < NZ; q++) { const so = q * NX + c0; for (let c = 0; c < nb; c++) { const a = h[q * B + c], b = g[(q + 2 * r) * B + c]; dst[so + c] = isMin ? (a < b ? a : b) : (a > b ? a : b); } }
     }
   }
   const filt = (src, r, isMin) => { const a = new Float32Array(n), b = new Float32Array(n); run(src, a, r, isMin, true); run(a, b, r, isMin, false); return b; };
-  function blur(src, r, passes) {   // box blur, separable, edges clamped
-    let a = src, b = new Float32Array(n); const w = 2 * r + 1;
+  function blur(src, r, passes) {   // box blur, separable, edges clamped (the column pass runs all columns at once, row by row: the same sums in the same order)
+    let a = src, b = new Float32Array(n); const w = 2 * r + 1, sum = new Float64Array(NX);
     for (let p = 0; p < passes; p++) for (const alongX of [true, false]) {
-      const len = alongX ? NX : NZ, lines = alongX ? NZ : NX, sx = alongX ? 1 : NX, sl = alongX ? NX : 1;
-      for (let l = 0; l < lines; l++) {
-        const o = l * sl, at = (q) => a[o + (q < 0 ? 0 : q >= len ? len - 1 : q) * sx];
-        let sum = 0; for (let q = -r; q <= r; q++) sum += at(q);
-        for (let q = 0; q < len; q++) { b[o + q * sx] = sum / w; sum += at(q + r + 1) - at(q - r); }
+      if (alongX) {
+        for (let l = 0; l < NZ; l++) {
+          const o = l * NX; let s = 0;
+          for (let q = -r; q <= r; q++) s += a[o + (q < 0 ? 0 : q >= NX ? NX - 1 : q)];
+          for (let q = 0; q < NX; q++) { b[o + q] = s / w; const i1 = q + r + 1, i0 = q - r; s += a[o + (i1 >= NX ? NX - 1 : i1)] - a[o + (i0 < 0 ? 0 : i0)]; }
+        }
+      } else {
+        for (let i = 0; i < NX; i++) sum[i] = 0;
+        for (let q = -r; q <= r; q++) { const o = (q < 0 ? 0 : q >= NZ ? NZ - 1 : q) * NX; for (let i = 0; i < NX; i++) sum[i] += a[o + i]; }
+        for (let q = 0; q < NZ; q++) {
+          const ob = q * NX, i1 = q + r + 1, i0 = q - r, o1 = (i1 >= NZ ? NZ - 1 : i1) * NX, o0 = (i0 < 0 ? 0 : i0) * NX;
+          for (let i = 0; i < NX; i++) { const s = sum[i]; b[ob + i] = s / w; sum[i] = s + (a[o1 + i] - a[o0 + i]); }
+        }
       }
       const t = a === src ? new Float32Array(n) : a; a = b; b = t;
     }
