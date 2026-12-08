@@ -96,27 +96,26 @@ export function buildVicPark(G, L, group) {
   };
 
   const lampList = [];
-  const trunkL = [], trunkC = [], crownL = [], crownC = [], palmL = [], palmC = [];
+  // trees: the map's own street-tree variants (index.js, G.bneTrees: same branching skeleton, foliage material, far stand-in),
+  // instanced at larger scale: wide figs, tall narrow eucalypts, small ornamentals. Palms keep their own trunk + frond mesh.
+  const TV0 = G.bneTrees, TV = TV0 && TV0.variants.length > 3 ? { ...TV0, variants: [TV0.variants[1], TV0.variants[3]] } : null, nV = TV ? 2 : 0, tl = TV ? TV.variants.map(() => []) : [];
+  const putTree = (x, y, z, sxz, sy) => { if (!TV) return; const k = Math.floor(rnd() * nV); tl[k].push(M4(x, y - 0.1, z, rnd() * 6.28, sxz, sy, sxz)); };
+  const palmL = [], palmC = [];
   const tree = (kind, x, z, y = Ty(x, z), sc = 1) => {
     if (kind === 'fig') {
-      const r = (8 + rnd() * 4) * sc, th = 3.5 + rnd() * 1.5;
-      trunkL.push(M4(x, y, z, rnd() * 6, 1.9 * sc, th + 1.5, 1.9 * sc)); trunkC.push(colOf(0x6f6558));
-      const hc = y + th + r * 0.35, g = rnd() < 0.5 ? 0x1b3a1c : 0x244a22;
-      crownL.push(M4(x, hc, z, rnd() * 6, r, r * 0.62, r)); crownC.push(colOf(g));
-      const a = rnd() * 6.28; crownL.push(M4(x + Math.cos(a) * r * 0.45, hc + r * 0.12, z + Math.sin(a) * r * 0.45, 0, r * 0.62, r * 0.45, r * 0.62)); crownC.push(colOf(0x173317));
-      addC(x, z, 1.0 * sc, 9, 'tree', y); hadd(x, z, r * 0.4); stats.figs++;
+      const s = (2.6 + rnd() * 1.0) * sc;
+      putTree(x, y, z, s, s * (0.85 + rnd() * 0.2));
+      addC(x, z, 1.0 * sc, 9, 'tree', y); hadd(x, z, s * 2.4); stats.figs++;
     } else if (kind === 'euc') {
-      const h = 10 + rnd() * 6, w = 0.9 + rnd() * 0.4;
-      trunkL.push(M4(x, y, z, 0, 0.4 * w, h, 0.4 * w)); trunkC.push(colOf(rnd() < 0.5 ? 0xb9b2a0 : 0x9a9484));
-      crownL.push(M4(x + (rnd() - 0.5) * 1.4, y + h + 1.2, z + (rnd() - 0.5) * 1.4, rnd() * 6, 3.3 * w, 3.6 * w, 3.3 * w)); crownC.push(colOf(rnd() < 0.5 ? 0x34502e : 0x3d5a35));
-      addC(x, z, 0.35 * w, h, 'tree', y); hadd(x, z, 2.2); stats.eucs++;
+      const w = 1.05 + rnd() * 0.45, h = 2.1 + rnd() * 0.8;
+      putTree(x, y, z, w, w * h);
+      addC(x, z, 0.35 * w, 12, 'tree', y); hadd(x, z, 2.4); stats.eucs++;
     } else if (kind === 'orn') {
-      trunkL.push(M4(x, y, z, 0, 0.25, 2.4, 0.25)); trunkC.push(colOf(0x6a5a48));
-      crownL.push(M4(x, y + 4.2, z, rnd() * 6, 2.6, 2.1, 2.6)); crownC.push(colOf(rnd() < 0.5 ? 0x2c5624 : 0x366530));
-      addC(x, z, 0.22, 4, 'tree', y); hadd(x, z, 1.5);
+      putTree(x, y, z, 1.3, 1.3);
+      addC(x, z, 0.22, 4, 'tree', y); hadd(x, z, 1.8);
     } else {   // palm
       const h = 6 + rnd() * 5;
-      trunkL.push(M4(x, y, z, 0, 0.3, h, 0.3)); trunkC.push(colOf(0x7a6c58));
+      cyl(S, 0x7a6c58, x, y, z, 0.3, 0.2, h, 6);
       palmL.push(M4(x, y + h, z, rnd() * 6, 1, 1, 1)); palmC.push(colOf(rnd() < 0.5 ? 0x3a6a2c : 0x4a7a34));
       addC(x, z, 0.3, h, 'tree', y); hadd(x, z, 1.2); stats.palms++;
     }
@@ -241,13 +240,13 @@ export function buildVicPark(G, L, group) {
 
   // ---- trees ----
   // figs: the Gregory Terrace ridge edge (south of the lawns) and Gilchrist Avenue's verges
-  scatter('fig', 30, 280, 720, -1010, -760, 8, (x, z) => Ty(x, z) > 28);
+  scatter('fig', 18, 280, 720, -1010, -760, 8, (x, z) => Ty(x, z) > 28);
   const gil = L.map.roads.filter((r) => r.name === 'Gilchrist Avenue' && r.atGrade && r.pts.some((p) => inPark(p[0], p[1])));
   for (const r of gil) for (let i = 0; i + 1 < r.pts.length; i++) {
     const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i + 1], l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l;
     for (let s = 6; s < l - 3; s += 38) {
       const sd = (i + (s / 38 | 0)) & 1 ? 1 : -1, hw = (r.width || 4) / 2 + 9, x = x0 + ux * s - uz * sd * hw, z = z0 + uz * s + ux * sd * hw;
-      if (stats.figs < 46 && okAt(x, z, 8)) tree('fig', x, z, undefined, 0.85);
+      if (stats.figs < 30 && okAt(x, z, 8)) tree('fig', x, z, undefined, 0.85);
     }
     // path/road lamps: both verges every ~45 m
     for (let s = 12; s < l - 3; s += 45) { const sd = (s / 45 | 0) & 1 ? 1 : -1, hw = (r.width || 4) / 2 + 2.6, x = x0 + ux * s - uz * sd * hw, z = z0 + uz * s + ux * sd * hw; if (inPark(x, z) && grass(x, z, 0.4) && !hnear(x, z, 0.5)) lampList.push([x, Ty(x, z), z]); }
@@ -255,9 +254,9 @@ export function buildVicPark(G, L, group) {
   // eucalypts on the fairway lawns, the Gundoo Memorial Grove, palms at the pool and the gate
   for (const r of rings.slice(0, 2)) {
     let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9; for (const p of r) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); c0 = Math.min(c0, p[1]); c1 = Math.max(c1, p[1]); }
-    scatter('euc', r === rings[0] ? 48 : 14, a0, a1, c0, c1, 3.5);
+    scatter('euc', r === rings[0] ? 26 : 8, a0, a1, c0, c1, 3.5);
   }
-  { const n0 = stats.eucs; scatter('euc', 14, 718, 774, -1230, -1170, 3); stats.grove = stats.eucs - n0; }
+  { const n0 = stats.eucs; scatter('euc', 8, 718, 774, -1230, -1170, 3); stats.grove = stats.eucs - n0; }
   scatter('palm', 24, 440, 560, -1010, -890, 2);
   scatter('palm', 8, 750, 800, -1235, -1190, 2);
   // path lamps: footway / cycleway pieces inside the park, every ~55 m, kept off the carriageway
@@ -274,8 +273,6 @@ export function buildVicPark(G, L, group) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02 });
   const flat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true });
   const mk = (geo, m, name, shadow) => { const mesh = new THREE.Mesh(geo, m); mesh.name = name; mesh.castShadow = shadow; mesh.receiveShadow = true; out.add(mesh); stats.draws++; stats.tris += geo.attributes.position.count / 3; return mesh; };
-  // lumpy crown: radial jitter hashed on the (shared) vertex position, so the blob stays watertight but is not a perfect ball
-  const lumpy = (g) => { const a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453, k = 0.78 + 0.44 * (h - Math.floor(h)); a.setXYZ(i, x * k, y * k * 0.9, z * k); } return g; };
   const inst = (name, geo, list, cols, m, shadow) => {
     if (!list.length) return;
     const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((mm, i) => { im.setMatrixAt(i, mm); im.setColorAt(i, cols[i]); });
@@ -283,8 +280,26 @@ export function buildVicPark(G, L, group) {
     stats.draws++; stats.tris += (geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3) * list.length;
   };
   if (S.tris()) mk(S.geo(), mat, 'vicpark_structure', true);
-  { const g = new THREE.CylinderGeometry(0.7, 1, 1, 6, 1, true); g.translate(0, 0.5, 0); inst('vicpark_trunks', g, trunkL, trunkC, flat, true); }
-  inst('vicpark_crowns', lumpy(new THREE.IcosahedronGeometry(1, 1)), crownL, crownC, new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), true);
+  if (TV) {
+    const trees = new THREE.Group(); trees.name = 'vicpark_trees'; out.add(trees);
+    // two variants only (4 draws): figs and eucs share them, each instance has its own scale and yaw
+    const used = TV.variants.map((parts, k) => ({ parts, ml: tl[k] })).filter((u) => u.ml.length);
+    for (const { parts, ml } of used) for (const { geo, mat: m } of parts) {
+      const im = new THREE.InstancedMesh(geo, m, ml.length); ml.forEach((mm, i) => im.setMatrixAt(i, mm));
+      im.castShadow = true; im.receiveShadow = true; im.name = 'vicpark_trees'; im.computeBoundingSphere(); trees.add(im); stats.draws++;
+      stats.tris += geo.attributes.position.count / 3 * ml.length;
+    }
+    const all = tl.flat();
+    if (TV.farGeo && all.length) {
+      const far = new THREE.Group(); far.name = 'vicpark_trees_far'; out.add(far);
+      const im = new THREE.InstancedMesh(TV.farGeo, TV.foliage.mat, all.length); all.forEach((mm, i) => im.setMatrixAt(i, mm));
+      im.castShadow = true; im.receiveShadow = true; im.name = 'vicpark_trees_far'; im.computeBoundingSphere(); far.add(im); stats.draws++;
+      G.lod?.splitGroup(trees, () => 'detail'); G.lod?.splitGroup(far, () => 'far');
+      if (!G.lod?.on) far.visible = false;
+      try { followSun(G, far); } catch (e) { /* node test */ }
+    }
+    try { followSun(G, trees); } catch (e) { /* node test */ }
+  }
   if (palmL.length) {
     const P = Acc(), fr = (a, hex) => { const c = [Math.cos(a), Math.sin(a)], t = [-c[1] * 0.45, c[0] * 0.45]; P.tri([0, 0, 0], [c[0] * 1.6 + t[0], 0.45, c[1] * 1.6 + t[1]], [c[0] * 3.3, -1.2, c[1] * 3.3], hex); P.tri([0, 0, 0], [c[0] * 3.3, -1.2, c[1] * 3.3], [c[0] * 1.6 - t[0], 0.45, c[1] * 1.6 - t[1]], hex); };
     for (let i = 0; i < 9; i++) fr(i / 9 * 6.2832, 0xffffff);

@@ -329,6 +329,7 @@ export async function create(G) {
       all.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere();
       im.castShadow = true; im.receiveShadow = true; im.name = 'trees_far'; far.add(im);
     }
+    G.bneTrees = { foliage, variants, farGeo: far.children[0]?.geometry };   // (vicpark.js reuses the same family at a larger scale)
     G.lod?.splitGroup(trees, () => 'detail');
     G.lod?.splitGroup(far, () => 'far');
     if (!G.lod?.on) far.visible = false;   // (?lod=0: the full trees everywhere, no stand-ins inside them)
