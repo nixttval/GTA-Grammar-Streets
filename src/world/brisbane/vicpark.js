@@ -155,7 +155,7 @@ export function buildVicPark(G, L, group) {
     // principal axis from the longest ring chord
     let best = 0, ang = 0; for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++) { const d = Math.hypot(o[j][0] - o[i][0], o[j][1] - o[i][1]); if (d > best) { best = d; ang = Math.atan2(o[j][1] - o[i][1], o[j][0] - o[i][0]); } }
     const ext = best / 2 + 4;
-    drape(0x5c6e3a, cx, cz, ext, 20, ang, 0.09, 3, o);
+    drape(0x4f5f28, cx, cz, ext, 20, ang, 0.09, 3, o);
     // low concrete kerb round the ring
     for (let i = 0; i < o.length; i++) {
       const a = o[i], b = o[(i + 1) % o.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.5) continue;

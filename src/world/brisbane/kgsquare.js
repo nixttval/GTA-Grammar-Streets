@@ -78,7 +78,7 @@ export function buildKGSquare(G, L, group) {
   const skipPlaza = (x, z) => inBld(x, z, 0.5) || onRoad(x, z);
   drapeUV(GRAN, 3, 88, 7, 85, 0.12, 4, skipPlaza);
   // forecourt landing in front of the portico steps (u 28..55, v 5..13), a paler granite
-  drapeUV(GRAN2, 28, 55, 9, 15, 0.16, 3.5, (x, z) => inBld(x, z, 0.3));
+  drapeUV(GRAN2, 28, 55, 12, 19, 0.16, 3.5, (x, z) => inBld(x, z, 0.3));
   // thin dark inlay bands (every 8 m along u and v) + yellow tactile strip along the Adelaide St kerb
   for (let u = 11; u < 88; u += 8) drapeUV(INLAY, u - 0.12, u + 0.12, 8, 84, 0.2, 4, skipPlaza);
   for (let v = 14; v < 85; v += 8) drapeUV(INLAY, 4, 87, v - 0.12, v + 0.12, 0.2, 4, skipPlaza);
@@ -137,7 +137,7 @@ export function buildKGSquare(G, L, group) {
   // Speakers' Corner: Steele Rudd, Emma Miller, Sir Charles Lilley (positions inferred), on low plinths on the open NW terrace
   for (const [u, v] of [[16, 49], [20, 49], [24, 49]]) { const x = fx(u, v), z = fz(u, v); if (inBld(x, z, 1.2)) continue; const top = pedestal(x, z, 1.1, 1.1, 0.9, RY); figure(x, top, z, 1.1, BRONZE); stats.statues++; }
   // the two bronze lions at the portico steps
-  for (const u of [26.5, 46.5]) { const x = fx(u, 11.5), z = fz(u, 11.5); const gy = Ty(x, z); box(S, 0x8c8780, x, gy - 0.1, z, 1.2, 1.1, 2.2, RY); box(S, BRONZE, x, gy + 1.0, z, 0.7, 0.7, 1.6, RY); blob(S, BRONZE, x + VX * 0.9, gy + 1.8, z + VZ * 0.9, 0.35, 0.4, 0.35); addRB(x, z, 1.2, 2.2, RY, gy, 1.9); stats.statues++; }
+  for (const u of [26.5, 46.5]) { const x = fx(u, 14.5), z = fz(u, 14.5); const gy = Ty(x, z); box(S, 0x8c8780, x, gy - 0.1, z, 1.2, 1.1, 2.2, RY); box(S, BRONZE, x, gy + 1.0, z, 0.7, 0.7, 1.6, RY); blob(S, BRONZE, x + VX * 0.9, gy + 1.8, z + VZ * 0.9, 0.35, 0.4, 0.35); addRB(x, z, 1.2, 2.2, RY, gy, 1.9); stats.statues++; }
 
   // ---- busway station lift / stair pavilions (glass box + steel frame, ~3 x 3 x 3 m) ----
   for (const [px, pz] of [[327, 571], [311, 586], [312, 592], [326, 570]]) {
@@ -150,7 +150,7 @@ export function buildKGSquare(G, L, group) {
 
   // ---- palms (royal / Alexandra palm: slender grey trunk, fan of fronds) in front of the hall colonnades ----
   for (const u of [5, 20, 52, 75]) {
-    const x = fx(u, 11), z = fz(u, 11); if (inBld(x, z, 1) || onRoad(x, z)) continue;
+    const x = fx(u, 14), z = fz(u, 14); if (inBld(x, z, 1) || onRoad(x, z)) continue;
     const gy = Ty(x, z), h = 9 + rnd() * 3; cyl(S, 0x8a857c, x, gy, z, 0.28, 0.17, h, 6);
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + u, c = [Math.cos(a), Math.sin(a)], t = [-c[1] * 0.4, c[0] * 0.4], hx = rnd() < 0.5 ? 0x3a6a2c : 0x4a7a34, top = [x, gy + h, z];
       S.tri(top, [x + c[0] * 1.6 + t[0], gy + h + 0.45, z + c[1] * 1.6 + t[1]], [x + c[0] * 3.4, gy + h - 1.3, z + c[1] * 3.4], hx); S.tri(top, [x + c[0] * 3.4, gy + h - 1.3, z + c[1] * 3.4], [x + c[0] * 1.6 - t[0], gy + h + 0.45, z + c[1] * 1.6 - t[1]], hx); }
@@ -163,7 +163,7 @@ export function buildKGSquare(G, L, group) {
   for (let v = 12; v < 85; v += 24) { const x = fx(85.5, v), z = fz(85.5, v); if (!inBld(x, z, 0.8) && !onRoad(x, z)) lamp(x, z); }
   for (const [u, v] of [[30, 30], [50, 30], [30, 50], [50, 70], [70, 40], [12, 26]]) { const x = fx(u, v), z = fz(u, v); if (!inBld(x, z, 1.2) && !onRoad(x, z)) lamp(x, z); }
   const bollard = (x, z) => { const gy = Ty(x, z); cyl(S, BLK, x, gy, z, 0.08, 0.075, 0.9, 6); stats.bollards++; };
-  for (let u = 4; u < 88; u += 6) { const x = fx(u, 6.3), z = fz(u, 6.3); if (!inBld(x, z, 0.6) && !onRoad(x, z) && Math.abs(u - 36.4) > 8) bollard(x, z); }
+  for (let u = 4; u < 88; u += 6) { const x = fx(u, 12.8), z = fz(u, 12.8); if (!inBld(x, z, 0.6) && !onRoad(x, z) && Math.abs(u - 36.4) > 8) bollard(x, z); }
   for (let v = 10; v < 84; v += 8) { const x = fx(88.2, v), z = fz(88.2, v); if (!inBld(x, z, 0.6) && !onRoad(x, z)) bollard(x, z); }
   for (const [px, pz] of [[263, 552], [271, 530], [300, 594], [334, 584]]) if (!inBld(px, pz, 0.5)) bollard(px, pz);
   const bench = (x, z, ry) => { const gy = Ty(x, z); box(S, TIMBER, x, gy + 0.4, z, 1.7, 0.08, 0.5, ry); box(S, BLK, x, gy, z, 1.5, 0.4, 0.3, ry); stats.benches++; };
