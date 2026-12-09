@@ -2181,7 +2181,7 @@ function slq(L, byId) {
 function qpac(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const conc = KEYS.render('#d4c7a8'), conc2 = KEYS.render('#a89b7e'), roofK = KEYS.stone('#b9b1a0'), dk = KEYS.dark, steel = KEYS.iron('#6a6e72');
-  const gglass = 'glass_window|' + snap('#9cc8bc'), white = KEYS.iron('#e6e9e8'), soffit = KEYS.concrete;
+  const gglass = 'glass_window|' + snap('#b0d4c9'), white = KEYS.iron('#e6e9e8'), soffit = KEYS.concrete;
   const main = (byId.get(146305201) || [])[0], gh = (byId.get(558992192) || [])[0];
   if (!main) return { key: 'qpac', name: 'Queensland Performing Arts Centre', ids, M };
   ids.add(main.id); if (gh) ids.add(gh.id);
@@ -2271,7 +2271,7 @@ function qpac(L, byId) {
     M.cap(white, GR, GHT, true);
     const ySoff = 15.0, yF = 20.5;
     for (const e of ex) {
-      const k = Math.max(1, Math.round(e.l / 6));
+      const k = Math.max(1, Math.round(e.l / (e.sw ? 3 : 6)));
       for (let i = 0; i < k; i++) {
         const s0 = e.l * i / k, s1 = e.l * (i + 1) / k, pa = [e.a[0] + e.t[0] * s0, e.a[1] + e.t[1] * s0], pb = [e.a[0] + e.t[0] * s1, e.a[1] + e.t[1] * s1];
         const ga = G(pa[0] + e.n[0], pa[1] + e.n[1]), gb = G(pb[0] + e.n[0], pb[1] + e.n[1]);
@@ -2287,7 +2287,7 @@ function qpac(L, byId) {
           const ra = X(pa, -5), rb = X(pb, -5);
           M.quad(dk, [ra[0], Math.min(ga, gb) - 0.5, ra[1]], [rb[0], Math.min(ga, gb) - 0.5, rb[1]], [rb[0], ySoff, rb[1]], [ra[0], ySoff, ra[1]], tn);
           M.quad(soffit, [ra[0], ySoff, ra[1]], [rb[0], ySoff, rb[1]], [gB[0], ySoff, gB[1]], [gA[0], ySoff, gA[1]], [0, -1, 0]);
-          const cx = pa[0] + e.n[0] * -1.2, cz = pa[1] + e.n[1] * -1.2; M.cylinder(conc, cx, cz, 0.45, 0.45, ga - 0.5, ySoff, 8, false);
+          if (i % 2 === 0) { const cx = pa[0] + e.n[0] * -1.2, cz = pa[1] + e.n[1] * -1.2; M.cylinder(conc, cx, cz, 0.45, 0.45, ga - 0.5, ySoff, 8, false); }
         } else {
           // SE face: pale concrete plinth below the glass
           M.quad(conc, [pa[0], ga - 0.6, pa[1]], [pb[0], gb - 0.6, pb[1]], [pb[0], ySoff, pb[1]], [pa[0], ySoff, pa[1]], tn);
