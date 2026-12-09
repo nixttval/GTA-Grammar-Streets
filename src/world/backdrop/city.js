@@ -61,7 +61,7 @@ export function buildCity(G) {
 
   // the tower builder (setbacks, wings, crowns, plant, signs) writes through box() and point() above
   const S = { shaft: false };
-  const { building, panel, steam } = makeTowerBuilder({ rng, box, point, towardLevel, stats, state: S });
+  const { building, panel, steam } = makeTowerBuilder({ rng, box, point, towardLevel, stats, state: S, crowns: !!L.towerRoofscape });
 
   // How tall the city wants to be at (x, z): taller and denser toward the west and north.
   function district(x, z) {
@@ -418,7 +418,7 @@ export function towerLook(r, H, force) {
 // The tower builder. box(o) and point(o) receive boxes and light points in the shape buildCity uses (see
 // boxDefaults/pointDefaults); rng feeds steam; towardLevel(x, z) -> [fx, fz] is the axis the signs face;
 // state.shaft (read live) marks a shaft standing on modelled floors: no screens or roof billboards.
-export function makeTowerBuilder({ rng, box, point, towardLevel = () => [0, 1], stats = { buildings: 0 }, state = { shaft: false } }) {
+export function makeTowerBuilder({ rng, box, point, towardLevel = () => [0, 1], stats = { buildings: 0 }, state = { shaft: false }, crowns = false }) {
   // A plume of steam: a few soft sprites that rise, spread and fade (type 6 points).
   function steam(x, y, z, height, size, col) {
     const dx = rng.range(-0.25, 0.25), dz = rng.range(-0.25, 0.25), ph = rng();
@@ -530,6 +530,44 @@ export function makeTowerBuilder({ rng, box, point, towardLevel = () => [0, 1], 
       }
       if (tier === 0 && H < 70 && r.chance(0.1)) steam(ox + r.range(-0.2, 0.2) * tx, topY + 1, oz + r.range(-0.2, 0.2) * tz, r.range(14, 24), r.range(3.5, 6), [0.55, 0.58, 0.68]);
       if (H > 70 && r.chance(0.5)) { const m = r.range(8, 26); box({ x: ox + r.range(-0.2, 0.2) * tx, y: topY, z: oz, sx: 0.6, sy: m, sz: 0.6, taper: 0.35, col: dark }); topY += m; }
+    }
+
+    // ---- T2 roofscape (levels with towerRoofscape only): setback crowns, lit caps, screen walls, tanks. Own stream: the skyline never moves.
+    if (crowns && tier < 2 && H > 60 && flatTop && kind !== 'deco') {
+      const c = d.fork('crown'), sm = Math.min(tx, tz);
+      const stepped = kind !== 'masonry' && topY === H && sm > 12;
+      if (stepped) {
+        // two stepped tiers and a mast, the top one banded with light
+        const k1 = c.range(0.72, 0.86), h1 = c.range(5, 11), k2 = c.range(0.45, 0.62), h2 = c.range(4, 9);
+        box({ ...common, x: ox, y: topY, z: oz, sx: tx * k1, sy: h1, sz: tz * k1, gH: 0, lit: 0.06 });
+        box({ x: ox, y: topY + h1 - 0.5, z: oz, sx: tx * k1 + 0.4, sy: 0.6, sz: tz * k1 + 0.4, col: col.map((v) => Math.min(v * 1.3 + 0.01, 1)) });
+        if (H > 90) box({ ...common, x: ox, y: topY + h1, z: oz, sx: tx * k2, sy: h2, sz: tz * k2, gH: 0, lit: 0.08 });
+        topY += h1 + (H > 90 ? h2 : 0);
+        if (c.chance(0.55)) {
+          const bc = c.pick([[1.0, 0.92, 0.78], [0.75, 0.88, 1.0], [1.0, 0.66, 0.3], [0.5, 1.0, 0.9], [1.0, 0.35, 0.6]]);
+          box({ x: ox, y: topY - 2.2, z: oz, sx: tx * (H > 90 ? k2 : k1) + 0.3, sy: 0.9, sz: tz * (H > 90 ? k2 : k1) + 0.3, style: 6, col: bc.map((v) => v * 1.4), bW: 100 });
+        }
+        if (c.chance(0.6)) { const m = c.range(10, 30); box({ x: ox, y: topY, z: oz, sx: 0.7, sy: m, sz: 0.7, taper: 0.3, col: dark }); topY += m; }
+      } else if (kind === 'masonry' || topY === H) {
+        // mechanical screen wall round the roof edge and a bulkhead
+        const wh = c.range(3, 6.5), sw = c.chance(0.5);
+        box({ x: ox, y: topY, z: oz - tz * 0.5 + 0.4, sx: tx * 0.7, sy: wh, sz: 0.7, col: dark });
+        box({ x: ox + (sw ? 1 : -1) * tx * 0.5, y: topY, z: oz, sx: 0.7, sy: wh, sz: tz * 0.6, col: dark });
+        box({ x: ox + c.range(-0.2, 0.2) * tx, y: topY, z: oz + c.range(-0.2, 0.2) * tz, sx: Math.min(tx, 14) * 0.3, sy: wh * 1.5, sz: Math.min(tz, 14) * 0.3, col: col.map((v) => v * 0.7) });
+        if (kind === 'masonry' && H < 110 && c.chance(0.5)) {
+          const tx0 = ox + c.range(-0.3, 0.3) * tx * 0.8, tz0 = oz + c.range(-0.3, 0.3) * tz * 0.8;
+          box({ x: tx0, y: topY, z: tz0, sx: 2.6, sy: 3.2, sz: 2.6, col: dark });
+          box({ x: tx0, y: topY + 3.2, z: tz0, sx: 3.4, sy: 3.6, sz: 3.4, col: lin(0x3a2c22), yaw: 0.78 });
+          box({ x: tx0, y: topY + 6.8, z: tz0, sx: 3.6, sy: 1.3, sz: 3.6, col: dark, taper: 0.1, yaw: 0.78 });
+        } else if (c.chance(0.5)) {
+          const m = c.range(10, 24); box({ x: ox, y: topY + wh, z: oz, sx: 0.6, sy: m, sz: 0.6, taper: 0.35, col: dark }); topY += wh + m;
+        }
+      }
+      // condensers and a stair bulkhead on the flat roofs the old block skipped (tall glass)
+      if (kind === 'glass' && H > 80 && !stepped) {
+        box({ x: ox, y: H - 0.5, z: oz, sx: tx + 0.5, sy: 0.5, sz: tz + 0.5, col: col.map((v) => Math.min(v * 1.25 + 0.01, 1)) });
+        for (let i = 0; i < 3; i++) box({ x: ox + c.range(-0.3, 0.3) * tx, y: H, z: oz + c.range(-0.3, 0.3) * tz, sx: 1.8, sy: c.range(1.2, 2.2), sz: 1.8, col: lin(0x45474a) });
+      }
     }
 
     // ---- signs and screens on the side that looks at the level

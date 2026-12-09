@@ -14,20 +14,20 @@
 export const LED = (G) => G.params.led !== '0';
 
 // Screen white in scene units for a time-of-day preset, the daylight on the wall's face, and how much of a day it is (0..1).
-export function screenLevel(p) {
+export function screenLevel(p, lvl) {
   const c = p.sun.color, lum = ((c >> 16 & 255) * 0.2126 + (c >> 8 & 255) * 0.7152 + (c & 255) * 0.0722) / 255;
   const pre = (p.post.exposure ?? 1) * 0.32;                                        // scene units -> the tone curve's input
   const sunlit = (p.sun.intensity * 0.255 * lum + (p.sky.env ?? 1) * 0.6) * pre;    // a white wall in the sun, roughly
   const t = Math.min(1, Math.max(0, sunlit / 0.6)), day = t * t * (3 - 2 * t);
-  const white = 0.93 + (0.53 - 0.93) * day;                                         // where screen white lands going into the curve
-  const amb = (p.sun.intensity * 0.3 / Math.PI * lum + (p.sky.env ?? 1) * 0.5) * 0.02;   // daylight off the black face (louvred, black-masked: two percent reflective, so a dark advert keeps some black by day)
+  const white = 0.93 + ((lvl?.ledDaylight ? 0.9 : 0.53) - 0.93) * day;                                         // where screen white lands going into the curve
+  const amb = (p.sun.intensity * 0.3 / Math.PI * lum + (p.sky.env ?? 1) * 0.5) * (lvl?.ledDaylight ? 0.012 : 0.02);   // daylight off the black face (louvred, black-masked: two percent reflective, so a dark advert keeps some black by day)
   return { k: white / pre, day, wash: [amb, amb, amb * 1.06] };
 }
 
 // Light an advert like a photograph: a pool of light somewhere in the frame, falling away to a quarter at the far corners.
-export function shadeAd(ctx, x, y, w, h, r) {
+export function shadeAd(ctx, x, y, w, h, r, lift = 0) {
   const cx = x + w * r.range(0.2, 0.8), cy = y + h * r.range(0.25, 0.75), R = Math.hypot(w, h) * r.range(0.62, 0.95);
-  const g = ctx.createRadialGradient(cx, cy, R * 0.12, cx, cy, R), lo = Math.round(r.range(58, 112));
+  const g = ctx.createRadialGradient(cx, cy, R * 0.12, cx, cy, R), lo = Math.round(r.range(58, 112) + lift);
   g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#d2d2d2'); g.addColorStop(1, `rgb(${lo},${lo},${lo + 6})`);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g; ctx.fillRect(x, y, w, h);

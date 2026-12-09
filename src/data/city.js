@@ -80,7 +80,7 @@ const parked = [...TS.parked];
 {
   const r = makeRng(4321).fork('parked-west');
   const types = ['sedan', 'sedan', 'hatch', 'suv', 'pickup', 'taxi', 'sedan', 'hatch'];
-  const keep = [TS.anchors.player_car, TS.anchors.nvidia_store_kerb, TS.spawn.getawayCar];
+  const keep = [TS.anchors.player_car, TS.anchors.voltex_store_kerb, TS.spawn.getawayCar];
   const westEdge = AVE.eighth - AVE_HALF - 0.5;
   for (const s of streets) for (const p of s.parking) {
     if (s.noParking) continue;

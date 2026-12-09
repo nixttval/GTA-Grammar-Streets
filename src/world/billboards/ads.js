@@ -7,26 +7,26 @@
 // r is the level's seeded RNG stream (G.rng.fork), so the same screens show the same ads on every load.
 
 const BRANDS = ['VELORA', 'ZINTRA', 'QUONIX', 'BRAXO', 'NUVARRA', 'FENNLOW', 'PAVOLI', 'YUZURI', 'JUNOVA', 'SOLVANE', 'TREXIO', 'LUMIQ', 'ORAVEX', 'GLIMMR',
-  'FIZZARD', 'NORTHLOOP', 'CITYHOP', 'GOTHAMITE', 'SLICEWORKS', 'METROLUX', 'STARLANE', 'BLOCKBIRD', 'PINGPAY', 'DUNEWATER', 'AEROLITH', 'CLOUDKITE',
-  'MOONCREST', 'KAZUMI', 'ZEVYN', 'RUNOFF', 'HALCYON', 'VOLTIQUE',
-  'OSPREY', 'MARLOWE', 'TIDEWELL', 'BRIGHTVALE', 'KESTREL', 'NOVAKAI', 'PEPPERLINE', 'ARDENT', 'WAVELY', 'CORVINA', 'LUXEMAR', 'FROSTBYTE', 'SUNDOG', 'EMBERLY', 'QUILLON', 'HOPSCOTCH'];
+  'FIZZARD', 'NORTHLOOP', 'CITYHOP', 'HARBORMEN', 'SLICEWORKS', 'METROLUX', 'STARLANE', 'BLOCKBIRD', 'PINGPAY', 'DUNEWATER', 'AEROLITH', 'CLOUDKITE',
+  'MOONCREST', 'KAZUMI', 'ZEVYN', 'RUNOFF', 'HALCYON', 'AMBERWIRE',
+  'OSPREY', 'MARLOWE', 'TIDEWELL', 'BRIGHTVALE', 'KESTREL', 'NOVAKAI', 'CASCARA', 'ARDENT', 'WAVELY', 'CORVINA', 'LUXEMAR', 'FROSTLEAF', 'SUNDOG', 'EMBERLY', 'QUILLON', 'HOPSCOTCH'];
 const SLOGANS = ['TASTE THE STATIC', 'GO WHERE THE LIGHT IS', 'OPEN ALL NIGHT', 'FEEL EVERYTHING', 'NOTHING IS FAR', 'SLEEP IS OPTIONAL', 'MADE FOR THE AFTER HOURS',
-  'YOUR CITY, FASTER', 'DRINK THE NEON', 'SEE YOU AT THE TOP', 'ZERO SUGAR. ALL NERVE.', 'NOW BOARDING', 'TAP. PAY. GONE.', 'LOUDER THAN THE STREET', 'KEEP IT MOVING',
+  'YOUR CITY, FASTER', 'DRINK THE NEON', 'SEE YOU AT THE TOP', 'NO SUGAR. ALL NERVE.', 'NOW BOARDING', 'TAP. PAY. GONE.', 'LOUDER THAN THE STREET', 'KEEP IT MOVING',
   'THE FUTURE RUNS WARM', 'EVERY BLOCK IS A STAGE', 'BRIGHTER BY THE MINUTE', 'ONE MORE ROUND', 'BUILT FOR WEATHER', 'ASK FOR IT BY NAME', 'IT ONLY LOOKS EASY'];
 const PRODUCTS = [
-  { shape: 'can', lines: ['COLA', 'ZERO', 'CHERRY NIGHT', 'COLD BREW', 'ENERGY'] }, { shape: 'bottle', lines: ['SPARKLING', 'NO. 7', 'EAU DE NUIT', 'RESERVE', 'TONIC'] },
-  { shape: 'phone', lines: ['THE NEW X9', 'FLIPSIDE', 'AIR', 'PRO PLUS', 'ONE'] }, { shape: 'shoe', lines: ['RUNNER 4', 'COURT LOW', 'STREET 88', 'GLIDE'] },
+  { shape: 'can', lines: ['FIZZ', 'NONE', 'BERRY NIGHT', 'COLD BREW', 'ENERGY'] }, { shape: 'bottle', lines: ['SPARKLING', 'NO. 9', 'EAU DE NUIT', 'RESERVE', 'TONIC'] },
+  { shape: 'phone', lines: ['THE NEW X9', 'FLIPSIDE', 'SLATE', 'MAX FIVE', 'ORBIT'] }, { shape: 'shoe', lines: ['RUNNER 4', 'COURT LOW', 'STREET 88', 'GLIDE'] },
   { shape: 'watch', lines: ['CHRONO', 'TIDE', 'MARK V', 'AUTOMATIC'] }, { shape: 'burger', lines: ['DOUBLE STACK', 'THE MIDNIGHT', 'SMASH NO. 2', 'LATE MENU'] },
-  { shape: 'car', lines: ['GT ELECTRIC', 'THE NEW S', 'ALL-WHEEL QUIET', '0 TO 60 IN A BLINK'] },
+  { shape: 'car', lines: ['GT ELECTRIC', 'THE NEW R', 'ALL-WHEEL QUIET', '0 TO 60 IN A BLINK'] },
 ];
 const SHOWS = ['THE LAST MATINEE', 'NEON & RAIN', 'A NIGHT ON 45TH', 'CLOSING TIME', 'WET ASPHALT', 'THE UNDERSTUDY', 'GHOSTLIGHT', 'MIDTOWN SERENADE', 'KINGS OF NOWHERE',
   'PAPER MOONLIGHT', 'THE BOWTIE', 'MS. FORTUNE', 'ELEVEN BLOCKS', 'HARBORLIGHT', 'TWO FOR THE ROAD HOME', 'SAY IT IN LIGHTS'];
-export const THEATRES = ['PARAGON', 'CORONET', 'LYRA', 'MERCER', 'EMBASSY ROW', 'GAIETY', 'ALCAZAR', 'BELVEDERE'];
+export const THEATRES = ['PARAGON', 'CORONET', 'LYRA', 'MERCER', 'EMBASSY ROW', 'HALLOWAY', 'ALCAZAR', 'BELVEDERE'];
 const RAVES = ['“A TRIUMPH”', '“DAZZLING”', '“UNMISSABLE”', '“PURE JOY”', '“SEE IT TWICE”', '“ELECTRIC”'];
 const SALE = [['50%', 'OFF'], ['NEW', 'TONIGHT'], ['2 FOR 1', 'UNTIL 2 AM'], ['FREE', 'DELIVERY'], ['LAST', 'CHANCE'], ['OPEN', '24 HRS'], ['BLACK', 'FRIDAY'], ['$1', 'SLICE']];
 const HEADLINES = ['RAIN CLEARS BY MIDNIGHT', '7 AVE LOCAL RUNNING WITH DELAYS', 'CROSSTOWN TRAFFIC SLOW AT 42 ST', 'MAYOR OPENS NEW PLAZA SEATING', 'HARBOR FERRY ADDS LATE SAILINGS',
   'TICKETS ON SALE FOR “GHOSTLIGHT”', 'RECORD CROWDS IN THE SQUARE TONIGHT', 'POLICE SEEK DRIVER AFTER MIDTOWN CHASE', 'MERIDIAN MARKET ROBBERY: SUSPECT AT LARGE', 'VELORA BEATS FORECASTS',
-  'QUONIX UNVEILS X9', 'GOTHAMITE WINS IN OVERTIME', 'UMBRELLA SALES UP 40 PERCENT'];
+  'QUONIX UNVEILS X9', 'HARBORMEN WINS IN OVERTIME', 'UMBRELLA SALES UP 40 PERCENT'];
 const TICKERS = ['VLRA', 'QNX', 'BRXO', 'NVRA', 'FNLO', 'PVLI', 'JNVA', 'SLVN', 'TRXO', 'LMIQ', 'ORVX', 'GLMR', 'MTLX', 'PING', 'DUNE', 'AERO', 'MOON'];
 
 const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif', HEAVY = '"Arial Black", Impact, "Helvetica Neue", sans-serif', COND = 'Impact, "Arial Narrow Bold", "Helvetica Neue", sans-serif';
@@ -36,9 +36,9 @@ const FACES = [['900', HEAVY], ['400', COND], ['700', SANS], ['700', ROUND], ['i
 
 // palettes: [background a, background b, ink, accent]
 const PALS = [
-  ['#e4002b', '#8a0019', '#ffffff', '#ffd400'], ['#0a1cff', '#00106e', '#ffffff', '#00f0ff'], ['#ffd400', '#ff9500', '#101010', '#e4002b'], ['#00c267', '#00603a', '#ffffff', '#eaff00'],
-  ['#ff2fa0', '#7a007a', '#ffffff', '#00f0ff'], ['#101014', '#30303c', '#ffffff', '#ff3b30'], ['#f4f1ea', '#d9d2c2', '#101010', '#e4002b'], ['#00b8d9', '#005a8c', '#ffffff', '#ffe600'],
-  ['#ff5a00', '#b01e00', '#ffffff', '#101010'], ['#6a2cff', '#22007a', '#ffffff', '#ff5ad1'], ['#0c0c0c', '#1a1a1a', '#ffd9a0', '#ff9a2e'], ['#ffffff', '#e8eef8', '#0a1cff', '#e4002b'],
+  ['#c2187a', '#8a0019', '#ffffff', '#ffd400'], ['#0a1cff', '#00106e', '#ffffff', '#00f0ff'], ['#ffd400', '#ff9500', '#101010', '#c2187a'], ['#00c267', '#00603a', '#ffffff', '#eaff00'],
+  ['#ff2fa0', '#7a007a', '#ffffff', '#00f0ff'], ['#101014', '#30303c', '#ffffff', '#ff3b30'], ['#f4f1ea', '#d9d2c2', '#101010', '#c2187a'], ['#00b8d9', '#005a8c', '#ffffff', '#ffe600'],
+  ['#ff5a00', '#b01e00', '#ffffff', '#101010'], ['#6a2cff', '#22007a', '#ffffff', '#ff5ad1'], ['#0c0c0c', '#1a1a1a', '#ffd9a0', '#ff9a2e'], ['#ffffff', '#e8eef8', '#0a1cff', '#c2187a'],
   ['#00d8c0', '#007a8a', '#101010', '#ffffff'], ['#b6ff00', '#3fae00', '#101010', '#ffffff'], ['#151a3a', '#3b1d6e', '#ffe9c2', '#ff4fb0'],
 ];
 const hexRgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -168,7 +168,7 @@ function saleAd(ctx, x, y, w, h, r, P) {
   ctx.fillStyle = P[0]; ctx.fillRect(x, y, w, h); ctx.fillStyle = P[3];
   if (h > w) ctx.fillRect(x, y + h * split, w, h * (1 - split)); else { ctx.beginPath(); ctx.moveTo(x + w * split, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w * (split - 0.12), y + h); ctx.closePath(); ctx.fill(); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const ink2 = P[3] === '#101010' || P[3] === '#e4002b' || P[3] === '#ff3b30' ? '#ffffff' : '#101010';
+  const ink2 = P[3] === '#101010' || P[3] === '#c2187a' || P[3] === '#ff3b30' ? '#ffffff' : '#101010';
   if (h > w) {
     ctx.fillStyle = P[2]; fit(ctx, a, '900', HEAVY, w * 0.84, h * 0.3); ctx.fillText(a, x + w / 2, y + h * split * 0.5);
     ctx.fillStyle = ink2; const p = fit(ctx, b2, '900', HEAVY, w * 0.8, h * 0.16); ctx.fillText(b2, x + w / 2, y + h * (split + (1 - split) * 0.38));
@@ -283,11 +283,11 @@ export function drawTicker(ctx, x, y, w, h, r) {
   return { kind: 'ticker', brand: stocks ? 'STOCKS' : 'NEWS', rgb: hexRgb(col).map((v) => v * 0.6) };
 }
 
-// ---- the electronics store (an invented shop: VOLTEX; internal key stays 'nvidia' for the lot/screens) ------
+// ---- the electronics store (an invented shop: VOLTEX; internal key stays 'voltex' for the lot/screens) ------
 // Emblem and wordmark are original: a lime hexagon with a bolt through it, and six heavy wide letters.
-export const NV_GREEN = '#76b900';
+export const VX_GREEN = '#8ad400';
 export const STORE_NAME = 'VOLTEX';
-export function drawEmblem(ctx, x, y, h, fg = NV_GREEN, bg = '#000000') {
+export function drawEmblem(ctx, x, y, h, fg = VX_GREEN, bg = '#000000') {
   const w = h * 1.5, cx = x + w / 2, cy = y + h / 2, R = h * 0.46;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
@@ -308,7 +308,7 @@ export function drawWordmark(ctx, x, y, h, col = '#ffffff') {
   return w;
 }
 // Emblem and wordmark side by side, centred in a box, as large as fits.
-export function drawNvLogo(ctx, x, y, w, h, fg, bg, ink) {
+export function drawVxLogo(ctx, x, y, w, h, fg, bg, ink) {
   ctx.save(); ctx.font = '900 100px "Arial Black", "Helvetica Neue", Arial, sans-serif';
   const k = ctx.measureText(STORE_NAME).width / 100; ctx.restore();   // wordmark width per px of font size
   const ratio = 1.5 * 1.3 + 0.35 + k * 1.39 * 0.76;
@@ -317,48 +317,48 @@ export function drawNvLogo(ctx, x, y, w, h, fg, bg, ink) {
   drawEmblem(ctx, x0, cy - eh / 2, eh, fg, bg); drawWordmark(ctx, x0 + eh * 1.5 + ch * 0.35, cy - cap / 2, cap, ink);
 }
 // The three pictures the big screen over the store cycles through.
-export function drawNvidia(ctx, x, y, w, h, frame) {
+export function drawVoltex(ctx, x, y, w, h, frame) {
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   if (h > w * 1.5) {
     // a tall blade: the emblem over the letters, one above another; green on black, then black on green, then the emblem alone
     // (no slide is a full lime field: lime is the accent on black, as in the store's own windows, so the wet road under it stays dark)
-    const inv = frame !== 0, bgc = inv ? '#0b1602' : '#000000', fg = NV_GREEN, eh = w * 0.56;
+    const inv = frame !== 0, bgc = inv ? '#0b1602' : '#000000', fg = VX_GREEN, eh = w * 0.56;
     ctx.fillStyle = bgc; ctx.fillRect(x, y, w, h);
     // a lime frame round the blade and a rule between every letter: lines, not a field, so it reads from far up the avenue
-    { const t = w * 0.12; ctx.fillStyle = NV_GREEN; ctx.fillRect(x, y, w, t); ctx.fillRect(x, y + h - t, w, t); ctx.fillRect(x, y, t, h); ctx.fillRect(x + w - t, y, t, h); }
+    { const t = w * 0.12; ctx.fillStyle = VX_GREEN; ctx.fillRect(x, y, w, t); ctx.fillRect(x, y + h - t, w, t); ctx.fillRect(x, y, t, h); ctx.fillRect(x + w - t, y, t, h); }
     if (false && frame === 2) { const e2 = w * 0.62; drawEmblem(ctx, x + (w - e2 * 1.5) / 2, y + h * 0.5 - e2 / 2, e2, fg, bgc); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; fit(ctx, 'STORE', '900', HEAVY, w * 0.8, h * 0.08); ctx.fillText('STORE', x + w / 2, y + h * 0.5 + e2 * 0.9); }
     else {
       drawEmblem(ctx, x + (w - eh * 1.5) / 2, y + w * 0.1, eh, fg, bgc);
-      const top = y + w * 0.1 + eh + w * 0.08, ch = (y + h - top - w * 0.06) / 6; ctx.fillStyle = inv ? NV_GREEN : '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const top = y + w * 0.1 + eh + w * 0.08, ch = (y + h - top - w * 0.06) / 6; ctx.fillStyle = inv ? VX_GREEN : '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '900 ' + Math.round(Math.min(ch * 1.05, w * 0.86)) + 'px ' + HEAVY; [...STORE_NAME].forEach((q, i) => ctx.fillText(q, x + w / 2, top + (i + 0.5) * ch));
-      ctx.fillStyle = NV_GREEN; for (let i = 1; i < 6; i++) ctx.fillRect(x + w * 0.2, top + i * ch - w * 0.015, w * 0.6, w * 0.03);
+      ctx.fillStyle = VX_GREEN; for (let i = 1; i < 6; i++) ctx.fillRect(x + w * 0.2, top + i * ch - w * 0.015, w * 0.6, w * 0.03);
     }
-    ctx.restore(); return { kind: 'nvidia', brand: STORE_NAME, rgb: [0.46, 0.73, 0.0] };
+    ctx.restore(); return { kind: 'voltex', brand: STORE_NAME, rgb: [0.46, 0.73, 0.0] };
   }
-  if (frame === 0) { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); drawNvLogo(ctx, x, y, w, h, NV_GREEN, '#000000', '#ffffff'); }
+  if (frame === 0) { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); drawVxLogo(ctx, x, y, w, h, VX_GREEN, '#000000', '#ffffff'); }
   else if (frame === 1) {
     // the flagship slide: the mark on black at the left, the address in lime and white at the right, lime rules top and bottom
     ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = NV_GREEN; ctx.fillRect(x, y + h * 0.05, w, h * 0.025); ctx.fillRect(x, y + h * 0.925, w, h * 0.025);
-    ctx.fillStyle = NV_GREEN; ctx.fillRect(x, y + h * 0.075, w * 0.4, h * 0.85);   // (a lime panel behind the mark: under two fifths of the slide, the rest black)
-    drawNvLogo(ctx, x + w * 0.01, y + h * 0.12, w * 0.38, h * 0.76, '#000000', NV_GREEN, '#000000');
+    ctx.fillStyle = VX_GREEN; ctx.fillRect(x, y + h * 0.05, w, h * 0.025); ctx.fillRect(x, y + h * 0.925, w, h * 0.025);
+    ctx.fillStyle = VX_GREEN; ctx.fillRect(x, y + h * 0.075, w * 0.4, h * 0.85);   // (a lime panel behind the mark: under two fifths of the slide, the rest black)
+    drawVxLogo(ctx, x + w * 0.01, y + h * 0.12, w * 0.38, h * 0.76, '#000000', VX_GREEN, '#000000');
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff'; fit(ctx, 'FLAGSHIP STORE', '900', HEAVY, w * 0.42, h * 0.24); ctx.fillText('FLAGSHIP STORE', x + w * 0.53, y + h * 0.4);
-    ctx.fillStyle = NV_GREEN; fit(ctx, '46TH ST & 7TH AVE  ·  OPEN LATE', '700', SANS, w * 0.42, h * 0.11); ctx.fillText('46TH ST & 7TH AVE  ·  OPEN LATE', x + w * 0.53, y + h * 0.64);
+    ctx.fillStyle = VX_GREEN; fit(ctx, '46TH ST & 7TH AVE  ·  OPEN LATE', '700', SANS, w * 0.42, h * 0.11); ctx.fillText('46TH ST & 7TH AVE  ·  OPEN LATE', x + w * 0.53, y + h * 0.64);
   } else {
     // the offer: a graphics card in profile over the green lattice, the line in white and lime
     ctx.fillStyle = '#030803'; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = 'rgba(118,185,0,.62)'; ctx.lineWidth = Math.max(2, h * 0.009);
     const step = h * 0.09; for (let u = -h; u < w + h; u += step) { ctx.beginPath(); ctx.moveTo(x + u, y); ctx.lineTo(x + u + h, y + h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + u + h, y); ctx.lineTo(x + u, y + h); ctx.stroke(); }
     const cw = w * 0.3, chh = h * 0.42, cx0 = x + w * 0.06, cy0 = y + h * 0.29;
-    ctx.fillStyle = '#16191b'; ctx.fillRect(cx0, cy0, cw, chh); ctx.fillStyle = NV_GREEN; ctx.fillRect(cx0, cy0 + chh - h * 0.03, cw, h * 0.03); ctx.fillRect(cx0 + cw * 0.08, cy0 + chh, cw * 0.55, h * 0.04);
-    for (const f of [0.28, 0.72]) { ctx.beginPath(); ctx.arc(cx0 + cw * f, cy0 + chh * 0.48, chh * 0.36, 0, 6.3); ctx.fillStyle = '#0a0c0d'; ctx.fill(); ctx.lineWidth = h * 0.012; ctx.strokeStyle = NV_GREEN; ctx.stroke(); }
+    ctx.fillStyle = '#16191b'; ctx.fillRect(cx0, cy0, cw, chh); ctx.fillStyle = VX_GREEN; ctx.fillRect(cx0, cy0 + chh - h * 0.03, cw, h * 0.03); ctx.fillRect(cx0 + cw * 0.08, cy0 + chh, cw * 0.55, h * 0.04);
+    for (const f of [0.28, 0.72]) { ctx.beginPath(); ctx.arc(cx0 + cw * f, cy0 + chh * 0.48, chh * 0.36, 0, 6.3); ctx.fillStyle = '#0a0c0d'; ctx.fill(); ctx.lineWidth = h * 0.012; ctx.strokeStyle = VX_GREEN; ctx.stroke(); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#fff'; fit(ctx, 'THE MORE YOU BUY,', 'italic 900', SANS, w * 0.52, h * 0.22); ctx.fillText('THE MORE YOU BUY,', x + w * 0.68, y + h * 0.36);
-    ctx.fillStyle = NV_GREEN; fit(ctx, 'THE MORE YOU SAVE', 'italic 900', SANS, w * 0.52, h * 0.22); ctx.fillText('THE MORE YOU SAVE', x + w * 0.68, y + h * 0.62);
+    ctx.fillStyle = VX_GREEN; fit(ctx, 'THE MORE YOU SAVE', 'italic 900', SANS, w * 0.52, h * 0.22); ctx.fillText('THE MORE YOU SAVE', x + w * 0.68, y + h * 0.62);
   }
   ctx.restore();
-  return { kind: 'nvidia', brand: STORE_NAME, rgb: [0.46, 0.73, 0.0] };
+  return { kind: 'voltex', brand: STORE_NAME, rgb: [0.46, 0.73, 0.0] };
 }
 
 // ---- things the shader animates ------------------------------------------------------------------
@@ -383,7 +383,7 @@ export function drawClockFace(ctx, x, y, w, h, r, countdown) {
 }
 // A picture every screen in a group shows at the same moment (2 : 1; its left edge colour fills what is left over).
 export function drawTakeover(ctx, x, y, w, h, i) {
-  const T = [['#ff2fa0', '#ffffff', '#ffe600', 'GLIMMR', 'TONIGHT · THE WHOLE SQUARE'], ['#ffd400', '#101010', '#e4002b', 'VELORA', 'EVERYWHERE AT ONCE']][i % 2];
+  const T = [['#ff2fa0', '#ffffff', '#ffe600', 'GLIMMR', 'TONIGHT · THE WHOLE SQUARE'], ['#18d6c4', '#101010', '#c2187a', 'VELORA', 'EVERYWHERE AT ONCE']][i % 2];
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = T[0]; ctx.fillRect(x, y, w, h);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = T[1]; fit(ctx, T[3], '900', HEAVY, w * 0.84, h * 0.5); ctx.fillText(T[3], x + w / 2, y + h * 0.42);
   ctx.fillStyle = T[2]; fit(ctx, T[4], '900', HEAVY, w * 0.8, h * 0.14); ctx.fillText(T[4], x + w / 2, y + h * 0.8);

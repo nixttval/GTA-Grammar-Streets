@@ -19,7 +19,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { faceLine } from '../buildings/batch.js';
 import { LED, shadeAd, LED_VERT_PARS, LED_VERT, LED_FRAG_PARS, LED_FRAG, screenLevel } from './led.js';
 import { createAir, atlasMeans } from './air.js';
-import { drawAd, drawTicker, pickKind, drawNvidia, drawDigits, drawClockFace, drawTakeover, brandsOn, noGreen } from './ads.js';
+import { drawAd, drawTicker, pickKind, drawVoltex, drawDigits, drawClockFace, drawTakeover, brandsOn, noGreen } from './ads.js';
 
 const FACES = ['S', 'E', 'N', 'W'];       // going round the building: the right end of each meets the left end of the next
 const GAIN = 4.4;                          // screen white in scene units (paper white is about 3.1)
@@ -135,7 +135,7 @@ export async function createBillboards(G) {
   for (const s of screens) {
     s.aspect = s.w / s.h; s.scroll = 0; s.mode = 0; s.speed = 0; s.frames = 1;
     s.group = s.own ? 0 : NORTH.has(s.lot.block) ? 1 : SOUTH.has(s.lot.block) ? 2 : 0;
-    if (s.kind === 'nvidia') { s.frames = 3; s.mode = 2; }   // (a slow push-in, and a hard-edged wipe between its three slides)
+    if (s.kind === 'voltex') { s.frames = 3; s.mode = 2; }   // (a slow push-in, and a hard-edged wipe between its three slides)
     else if (s.ticker || s.aspect > 6.5) { s.kind = 'ticker'; s.scroll = r.range(0.03, 0.07) * 1.4; }
     else {
       s.kind = pickKind(r, s.aspect);
@@ -145,7 +145,7 @@ export async function createBillboards(G) {
       else if (s.kind === 'wordmark' && s.aspect > 2.2 && r.chance(0.5)) { s.mode = 1; s.speed = r.range(0.025, 0.05); }
       else s.mode = r.pick([2, 3, 2, 3, 3]);
     }
-    s.period = s.kind === 'nvidia' ? 4.5 : r.range(4, 9); s.phase = r();
+    s.period = s.kind === 'voltex' ? 4.5 : r.range(4, 9); s.phase = r();
   }
   // cells the shader reads by itself: the digit strip and the two takeover pictures
   const SP = { digits: { x: PAD, y: PAD, w: 704, h: 88 }, take: { x: PAD + 704 + PAD, y: PAD, w: 640, h: 320 } };
@@ -172,14 +172,14 @@ export async function createBillboards(G) {
     const rs = r.fork('ad' + screens.indexOf(s)); brandsOn(s.lot.id);
     { const c = level.anchors?.player_car, g0 = s.segs[0], p = point(g0.L, (g0.u0 + g0.u1) / 2, 0, s.d); noGreen(!s.own && c && Math.abs(p[2] - c.z) < 62 && Math.abs(p[0] - c.x) < 75); }   // (no green round the lead's start and his car)
     for (let f = 0; f < s.frames; f++) {
-      const X = s.cx + f * s.cw, info = s.kind === 'nvidia' ? drawNvidia(ctx, X, s.cy, s.cw, s.ch, f) : s.kind === 'clock' || s.kind === 'countdown' ? drawClockFace(ctx, X, s.cy, s.cw, s.ch, rs, s.kind === 'countdown')
+      const X = s.cx + f * s.cw, info = s.kind === 'voltex' ? drawVoltex(ctx, X, s.cy, s.cw, s.ch, f) : s.kind === 'clock' || s.kind === 'countdown' ? drawClockFace(ctx, X, s.cy, s.cw, s.ch, rs, s.kind === 'countdown')
         : s.kind === 'ticker' ? drawTicker(ctx, s.cx + f * s.cw, s.cy, s.cw, s.ch, rs) : drawAd(ctx, s.cx + f * s.cw, s.cy, s.cw, s.ch, rs, f === 0 ? s.kind : pickKind(rs, s.aspect));
       if (f === 0) { s.brand = info.brand; s.rgb = info.rgb; }
-      if (LED(G) && s.kind !== 'ticker' && s.kind !== 'nvidia' && s.kind !== 'clock' && s.kind !== 'countdown') shadeAd(ctx, X, s.cy, s.cw, s.ch, rs);
+      if (LED(G) && s.kind !== 'ticker' && s.kind !== 'voltex' && s.kind !== 'clock' && s.kind !== 'countdown') shadeAd(ctx, X, s.cy, s.cw, s.ch, rs, level.ledDaylight ? 30 : 0);
     }
   }
   noGreen(false);
-  drawDigits(ctx, SP.digits.x, SP.digits.y, SP.digits.w, SP.digits.h); for (let i = 0; i < 2; i++) { drawTakeover(ctx, SP.take.x + i * SP.take.w, SP.take.y, SP.take.w, SP.take.h, i); if (LED(G)) shadeAd(ctx, SP.take.x + i * SP.take.w, SP.take.y, SP.take.w, SP.take.h, r.fork('take' + i)); }
+  drawDigits(ctx, SP.digits.x, SP.digits.y, SP.digits.w, SP.digits.h); for (let i = 0; i < 2; i++) { drawTakeover(ctx, SP.take.x + i * SP.take.w, SP.take.y, SP.take.w, SP.take.h, i); if (LED(G)) shadeAd(ctx, SP.take.x + i * SP.take.w, SP.take.y, SP.take.w, SP.take.h, r.fork('take' + i), level.ledDaylight ? 30 : 0); }
   const cellOf = (c, frames = 1) => new THREE.Vector4(c.x / ATLAS, 1 - (c.y + c.h) / ATLAS, c.w / ATLAS / 1, c.h / ATLAS);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.name = 'billboard_atlas';
@@ -359,12 +359,12 @@ export async function createBillboards(G) {
   G.tod?.on((p) => {
     // LED walls run on a light sensor: against the exposure of the hour, white sits just under paper white after
     // dark and clearly under a sunlit wall by day (led.js: screenLevel). ?led=0: the old fixed brightness.
-    const L = LED(G) ? screenLevel(p) : { k: GAIN, day: 0, wash: [0, 0, 0] }, k = L.k * (p.glow?.screens ?? 1);
+    const L = LED(G) ? screenLevel(p, level) : { k: GAIN, day: 0, wash: [0, 0, 0] }, k = L.k * (p.glow?.screens ?? 1);
     lvl.k = k; lvl.day = L.day;
     mat.color.setScalar(k); if (featMat) featMat.color.setScalar(k * 1.05);
     ledU.uWash.value.set(L.wash[0] / k, L.wash[1] / k, L.wash[2] / k);
     mirrorGain = LED(G) ? 1 + (MG - 1) * (1 - L.day) : 1;
-    ledU.uSat.value = 1 + 0.15 * L.day;
+    ledU.uSat.value = 1 + (level.ledDaylight ? 0.35 : 0.15) * L.day;
   }, 'billboards');
 
   // ---- a handful of pooled lights: the colour the biggest screens throw on the street -------------
@@ -390,7 +390,7 @@ export async function createBillboards(G) {
     feature: F.mesh ? { mesh: F.mesh, canvas: F.canvas, width: F.width, height: F.height, center: F.center, normal: F.normal } : null,
     // A story on the market wire goes to the marquee and the VOLTEX store's wrap and blade signs.
     setMarketScreens(paint) {
-      for (const s of screens.filter(s => s.kind === 'nvidia')) for (let i = 0; i < s.frames; i++) {
+      for (const s of screens.filter(s => s.kind === 'voltex')) for (let i = 0; i < s.frames; i++) {
         ctx.save(); ctx.translate(s.cx + i * s.cw, s.cy); ctx.beginPath(); ctx.rect(0, 0, s.cw, s.ch); ctx.clip();
         paint(ctx, s.cw, s.ch); ctx.restore();
       }

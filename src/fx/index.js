@@ -516,7 +516,9 @@ export async function create(G, opts = {}) {
   SA.mesh.name = 'fx_stacks'; group.add(SA.mesh);
   if (wantAmbient && G.props?.stacks) {
     for (const st of G.props.stacks.list) {
-      const plume = { strength: 1.5, radius: 0.1, up: 1.5, puffs: 56, size0: 0.55, size1: 2.6, life: 7, rise: 0.5, spread: 0.4, wobble: 0.5, floorY: 0, alpha: 0.95 };
+      const plume = G.level.steamThin
+        ? { strength: 0.9, radius: 0.1, up: 1.0, puffs: 28, size0: 0.4, size1: 1.3, life: 3.2, rise: 0.4, spread: 0.5, wobble: 0.5, floorY: 0, alpha: 0.42 }   // T2: a thin, low plume that thins out before it reaches the roofs
+        : { strength: 1.5, radius: 0.1, up: 1.5, puffs: 56, size0: 0.55, size1: 2.6, life: 7, rise: 0.5, spread: 0.4, wobble: 0.5, floorY: 0, alpha: 0.95 };
       const top = SA.steamVent(st.x, 3.0, st.z, plume);
       const hole = SA.steamVent(st.x, 0.06, st.z, { ...plume, radius: 0.24, up: 1.9, alpha: 0.55, on: false });   // (thinner: cars drive through it)
       st.plume = (down) => { SA.fade(top, down ? 0 : 1); SA.fade(hole, down ? 1 : 0); };
