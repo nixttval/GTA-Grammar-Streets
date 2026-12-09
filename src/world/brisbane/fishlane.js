@@ -61,7 +61,8 @@ export function buildFishLane(G, L, group) {
   const onRoad = (x, z) => surf(x, z) === 'road';
   const free = (x, z, m = 0.5) => !inBld(x, z, m) && !onRoad(x, z);
   // nearest free spot (not in/against a building, not on a road) within r of (x,z), on a spiral; null if none
-  const spot = (x, z, r = 7, m = 1.0) => { for (let d = 0; d <= r; d += 1) for (let a = 0; a < (d ? 8 : 1); a++) { const t = a * Math.PI / 4 + d, px = x + Math.cos(t) * d, pz = z + Math.sin(t) * d; if (free(px, pz, m)) return [px, pz]; } return null; };
+  const laneDist = (x, z) => { let d = 1e9; for (const g of seg) { const t = Math.max(0, Math.min(1, ((x - g.a[0]) * g.tx + (z - g.a[1]) * g.tz) / g.l)); d = Math.min(d, Math.hypot(x - g.a[0] - g.tx * g.l * t, z - g.a[1] - g.tz * g.l * t)); } return d; };
+  const spot = (x, z, r = 7, m = 1.0, ld = 0) => { for (let d = 0; d <= r; d += 1) for (let a = 0; a < (d ? 8 : 1); a++) { const t = a * Math.PI / 4 + d, px = x + Math.cos(t) * d, pz = z + Math.sin(t) * d; if (free(px, pz, m) && (ld <= 0 || laneDist(px, pz) >= ld)) return [px, pz]; } return null; };
   const S = Acc(), PV = Acc(), PV2 = Acc();
   const HEX1 = 0x1e2c52, HEX2 = 0x23335c, HEX3 = 0x1a2748, HEXL = 0x3d527e, YEL = 0xc9a428, TIMBER = 0x7a4a2a, BLK = 0x3c4146, GREY = 0x6e757b, AWN = 0x1d2128, STEEL = 0xa9b0b6, BRICK = 0x8a3f32, TOP = 0x8a5a36;
 
@@ -107,7 +108,11 @@ export function buildFishLane(G, L, group) {
     cyl(S, 0x9aa0a4, x, gy, z, 0.025, 0.025, 2.3, 4); const um = new THREE.ConeGeometry(1.35, 0.4, 8); S.add(um, M4(x, gy + 2.5, z, 0), AWN);
     addC(x, z, 0.9, 0.8); stats.tables++;
   };
-  for (const [x, z, r] of [[-352, 1158, 0.3], [-353.2, 1155.2, 0.8], [-349.5, 1161.2, 0.1], [-372, 1171, 0.2], [-373, 1176, 0.5], [-366, 1165.5, 0.9]]) table(x, z, r);
+  // tables: the planned frontage spots, each moved to the nearest spot clear of buildings (1.4 m: chairs + umbrella), off the lane carriageway (>= W/2+0.7 from the centreline), then
+  // extra sets along both lane edges; at least 4 m apart
+  { const placed = []; const tryT = (x, z, r, rad = 6) => { const p = spot(x, z, rad, 1.4, W / 2 + 0.7); if (!p || placed.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 4)) return; const n = stats.tables; table(p[0], p[1], r); if (stats.tables > n) placed.push(p); };
+    for (const [x, z, r] of [[-352, 1158, 0.3], [-353.2, 1155.2, 0.8], [-349.5, 1161.2, 0.1], [-372, 1171, 0.2], [-373, 1176, 0.5], [-366, 1165.5, 0.9]]) tryT(x, z, r);
+    for (let s = 14, k = 0; s < tot - 10 && placed.length < 9; s += 13, k++) { const p = at(s), side = k & 1 ? 1 : -1, o = W / 2 + 2.4; tryT(p.x - p.tz * side * o, p.z + p.tx * side * o, 0.4 * k, 3); } }
 
   // ---- bike stand, bins, recycling (OSM nodes) ----
   { const x = -342, z = 1139; if (!inBld(x, z, 0.2)) { const gy = Ty(x, z); for (let k = 0; k < 4; k++) { box(S, STEEL, x + k * 0.45 * 0.8, gy, z + k * 0.45 * 0.5, 0.04, 0.8, 0.04); box(S, STEEL, x + k * 0.45 * 0.8, gy + 0.8, z + k * 0.45 * 0.5, 0.04, 0.04, 0.5); } addB(x - 0.3, x + 1.6, z - 0.4, z + 1.2, gy, 0.8); } }
@@ -143,14 +148,14 @@ export function buildFishLane(G, L, group) {
     (stats.muralAt = stats.muralAt || []).push([+cx.toFixed(1), +cz.toFixed(1), +nx.toFixed(2), +nz.toFixed(2)]); stats.murals++; return true;
   };
   mural(-384, 1180, 7, 4.2, 3.7, 'fish');   // above the shopfront awning/signage, not over it
-  mural(-318, 1177, 7, 2.6, 0.5, 'timeline');
+  mural(-308, 1163, 12, 2.6, 0.5, 'timeline');   // the long edge of the lane-side block ((-312,1155)-(-303,1171)), facing the lane/square
 
   // ---- Town Square: planters + trees, benches, the "Big Jets of Steam" sculpture ----
   const TV0 = G.bneTrees, TV = TV0 && TV0.variants.length > 3 ? { ...TV0, variants: [TV0.variants[1]] } : null, tl = TV ? TV.variants.map(() => []) : [];
   if (!TV) console.warn('[bne fishlane] G.bneTrees missing or <=3 variants: no trees');
   const putTree = (x, y, z, sxz, sy) => { if (!TV) return; tl[0].push(M4(x, y - 0.1, z, rnd() * 6.28, sxz, sy, sxz)); stats.trees++; };
-  for (let [x, z, a] of [[-356, 1160, 0.4], [-364, 1170, 0.9], [-338, 1175, 0.2], [-347, 1166, 0.6]]) {
-    const p = spot(x, z, 6, 1.6); if (!p) continue; [x, z] = [p[0], p[1]];
+  for (let [x, z, a] of [[-356, 1160, 0.4], [-364, 1170, 0.9], [-338, 1175, 0.2], [-347, 1166, 0.6], [-372, 1181, 0.3], [-331, 1166, 0.7]]) {
+    const p = spot(x, z, 10, 1.9, W / 2 + 1.6); if (!p) continue; [x, z] = [p[0], p[1]];
     const gy = Ty(x, z); box(S, 0x8a8780, x, gy - 0.2, z, 2.6, 0.9, 2.6, a); box(S, 0x4a3b2a, x, gy + 0.68, z, 2.3, 0.05, 2.3, a); addRB(x, z, 2.6, 2.6, a, gy, 0.7);
     putTree(x, gy + 0.7, z, 0.9 + rnd() * 0.25, 1.0 + rnd() * 0.25); addC(x, z, 0.4, 6, 'tree', gy); stats.planters++;
   }

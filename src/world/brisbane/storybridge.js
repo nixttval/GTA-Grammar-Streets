@@ -132,16 +132,17 @@ export function buildStoryBridge(G, L, group) {
   // ---- night lights: thin emissive LED strips on the top chords, tower posts and portals, the deck edge (one unlit mesh) ----
   // (no real lights: an unlit material whose colour follows preset.glow.fixtures, so it is off (and not drawn) by day and on at sunset / night)
   const Lt = Acc(), LW = 0xfff1d6, LB = 0x9cc4ff, LP = 0xd9a8ff;
-  for (let i = 0; i < KEY.length - 1; i++) for (const sx of [-1, 1]) {
-    const a = KEY[i], b = KEY[i + 1], x = sx * (TX + 0.0);
-    member(Lt, LW, [x, topY(a) + 1.25, a], [x, topY(b) + 1.25, b], 0.5, 0.3);                   // top chord
-    member(Lt, LB, [x, deckY(a) - 0.4 - 0.9, a], [x, deckY(b) - 0.4 - 0.9, b], 0.4, 0.3);       // bottom chord (under, clear of the deck)
+  // continuous chord outlines: one strip per truss panel along the whole top chord (all spans + anchor arms) and the bottom chord (outer face of the deck slab edge)
+  for (let i = 0; i < st.length - 1; i++) for (const sx of [-1, 1]) {
+    const a = st[i], b = st[i + 1], x = sx * TX;
+    member(Lt, LW, [x, topY(a) + 1.3, a - 0.15], [x, topY(b) + 1.3, b + 0.15], 0.8, 0.5);                      // top chord (brighter, thicker)
+    member(Lt, LW, [sx * (HALF + 0.35), deckY(a) - 1.5, a - 0.15], [sx * (HALF + 0.35), deckY(b) - 1.5, b + 0.15], 0.45, 0.4);   // bottom chord
   }
   for (const sx of [-1, 1]) {
     for (let i = 0; i < st.length; i++) {      // verticals: a strip on the outer face of each post
       const z = st[i], near = Math.abs(z - tower(z)) < 14, ox = sx * (TX + (near ? 1.35 : 0.7));
       const near0 = Math.abs(z - tower(z)) < 0.5;
-      member(Lt, near0 ? LP : LB, [ox, deckY(z) + 1.8, z], [ox, topY(z) - 0.5, z], near0 ? 0.5 : 0.28, 0.28);
+      member(Lt, near0 ? LP : LB, [ox, deckY(z) + 1.8, z], [ox, topY(z) - 0.5, z], near0 ? 0.5 : 0.2, 0.2);
     }
     for (let i = 0; i < dz.length - 1; i++) member(Lt, LW, [sx * (HALF + 0.2), deckY(dz[i]) - 0.2, dz[i]], [sx * (HALF + 0.2), deckY(dz[i + 1]) - 0.2, dz[i + 1]], 0.3, 0.3);   // deck edge
   }
