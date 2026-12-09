@@ -2447,10 +2447,82 @@ function qmuseum(L, byId) {
   return { key: 'qmuseum', name: 'Queensland Museum', ids, M };
 }
 
+// ---- L36: three tall CBD towers (overlays only) ------------------------------------------------------------------
+// The generic shader shaft (towers.js: lit windows, haze, LOD, exact footprint) stays: these sites add only what stands
+// proud of it, so their `ids` are empty (the buildings are NOT in HERO_IDS). Evidence: Commons photos of each tower
+// (research L36a); [S] seen in a photo, [I] inferred. Heights: map 'top' is absolute, shaft = top - base.
+const wingLine = (M, key, e, s, y0, y1, w, d) => { const t = [e.n[1], -e.n[0]], F = frame([e.a[0] + e.t[0] * s, e.a[1] + e.t[1] * s], t); M.box(key, F, -w / 2, w / 2, -0.1, d, y0, y1); };
+function nearOnRing(ring, p) {
+  let best = null;
+  for (const e of edgesOf(ring)) {
+    const s = Math.max(0, Math.min(e.l, (p[0] - e.a[0]) * e.t[0] + (p[1] - e.a[1]) * e.t[1])), q = [e.a[0] + e.t[0] * s, e.a[1] + e.t[1] * s], dd = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (!best || dd < best.dd) best = { dd, e, s };
+  }
+  return best;
+}
+// a band whose depth undulates along each edge (the wavy terraces)
+function waveBand(M, key, ring, y, h, d0, amp, wl, ph = 0) {
+  for (const e of edgesOf(ring)) {
+    const n = Math.max(1, Math.round(e.l / 2.4)), P = (s, d) => [e.a[0] + e.t[0] * s + e.n[0] * d, e.a[1] + e.t[1] * s + e.n[1] * d];
+    const dep = (s) => e.l < 4 ? d0 : d0 + amp * (0.5 + 0.5 * Math.sin(2 * Math.PI * s / wl + ph));
+    for (let i = 0; i < n; i++) {
+      const s0 = e.l * i / n, s1 = e.l * (i + 1) / n, a = P(s0, dep(s0)), b = P(s1, dep(s1)), a0 = P(s0, 0), b0 = P(s1, 0);
+      M.quad(key, [a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + h, b[1]], [a[0], y + h, a[1]], e.n);
+      M.quad(key, [a0[0], y + h, a0[1]], [b0[0], y + h, b0[1]], [b[0], y + h, b[1]], [a[0], y + h, a[1]], [0, 1, 0]);
+    }
+  }
+}
+const topCap = (M, key, ring, y, h, d) => band(M, key, ring, y, h, d);
+
+function skytower(L, byId) {
+  const M = meshSet(), ids = new Set(), white = KEYS.render('#f0f2f2'), dk = KEYS.dark, louv = KEYS.iron('#262a2f');
+  for (const b of byId.get(683336940) || []) {
+    const R = b.ring, y0 = b.base, H = b.top - b.base, Y = (f) => y0 + f * H;
+    // [S sky_kp2020/kp2025] thin white slab-edge lines: singles low, 3 + glazed ring + 3 at ~0.7, singles to the roof
+    for (const f of [0.1, 0.17, 0.24, 0.31, 0.36, 0.45, 0.52, 0.59, 0.635, 0.672, 0.68, 0.688, 0.73, 0.738, 0.746, 0.78, 0.84, 0.90, 0.95]) band(M, white, R, Y(f), 0.4, 0.3);
+    band(M, louv, R, Y(0.395), 2.6, 0.22);              // [I] darker louvre/plant band at ~0.40
+    band(M, dk, R, Y(0.696), 7, 0.16);                  // [S] glazed amenity ring (reads recessed between the lines)
+    band(M, white, R, b.top, 1.0, 0.2);                 // roof parapet / railing line [S]
+    band(M, louv, R, b.top + 1.0, 0.18, 0.12);
+  }
+  return { key: 'skytower', name: 'Brisbane Skytower', ids, M };
+}
+
+function riparian(L, byId) {
+  const M = meshSet(), ids = new Set(), buff = KEYS.render('#b8b3a6'), slot = KEYS.iron('#2c2f33'), white = KEYS.render('#e9ecee'), dk = KEYS.dark, louv = KEYS.iron('#30343a'), mast = KEYS.iron('#d4d8d8'), alu = KEYS.iron('#a8acae');
+  for (const b of byId.get(140808831) || []) {
+    const R = b.ring, y0 = b.base, y1 = b.top, H = y1 - y0, Y = (f) => y0 + f * H, F = obbFrame(R), cen = centroid(R);
+    // podium 0..0.22 [S rip_2020/rip_street]: grey-buff precast skin with vertical slot louvres, ledges
+    band(M, buff, R, y0, 0.22 * H, 0.32);
+    for (const e of edgesOf(R)) {
+      if (e.l < 5) continue;
+      const n = Math.floor(e.l / 3.2), pit = e.l / n;
+      for (let q = 0; q < n; q++) for (const [a, c] of [[0.02, 0.105], [0.125, 0.215]]) wingLine(M, slot, e, (q + 0.5) * pit, Y(a), Y(c), 0.55, 0.36);
+    }
+    for (const f of [0.115, 0.22]) band(M, white, R, Y(f), 0.5, 0.5);
+    // pilotis level above it [S]: round white columns, then the cantilevered office slab
+    for (const e of edgesOf(R)) { const n = Math.max(1, Math.round(e.l / 7)); for (let q = 0; q < n; q++) { const s = (q + 0.5) * e.l / n; M.cylinder(white, e.a[0] + e.t[0] * s + e.n[0] * 0.8, e.a[1] + e.t[1] * s + e.n[1] * 0.8, 0.4, 0.4, Y(0.222), Y(0.262), 8, false); } }
+    band(M, white, R, Y(0.262), 1.3, 1.1);
+    // office shaft 0.27..0.68 [S]: white precast spandrel per floor over the dark ribbon glazing
+    for (let y = Y(0.285); y < Y(0.675); y += 3.9) band(M, white, R, y, 0.9, 0.22);
+    band(M, louv, R, Y(0.678), 6, 0.3); band(M, white, R, Y(0.678) + 6, 0.5, 0.6);   // plant/transition band
+    // apartment zone 0.71..0.95 [S]: wavy white terrace bands
+    let k = 0; for (let y = Y(0.715); y < Y(0.945); y += 3.5, k++) { waveBand(M, white, R, y, 0.5, 0.5, 1.3, 11, k * 0.9); band(M, alu, R, y + 0.5, 0.12, 0.35); }
+    // crown 0.95..1: white block with notches; twin drums and the lattice mast [S rip_street]
+    band(M, white, R, Y(0.95), 0.05 * H, 0.45);
+    for (const e of edgesOf(R)) { if (e.l < 8) continue; const n = Math.floor(e.l / 7); for (let q = 0; q < n; q++) wingLine(M, dk, e, (q + 0.5) * e.l / n, Y(0.972), Y(0.995), 2.4, 0.5); }
+    band(M, white, R, y1, 1.0, 0.45);
+    for (const sg of [-1, 1]) { const P = F.w(sg * 6.5, 0); M.cylinder(white, P[0], P[1], 5.4, 5.4, y1, y1 + 4.5, 20, true); M.cylinder(dk, P[0], P[1], 5.45, 5.45, y1 + 1.4, y1 + 3.2, 20, false); }
+    M.cylinder(mast, cen[0], cen[1], 0.7, 0.2, y1, y1 + 45, 8, true);
+    M.cylinder(mast, cen[0], cen[1], 1.4, 1.4, y1 + 12, y1 + 13, 8, true);
+  }
+  return { key: 'riparian', name: 'Riparian Plaza', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
