@@ -283,46 +283,37 @@ export function drawTicker(ctx, x, y, w, h, r) {
   return { kind: 'ticker', brand: stocks ? 'STOCKS' : 'NEWS', rgb: hexRgb(col).map((v) => v * 0.6) };
 }
 
-// ---- the NVIDIA store (the one real name in the level: a parody shop) -----------------------------
-// Emblem and wordmark are redrawn here as vector shapes from looking at the real mark: an eye whose
-// rings run into a solid block on the right, and six heavy wide letters, the first a round-shouldered n.
+// ---- the electronics store (an invented shop: VOLTEX; internal key stays 'nvidia' for the lot/screens) ------
+// Emblem and wordmark are original: a lime hexagon with a bolt through it, and six heavy wide letters.
 export const NV_GREEN = '#76b900';
+export const STORE_NAME = 'VOLTEX';
 export function drawEmblem(ctx, x, y, h, fg = NV_GREEN, bg = '#000000') {
-  const w = h * 1.5, cx = x + w * 0.41, cy = y + h * 0.5;
-  const el = (ox, rx, ry, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx + ox * w, cy, rx * w, ry * h, 0, 0, Math.PI * 2); ctx.fill(); };
+  const w = h * 1.5, cx = x + w / 2, cy = y + h / 2, R = h * 0.46;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
-  el(0.0, 0.41, 0.42, fg);                                   // the outer lid of the eye
-  ctx.fillStyle = fg; ctx.fillRect(cx, y, w, h);             // the block it runs into
-  el(0.035, 0.305, 0.305, bg);                               // between the lid and the iris
-  el(0.06, 0.215, 0.205, fg);                                // the iris
-  el(0.10, 0.118, 0.108, bg);                                // the pupil's ring
-  el(0.125, 0.05, 0.046, fg);
-  // the spiral's opening: the upper left of the eye is cut away, so the lid reads as a stroke that winds in
-  ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(cx - w * 0.02, cy - h * 0.2); ctx.lineTo(x - 2, y - 2); ctx.lineTo(x - 2, cy - h * 0.02); ctx.lineTo(cx - w * 0.3, cy - h * 0.02); ctx.closePath(); ctx.fill();
-  el(0.0, 0.41, 0.42, 'rgba(0,0,0,0)');
-  ctx.strokeStyle = fg; ctx.lineWidth = h * 0.085; ctx.beginPath(); ctx.ellipse(cx, cy, w * 0.365, h * 0.375, 0, Math.PI * 1.02, Math.PI * 1.5); ctx.stroke();
+  ctx.fillStyle = fg; ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = bg; ctx.beginPath();   // the bolt
+  ctx.moveTo(cx + R * 0.12, cy - R * 0.72); ctx.lineTo(cx - R * 0.42, cy + R * 0.08); ctx.lineTo(cx - R * 0.04, cy + R * 0.08);
+  ctx.lineTo(cx - R * 0.16, cy + R * 0.72); ctx.lineTo(cx + R * 0.44, cy - R * 0.12); ctx.lineTo(cx + R * 0.05, cy - R * 0.12); ctx.closePath(); ctx.fill();
   ctx.restore();
   return w;
 }
 // The wordmark, cap height h, drawn from (x, y = top). Returns its width.
 export function drawWordmark(ctx, x, y, h, col = '#ffffff') {
-  const t = h * 0.235, nW = h * 0.86, gap = h * 0.11;
-  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = t; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
-  // n: square shoulder on the left, round on the right
-  ctx.beginPath(); ctx.moveTo(x + t / 2, y + h); ctx.lineTo(x + t / 2, y + t / 2); ctx.lineTo(x + nW - t / 2 - h * 0.3, y + t / 2);
-  ctx.arcTo(x + nW - t / 2, y + t / 2, x + nW - t / 2, y + t / 2 + h * 0.3, h * 0.3); ctx.lineTo(x + nW - t / 2, y + h); ctx.stroke();
-  ctx.font = '900 ' + Math.round(h * 1.39) + 'px "Arial Black", "Helvetica Neue", Arial, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-  let u = x + nW + gap;
-  for (const ch of 'VIDIA') { ctx.save(); ctx.translate(u, y + h); ctx.scale(1.08, 1); ctx.fillText(ch, 0, 0); const cw = ctx.measureText(ch).width * 1.08; ctx.restore(); u += cw + gap * 0.35; }
-  ctx.restore();
-  return u - x;
+  ctx.save(); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '900 ' + Math.round(h * 1.39) + 'px "Arial Black", "Helvetica Neue", Arial, sans-serif';
+  const w = ctx.measureText(STORE_NAME).width; ctx.fillText(STORE_NAME, x, y + h); ctx.restore();
+  return w;
 }
 // Emblem and wordmark side by side, centred in a box, as large as fits.
 export function drawNvLogo(ctx, x, y, w, h, fg, bg, ink) {
-  let ch = h * 0.5; const ratio = 1.5 * 1.3 + 0.35 + 4.75 * 0.76;   // emblem + gap + letters, in units of the letters' cap height / 0.76
-  ch = Math.min(ch, w * 0.9 / ratio);
-  const eh = ch * 1.3, cap = ch * 0.76, total = eh * 1.5 + ch * 0.35 + cap * 4.75, x0 = x + (w - total) / 2, cy = y + h / 2;
+  ctx.save(); ctx.font = '900 100px "Arial Black", "Helvetica Neue", Arial, sans-serif';
+  const k = ctx.measureText(STORE_NAME).width / 100; ctx.restore();   // wordmark width per px of font size
+  const ratio = 1.5 * 1.3 + 0.35 + k * 1.39 * 0.76;
+  let ch = Math.min(h * 0.5, w * 0.9 / ratio);
+  const eh = ch * 1.3, cap = ch * 0.76, wm = k * cap * 1.39, total = eh * 1.5 + ch * 0.35 + wm, x0 = x + (w - total) / 2, cy = y + h / 2;
   drawEmblem(ctx, x0, cy - eh / 2, eh, fg, bg); drawWordmark(ctx, x0 + eh * 1.5 + ch * 0.35, cy - cap / 2, cap, ink);
 }
 // The three pictures the big screen over the store cycles through.
@@ -339,10 +330,10 @@ export function drawNvidia(ctx, x, y, w, h, frame) {
     else {
       drawEmblem(ctx, x + (w - eh * 1.5) / 2, y + w * 0.1, eh, fg, bgc);
       const top = y + w * 0.1 + eh + w * 0.08, ch = (y + h - top - w * 0.06) / 6; ctx.fillStyle = inv ? NV_GREEN : '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '900 ' + Math.round(Math.min(ch * 1.05, w * 0.86)) + 'px ' + HEAVY; [...'NVIDIA'].forEach((q, i) => ctx.fillText(q, x + w / 2, top + (i + 0.5) * ch));
+      ctx.font = '900 ' + Math.round(Math.min(ch * 1.05, w * 0.86)) + 'px ' + HEAVY; [...STORE_NAME].forEach((q, i) => ctx.fillText(q, x + w / 2, top + (i + 0.5) * ch));
       ctx.fillStyle = NV_GREEN; for (let i = 1; i < 6; i++) ctx.fillRect(x + w * 0.2, top + i * ch - w * 0.015, w * 0.6, w * 0.03);
     }
-    ctx.restore(); return { kind: 'nvidia', brand: 'NVIDIA', rgb: [0.46, 0.73, 0.0] };
+    ctx.restore(); return { kind: 'nvidia', brand: STORE_NAME, rgb: [0.46, 0.73, 0.0] };
   }
   if (frame === 0) { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); drawNvLogo(ctx, x, y, w, h, NV_GREEN, '#000000', '#ffffff'); }
   else if (frame === 1) {
@@ -367,7 +358,7 @@ export function drawNvidia(ctx, x, y, w, h, frame) {
     ctx.fillStyle = NV_GREEN; fit(ctx, 'THE MORE YOU SAVE', 'italic 900', SANS, w * 0.52, h * 0.22); ctx.fillText('THE MORE YOU SAVE', x + w * 0.68, y + h * 0.62);
   }
   ctx.restore();
-  return { kind: 'nvidia', brand: 'NVIDIA', rgb: [0.46, 0.73, 0.0] };
+  return { kind: 'nvidia', brand: STORE_NAME, rgb: [0.46, 0.73, 0.0] };
 }
 
 // ---- things the shader animates ------------------------------------------------------------------

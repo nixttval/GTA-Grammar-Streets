@@ -46,7 +46,9 @@ export async function create(G) {
   custom.set('@sign_back', new THREE.MeshStandardMaterial({ color: 0x6f7376, roughness: 0.58, metalness: 0.55, envMapIntensity: 0.6 }));
   custom.set('@plate_edge',G.mats.get('metal_painted_yellow', { color: 0x6e570e }));
   B.get('@iron', { uv: true }); B.get('@tar'); B.get('@patch', { color: true });
-  custom.set('@plaza', G.mats.get('asphalt_wet'));   // plaza paving (levels with open blocks): dark wet stone, mirrors like the road
+  if (G.level.plazaPaving) {   // pale, dry granite paving like the real Broadway plazas (city level only)
+    const pm = G.mats.get('sidewalk_concrete', { color: 0xf0e6d6 }); pm.userData = { ...(pm.userData || {}), noCast: true }; custom.set('@plaza', pm);
+  } else custom.set('@plaza', G.mats.get('asphalt_wet'));   // plaza paving (levels with open blocks): dark wet stone, mirrors like the road
 
   buildGround(G, B, L);
   // Each remaining part is optional: if one throws, the streets still load without it.

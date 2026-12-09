@@ -1,7 +1,7 @@
 // Landmarks: the one-off pieces of a level that the facade kit cannot make. For Times Square:
 //   the narrow tower on the island at the south end (lot `one_ts`; its screens are the billboards module's),
 //   the red glass steps on Duffy Square with the ticket booth under them (level.redSteps),
-//   the NVIDIA store (lot `nvidia_store`: a parody shop, two storeys of glass with a lit interior and a door),
+//   the VOLTEX store (lot `nvidia_store`: a parody shop, two storeys of glass with a lit interior and a door),
 //   theatre marquees with invented show names (lots marked `marquee`), subway entrances and the long
 //   granite benches of the plazas (level.life).
 // Static geometry is merged into one mesh per material; lit signs share one canvas atlas.
@@ -123,7 +123,7 @@ export async function createLandmarks(G) {
     out.steps = { ...RS, top: H + RS.rise };
   }
 
-  // =============================== the NVIDIA store ===============================================
+  // =============================== the VOLTEX store ===============================================
   const nv = level.lots.find((l) => l.custom === 'nvidia');
   if (nv) {
     const x0 = nv.minX, x1 = nv.maxX, z0 = nv.minZ, z1 = nv.maxZ, yC = 7.4, yT = nv.height, door = nv.door, dzc = door.z, G0 = H + 0.02;

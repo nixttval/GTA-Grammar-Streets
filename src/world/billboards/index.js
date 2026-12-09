@@ -388,7 +388,7 @@ export async function createBillboards(G) {
     get time() { return uTime.value; }, set time(v) { uTime.value = v; },
     screens: list, lights: air.cast ? air.lights : lights, air, atlas: { canvas, scale: +scale.toFixed(3), fits: placed },
     feature: F.mesh ? { mesh: F.mesh, canvas: F.canvas, width: F.width, height: F.height, center: F.center, normal: F.normal } : null,
-    // A story on the market wire goes to the marquee and the NVIDIA store's wrap and blade signs.
+    // A story on the market wire goes to the marquee and the VOLTEX store's wrap and blade signs.
     setMarketScreens(paint) {
       for (const s of screens.filter(s => s.kind === 'nvidia')) for (let i = 0; i < s.frames; i++) {
         ctx.save(); ctx.translate(s.cx + i * s.cw, s.cy); ctx.beginPath(); ctx.rect(0, 0, s.cw, s.ch); ctx.clip();
