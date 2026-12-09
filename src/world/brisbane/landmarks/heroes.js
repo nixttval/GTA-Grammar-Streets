@@ -2559,7 +2559,7 @@ function oneWilliam(L, byId) {
 // dark fin screen over glass, a white plinth, raked white V-columns and balcony slabs.
 function bcec(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const roofK = KEYS.iron('#c4c9cc'), ribK = KEYS.iron('#8a9096'), wallK = KEYS.iron('#aeb4b8'), plinthK = KEYS.concrete, cream = KEYS.render('#cfc3a8'),
+  const roofK = KEYS.iron('#a9b0b5'), ribK = KEYS.iron('#8a9096'), wallK = KEYS.iron('#aeb4b8'), plinthK = KEYS.concrete, cream = KEYS.render('#cfc3a8'),
     glassK = 'glass_window|0x80b8a0', darkK = KEYS.dark, white = KEYS.render('#e8e6e0'), black = KEYS.iron('#1b1f26'), char = KEYS.iron('#2c2f34'), soffit = KEYS.iron('#33363a');
   const C = [-250, 1420], A = [-0.515, -0.857], N = [-0.857, 0.515];
   const W = (s, t) => [C[0] + A[0] * s + N[0] * t, C[1] + A[1] * s + N[1] * t], ST = (x, z) => [(x - C[0]) * A[0] + (z - C[1]) * A[1], (x - C[0]) * N[0] + (z - C[1]) * N[1]];
@@ -2571,7 +2571,7 @@ function bcec(L, byId) {
   const datum = (s) => { for (let i = 0; i + 1 < dPts.length; i++) if (s <= dPts[i + 1][0]) { const [a, ya] = dPts[i], [b, yb] = dPts[i + 1]; return ya + (yb - ya) * Math.max(0, (s - a) / (b - a)); } return dPts[dPts.length - 1][1]; };
   const roofY = (s, t) => {
     const i = spanOf(s), [a, b] = spanBounds(i), p = Math.max(0, Math.min(1, (s - a) / (b - a))), q = Math.max(0, Math.min(1, (t - T0) / (T1 - T0))), sg = i % 2 ? -1 : 1;
-    return datum(s) + 13 + 5.5 * (1 - (2 * q - 1) ** 2) + sg * 3.6 * (2 * p - 1) * (2 * q - 1);
+    return datum(s) + 13 + 6.2 * (1 - (2 * q - 1) ** 2) + sg * 4.4 * (2 * p - 1) * (2 * q - 1);
   };
   const main = (byId.get(565816564) || [])[0];
   if (main) {
@@ -2626,7 +2626,7 @@ function bcec(L, byId) {
     const R = b.ring, E = edgesOf(R), face = E.filter((e) => e.n[0] * 0.848 + e.n[1] * -0.53 > 0.93).sort((a, c) => c.l - a.l)[0];
     if (!face) continue;
     const g0 = G(...face.a), g1 = G(...face.b), yR = (g0 + g1) / 2 + 26, ds = (s) => g0 + (g1 - g0) * s / face.l;
-    M.wallRing(wallK, R, (x, z) => G(x, z) - 0.6, yR); M.cap(roofK, R, yR, true); band(M, white, R, yR, 0.7, 0.25);
+    M.wallRing(KEYS.iron('#5a5f65'), R, (x, z) => G(x, z) - 0.6, yR); M.cap(roofK, R, yR, true); band(M, white, R, yR, 0.7, 0.25);
     const l = face.l;
     // dark fin screen over glass: five ribbon levels (straight lines on the sloping ground), fins every 3 m
     for (let k = 0; k < 5; k++) {

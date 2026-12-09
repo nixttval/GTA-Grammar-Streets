@@ -29,7 +29,8 @@ export function buildVictoria(G, L, group) {
     col.addWall({ ax: a[0], az: a[1], bx: b[0], bz: b[1], nx, nz, y0, y1, tag: 'prop' }); stats.walls++;
   };
   const DECK = 9.2, sp = at(0), ep = at(TOT);
-  const prof = [[0, gY(sp.x, sp.z) + 0.05], [40, DECK], [TOT - 12, DECK], [TOT, Math.max(DECK, gY(ep.x, ep.z) + 0.1)]];
+  const latMin = (e) => Math.min(gY(e.x, e.z), gY(e.x - e.uz * 10.5, e.z + e.ux * 10.5), gY(e.x + e.uz * 10.5, e.z - e.ux * 10.5));   // lowest ground across the deck width: the ends meet the ground without a kerb
+  const prof = [[0, latMin(sp) + 0.02], [45, DECK], [TOT - 40, DECK], [TOT, gY(ep.x, ep.z) + 0.03]];   // the NE end meets North Quay's raised ground at the centreline
   const deckY = (d) => { const p = at(d); return Math.max(lerpK(prof, d), gY(p.x, p.z) + 0.06); };
   const HS = 11.5, HR = 11.1, HC = 5.5;   // slab half width [D outline ~23 m], balustrade line, bus carriageway half width (3 lanes, 10.9 m [D])
   const frame = (d) => { const e = at(d); return { ...e, y: deckY(d), nx: -e.uz, nz: e.ux }; };

@@ -62,8 +62,9 @@ export function buildJollyBridge(G, L, group) {
   const dP = [[-560.5, 453.5], [-549, 522], [-537.5, 594], [-525.5, 666]].map(([x, z]) => nearest(x, z));   // [D] N pylon, P1, P2, S pylon
   const dS = dP[3], DECK = 11.0;                                                                              // [I] RL 11 over the river
   const sp = at(0), ep = at(TOT);
-  const prof = [[0, gY(sp.x, sp.z) + 0.05], [42, DECK], [dS, DECK], [TOT, gY(ep.x, ep.z) + 0.1]];
-  const deckY = (d) => { const p = at(d); return Math.max(lerpK(prof, d), gY(p.x, p.z) + 0.06); };
+  const latMin = (e) => Math.min(gY(e.x, e.z), gY(e.x - e.uz * 9.5, e.z + e.ux * 9.5), gY(e.x + e.uz * 9.5, e.z - e.ux * 9.5));   // lowest ground across the deck width: the ends meet the ground without a kerb
+  const prof = [[0, latMin(sp) + 0.02], [45, DECK], [dS, DECK], [TOT, latMin(ep) + 0.02]];
+  const deckY = (d) => { const p = at(d); return Math.max(lerpK(prof, d), latMin(p) + 0.06); };
   const HS = 10.6, HR = 10.2, HRIB = 10.9, HC = 7.1;   // slab half width [I 21.2 m], balustrade line, rib centre, carriageway half width [D 14.2 m]
   const frame = (d) => { const e = at(d); return { ...e, y: deckY(d), nx: -e.uz, nz: e.ux }; };
   const pt = (f, o, dy = 0) => [f.x + f.nx * o, f.y + dy, f.z + f.nz * o];
