@@ -36,6 +36,8 @@ import { buildStoryBridge } from './storybridge.js';
 import { buildSouthBank } from './southbank.js';
 import { buildNBBridge } from './nbbridge.js';
 import { buildKurilpa } from './kurilpa.js';
+import { buildKPBridge } from './kpbridge.js';
+import { buildGoodwill } from './goodwill.js';
 import { buildQWharf } from './qwharf.js';
 import { buildRomaSt } from './romast.js';
 import { buildFishLane } from './fishlane.js';
@@ -384,6 +386,12 @@ export async function create(G) {
   let kurilpa = null;
   try { kurilpa = buildKurilpa(G, L, group); } catch (err) { console.warn('[bne kurilpa] ' + (err && err.stack || err)); }
   timed('kurilpa');
+  // Kangaroo Point Green Bridge (walkable CBD half, mast + KP half backdrop) and Goodwill Bridge (backdrop): kpbridge.js, goodwill.js
+  let kpbridge = null, goodwill = null;
+  try { kpbridge = buildKPBridge(G, L, group); } catch (err) { console.warn('[bne kpbridge] ' + (err && err.stack || err)); }
+  timed('kpbridge');
+  try { goodwill = buildGoodwill(G, L, group); } catch (err) { console.warn('[bne goodwill] ' + (err && err.stack || err)); }
+  timed('goodwill');
   // Queen's Wharf Brisbane: Sky Deck, T2/T3 curved towers, leisure deck + terrace, T1 crown (qwharf.js)
   let qwharf = null;
   try { qwharf = buildQWharf(G, L, group); } catch (err) { console.warn('[bne qwharf] ' + (err && err.stack || err)); }
@@ -426,8 +434,8 @@ export async function create(G) {
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, kurilpa, qwharf, romast,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, kurilpa: kurilpa?.stats, qwharf: qwharf?.stats, romast: romast?.stats, fishlane: fishlane?.stats, botanic: botanic?.stats, kpcliffs: kpcliffs?.stats, riverside: riverside?.stats, street: street.stats, buildings: bres.stats },
+    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, kurilpa, kpbridge, goodwill, qwharf, romast,
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, kurilpa: kurilpa?.stats, kpbridge: kpbridge?.stats, goodwill: goodwill?.stats, qwharf: qwharf?.stats, romast: romast?.stats, fishlane: fishlane?.stats, botanic: botanic?.stats, kpcliffs: kpcliffs?.stats, riverside: riverside?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
