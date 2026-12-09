@@ -2488,53 +2488,6 @@ function skytower(L, byId) {
   return { key: 'skytower', name: 'Brisbane Skytower', ids, M };
 }
 
-function oneWilliam(L, byId) {
-  const M = meshSet(), ids = new Set(), white = KEYS.render('#e8ecec'), dk = KEYS.dark, louv = KEYS.iron('#222830'), roofK = KEYS.iron('#45423e'), mast = KEYS.iron('#d8dcdc');
-  for (const b of byId.get(483361173) || []) {
-    const R = b.ring, y0 = b.base, y1 = b.top, H = y1 - y0, cen = centroid(R), ax = [Math.sin(317 * Math.PI / 180), -Math.cos(317 * Math.PI / 180)];
-    // SE corner centre (ring vertices 16..20, bearings 150..111) and the two white-edged slot lines [S wst_2017: full height, ~5 m apart]
-    const C = [0, 1].map((k) => R.slice(16, 21).reduce((s, p) => s + p[k], 0) / 5);
-    const eb = edgesOf(R);
-    for (const sg of [-1, 1]) {
-      const p = [C[0] + (-ax[1]) * 2.5 * sg, C[1] + ax[0] * 2.5 * sg], r = nearOnRing(R, p);
-      wingLine(M, white, r.e, r.s, y0 + 6, y1 - 0.5, 0.6, 0.4);
-      wingLine(M, dk, r.e, r.s, y0 + 6, y1 - 0.5, 0.2, 0.46);
-    }
-    band(M, louv, R, y0 + 0.36 * H, 3.2, 0.3);          // [S] louvred plant band at ~0.36
-    band(M, louv, R, y0 + 0.36 * H + 3.2, 0.5, 0.45);
-    for (const f of [0.15, 0.55, 0.78]) band(M, white, R, y0 + f * H, 0.3, 0.2);
-    // sloping roof: one plane rising toward the NW (away from the river) [S wst_2017; direction I]
-    let p0 = Infinity, p1 = -Infinity; for (const [x, z] of R) { const p = (x - cen[0]) * ax[0] + (z - cen[1]) * ax[1]; p0 = Math.min(p0, p); p1 = Math.max(p1, p); }
-    const rise = 6, py = (x, z) => y1 + 0.1 + rise * (((x - cen[0]) * ax[0] + (z - cen[1]) * ax[1]) - p0) / (p1 - p0);
-    for (const [a, c, d] of earClip(R)) M.tri(roofK, [a[0], py(...a), a[1]], [c[0], py(...c), c[1]], [d[0], py(...d), d[1]], [0, 1, 0]);
-    for (const e of eb) {   // white rim all round the roof, following the plane
-      const o = (p, k) => [p[0] + e.n[0] * k, p[1] + e.n[1] * k], A = o(e.a, 0.35), B = o(e.b, 0.35), a = o(e.a, -0.35), bb = o(e.b, -0.35), rh = 1.1;
-      M.quad(white, [A[0], y1, A[1]], [B[0], y1, B[1]], [B[0], py(...B) + rh, B[1]], [A[0], py(...A) + rh, A[1]], e.n);
-      M.quad(white, [a[0], py(...a) + rh, a[1]], [bb[0], py(...bb) + rh, bb[1]], [B[0], py(...B) + rh, B[1]], [A[0], py(...A) + rh, A[1]], [0, 1, 0]);
-    }
-    // the stem between the two lobes: two white ridges along the axis from the SE slot to the far edge
-    const dir = norm2([cen[0] - C[0], cen[1] - C[1]]), nrm = [-dir[1], dir[0]];
-    for (const sg of [-1, 1]) {
-      let prev = null;
-      for (let s = 0; s < 70; s += 3) {
-        const q = [C[0] + dir[0] * s + nrm[0] * 2.4 * sg, C[1] + dir[1] * s + nrm[1] * 2.4 * sg]; if (!inRing(R, q[0], q[1])) { if (prev) break; continue; }
-        if (prev) for (const w of [0.3, -0.3]) {
-          const P0 = [prev[0] + nrm[0] * w, prev[1] + nrm[1] * w], P1 = [q[0] + nrm[0] * w, q[1] + nrm[1] * w];
-          M.quad(white, [P0[0], py(...P0), P0[1]], [P1[0], py(...P1), P1[1]], [P1[0], py(...P1) + 0.9, P1[1]], [P0[0], py(...P0) + 0.9, P0[1]], [nrm[0] * w, 0, nrm[1] * w]);
-        }
-        if (prev) { const A = [prev[0] + nrm[0] * 0.3, prev[1] + nrm[1] * 0.3], B = [q[0] + nrm[0] * 0.3, q[1] + nrm[1] * 0.3], A2 = [prev[0] - nrm[0] * 0.3, prev[1] - nrm[1] * 0.3], B2 = [q[0] - nrm[0] * 0.3, q[1] - nrm[1] * 0.3];
-          M.quad(white, [A[0], py(...A) + 0.9, A[1]], [B[0], py(...B) + 0.9, B[1]], [B2[0], py(...B2) + 0.9, B2[1]], [A2[0], py(...A2) + 0.9, A2[1]], [0, 1, 0]); }
-        prev = q;
-      }
-    }
-    // roof plant on the stem and the mast [S]; the shaft already reaches the override top (270.3), so the mast is short
-    const F = frame(cen, dir); M.box(KEYS.render('#c8cccc'), F, -3.5, 3.5, -1.5, 1.5, py(...cen), py(...cen) + 3.2);
-    M.cylinder(mast, cen[0], cen[1], 0.4, 0.12, py(...cen) + 3.2, y1 + 32, 8, true);
-    for (const sg of [-1, 1]) for (const s of [-1, 1]) { const q = [cen[0] + dir[0] * s * 12 + nrm[0] * 8 * sg, cen[1] + dir[1] * s * 12 + nrm[1] * 8 * sg]; if (inRing(R, q[0], q[1])) M.cylinder(white, q[0], q[1], 0.5, 0.5, py(...q) + 0.9, py(...q) + 1.7, 8, true); }
-  }
-  return { key: 'onewilliam', name: 'One William Street', ids, M };
-}
-
 function riparian(L, byId) {
   const M = meshSet(), ids = new Set(), buff = KEYS.render('#b8b3a6'), slot = KEYS.iron('#2c2f33'), white = KEYS.render('#e9ecee'), dk = KEYS.dark, louv = KEYS.iron('#30343a'), mast = KEYS.iron('#d4d8d8'), alu = KEYS.iron('#a8acae');
   for (const b of byId.get(140808831) || []) {
@@ -2569,7 +2522,7 @@ function riparian(L, byId) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, oneWilliam, riparian]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
