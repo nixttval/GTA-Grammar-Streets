@@ -23,6 +23,7 @@ export const HERO_IDS = new Set([
   141453765, 141453775,  // Queensland Government Printing Office (George St and William St buildings)
   23579352,    // Harris Terrace
   23579447,    // Commissariat Store
+  23579480,    // Department of Primary Industries Building (National Trust House, QHR 601093)
   1476696349,  // Brisbane Transit Centre / old busway-roof outline: demolished 2020 (Cross River Rail Roma St station site); romast.js draws a works site, no hero mesh
   18377129, 1267671508, 1267671509,   // Queen's Wharf podium parts (casino / Leisure Deck, west terraced podium, south riverfront podium): qwharf.js draws them; collision walls stay
 ]);
