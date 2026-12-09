@@ -36,6 +36,9 @@ import { buildStoryBridge } from './storybridge.js';
 import { buildSouthBank } from './southbank.js';
 import { buildNBBridge } from './nbbridge.js';
 import { buildQWharf } from './qwharf.js';
+import { buildRomaSt } from './romast.js';
+import { buildFishLane } from './fishlane.js';
+import { buildBotanic } from './botanic.js';
 import { inShrine } from './landmarks/ids.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
@@ -347,37 +350,68 @@ export async function create(G) {
     timed('trees');
   }
 
-  // ---- Queen Street Mall detail: paving, planters, lamps, kiosks, the sky-roof canopy (mall.js; instanced, 5 draws) ----
-  let mall = null;
-  try { mall = buildMall(G, L, group); } catch (err) { console.warn('[bne mall] ' + (err && err.stack || err)); }
-  timed('mall');
-  // Roma Street Parkland detail + the Anzac Square collision (parkland.js)
-  let parkland = null;
-  try { parkland = buildParkland(G, L, group); } catch (err) { console.warn('[bne parkland] ' + (err && err.stack || err)); }
-  timed('parkland');
-  let vicpark = null;
-  try { vicpark = buildVicPark(G, L, group); } catch (err) { console.warn('[bne vicpark] ' + (err && err.stack || err)); }
-  timed('vicpark');
-  // King George Square plaza + the BGS figs (kgsquare.js; after vicpark so G.bneTrees exists)
-  let kgsquare = null;
-  try { kgsquare = buildKGSquare(G, L, group); } catch (err) { console.warn('[bne kgsquare] ' + (err && err.stack || err)); }
-  timed('kgsquare');
-  // Story Bridge: a distant backdrop east of the playable area (storybridge.js)
-  let storybridge = null;
-  try { storybridge = buildStoryBridge(G, L, group); } catch (err) { console.warn('[bne storybridge] ' + (err && err.stack || err)); }
-  timed('storybridge');
-  // South Bank Parklands: the Wheel of Brisbane, the Grand Arbour, the Nepal Peace Pagoda, Streets Beach, promenade railing (southbank.js)
-  let southbank = null;
-  try { southbank = buildSouthBank(G, L, group); if (southbank?.update) updaters.push((dt) => southbank.update(dt)); } catch (err) { console.warn('[bne southbank] ' + (err && err.stack || err)); }
-  timed('southbank');
-  // Neville Bonner Bridge: walkable cable-stayed footbridge from Queen's Wharf to South Bank (nbbridge.js)
-  let nbbridge = null;
-  try { nbbridge = buildNBBridge(G, L, group); } catch (err) { console.warn('[bne nbbridge] ' + (err && err.stack || err)); }
-  timed('nbbridge');
-  // Queen's Wharf Brisbane: Sky Deck, T2/T3 curved towers, leisure deck + terrace, T1 crown (qwharf.js)
-  let qwharf = null;
-  try { qwharf = buildQWharf(G, L, group); } catch (err) { console.warn('[bne qwharf] ' + (err && err.stack || err)); }
-  timed('qwharf');
+  // ---- detail modules (mall.js ... botanic.js): built AFTER the game is playable, one per frame, in this fixed order ----
+  // (kgsquare needs G.bneTrees and so after vicpark; southbank registers the Wheel's updater; each module's group is added
+  // to `group` as it is built. `detailReady` resolves when all are in; ?detail=sync builds them here, as before.)
+  const DETAIL = [
+    ['mall', buildMall],
+    ['parkland', buildParkland],
+    ['vicpark', buildVicPark],
+    ['kgsquare', buildKGSquare],
+    ['storybridge', buildStoryBridge],
+    ['southbank', buildSouthBank],
+    ['nbbridge', buildNBBridge],
+    ['qwharf', buildQWharf],
+    ['romast', buildRomaSt],
+    ['fishlane', buildFishLane],
+    ['botanic', buildBotanic],
+  ];
+  const stats = { chunks: chunks.length, ms, street: street.stats, buildings: bres.stats };
+  const out = { group, streetData: SD, street, buildings: bres, crowd: crowdPool, stats, update(dt) { for (const u of updaters) u(dt); } };
+  const detailStart = group.children.length;
+  let tail0 = 0;   // (the group's child count when create() returns: what follows is the detail groups)
+  const holdSolids = [];   // solids a module added on top of the player: filed back in once the player has moved off
+  const playerPos = () => G.game?.player?.pos || G.mods?.game?.player?.pos || null;
+  const overlapsPlayer = (o, p) => {
+    if (o.x !== undefined) { const r = o.r + 0.8; return (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < r * r; }
+    if (o._wall) { const rx = p.x - o.ax, rz = p.z - o.az, t = rx * o.ux + rz * o.uz, d = rx * -o.uz + rz * o.ux; return t > -1 && t < o.len + 1 && Math.abs(d) < 1.2; }
+    return p.x > o.minX - 0.8 && p.x < o.maxX + 0.8 && p.z > o.minZ - 0.8 && p.z < o.maxZ + 0.8;
+  };
+  const buildOne = ([name, fn]) => {
+    const C = G.collision, n0 = [C.boxes.length, C.circles.length, C.walls.length];
+    lap = performance.now();
+    try { out[name] = fn(G, L, group); if (name === 'southbank' && out[name]?.update) updaters.push((dt) => out[name].update(dt)); } catch (err) { out[name] = null; console.warn('[bne ' + name + '] ' + (err && err.stack || err)); }
+    stats[name] = out[name]?.stats;
+    timed(name);
+    const p = playerPos();
+    if (p && out.detailReady) {   // (built late: a solid that now contains the player would trap or shove them: hold it back)
+      for (const [arr, k] of [[C.boxes, 0], [C.circles, 1], [C.walls, 2]]) for (const o of arr.slice(n0[k])) if (o.tag !== 'vehicle' && overlapsPlayer(o, p)) { C.remove(o); holdSolids.push(o); }
+    }
+  };
+  const refile = () => {
+    const p = playerPos(), C = G.collision;
+    for (let i = holdSolids.length - 1; i >= 0; i--) { const o = holdSolids[i]; if (p && overlapsPlayer(o, p)) continue; holdSolids.splice(i, 1); (o._wall ? C.walls : o.x !== undefined ? C.circles : C.boxes).push(o); }
+  };
+  if (G.params?.detail === 'sync' || !G.params) {
+    DETAIL.forEach(buildOne); out.detailReady = Promise.resolve(true);
+  } else {
+    out.detailReady = (async () => {
+      // wait for the game to be playable (the render's first frames have run), then one module per frame
+      const t0 = performance.now();
+      while (!window.__ready && !window.__fatal && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 30));
+      stats.detailStart = Math.round(performance.now());
+      for (const m of DETAIL) {
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+        buildOne(m);
+      }
+      // the same child order as a synchronous build: the detail groups sit right after the level's own, before the tiles
+      const kids = group.children, added = kids.splice(tail0, kids.length - tail0);
+      kids.splice(detailStart, 0, ...added);
+      stats.detailEnd = Math.round(performance.now());
+      if (holdSolids.length) { const iv = setInterval(() => { refile(); if (!holdSolids.length) clearInterval(iv); }, 400); }
+      return true;
+    })();
+  }
 
   // ---- the edge of the map: tall invisible walls (the hills go on beyond it) ----------------------------------
   {
@@ -394,12 +428,8 @@ export async function create(G) {
   // ---- real-world 3D tiles (tiles3d.js): optional, nothing at all happens without a Cesium ion token ------------------
   const tiles = makeTiles3d(G, { group, buildingsGroup: bres.group });
 
-  return {
-    group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, qwharf,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, qwharf: qwharf?.stats, street: street.stats, buildings: bres.stats },
-    update(dt) { for (const u of updaters) u(dt); },
-  };
+  out.tiles = tiles; tail0 = group.children.length;
+  return out;
 }
 
 // merge non-indexed geometries with the same attributes (position, normal, and colour/uv if all have them)
