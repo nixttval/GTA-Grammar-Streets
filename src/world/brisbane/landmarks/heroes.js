@@ -1741,31 +1741,60 @@ function commissariat(L, byId) {
 
 // ---- 20b. Department of Primary Industries Building (former Immigration Depot, 1865-66, Charles Tiffin; extended 1898, Thomas
 // Pye / John Murdoch; Queensland Heritage Register 601093; now National Trust House, William St). Sources: Wikipedia
-// "Department of Primary Industries Building" + QHR. Unpainted cream render on a porphyry basement, a quoined (rusticated)
-// ground floor, a sill band, tall paired sashes, a central two-storey gabled projection with a round-arched door and a date
-// shield ("1898"), jettied eaves and a hipped galvanised-iron roof. The OSM ring is the post-1994 cruciform footprint. [I]: which
-// edge is the front is taken as the longest facade turned to William St (north-east).
+// "Department of Primary Industries Building" + QHR. Unpainted natural-toned render on the William St front (painted render
+// on the rear wing), a porphyry basement, tall paired timber sashes in a regular rhythm, a central two-storey gabled projection
+// with a round-arched door and a date shield ("1898"), jettied eaves and a hipped galvanised-iron roof. The OSM ring is the
+// post-1994 cruciform footprint. [I]: the front is the longest facade turned to William St (north-east). The site falls ~10 m
+// from William St to the rear, so every level is taken from the terrain: the eave is one level for the whole building
+// (2 storeys over the high ground at the front, 3-4 levels incl. the lower ground at the rear) and no roof sits below a wall.
 function dpiBuilding(L, byId) {
-  const M = meshSet(), ids = new Set(), cream = KEYS.render('#d9cdb4'), trim = KEYS.stone('#e8dfca'), por = KEYS.stone('#7b5f58'), roof = KEYS.iron('#6a7377'), quoin = KEYS.render('#cfc2a6');
+  const M = meshSet(), ids = new Set(), front_ = KEYS.render('#cdbb98'), rear_ = KEYS.render('#c3b08e'), trim = KEYS.stone('#ddd0b0'), por = KEYS.stone('#6e5650'), roof = KEYS.iron('#4a5155');
+  const G = (x, z) => L.terrainY(x, z);
   for (const b of byId.get(23579480) || []) {
     ids.add(b.id);
-    const E = edgesOf(b.ring), F = obbFrame(b.ring), y0 = b.y0, ye = y0 + 8.6;
+    const E = edgesOf(b.ring), F = obbFrame(b.ring), base = b.base;
     const front = longest(E, (e) => e.l > 5 && dotE(e, D_NE) > 0.85);
-    M.wallRing(por, b.ring, b.base, y0 + 0.6); M.wallRing(cream, b.ring, y0 + 0.6, ye);
-    bandE(M, por, E, y0 + 0.55, 0.15, 0.12, 2); bandE(M, trim, E, y0 + 4.5, 0.22, 0.1, 2); bandE(M, trim, E, ye - 0.35, 0.35, 0.35, 0);   // plinth cap, first-floor sill band, jettied eave
-    for (const e of E) if (e.l > 3) for (let k = 0; k < 3; k++) bandE(M, quoin, [e], y0 + 1.4 + k * 1.05, 0.12, 0.04, 0);   // rusticated ground-floor courses
-    const wopt = { y0: y0 + 0.9, fh: 3.9, storeys: 2, glass: KEYS.glass, surround: trim, kind: 'flat', w: 0.55, h: 2.1, sill: 0.5, bay: 2.3, minEdge: 3 };
-    windows(M, b.ring, { ...wopt, skip: (e) => e === front });
-    windows(M, b.ring, { ...wopt, skip: (e) => e !== front, pattern: (q, nb) => Math.abs(q - (nb - 1) / 2) > 1.6 });
-    roofscape(M, F, rectCells(b.ring, F, 0.8, 2), { roofKey: roof, wallKey: cream, copeKey: trim, eave: () => ye, pitch: 28, maxRise: () => 2.6, form: () => 'hip', ring: b.ring });
+    let gmax = -1e9; for (const p of b.ring) gmax = Math.max(gmax, G(p[0], p[1]));
+    const gF = front ? G(front.a[0] + front.t[0] * front.l / 2 + front.n[0] * 0.5, front.a[1] + front.t[1] * front.l / 2 + front.n[1] * 0.5) : b.y0 + 8;
+    const ye = Math.max(gF + 8.6, gmax + 4.4);   // eave level (jettied eave band top)
+    const isFront = (e) => dotE(e, D_NE) > 0.3 || dotE(e, D_NW) > 0.3 && dotE(e, D_NE) > -0.2;
+    // walls: porphyry basement stepping with the ground, render above, in ~2.4 m runs
+    for (const e of E) {
+      const k = Math.max(1, Math.round(e.l / 2.4)), wall = isFront(e) ? front_ : rear_;
+      for (let i = 0; i < k; i++) {
+        const s0 = e.l * i / k, s1 = e.l * (i + 1) / k, A = [e.a[0] + e.t[0] * s0, e.a[1] + e.t[1] * s0], B = [e.a[0] + e.t[0] * s1, e.a[1] + e.t[1] * s1];
+        const g = Math.max(G(A[0] + e.n[0], A[1] + e.n[1]), G(B[0] + e.n[0], B[1] + e.n[1])), pt = Math.min(Math.max(base + 1, g + 0.9), ye - 3);
+        const q = (key, y0, y1) => M.quad(key, [A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], [A[0], y1, A[1]], [e.n[0], 0, e.n[1]]);
+        q(por, base, pt); q(wall, pt, ye);
+      }
+    }
+    bandE(M, trim, E, ye - 0.35, 0.35, 0.35, 0);   // jettied eave
+    bandE(M, trim, E, ye - 1 - 3.9 * 1 + 0.2, 0.2, 0.08, 2.5);   // first-floor sill band of the top storey
+    const fl = (k) => ye - 3.6 - 3.9 * k;   // window bottom of storey k (k = 0 top)
+    for (const e of E) {
+      if (e.l < 3.2) continue;
+      const nb = Math.max(1, Math.floor(e.l / 2.5)), pitch = e.l / nb, mid = e.l / 2;
+      for (let q = 0; q < nb; q++) {
+        const s = (q + 0.5) * pitch, P0 = [e.a[0] + e.t[0] * s, e.a[1] + e.t[1] * s], g = G(P0[0] + e.n[0], P0[1] + e.n[1]);
+        const nearDoor = front && e === front && Math.abs(s - mid) < 3.4;
+        for (let k = 0; k < 6; k++) {
+          const y = fl(k); if (y < g + 0.5 || y < base + 0.9) break;
+          if (nearDoor) continue;
+          M.arch(trim, [P0[0], y - 0.1, P0[1]], e.t, e.n, 1.85, 2.75, 'flat', 0.03);
+          for (const sg of [-1, 1]) { const Q = [P0[0] + e.t[0] * sg * 0.42, y, P0[1] + e.t[1] * sg * 0.42]; M.arch(KEYS.glass, Q, e.t, e.n, 0.66, 2.45, 'flat', 0.06); }
+        }
+      }
+    }
+    // roofs: one hip per rectangle of the plan, all at the one eave level, so every roof sits on walls
+    roofscape(M, F, rectCells(b.ring, F, 0.8, 2), { roofKey: roof, wallKey: front_, copeKey: trim, eave: () => ye, pitch: 28, maxRise: () => 2.6, form: () => 'hip', ring: b.ring });
     if (front) {
-      const Ff = ef(front, front.l / 2, 0), hw = Math.min(2.6, front.l / 2 - 0.4);
-      M.box(cream, Ff, -hw, hw, 0, 0.7, y0 + 0.6, ye); M.box(quoin, Ff, -hw - 0.2, hw + 0.2, 0, 0.75, y0 + 0.6, y0 + 4.5);
-      pediment(M, roof, cream, trim, Ff, hw + 0.2, -0.2, 0.7, ye, 2.2);
-      const bp = Ff.w(0, 0.76); M.arch(trim, [bp[0], y0 + 0.6, bp[1]], Ff.u, Ff.v, 2.0, 3.3, 'round', 0.0); M.arch(KEYS.dark, [bp[0], y0 + 0.7, bp[1]], Ff.u, Ff.v, 1.5, 2.8, 'round', 0.05);
-      const wp = Ff.w(0, 0.76); M.arch(trim, [wp[0], y0 + 5.0, wp[1]], Ff.u, Ff.v, 1.3, 2.4, 'flat', 0.0); M.arch(KEYS.glass, [wp[0], y0 + 5.2, wp[1]], Ff.u, Ff.v, 0.9, 2.0, 'flat', 0.04);
+      const Ff = ef(front, front.l / 2, 0), hw = Math.min(2.6, front.l / 2 - 0.4), gm = [-hw - 0.2, 0, hw + 0.2].map((u) => G(...Ff.w(u, 0.8))), gl = Math.min(...gm), gd = Math.max(...gm), yd = gd + 0.2;
+      M.box(front_, Ff, -hw, hw, 0, 0.7, gl - 0.6, ye); M.box(trim, Ff, -hw - 0.2, hw + 0.2, 0, 0.75, gl - 0.6, yd + 3.9);
+      pediment(M, roof, front_, trim, Ff, hw + 0.2, -0.2, 0.7, ye, 2.2);
+      const bp = Ff.w(0, 0.76); M.arch(trim, [bp[0], yd, bp[1]], Ff.u, Ff.v, 2.0, 3.3, 'round', 0.0); M.arch(KEYS.dark, [bp[0], yd + 0.1, bp[1]], Ff.u, Ff.v, 1.5, 2.8, 'round', 0.05);
+      const yw = fl(0); M.arch(trim, [bp[0], yw - 0.1, bp[1]], Ff.u, Ff.v, 1.5, 2.8, 'flat', 0.0); M.arch(KEYS.glass, [bp[0], yw, bp[1]], Ff.u, Ff.v, 0.9, 2.4, 'flat', 0.04);
       M.box(trim, Ff, -0.45, 0.45, 0.7, 0.85, ye + 0.6, ye + 1.5);   // the date shield in the pediment
-      for (const sg of [-1, 1]) M.box(trim, Ff, sg * (hw + 1.6) - 0.5, sg * (hw + 1.6) + 0.5, 0.0, 0.3, b.base, y0 + 0.9);   // lightwell coping each side of the entrance
+      for (const sg of [-1, 1]) { const Pc = Ff.w(sg * (hw + 1.6), 0.15), gc = G(Pc[0], Pc[1]); M.box(por, Ff, sg * (hw + 1.6) - 0.5, sg * (hw + 1.6) + 0.5, 0.0, 0.3, gc - 0.5, gc + 0.9); }   // lightwell coping each side of the entrance
     }
   }
   return { key: 'dpi_building', name: 'Department of Primary Industries Building (National Trust House)', ids, M };
