@@ -52,7 +52,7 @@ const M4 = (x = 0, y = 0, z = 0, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Ma
 
 export function buildRiverside(G, L, group) {
   const t0 = performance.now();
-  const stats = { draws: 0, tris: 0, ms: 0, deckLenM: 0, deckSegs: 0, piles: 0, lamps: 0, benches: 0, planters: 0, trees: 0, stairSteps: 0, colliders: 0, deckBoxes: 0, railBoxes: 0 };
+  const stats = { draws: 0, tris: 0, ms: 0, deckLenM: 0, deckSegs: 0, piles: 0, lamps: 0, benches: 0, planters: 0, trees: 0, stairSteps: 0, colliders: 0, deckBoxes: 0, railBoxes: 0, bowed: 0 };
   const WY = L.waterY ?? 0.3, DY = WY + 2.4;   // deck walking surface 2.7 m
   const gY = (x, z) => (G.groundY ? G.groundY(x, z) : L.terrainY(x, z));
   const S = Acc(), Lt = Acc();
@@ -74,6 +74,27 @@ export function buildRiverside(G, L, group) {
   // deck centre line: 2.0 m seaward of the wall foot, 3.2 m wide (inner edge 0.4 m under the wall lip, outer edge 3.6 m out)
   const HW = 1.6, OFF = 2.0;
   const C = XE.map((x, k) => [x + OFF, zOf(k)]);
+  // buildings whose OSM footprint reaches out over the water (Riverside Centre podium, x to 1017 at z 358-375) would sit across the deck and their
+  // wall colliders block it, so the deck bows seaward round them (0.5 m clear of the footprint edge), eased in and out at a 1:2 slope
+  { const rings = (L.map.buildings || []).map((b) => b.ring).filter((r) => r && r.length > 2 && r.some((p) => p[0] > 960 && p[0] < 1060 && p[1] > Z0 - 20 && p[1] < Z1 + 20));
+    const need = C.map(([cx, cz]) => {
+      let req = -1e9;
+      for (const r of rings) {
+        const xsC = []; let covers = false;
+        for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, zi] = r[i], [xj, zj] = r[j]; if ((zi > cz) !== (zj > cz)) xsC.push((xj - xi) * (cz - zi) / (zj - zi) + xi); }
+        for (let o = -HW - 0.4; o <= HW + 0.4; o += 0.4) if (inRing(r, cx + o, cz)) covers = true;
+        if (covers && xsC.length) req = Math.max(req, Math.max(...xsC) + 0.5 + HW);
+      }
+      return req;
+    });
+    let any = false; for (let k = 0; k < nZ; k++) if (need[k] > C[k][0]) { any = true; break; }
+    if (any) {
+      const X = C.map((c, k) => Math.max(c[0], need[k]));
+      for (let k = 1; k < nZ; k++) X[k] = Math.max(X[k], X[k - 1] - 2);
+      for (let k = nZ - 2; k >= 0; k--) X[k] = Math.max(X[k], X[k + 1] - 2);
+      for (let k = 0; k < nZ; k++) { if (X[k] > C[k][0] + 0.01) stats.bowed++; C[k][0] = X[k]; }
+    }
+  }
   const dirAt = (k) => { const a = C[Math.max(0, k - 1)], b = C[Math.min(nZ - 1, k + 1)]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
   const NRM = C.map((_, k) => { const d = dirAt(k); return [d[1], -d[0]]; });   // east / river side
   const edge = (k, o) => [C[k][0] + NRM[k][0] * o, C[k][1] + NRM[k][1] * o];
@@ -153,6 +174,7 @@ export function buildRiverside(G, L, group) {
     }
   }
   // lamps every ~16 m on the inner side (head leans over the walk), benches every ~28 m facing the river, planters with a small tree every ~44 m
+  // (benches / planters hug the wall side, 1.2 m off the centre line, so the free lane beside them is ~1.4 m wide and a player on the centre line never snags)
   const lampP = [], treeP = [];
   for (let k = 2; k < nZ - 2; k++) {
     const z = zOf(k);
@@ -163,15 +185,15 @@ export function buildRiverside(G, L, group) {
       member(S, DARK, [ip[0], DY + 3.6, ip[1]], [ip[0] + n[0] * 0.55, DY + 3.62, ip[1] + n[1] * 0.55], 0.07, 0.07);
       member(Lt, WARM, [ip[0] + n[0] * 0.5, DY + 3.55, ip[1] + n[1] * 0.5], [ip[0] + n[0] * 0.8, DY + 3.55, ip[1] + n[1] * 0.8], 0.3, 0.14); stats.lamps++;
     } else if (k % 7 === 3) {   // 28 m: bench
-      const bc = edge(k, -(HW - 0.6)), yaw = Math.atan2(d[0], d[1]);
+      const bc = edge(k, -(HW - 0.4)), yaw = Math.atan2(d[0], d[1]);
       obox(S, TIMBER, bc[0], DY + 0.45, bc[1], 0.5, 0.07, 2.0, yaw);
       obox(S, TIMBER, bc[0] - n[0] * 0.27, DY + 0.8, bc[1] - n[1] * 0.27, 0.06, 0.4, 2.0, yaw);
       for (const s of [-0.85, 0.85]) obox(S, DARK, bc[0], DY + 0.22, bc[1] + d[1] * s, 0.4, 0.45, 0.07, yaw + 0);
       addBox(bc[0] - 0.4, bc[0] + 0.4, bc[1] - 1.0, bc[1] + 1.0, DY, DY + 0.5); stats.benches++;
     } else if (k % 11 === 6) {   // 44 m: planter
-      const pc = edge(k, -(HW - 0.65)), yaw = Math.atan2(d[0], d[1]);
+      const pc = edge(k, -(HW - 0.4)), yaw = Math.atan2(d[0], d[1]);
       obox(S, 0x8e8b84, pc[0], DY + 0.25, pc[1], 0.9, 0.5, 2.0, yaw); obox(S, 0x4a3a2c, pc[0], DY + 0.51, pc[1], 0.74, 0.04, 1.84, yaw);
-      addBox(pc[0] - 0.5, pc[0] + 0.5, pc[1] - 1.0, pc[1] + 1.0, DY, DY + 0.5); stats.planters++;
+      addBox(pc[0] - 0.45, pc[0] + 0.45, pc[1] - 1.0, pc[1] + 1.0, DY, DY + 0.5); stats.planters++;
       treeP.push([pc[0], DY + 0.5, pc[1], 0.5, 0.55]);
     }
   }
