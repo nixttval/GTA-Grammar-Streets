@@ -542,7 +542,7 @@ const recs = [], byKey = new Map();
 for (const a of osm.areas) {
   const t = a.tags, part = !t.building && !!t['building:part'];
   if (!t.building && !part) continue;
-  if (t.building === 'no' || t['building:part'] === 'no' || t.location === 'underground' || levelOf(t) < 0) continue;
+  if (t.building === 'no' || t['building:part'] === 'no' || t.location === 'underground' || levelOf(t) < 0 || (num(t.level) < 0 && !String(t.level).includes(';'))) continue;   // level=-1 (underground bus platform under the Myer Centre); mixed '-1;0' stays
   if ((t.building === 'roof' || t['building:part'] === 'roof') && !t.height && !t.min_height && !t['building:min_level']) continue;
   const key = (a.from_way ? 'w' : 'r') + a.id;
   for (const pl of areaPolys(a)) {

@@ -125,7 +125,7 @@ const MANUAL = {
   683336940: { height: 274.3, hNote: 'sourced: Wikipedia Brisbane Skytower roof 274.3 m (OSM 269.7)' },
   140808831: { height: 200, hNote: 'sourced: Wikipedia Riparian Plaza roof 200 m (OSM 188 = top floor; 250 m incl. spire)' },
   153545818: { height: 150, hNote: 'sourced: Wikipedia Santos Place roof 150 m (OSM 146)' },
-  483361173: { height: 259.8, hNote: 'sourced: CTBUH Skyscraper Center 1 William Street architectural height 259.8 m (incl. crown, excl. antennae; also IFM Investors 259.8 m). Wikipedia 267 m is the antenna/spire tip (OSM 179.1 = top floor): the 7 m above 259.8 is antenna/mast, not modelled as mass' },
+  483361173: { height: 224, hNote: 'sourced: roof ~224 m above ground (Brisbane Development "without the spire 224 m"; photos 225-235 m). CTBUH/IFM 259.8 m is the architectural tip incl. spire and Wikipedia 267 m the antenna tip, both above the roof: the mast (to y0+259.8 = abs 270.3) is added by the oneWilliam() hero add-on, not the shaft (OSM 179.1 = top floor)' },
   1568527388: { height: 183.7, hNote: 'sourced: Wikipedia 443 Queen Street height 183.7 m (OSM levels-derived 189.2)' },
 };
 for (const [id, e] of Object.entries(MANUAL)) { if (!byId.has(+id)) { report.skipped.push([id, 'manual', 'not in map.json']); continue; } put(id, e); }

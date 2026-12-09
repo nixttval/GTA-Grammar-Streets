@@ -2519,10 +2519,38 @@ function riparian(L, byId) {
   return { key: 'riparian', name: 'Riparian Plaza', ids, M };
 }
 
+// L38: One William Street. The override top is the roof (the mast tip is the CTBUH 259.8 m architectural height; the
+// roof is ~224 m, Brisbane Development "without the spire 224 m"). Generic shaft stays; this adds the roof border and two
+// D-shaped lobes split by a stem with plant, white drum lights, the SE slot-line pair, a louvred plant band and the mast.
+function oneWilliam(L, byId) {
+  const M = meshSet(), ids = new Set(), white = KEYS.render('#e7eaea'), louv = KEYS.iron('#262a2f'), plant = KEYS.iron('#8c9194'), mast = KEYS.iron('#f0f2f2');
+  for (const b of byId.get(483361173) || []) {
+    const R = b.ring, y0 = b.base, roof = b.top, H = roof - y0, Y = (f) => y0 + f * H, F = obbFrame(R), cen = centroid(R), tip = b.y0 + 259.8;
+    // [S wst_2017 crown] white rounded roof border; the stem divides the two D-shaped lobes [S]
+    band(M, white, R, roof, 1.1, 0.25);
+    band(M, white, R, roof + 1.1, 0.25, 0.12);
+    const sw = 1.2, su = F.hu * 0.86; M.box(white, frame(cen, F.u), -su, su, -sw, sw, roof, roof + 0.7);
+    M.box(plant, frame(cen, F.u), -su * 0.5, su * 0.5, -sw * 0.8, sw * 0.8, roof + 0.7, roof + 3.2);
+    M.box(plant, frame(F.w(su * 0.72, 0), F.u), -2.2, 2.2, -sw * 0.8, sw * 0.8, roof + 0.7, roof + 2.2);
+    for (const sg of [-1, 1]) for (const k of [-0.45, 0.45]) { const P = F.w(k * F.hu, sg * F.hv * 0.45); M.cylinder(white, P[0], P[1], 1.4, 1.4, roof, roof + 1.3, 12, true); }
+    // [S wst_2017] pair of thin white vertical slot lines ~5 m apart on the SE corner arc, full height to the border
+    for (const brg of [125, 135]) {
+      const a = brg * Math.PI / 180, nr = nearOnRing(R, [cen[0] + Math.sin(a) * 60, cen[1] - Math.cos(a) * 60]);
+      wingLine(M, white, nr.e, nr.s, y0 + 1.5, roof, 0.6, 0.3);
+    }
+    // [S] louvred plant band at ~0.36 of roof height
+    band(M, louv, R, Y(0.36), 5.5, 0.28); band(M, white, R, Y(0.36) - 0.5, 0.5, 0.35); band(M, white, R, Y(0.36) + 5.5, 0.5, 0.35);
+    // thin white mast from the stem to the architectural tip (abs 270.3 = y0 + 259.8)
+    M.cylinder(mast, cen[0], cen[1], 0.55, 0.18, roof + 3.2, tip, 8, true);
+    M.cylinder(mast, cen[0], cen[1], 1.0, 1.0, roof + 3.2, roof + 3.6, 8, true);
+  }
+  return { key: 'one_william', name: 'One William Street', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, oneWilliam]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
