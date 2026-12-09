@@ -222,6 +222,25 @@ export async function create(G) {
     ctx.place(P.bollard, x, CH, z, 0); ctx.circle(x, z, 0.09, CH, CH + 0.9);
   }
 
+  // ---- the Broadway plazas (levels with level.plazaPaving): a rank of bollards along the old roadway line, benches and planters ---
+  if (L.plazaPaving && Array.isArray(L.plazas)) {
+    const rs = L.redSteps, inSteps = (x, z) => rs && x > rs.minX - 2 && x < rs.maxX + 2 && z > rs.minZ - 2 && z < rs.maxZ + 2;
+    for (const pz of L.plazas) {
+      const r = rng.fork('plaza' + pz.id);
+      for (let z = pz.z0 + 4; z < pz.z1 - 4; z += 3.4) {
+        const x = pz.line(z) - pz.side * 1.1;
+        if (!inSteps(x, z) && clear(x, z, 0.2)) { ctx.place(P.bollard, x, CH, z, 0); ctx.circle(x, z, 0.09, CH, CH + 0.9); ctx.occupy(x, z, 0.2); }
+      }
+      let k = 0;
+      for (let z = pz.z0 + 10; z < pz.z1 - 8; z += 11 + r.range(0, 4), k++) {
+        const x = pz.line(z) - pz.side * (5 + (k % 3) * 2.2), h = pz.side > 0 ? PI / 2 : -PI / 2;
+        if (inSteps(x, z) || !clear(x, z, 1.1)) continue;
+        if (k % 2 === 0) { ctx.place(P.bench, x, CH, z, h); ctx.box(x, z, 1.85, 0.62, h, CH, CH + 0.9); ctx.occupy(x, z, 1.0); }
+        else { const pl = r.pick(P.planters); ctx.place(pl, x, CH, z, h); ctx.box(x, z, 1.5, 0.62, h, CH, CH + 0.6); ctx.occupy(x, z, 0.9); }
+      }
+    }
+  }
+
   // ---- outside the shops: cafe barriers and sandwich boards ------------------------------------
   let lotN = 0;
   for (const lot of L.lots) {

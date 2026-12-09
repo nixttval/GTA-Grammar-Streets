@@ -142,7 +142,7 @@ addLot({ id: 'twenty_ts', block: 'C1', minX: 15, maxX: 64, minZ: -239, maxZ: zS(
   signs: [{ f: 'W', y0: 5.5, y1: 38 }, { f: 'S', y0: 6, y1: 38, u0: 0, u1: 40 }] });
 addLot({ id: 'palace', block: 'C2', minX: 15, maxX: 78, minZ: zN('C2'), maxZ: -158, fronts: ['W', 'N'], floors: 10, style: 'glass_curtain', tower: T(177, 'glass', 5),
   signs: [{ f: 'W', y0: 5.5, y1: 42 }, { f: 'N', y0: 6, y1: 40, u0: -34, u1: -0.01 }] });
-addLot({ id: 'nvidia_store', block: 'C2', minX: 15, maxX: 39, minZ: -158, maxZ: zS('C2'), fronts: ['W', 'S'], floors: 2, custom: 'nvidia', groundFloor: 'custom', sign: 'NVIDIA',
+addLot({ id: 'nvidia_store', block: 'C2', minX: 15, maxX: 39, minZ: -158, maxZ: zS('C2'), fronts: ['W', 'S'], floors: 2, custom: 'nvidia', groundFloor: 'custom', sign: 'VOLTEX',
   // one very large screen stands on the roof and runs round the corner (src/world/billboards draws it; kind 'nvidia' is the store's own artwork)
   signs: [{ f: 'W', y0: 9.7, y1: 27.5, whole: true, kind: 'nvidia', own: 'nvidia' }, { f: 'S', y0: 9.7, y1: 27.5, whole: true, kind: 'nvidia', own: 'nvidia' }] });
 addLot({ id: 'equity', block: 'C2', minX: 39, maxX: 78, minZ: -158, maxZ: zS('C2'), fronts: ['S', 'W'], floors: 12, style: 'stone_office', tower: T(57, 'masonry', 2),
@@ -415,6 +415,7 @@ export const level = {
   variety: true,                        // every building is its own version of its archetype (window height, sills, bars, lit rooms)
   plainPoles: true,                     // nor overhead wires or banners on its lamp posts
   propZone: { minX: -165, maxX: 165, minZ: -292, maxZ: 302 },   // street furniture and litter: the square and a block round it
+  plazaPaving: true,                    // the Broadway plazas get their own pale paving and street furniture (src/world/street, src/world/props)
   leanMirror: true,                     // the road, what lies flat on it and small furniture are left out of the road's mirror pass
   streets, blocks, alleys, lots, intersections, spawn, parked, shots, store,
   anchors, plazas, redSteps, peds, traffic, life, screens, cameos,
