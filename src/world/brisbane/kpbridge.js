@@ -84,7 +84,7 @@ export function makePath(P) {
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export { smooth };
 
-const WHITE = 0xe8e8e4, WHITE2 = 0xd8d9d6, GOLD = 0xc8a060, CONC = 0xc9c9c4, DECKTOP = 0xb4b4b0, YEL = 0xd8a830, GLASS = 0x86a9b4, TIMBER = 0xb98a4a, STAY = 0xcfd2d6, PAD = 0x9c9c98;
+const WHITE = 0xe8e8e4, WHITE2 = 0xd8d9d6, GOLD = 0xc8a060, CONC = 0xc9c9c4, DECKTOP = 0xb4b4b0, YEL = 0xd8a830, GLASS = 0xa9bfc4, TIMBER = 0xb98a4a, STAY = 0xcfd2d6, PAD = 0x9c9c98;
 const PLAYABLE_X = 1176;   // colliders stop where the 400 m barrier boxes begin (x 1174.14)
 
 export function buildKPBridge(G, L, group) {
