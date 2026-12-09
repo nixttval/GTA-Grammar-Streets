@@ -2353,7 +2353,7 @@ const plantBox = (M, key, ring, holes, F, cu, cv, du, dv, y0, h) => {
 };
 function qag(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const conc = KEYS.render('#d4ccb8'), conc2 = KEYS.render('#b3ab97'), dk = KEYS.dark, green = KEYS.copper('#566b3c'), roofK = KEYS.stone('#c9c2b0'), steel = KEYS.iron('#5a5e62');
+  const conc = KEYS.render('#d4c8ac'), conc2 = KEYS.render('#b3a98e'), dk = KEYS.dark, green = KEYS.copper('#566b3c'), roofK = KEYS.stone('#c9c2b0'), steel = KEYS.iron('#5a5e62');
   for (const b of byId.get(7698202) || []) {
     ids.add(b.id);
     const R = b.ring, Hs = b.holes || [], qm = (byId.get(18157403) || [])[0], YT = 21.5;
@@ -2389,8 +2389,8 @@ function qag(L, byId) {
         stairE(M, conc2, e, 6.5, 20.5, yL, G, 12, 0.36);
         slotE(M, dk, e, 8.5, 18.5, yL + 0.1, yL + 5.2, 0.1);
         for (const s of [8.2, 13.5, 18.8]) M.box(conc, ef(e, s, 0.4), -0.3, 0.3, -0.3, 0.3, yL, yL + 5.4, { top: false });
-        const fS = ef(e, 13, 1.8); M.box(conc, fS, -7.5, 7.5, -2.2, 2.2, yL + 5.4, yL + 6.2);   // canopy slab
-        M.box(conc, ef(e, 13, 1.4), -9, 9, -1.4, 1.4, YT - 0.2, YT + 3.4);                       // sign block [S: 'ART GALLERY' band, no lettering]
+        const fS = ef(e, 13, 1.8); M.box(conc, fS, -7.5, 7.5, -2.2, 2.2, yL + 5.4, yL + 6.2, { bottom: true });   // canopy slab
+        M.box(conc, ef(e, 13, 1.4), -9, 9, -1.4, 1.4, YT - 0.2, YT + 3.4, { bottom: true });                       // sign block [S: 'ART GALLERY' band, no lettering]
         slotE(M, dk, e, 5, 21, YT + 0.8, YT + 2.4, 2.84);
       }
     }
@@ -2408,7 +2408,7 @@ function qag(L, byId) {
 
 function qmuseum(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const conc = KEYS.render('#c4bcaa'), conc2 = KEYS.render('#a39b89'), dk = KEYS.dark, roofK = KEYS.stone('#b9b2a2'), fin = KEYS.iron('#a5a9ab'), canopy = KEYS.iron('#4a4e52');
+  const conc = KEYS.render('#c4b9a0'), conc2 = KEYS.render('#a39982'), dk = KEYS.dark, roofK = KEYS.stone('#b9b2a2'), fin = KEYS.iron('#a5a9ab'), canopy = KEYS.iron('#4a4e52'), steel = KEYS.iron('#6a6e72');
   const tint = 'glass_window|0x80b8a0', YT = 27.5, YQ = 21.5;
   for (const b of byId.get(18157403) || []) {
     ids.add(b.id);
@@ -2430,7 +2430,9 @@ function qmuseum(L, byId) {
         stairE(M, KEYS.stone('#cfc8b8'), e, 5, e.l + 1, yL + 2.2, G, 12, 0.42);
         const sc = 0.66 * e.l, fb = ef(e, sc, 0);
         M.box(tint, fb, -6.25, 6.25, 0, 4.2, yL + 2.2, yL + 10.2, { top: false });                    // glass entrance box [I: 12.5 m wide, 2 storeys]
-        M.box(canopy, ef(e, sc, 0), -7.5, 7.5, 0, 6.5, yL + 10.2, yL + 10.9);                           // cantilevered canopy
+        M.box(canopy, ef(e, sc, 0), -7.5, 7.5, 0, 6.5, yL + 10.2, yL + 10.9, { bottom: true });
+        for (let q = 0; q <= 8; q++) M.box(steel, ef(e, sc - 6.25 + q * 12.5 / 8, 4.25), -0.07, 0.07, -0.07, 0.07, yL + 2.2, yL + 10.2, { top: false });   // glazing mullions
+        M.box(steel, ef(e, sc, 4.25), -6.3, 6.3, -0.1, 0.1, yL + 6.1, yL + 6.4);                           // cantilevered canopy
         M.box(fin, ef(e, Math.min(e.l - 1, sc + 7.6), 0), -0.9, 0.9, 0, 4.4, yL + 2.2, yL + 15.5);    // grey cladding fin [S Queensland_Museum.jpg]
       } else {
         const rows = [[YT - 4.6, YT - 2.8], [YT - 9.3, YT - 7.5]];
