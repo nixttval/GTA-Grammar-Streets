@@ -960,13 +960,15 @@ function bandEdge(M, key, e, y, h, d) {
 }
 function treasury(L, byId) {
   const M = meshSet(), ids = new Set(), roof = KEYS.iron('#55585a'), por = KEYS.granite('#8a7d78'), inside = KEYS.render('#b3a688'), shade = KEYS.stone('#6e6556');
+  // the drawn ground (terrain + the surface lift): the level's own groundY; an export level without it gets the same sum
+  const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const ST = {
     1: { wall: KEYS.stone('#cdbf9f'), base: KEYS.stone('#c2b392'), trim: KEYS.stone('#ddd0b3') },    // Highfields (stages 1/2)
     3: { wall: KEYS.stone('#dcc597'), base: KEYS.stone('#cfb98a'), trim: KEYS.stone('#e6d7b0') },    // Helidon (stage 3)
   };
   for (const b of byId.get(7772386) || []) {
     ids.add(b.id);
-    const E = edgesOf(b.ring), y0 = b.y0, gY = (p) => L.groundY(p[0], p[1]);
+    const E = edgesOf(b.ring), y0 = b.y0, gY = (p) => gnd(p[0], p[1]);
     const extreme = (f) => b.ring.reduce((m, p) => (f(p) > f(m) ? p : m), b.ring[0]);
     const EC = extreme((p) => p[0]), WC = extreme((p) => -p[0]), SC = extreme((p) => p[1]), NC = extreme((p) => -p[1]);
     // which stone: William / Elizabeth faces and the first ~58 m of George from the east corner are stage 1/2, the rest stage 3
@@ -1035,7 +1037,7 @@ function treasury(L, byId) {
     const BAY = 4.2, TH = 8.4, DEP = 3.2, PIER = 1.2, N = 6;
     for (const [e, dir] of mains) {
       const { F: Fe, flip } = efl(e), l = e.l, mid = l / 2, nrm = [Fe.v[0], 0, Fe.v[1]];
-      const gmin = Math.min(...[0, 0.5, 1].map((k) => L.groundY(...Fe.w(l * k, 1)))) - 0.6, stg = (u) => ST[stageOf(e, flip ? l - u : u)];
+      const gmin = Math.min(...[0, 0.5, 1].map((k) => gnd(...Fe.w(l * k, 1)))) - 0.6, stg = (u) => ST[stageOf(e, flip ? l - u : u)];
       const P = (u, v, y) => { const q = Fe.w(u, v); return [q[0], y, q[1]]; };
       for (const [r0, r1] of [[PIER / 2, mid - TH], [mid + TH, l - PIER / 2]]) {
         const nb = Math.max(1, Math.round((r1 - r0) / BAY)), bw = (r1 - r0) / nb, hw = (bw - PIER) / 2, S = stg((r0 + r1) / 2);
@@ -1059,7 +1061,7 @@ function treasury(L, byId) {
         }
       }
       // central tower (one storey higher than the main block)
-      const mp = Fe.w(mid, 0), Ft = frame(mp, [Fe.v[1], -Fe.v[0]]), nw = dir === D_NW, rise = nw ? 3.6 : 2.6, T = 2.4, S = stg(mid), yt = y0 + 19.5, pt0 = Math.max(gmin + 0.4, Math.min(y0 + 0.9, L.groundY(...Ft.w(0, T)) + 0.8));
+      const mp = Fe.w(mid, 0), Ft = frame(mp, [Fe.v[1], -Fe.v[0]]), nw = dir === D_NW, rise = nw ? 3.6 : 2.6, T = 2.4, S = stg(mid), yt = y0 + 19.5, pt0 = Math.max(gmin + 0.4, Math.min(y0 + 0.9, gnd(...Ft.w(0, T)) + 0.8));
       M.box(por, Ft, -TH - 0.05, TH + 0.05, -2, T + 0.05, gmin, pt0, { top: false });
       M.box(S.base, Ft, -TH, TH, -2, T, pt0, y0 + 3.4, { top: false });
       M.box(S.wall, Ft, -TH, TH, -4, T, y0 + 3.4, yt, { top: false });
@@ -1075,7 +1077,7 @@ function treasury(L, byId) {
         }
       }
       if (nw) {   // the Queen St flight: granite steps across the three doorways
-        const g = L.groundY(...Ft.w(0, T + 3)), rs = y0 + 3.6 - g, n = Math.max(3, Math.min(14, Math.ceil(rs / 0.17)));
+        const g = gnd(...Ft.w(0, T + 3)), rs = y0 + 3.6 - g, n = Math.max(3, Math.min(14, Math.ceil(rs / 0.17)));
         for (let k = 0; k < n; k++) M.box(por, Ft, -6.8, 6.8, T, T + 0.45 * (n - k), g - 0.4, g + rs * (k + 1) / n);
       }
     }
