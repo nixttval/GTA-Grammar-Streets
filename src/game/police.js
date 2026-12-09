@@ -238,6 +238,7 @@ export function makePolice(G, world) {
       if (!u.bs || Math.hypot(v.pos.x - u.bs.x, v.pos.z - u.bs.z) > 5) u.bs = { x: v.pos.x, z: v.pos.z, t: 0 };
       else if ((u.bs.t += dt) > 8 && Math.hypot(v.pos.x - pl.pos.x, v.pos.z - pl.pos.z) > 60 && !G.collision.lineOfSight({ x: v.pos.x, y: up(v.pos.x, v.pos.z, 1.3), z: v.pos.z }, { x: pl.pos.x, y: up(pl.pos.x, pl.pos.z, 1.3), z: pl.pos.z })) { removeUnit(u); pinned++; return; }
     }
+    if (u.uturn && (u.dismounted || w.level === 0 || u.state === 'leave')) u.uturn = null;   // (a manoeuvre never outlives driving)
     u.sirenLoop?.setPos(v.pos);
     if (w.level === 0) {
       // Stand down: lights off, drift away, disappear once out of the way.

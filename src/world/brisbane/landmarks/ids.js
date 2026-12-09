@@ -19,6 +19,7 @@ export const HERO_IDS = new Set([
   146577878,    // Albert Street Uniting Church
   23731495, 1460165987, 1460165999,   // Nepal Peace Pagoda and its two side pavilions (southbank.js builds them; collision walls stay)
   141298955,    // Brisbane Arcade (Queen St Mall / Adelaide St fronts; the Shrine and Anzac Square planting are node-sited sites without OSM ids)
+  18377129, 1267671508, 1267671509,   // Queen's Wharf podium parts (casino / Leisure Deck, west terraced podium, south riverfront podium): qwharf.js draws them; collision walls stay
 ]);
 
 // the Shrine of Remembrance's terrace (heroes.js anzacShrine): centre = OSM memorial node 1548316448, u along (0.755,-0.656),

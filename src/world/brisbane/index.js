@@ -35,6 +35,7 @@ import { buildKGSquare } from './kgsquare.js';
 import { buildStoryBridge } from './storybridge.js';
 import { buildSouthBank } from './southbank.js';
 import { buildNBBridge } from './nbbridge.js';
+import { buildQWharf } from './qwharf.js';
 import { inShrine } from './landmarks/ids.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
@@ -86,10 +87,10 @@ export async function create(G) {
     const cov = (i, j) => coverAt(x0 + (i + 0.5) * s, z0 + (j + 0.5) * s);
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
       let c = cov(i, j); const a = V(i, j), b = V(i + 1, j), cc = V(i + 1, j + 1), d = V(i, j + 1);
-      if (c === 1 || c === 5) { // steep natural ground (river banks, cliffs): bare earth, a shaded band before it, not sunlit lawn
+      if (c === 1 || c === 5) { // steep natural ground (river banks, cliffs): bare rock/gravel, a shaded band before it, not sunlit lawn
         const ya = pos[a * 3 + 1], yb = pos[b * 3 + 1], yc = pos[cc * 3 + 1], yd = pos[d * 3 + 1];
         const sl = Math.hypot(yb + yc - ya - yd, yd + yc - ya - yb) / (2 * s);
-        if (sl > 1.0) c = 2; else if (sl > 0.65 && c === 1) c = 5;
+        if (sl > 1.0) c = 3; else if (sl > 0.65 && c === 1) c = 5;
       }
       if ((i + j) & 1) idx[c].push(a, d, b, b, d, cc); else idx[c].push(a, d, cc, a, cc, b);
     }
@@ -373,6 +374,10 @@ export async function create(G) {
   let nbbridge = null;
   try { nbbridge = buildNBBridge(G, L, group); } catch (err) { console.warn('[bne nbbridge] ' + (err && err.stack || err)); }
   timed('nbbridge');
+  // Queen's Wharf Brisbane: Sky Deck, T2/T3 curved towers, leisure deck + terrace, T1 crown (qwharf.js)
+  let qwharf = null;
+  try { qwharf = buildQWharf(G, L, group); } catch (err) { console.warn('[bne qwharf] ' + (err && err.stack || err)); }
+  timed('qwharf');
 
   // ---- the edge of the map: tall invisible walls (the hills go on beyond it) ----------------------------------
   {
@@ -391,8 +396,8 @@ export async function create(G) {
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, street: street.stats, buildings: bres.stats },
+    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, qwharf,
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, qwharf: qwharf?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
