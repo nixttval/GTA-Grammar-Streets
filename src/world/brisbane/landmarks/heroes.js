@@ -1802,6 +1802,164 @@ function dpiBuilding(L, byId) {
   return { key: 'dpi_building', name: 'Department of Primary Industries Building (National Trust House)', ids, M };
 }
 
+// ---- 22. Old Government House (Charles Tiffin, 1860-62; OSM 361550693; QHR 600118). Hand-placed on the OSM ring in a local
+// frame (u = bearing 49 deg NE, v = bearing 139 deg SE) whose origin is ring vertex 27. The FRONT is the SE face (ring edges
+// 27-31, v = 0..5.1): proved by matching the footprint to the Commons "Front facade view" photo, a symmetric face with a
+// central projecting portico between two arcaded runs; the two bows sit on the NE (garden) and SW flanks, the stepped
+// service wings on the NW. [S] sourced (photos, Wikipedia, ring) / [I] inferred.
+//   [S] two storeys, sandstone, 3-bay round-arched ground arcades with an upper verandah either side of the portico,
+//   [S] flat-roofed 4-support portico (2 piers + 2 columns) with an arched door, pedimented upper block with 3 louvred windows,
+//   [S] two semicircular bows with a ground Ionic colonnade, upper balcony on posts and a conical-hip metal cap,
+//   [S] low hipped metal roofs, tall plain chimney stacks; [I] stack positions, storey heights, the courtyard filled in.
+function oldGovHouse(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const sand = KEYS.stone('#d4bf9b'), trim = KEYS.stone('#e7dcc4'), roof = KEYS.iron('#6a7476'), dark = KEYS.dark, glass = KEYS.glass, ci = KEYS.castIron, plinth = KEYS.stone('#a99573');
+  for (const b of byId.get(361550693) || []) {
+    ids.add(b.id);
+    const R = b.ring, F = frame(R[27], norm2([Math.sin(49 * Math.PI / 180), -Math.cos(49 * Math.PI / 180)])), W = (u, v) => F.w(u, v);
+    const yF = b.y0 - 0.2, Y = (k) => yF + k;
+    const EV = 10.0, EV_REAR = 9.0, EV_TAIL = 6.6, EV_BOW = 9.4;   // eave heights above the floor
+    const loc = R.map((p) => F.l(p[0], p[1]));
+    // wall plan (local u,v): the ring with the four arcade runs cut back 2.8 m (the verandah stands on the ring line) and the portico removed
+    const D = 2.8, plan = [];
+    loc.forEach(([u, v], i) => {
+      if (i === 26) plan.push([D, -10.4]);
+      else if (i === 27) plan.push([D, -D], [10.6, -D]);
+      else if (i === 29 || i === 30) { /* portico: separate */ }
+      else if (i === 31) plan.push([18.1, 0], [18.1, -D], [26.4, -D], [26.4, -15.3]);
+      else if (i === 32) { /* NE run: replaced above */ }
+      else if (i === 43) plan.push([u, v], [27.0, -22.6], [27.0, -38.2]);   // the NE arcade NW of bow B (Brisbane_03 "side view")
+      else if ((i >= 14 && i <= 20) || (i >= 35 && i <= 41)) { const c = i < 30 ? [-2.1, -18.15] : [30.9, -18.95], k = 2.35 / 3.65; plan.push([c[0] + (u - c[0]) * k, c[1] + (v - c[1]) * k]); }   // bow walls pulled back behind the colonnade
+      else if (i === 28) plan.push([10.6, -D], [10.6, 0]);
+      else plan.push([u, v]);
+    });
+    // i==28 pushes (10.6,-D) again after i==27 did: drop exact repeats
+    const pl = plan.filter((p, i) => { const q = plan[(i + plan.length - 1) % plan.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.05; });
+    const wr = pl.map((p) => W(p[0], p[1]));
+    const E = edgesOf(wr);
+    const eaveAt = (u, v) => {
+      if (v < -44.1) return EV_TAIL;
+      if (v < -38.3) return EV_REAR;
+      if ((u < -0.4 || u > 30.0) && v < -14.2 && v > -22.9) return EV_BOW;
+      return EV;
+    };
+    const gmin = (e) => Math.min(G(e.a[0], e.a[1]), G(e.b[0], e.b[1]), G((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2));
+    // walls: plinth to yF, sandstone above, per edge with its eave
+    for (const e of E) {
+      const [lu, lv] = F.l((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2), ye = Y(eaveAt(lu, lv)), g = gmin(e) - 0.5, n = [e.n[0], 0, e.n[1]];
+      const P = (p, y) => [p[0], y, p[1]];
+      if (g < yF - 0.05) M.quad(plinth, P(e.a, g), P(e.b, g), P(e.b, yF), P(e.a, yF), n);
+      M.quad(sand, P(e.a, Math.max(g, yF)), P(e.b, Math.max(g, yF)), P(e.b, ye), P(e.a, ye), n);
+      if (e.l > 1.2) { bandEdge(M, trim, e, yF - 0.05, 0.28, 0.1); bandEdge(M, trim, e, ye - 0.5, 0.5, 0.25); if (ye > Y(8)) bandEdge(M, trim, e, Y(5.0), 0.3, 0.1); }
+    }
+    // arcade ends left open where an arcade run meets a wing: closed by the wall plan's end returns; fill the SW arcade's open v = -D end
+    // ---- windows on the plain walls (not the bows, not the arcade back walls: those follow their bays below)
+    const inBow = (u, v) => (u < -0.4 || u > 30.0) && v < -14.2 && v > -22.9;
+    const arcadeBack = (e) => { const [u, v] = F.l((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2); return (Math.abs(v + D) < 0.1 && e.l > 3) || ((Math.abs(u - D) < 0.1 && v > -10.5 && v < 0) || (Math.abs(u - 26.4) < 0.1 && v < -D && v > -15.4) || (Math.abs(u - 27.0) < 0.1 && v < -22.5 && v > -38.3)) && e.l > 3; };
+    const win = (e, s, yBot, h, wd = 1.0) => {
+      const P0 = [e.a[0] + e.t[0] * s, yBot, e.a[1] + e.t[1] * s];
+      if (yBot < G(P0[0] + e.n[0], P0[2] + e.n[1]) + 0.2 - 0.3) return;
+      M.arch(trim, [P0[0], yBot - 0.12, P0[2]], e.t, e.n, wd + 0.5, h + 0.2, 'flat', 0.03); M.arch(glass, P0, e.t, e.n, wd, h, 'flat', 0.07);
+      for (const sg of [-1, 1]) M.arch(dark, [P0[0] + e.t[0] * sg * (wd / 2 + 0.17), yBot, P0[2] + e.t[1] * sg * (wd / 2 + 0.17)], e.t, e.n, 0.3, h, 'flat', 0.09);   // shutters
+    };
+    for (const e of E) {
+      if (e.l < 2.4 || arcadeBack(e)) continue;
+      const [lu, lv] = F.l((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2); if (inBow(lu, lv) && e.l < 2.2) continue;
+      const ye = eaveAt(lu, lv), nb = Math.max(1, Math.floor(e.l / 3.2)), pitch = e.l / nb;
+      for (let i = 0; i < nb; i++) { const s = (i + 0.5) * pitch; win(e, s, Y(0.9), 2.6); if (ye > 8) win(e, s, Y(5.7), 2.6); }
+    }
+    // ---- arcade runs: piers on the ring line, a round-arched ground arcade, an upper verandah behind slim posts
+    const run = (o, nl, len) => {
+      const tl = [nl[1], -nl[0]], tw = norm2([F.u[0] * tl[0] + F.v[0] * tl[1], F.u[1] * tl[0] + F.v[1] * tl[1]]), nw = [-tw[1], tw[0]];
+      const O = (s, d) => W(o[0] + tl[0] * s + nl[0] * d, o[1] + tl[1] * s + nl[1] * d), nb = Math.max(2, Math.round(len / 3.45)), bw = len / nb, Fm = (s) => frame(O(s, 0), tw);
+      const gl = Math.min(...[0, len / 2, len].map((s) => { const p = O(s, 0.4); return G(p[0], p[1]); })) - 0.5;
+      const ysp = Y(3.4), ytop = Y(5.0), pw = 0.42;
+      for (let i = 0; i <= nb; i++) {   // piers and the upper posts
+        const s = i * bw; M.box(sand, Fm(s), -pw, pw, -2 * pw, 0.02, gl, ysp); M.box(trim, Fm(s), -pw - 0.06, pw + 0.06, -2 * pw - 0.04, 0.06, ysp, ysp + 0.2);
+        M.box(ci, Fm(s), -0.1, 0.1, -0.3, -0.1, ytop + 0.35, Y(9.1));
+      }
+      M.box(plinth, Fm(len / 2), -len / 2, len / 2, -D, 0.05, gl, yF);   // the arcade floor (on a raised podium)
+      M.box(trim, Fm(len / 2), -len / 2 - 0.1, len / 2 + 0.1, -D, 0.2, ytop, ytop + 0.35);   // floor entablature / upper verandah deck
+      M.box(ci, Fm(len / 2), -len / 2, len / 2, -0.2, -0.12, ytop + 0.35, ytop + 0.45); M.box(ci, Fm(len / 2), -len / 2, len / 2, -0.2, -0.12, ytop + 1.25, ytop + 1.35);
+      { const a = O(0, -0.14), c3 = O(len, -0.14); M.quad(ci, [a[0], ytop + 0.45, a[1]], [c3[0], ytop + 0.45, c3[1]], [c3[0], ytop + 1.25, c3[1]], [a[0], ytop + 1.25, a[1]], [nw[0], 0, nw[1]]); M.quad(ci, [a[0], ytop + 0.45, a[1]], [c3[0], ytop + 0.45, c3[1]], [c3[0], ytop + 1.25, c3[1]], [a[0], ytop + 1.25, a[1]], [-nw[0], 0, -nw[1]]); }
+      for (let i = 0; i < nb; i++) {
+        const sm = (i + 0.5) * bw, a = i * bw + pw, c2 = (i + 1) * bw - pw, hw = (c2 - a) / 2, yc = ysp + hw;
+        // spandrels over the round head, on the pier plane
+        const Pp = (s, y) => { const p = O(s, 0.0); return [p[0], y, p[1]]; };
+        for (const sg of [-1, 1]) {
+          const edge = sg < 0 ? a : c2, pts = [Pp(edge, ytop), Pp(edge, ysp)];
+          for (let k = 1; k <= 4; k++) { const th = k / 4 * Math.PI / 2; pts.push(Pp(sm + sg * Math.cos(th) * hw, ysp + Math.sin(th) * hw)); }
+          pts.push(Pp(sm, ytop)); M.fan(sand, pts, [nw[0], 0, nw[1]]);
+        }
+        // the recess: doorway below, window above, on the back wall
+        const Bk = O(sm, -D + 0.02), b0 = [Bk[0], yF, Bk[1]], bu = [Bk[0], Y(5.7), Bk[1]];
+        M.arch(trim, b0, tw, nw, 1.9, 3.4, 'round', 0.02); M.arch(dark, b0, tw, nw, 1.4, 3.1, 'round', 0.06);
+        M.arch(trim, [bu[0], bu[1] - 0.12, bu[2]], tw, nw, 1.5, 2.7, 'flat', 0.02); M.arch(glass, bu, tw, nw, 1.0, 2.5, 'flat', 0.06);
+      }
+      // verandah roof: a low skillion over the upper floor from the back wall to the ring line
+      const A = O(0, -D), B2 = O(len, -D), A2 = O(0, 0.5), B3 = O(len, 0.5);
+      M.quad(roof, [A[0], Y(9.7), A[1]], [B2[0], Y(9.7), B2[1]], [B3[0], Y(9.0), B3[1]], [A2[0], Y(9.0), A2[1]], [nw[0] * 0.2, 1, nw[1] * 0.2]);
+      M.quad(roof, [A[0], Y(9.7), A[1]], [B2[0], Y(9.7), B2[1]], [B3[0], Y(9.0), B3[1]], [A2[0], Y(9.0), A2[1]], [-nw[0] * 0.2, -1, -nw[1] * 0.2]);   // soffit
+      M.quad(trim, [A2[0], Y(9.0), A2[1]], [B3[0], Y(9.0), B3[1]], [B3[0], Y(8.7), B3[1]], [A2[0], Y(8.7), A2[1]], [nw[0], 0, nw[1]]);
+    };
+    run([0, 0], [0, 1], 10.6); run([18.1, 0], [0, 1], 11.1); run([0, -10.4], [-1, 0], 10.4); run([29.2, 0], [1, 0], 15.3); run([29.8, -22.6], [1, 0], 15.6);
+    // the SW and NE arcade ends open to the verandah; close the arcade cells with a stone return at the front corners and the wing ends
+    // ---- portico: 4 supports (2 piers, 2 columns), arched door and side lights, flat roof with a parapet, steps
+    {
+      const Fp = frame(W(14.35, 0), F.u), pw = 3.75, gl = Math.min(...[[-pw, 5.1], [pw, 5.1], [0, 5.1]].map(([a, d]) => G(...Fp.w(a, d)))) - 0.5, yt = Y(5.0);
+      for (const sx of [-3.4, 3.4]) M.box(sand, Fp, sx - 0.5, sx + 0.5, 4.4, 5.1, gl, yt - 0.7);
+      for (const sx of [-1.25, 1.25]) { M.cylinder(sand, ...Fp.w(sx, 4.75), 0.36, 0.3, gl, yt - 0.7, 10, false); M.box(trim, Fp, sx - 0.55, sx + 0.55, 4.2, 5.3, yt - 0.7, yt - 0.5); }
+      for (const sx of [-3.4, 3.4]) M.box(trim, Fp, sx - 0.62, sx + 0.62, 4.28, 5.2, yt - 0.7, yt - 0.5);
+      for (const sg of [-1, 1]) for (const dd of [0.45]) M.box(sand, Fp, sg * 3.4 - 0.4, sg * 3.4 + 0.4, dd - 0.4, dd + 0.4, gl, yt - 0.7);   // back piers against the wall
+      M.box(trim, Fp, -pw - 0.2, pw + 0.2, 0, 5.3, yt - 0.5, yt + 0.15);   // entablature and flat roof slab
+      M.box(sand, Fp, -pw - 0.1, pw + 0.1, 4.9, 5.2, yt + 0.15, yt + 1.0);   // front parapet
+      for (const sg of [-1, 1]) M.box(sand, Fp, sg * (pw + 0.1) - (sg > 0 ? 0.3 : 0), sg * (pw + 0.1) + (sg < 0 ? 0.3 : 0), 0, 5.2, yt + 0.15, yt + 1.0);
+      const wp = Fp.w(0, 0.03), wn = [F.v[0], F.v[1]];
+      M.arch(trim, [wp[0], yF, wp[1]], F.u, wn, 2.6, 4.0, 'round', 0.02); M.arch(dark, [wp[0], yF, wp[1]], F.u, wn, 2.0, 3.6, 'round', 0.06);
+      for (const sg of [-1, 1]) { const q = Fp.w(sg * 2.15, 0.03); M.arch(trim, [q[0], yF, q[1]], F.u, wn, 1.1, 3.0, 'round', 0.02); M.arch(glass, [q[0], yF, q[1]], F.u, wn, 0.8, 2.7, 'round', 0.06); }
+      M.box(plinth, Fp, -pw - 0.2, pw + 0.2, 0, 5.3, gl, yF);   // portico floor
+      for (let k = 0; k < 7; k++) { const g = G(...Fp.w(0, 5.3 + k * 0.4)); if (yF - 0.24 * k < g + 0.05) break; M.box(plinth, Fp, -pw - 0.4 - k * 0.2, pw + 0.4 + k * 0.2, 5.1, 5.5 + k * 0.4, g - 0.3, yF - 0.24 * k - 0.0); }
+      // upper pedimented block: three louvred windows, a pediment on the front plane
+      const Fb = frame(W(14.35, 0), F.u), hw = 3.75;
+      M.box(sand, Fb, -hw, hw, -D, 0, Y(5.0), Y(EV));
+      pediment(M, roof, sand, trim, Fb, hw + 0.2, -D, 0.35, Y(EV), 1.9);
+      for (const sx of [-2.2, 0, 2.2]) { const q = Fb.w(sx, 0.02); M.arch(trim, [q[0], Y(5.6), q[1]], F.u, wn, 1.3, 3.0, 'flat', 0.02); M.arch(dark, [q[0], Y(5.7), q[1]], F.u, wn, 0.95, 2.7, 'flat', 0.06); }
+    }
+    // ---- the two bows: ground Ionic colonnade, balcony rail on slim posts, conical-hip metal cap
+    const bow = (cu, cv, r, face) => {
+      const C = W(cu, cv), n = 9;
+      for (let i = 0; i < n; i++) {
+        const th = (i / (n - 1) - 0.5) * Math.PI, dl = [Math.cos(th) * face, Math.sin(th)], dw = [F.u[0] * dl[0] + F.v[0] * dl[1], F.u[1] * dl[0] + F.v[1] * dl[1]], P = [C[0] + dw[0] * (r + 0.4), C[1] + dw[1] * (r + 0.4)], g = G(P[0], P[1]);
+        M.cylinder(sand, P[0], P[1], 0.3, 0.26, Math.max(g - 0.4, yF - 0.6), Y(4.4), 8, false); M.box(trim, frame(P, F.u), -0.4, 0.4, -0.4, 0.4, Y(4.4), Y(5.0));
+        M.cylinder(ci, P[0], P[1], 0.07, 0.07, Y(5.0), Y(8.9), 4, false);
+      }
+      const arc = (rr, y0, y1, key, k = 14) => { for (let i = 0; i < k; i++) { const t0 = (i / k - 0.5) * Math.PI, t1 = ((i + 1) / k - 0.5) * Math.PI, p = (t, y) => { const dl = [Math.cos(t) * face, Math.sin(t)]; return [C[0] + (F.u[0] * dl[0] + F.v[0] * dl[1]) * rr, y, C[1] + (F.u[1] * dl[0] + F.v[1] * dl[1]) * rr]; }, tm = (t0 + t1) / 2, dl = [Math.cos(tm) * face, Math.sin(tm)]; M.quad(key, p(t0, y0), p(t1, y0), p(t1, y1), p(t0, y1), [F.u[0] * dl[0] + F.v[0] * dl[1], 0, F.u[1] * dl[0] + F.v[1] * dl[1]]); } };
+      { const k = 14, pt = (rr, t, y) => { const dl = [Math.cos(t) * face, Math.sin(t)]; return [C[0] + (F.u[0] * dl[0] + F.v[0] * dl[1]) * rr, y, C[1] + (F.u[1] * dl[0] + F.v[1] * dl[1]) * rr]; };
+        for (let i = 0; i < k; i++) { const t0 = (i / k - 0.5) * Math.PI, t1 = ((i + 1) / k - 0.5) * Math.PI;
+          M.quad(plinth, pt(2.35, t0, Y(5.0)), pt(2.35, t1, Y(5.0)), pt(r + 0.55, t1, Y(5.0)), pt(r + 0.55, t0, Y(5.0)), [0, -1, 0]); M.quad(plinth, pt(2.35, t0, Y(5.45)), pt(2.35, t1, Y(5.45)), pt(r + 0.55, t1, Y(5.45)), pt(r + 0.55, t0, Y(5.45)), [0, 1, 0]);
+          M.tri(plinth, [C[0], yF, C[1]], pt(r + 0.45, t0, yF), pt(r + 0.45, t1, yF), [0, 1, 0]); }   // ground-floor apron
+        arc(r + 0.45, Math.min(...[0, 1, 2, 3, 4].map((q) => { const p = pt(r + 0.45, (q / 4 - 0.5) * Math.PI, 0); return G(p[0], p[2]); })) - 0.5, yF, plinth); }
+      arc(r + 0.55, Y(5.0), Y(5.45), trim); arc(r + 0.5, Y(5.45), Y(6.4), ci); arc(r + 0.5, Y(8.9), Y(9.3), trim);
+      M.cylinder(roof, C[0], C[1], r + 1.0, 0.2, Y(9.3), Y(11.5), 12, false);
+    };
+    bow(-2.1, -18.15, 3.65, -1); bow(30.9, -18.95, 3.65, 1);
+    for (const sg of [-1, 1]) { const q = W(36.2, -18.95 + sg * 2.5), g = G(q[0], q[1]); M.cylinder(sand, q[0], q[1], 0.4, 0.36, g - 0.2, g + 0.85, 8, true); }   // the two stone spheres at the NE bow steps [S: photos 2, 4]
+    // ---- roofs: hips on each range (eaves above the walls)
+    const hip = (u0, u1, v0, v1, ye, rise, ov = 0.45) => M.hip(roof, F, u0, u1, v0, v1, Y(ye), Y(ye + rise), ov);
+    hip(2.8, 26.4, -14.6, -D, EV, 2.3); hip(-2.1, 31.0, -22.9, -14.5, EV, 1.7); hip(0, 29.8, -38.2, -22.7, EV, 2.2); hip(0, 29.8, -44.2, -38.2, EV_REAR, 1.2); hip(5.2, 30.5, -50, -44.2, EV_TAIL, 1.5, 0.4);
+    // ---- chimneys: tall plain sandstone stacks [I positions]
+    for (const [u, v, h] of [[8, -8.7, 13.4], [21, -8.7, 13.4], [14.5, -18.8, 12.9], [6, -30, 12.4], [24, -30, 12.4], [14, -41, 11.2], [26, -47, 9.3]]) {
+      const Fc = frame(W(u, v), F.u); M.box(sand, Fc, -0.6, 0.6, -0.6, 0.6, Y(EV - 0.5), Y(h)); M.box(trim, Fc, -0.75, 0.75, -0.75, 0.75, Y(h), Y(h + 0.3));
+    }
+    { const P = (u, y) => { const q = W(u, -44.2); return [q[0], y, q[1]]; }; M.quad(sand, P(5.2, Y(EV_TAIL)), P(29.8, Y(EV_TAIL)), P(29.8, Y(EV_REAR)), P(5.2, Y(EV_REAR)), [-F.v[0], 0, -F.v[1]]);   // NW wall of the rear block above the low tail wing
+      for (let u = 8; u < 29; u += 4.2) { const q = W(u, -44.22); M.arch(trim, [q[0], Y(EV_TAIL) + 0.4, q[1]], F.u, [-F.v[0], -F.v[1]], 1.6, 1.9, 'flat', 0.03); M.arch(glass, [q[0], Y(EV_TAIL) + 0.5, q[1]], F.u, [-F.v[0], -F.v[1]], 1.1, 1.6, 'flat', 0.06); } }
+    // rear carriage entry: a round-arched opening on the NW end (edge 60) [S: "rear view" photo]
+    const e60 = E.reduce((best, e) => { const [lu, lv] = F.l((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2); return lv < -48 && e.l > (best ? best.l : 0) ? e : best; }, null);
+    if (e60) { const m = [(e60.a[0] + e60.b[0]) / 2, (e60.a[1] + e60.b[1]) / 2]; M.arch(trim, [m[0], yF, m[1]], e60.t, e60.n, 3.4, 4.3, 'round', 0.03); M.arch(dark, [m[0], yF, m[1]], e60.t, e60.n, 2.8, 3.9, 'round', 0.07); }
+  }
+  return { key: 'old_government_house', name: 'Old Government House (QUT Gardens Point)', ids, M };
+}
+
 // ---- 21. Queens Gardens (node-sited like the Shrine: no OSM ids; the map's park polygon, paths and trees stay): the Queen
 // Victoria statue (Brock replica, 1906) on its granite steps and sandstone pedestal with the 1915 Krupp gun behind it, the
 // T.J. Ryan statue (MacKennal, 1925), the lily pond, and cast-iron lamps along the diagonal path.
@@ -1857,7 +2015,7 @@ function queensGardens(L) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, queensGardens]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, queensGardens]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
