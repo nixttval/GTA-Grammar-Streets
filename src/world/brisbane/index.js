@@ -36,6 +36,7 @@ import { buildStoryBridge } from './storybridge.js';
 import { buildSouthBank } from './southbank.js';
 import { buildNBBridge } from './nbbridge.js';
 import { buildQWharf } from './qwharf.js';
+import { buildRomaSt } from './romast.js';
 import { inShrine } from './landmarks/ids.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
@@ -378,6 +379,10 @@ export async function create(G) {
   let qwharf = null;
   try { qwharf = buildQWharf(G, L, group); } catch (err) { console.warn('[bne qwharf] ' + (err && err.stack || err)); }
   timed('qwharf');
+  // Roma Street station precinct (romast.js)
+  let romast = null;
+  try { romast = buildRomaSt(G, L, group); } catch (err) { console.warn('[bne romast] ' + (err && err.stack || err)); }
+  timed('romast');
 
   // ---- the edge of the map: tall invisible walls (the hills go on beyond it) ----------------------------------
   {
@@ -396,8 +401,8 @@ export async function create(G) {
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, qwharf,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, qwharf: qwharf?.stats, street: street.stats, buildings: bres.stats },
+    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, qwharf, romast,
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, qwharf: qwharf?.stats, romast: romast?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
