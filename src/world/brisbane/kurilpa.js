@@ -93,12 +93,13 @@ export function buildKurilpa(G, L, group) {
   // ---- the polyline, resampled; arc length d (pts 0..30 = ramp loop, 30->31 = the straight river span, 31..39 = CBD curve) ----
   const P = path.pts, cum = [0];
   for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-  const TOT = cum[cum.length - 1], D_A = cum[30], D_B = cum[31];
+  const TOT = cum[cum.length - 1], D_A = cum[30], D_B = cum[31], SPAN0 = D_B - D_A;
   const at = (d) => { d = Math.max(0, Math.min(TOT, d)); let i = 1; while (i < P.length - 1 && cum[i] < d) i++; const t = (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), a = P[i - 1], b = P[i]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return { x: a[0] + dx * t, z: a[1] + dz * t, ux: dx / l, uz: dz / l }; };
-  const yS = gY(P[0][0], P[0][1]), yE = gY(P[39][0], P[39][1]), yB = Math.max(15.6, gY(P[31][0], P[31][1]) + 0.2);
-  const prof = [[0, yS + 0.04], [D_A, 9.0], [D_A + 100, 10.0], [D_A + 150, 11.5], [D_B - 33, 13.8], [D_B, yB], [TOT, Math.max(yE + 0.1, yB - 0.4)]];
+  const yS = gY(P[0][0], P[0][1]), yE = gY(P[39][0], P[39][1]), yB = gY(P[31][0], P[31][1]) + 0.2;
+  const yTop = Math.max(yE + 0.1, yB);
+  const prof = [[0, yS + 0.04], [D_A, 9.0], [D_B, 9.0 + (yTop - 9.0) * (SPAN0 / (TOT - D_A)) * 1.0], [TOT, yTop]];   // ramp up to RL 9, then one even climb to the high CBD bank (RL ~24 at Tank St)
   const deckY = (d) => { const p = at(d); return Math.max(lerpK(prof, d), gY(p.x, p.z) + 0.08 * (d < 3 || d > TOT - 3 ? 0 : 1)); };
-  const halfW = (d) => (d < D_A ? 2.1 : 3.25);       // ramp 4.2 m wide; the bridge 6.5 m between the handrails [S]
+  const halfW = (d) => (d < D_A ? 2.5 : 3.25);       // ramp 5 m wide; the bridge 6.5 m between the handrails [S]
   const DEPTH = 1.0;
   const frame = (d) => { const e = at(d), y = deckY(d), w = halfW(d); return { ...e, y, w, nx: -e.uz, nz: e.ux }; };   // (nx,nz) = left of travel
 
