@@ -1119,30 +1119,74 @@ function lands(L, byId) {
   return { key: 'lands_admin', name: 'Land Administration Building', ids, M };
 }
 
-// ---- 3. Customs House (1886-89): two-storey cream render on a stone base, Corinthian colonnades on the long sides,
-// a semicircular river end carrying the drum and the green copper dome
+// ---- 3. Customs House (1886-89, Charles McLay): two-storey cream render on a stone basement with round-arched windows, a
+// balustraded parapet round a low hipped corrugated-iron roof (the 1906 / 1940s roof; the original was flat), Corinthian
+// porticoes (two storeys, columns before a recessed iron-balustraded balcony) under pediments on the middle bay of each long
+// side and the Queen St (SW) end, and the semicircular river end carrying a low drum with small oculi and the verdigris copper
+// dome. No chimneys (removed 1947). [L27: QHR text via Wikipedia + the Commons river-facade photo; column count, pediment
+// rise and the drum height are read off that photo]
+function custBalus(M, key, e, s0, s1, d, y, h) {
+  if (s1 - s0 < 0.8) return;
+  const n = Math.max(1, Math.round((s1 - s0) / 0.95)), m = (s0 + s1) / 2, Fm = ef(e, m, d), hw = (s1 - s0) / 2;
+  M.box(key, Fm, -hw, hw, -0.14, 0.14, y, y + 0.25);
+  M.box(key, Fm, -hw, hw, -0.12, 0.12, y + h - 0.15, y + h);
+  for (let i = 0; i < n; i++) M.box(key, ef(e, s0 + (s1 - s0) * (i + 0.5) / n, d), -0.07, 0.07, -0.07, 0.07, y + 0.25, y + h - 0.15, { top: false });
+}
+// a two-storey Corinthian portico on edge e centred at s = sc: n columns at `pitch`, podium and balcony slab, iron balustrade
+// between the columns at the upper floor, entablature and a triangular pediment over it
+function custPortico(M, e, sc, o) {
+  const { n, pitch, d, y0, yb, top, wallK, baseK, ci } = o, half = (n - 1) * pitch / 2, Fm = ef(e, sc, 0);
+  colonnade(M, e, { pitch, d, r: o.r ?? 0.45, y0: y0 + 3.3, y1: y0 + 11.7, key: wallK, s0: sc - half, s1: sc + half, sides: 10 });
+  M.box(baseK, Fm, -half - 0.9, half + 0.9, 0, d + 0.5, yb, y0 + 3.3);                          // the stone podium (and steps' top)
+  M.box(wallK, Fm, -half - 0.8, half + 0.8, 0, d + 0.4, y0 + 7.15, y0 + 7.4);                   // upper balcony slab
+  for (const sg of [1, -1]) {                                                                   // cast-iron balustrade (both faces)
+    const P = (s, y) => eP(e, sc + s, d, y), nn = [e.n[0] * sg, 0, e.n[1] * sg];
+    M.quad(ci, P(-half, y0 + 7.4), P(half, y0 + 7.4), P(half, y0 + 8.4), P(-half, y0 + 8.4), nn);
+  }
+  M.box(wallK, Fm, -half - 0.7, half + 0.7, -0.05, d + 0.55, y0 + 11.7, top);                   // entablature
+  pediment(M, wallK, wallK, wallK, Fm, half + 0.6, -0.1, d + 0.65, top, o.rise);
+  M.box(baseK, Fm, -half * 0.45, half * 0.45, d + 0.4, d + 0.7, top + 0.25, top + o.rise * 0.6);   // the relief in the tympanum
+}
 function customs(L, byId) {
-  const M = meshSet(), ids = new Set(), wall = KEYS.render('#e2d3b2'), trim = KEYS.render('#efe6d2'), base0 = KEYS.stone('#a89677'), cop = KEYS.copper('#5e8c78'), roof = KEYS.iron('#8f969a');
+  const M = meshSet(), ids = new Set(), wall = KEYS.render('#e2d3b2'), trim = KEYS.render('#efe6d2'), base0 = KEYS.stone('#a89677'), cop = KEYS.copper('#6aa595'), roof = KEYS.iron('#8f969a');
   for (const b of byId.get(26253545) || []) {
     ids.add(b.id);
     const F = obbFrame(b.ring), E = edgesOf(b.ring), y0 = b.y0, top = y0 + 13, long = F.u;
     const side = (e) => e.l > 6 && Math.abs(e.n[0] * long[0] + e.n[1] * long[1]) < 0.4;
     M.wallRing(base0, b.ring, b.base, y0 + 3);
     M.wallRing(wall, b.ring, y0 + 3, top);
-    bandE(M, trim, E, y0 + 3, 0.3, 0.12, 2); bandE(M, trim, E, y0 + 7.4, 0.3, 0.1, 2); bandE(M, trim, E, top - 1.3, 1.3, 0.5, 0); bandE(M, trim, E, top, 0.2, 0.15, 0);
+    bandE(M, trim, E, y0 + 3, 0.3, 0.12, 2); bandE(M, trim, E, y0 + 7.4, 0.3, 0.1, 2); bandE(M, trim, E, top - 0.9, 0.9, 0.45, 0); bandE(M, trim, E, top, 0.2, 0.15, 0);
     windows(M, b.ring, { y0: y0 + 3.4, fh: 4.4, storeys: 2, glass: KEYS.dark, surround: trim, kind: 'flat', w: 1.6, h: 3.1, sill: 0.3, bay: 3.5, minEdge: 3.5, skip: (e) => !side(e) });
     windows(M, b.ring, { y0: y0 + 3.4, fh: 4.4, storeys: 2, glass: KEYS.glass, surround: trim, kind: 'round', w: 1.2, h: 2.8, sill: 0.4, bay: 3.2, minEdge: 3.2, skip: (e) => side(e) });
-    windows(M, b.ring, { y0: y0 - 0.5, fh: 2, storeys: 1, glass: KEYS.dark, kind: 'flat', w: 1.0, h: 1.3, sill: 0.4, bay: 3.5, minEdge: 3.5 });
-    for (const e of E) if (side(e)) colonnade(M, e, { pitch: 3.5, d: 0.9, r: 0.4, y0: y0 + 3.3, y1: y0 + 11.7, key: trim, s0: 1.0, s1: e.l - 1.0 });
+    windows(M, b.ring, { y0: y0 - 0.4, fh: 2, storeys: 1, glass: KEYS.dark, surround: base0, kind: 'round', w: 1.0, h: 1.7, sill: 0.4, bay: 3.5, minEdge: 3.5 });   // the basement's arched windows
+    // porticoes: the middle segment of each long side, and the SW (Queen St) end
+    const pc = new Map(), ci = KEYS.castIron, pk = { y0, yb: b.base, top, wallK: trim, baseK: base0, ci };
+    for (const sg of [1, -1]) {
+      const es = E.filter((e) => side(e) && Math.sign(e.n[0] * F.v[0] + e.n[1] * F.v[1]) === sg).sort((p, q) => ((p.a[0] + p.b[0]) * long[0] + (p.a[1] + p.b[1]) * long[1]) - ((q.a[0] + q.b[0]) * long[0] + (q.a[1] + q.b[1]) * long[1]));
+      const e = es[Math.floor(es.length / 2)]; if (!e) continue;
+      pc.set(e, [e.l / 2 - 5.9, e.l / 2 + 5.9]); custPortico(M, e, e.l / 2, { ...pk, n: 6, pitch: 2.0, d: 1.5, rise: 2.3 });
+    }
+    const se = E.filter((e) => e.l > 18 && dotE(e, D_SW) > 0.7).sort((p, q) => q.l - p.l)[0];
+    if (se) { pc.set(se, [se.l / 2 - 8.3, se.l / 2 + 8.3]); custPortico(M, se, se.l / 2, { ...pk, n: 4, pitch: 4.6, d: 1.0, rise: 2.8, r: 0.5 }); }
+    // the balustraded parapet round the roof (broken where a pediment stands)
+    for (const e of E) {
+      if (e.l < 2) continue;
+      const r = pc.get(e);
+      if (r) { custBalus(M, trim, e, 0.2, r[0], 0.2, top + 0.2, 1.0); custBalus(M, trim, e, r[1], e.l - 0.2, 0.2, top + 0.2, 1.0); }
+      else custBalus(M, trim, e, 0.2, e.l - 0.2, 0.2, top + 0.2, 1.0);
+    }
     M.cap(roof, b.ring, top + 0.05);
-    const dir = F.u[0] * D_NE[0] + F.u[1] * D_NE[1] > 0 ? 1 : -1, dc = F.w(dir * (F.hu - 12), 0), R = 5.6, yd = top;
-    M.cylinder(wall, dc[0], dc[1], R, R, yd, yd + 5.2, 16, false, 0.2);
-    band(M, trim, Array.from({ length: 16 }, (_, i) => [dc[0] + Math.cos(0.2 + i / 16 * 6.2832) * R, dc[1] + Math.sin(0.2 + i / 16 * 6.2832) * R]), yd + 4.6, 0.6, 0.25);
-    for (let i = 0; i < 16; i += 1) { const a = 0.2 + (i + 0.5) / 16 * 6.2832, n = [Math.cos(a), Math.sin(a)]; M.arch(KEYS.dark, [dc[0] + n[0] * (R * 0.98 + 0.02), yd + 1.2, dc[1] + n[1] * (R * 0.98 + 0.02)], [-n[1], n[0]], n, 1.0, 2.6, 'round', 0.06); }
-    M.cylinder(trim, dc[0], dc[1], R + 0.5, R + 0.5, yd + 5.2, yd + 5.55, 16, true, 0.2);
-    M.dome(cop, dc[0], dc[1], R + 0.2, yd + 5.5, 5.2, 16, 4, 1.3);
-    M.cylinder(KEYS.glass, dc[0], dc[1], 1.3, 1.3, yd + 10.2, yd + 11.6, 8, false);
-    M.dome(cop, dc[0], dc[1], 1.5, yd + 11.6, 1.2, 8, 2, 0);
+    const dir = F.u[0] * D_NE[0] + F.u[1] * D_NE[1] > 0 ? 1 : -1, dc = F.w(dir * (F.hu - 12), 0), R = 5.6, yd = top + 1.2, hd = 3.4;
+    // the low hipped corrugated-iron roof behind the parapet, stopping short of the drum
+    const hu0 = dir > 0 ? -F.hu + 2 : -(F.hu - 19.5), hu1 = dir > 0 ? F.hu - 19.5 : F.hu - 2;
+    M.hip(roof, F, hu0, hu1, -(F.hv - 3), F.hv - 3, top + 0.05, top + 2.0, 0);
+    M.cylinder(wall, dc[0], dc[1], R, R, top, yd + hd, 24, false, 0.2);
+    for (let i = 0; i < 8; i += 1) { const a = 0.2 + (i + 0.5) / 8 * 6.2832, n = [Math.cos(a), Math.sin(a)]; M.arch(KEYS.dark, [dc[0] + n[0] * (R * 0.99 + 0.02), yd + 1.0, dc[1] + n[1] * (R * 0.99 + 0.02)], [-n[1], n[0]], n, 0.9, 1.3, 'round', 0.06); }
+    M.cylinder(trim, dc[0], dc[1], R + 0.5, R + 0.5, yd + hd, yd + hd + 0.35, 24, true, 0.2);
+    M.dome(cop, dc[0], dc[1], R + 0.2, yd + hd + 0.3, 5.0, 20, 4, 1.3);
+    M.cylinder(KEYS.glass, dc[0], dc[1], 1.0, 1.0, yd + hd + 5.1, yd + hd + 6.2, 8, false);
+    M.dome(cop, dc[0], dc[1], 1.2, yd + hd + 6.2, 1.2, 8, 2, 0);
+    M.cylinder(cop, dc[0], dc[1], 0.08, 0.04, yd + hd + 7.3, yd + hd + 9.0, 4, true);   // the finial
   }
   return { key: 'customs_house', name: 'Customs House', ids, M };
 }
@@ -1637,7 +1681,7 @@ function printingOffice(L, byId) {
 // ---- 19. Harris Terrace (1865-66): six brick houses under one tiled gable roof, a two-storey cast-iron verandah along the street
 // (bull-nose iron roof), a parapet with the plaque, six chimneys, a barrel dormer to each house, round-arched rear wings.
 function harrisTerrace(L, byId) {
-  const M = meshSet(), ids = new Set(), brick = KEYS.brick('#9a5640'), cream = KEYS.render('#e6dcc4'), tile = KEYS.tile('#a8553a'), iron = KEYS.iron('#8f969a'), ci = KEYS.castIron;
+  const M = meshSet(), ids = new Set(), brick = KEYS.brick('#9a5640'), cream = KEYS.render('#e6dcc4'), tile = KEYS.slate('#4d545c'), iron = KEYS.iron('#8f969a'), ci = KEYS.castIron;   // slate per the QHR history (L27), not terracotta
   for (const b of byId.get(23579352) || []) {
     ids.add(b.id);
     const E = edgesOf(b.ring), y0 = b.y0, eaveH = 7.6, ye = y0 + eaveH, fac = longest(E, (e) => e.l > 30 && dotE(e, D_NE) > 0.7);
@@ -1664,7 +1708,7 @@ function harrisTerrace(L, byId) {
 // rendered brick (1913), a hipped iron roof with a fleche, a gable over the river elevation's central bay with a bullseye
 // window, a double door with fanlight, an arched hood over the William St doors, two dormers to William St.
 function commissariat(L, byId) {
-  const M = meshSet(), ids = new Set(), tuff = KEYS.stone('#a8908a'), cream = KEYS.render('#d6cdbd'), trim = KEYS.stone('#bdb8ae'), roof = KEYS.iron('#8f969a');
+  const M = meshSet(), ids = new Set(), tuff = KEYS.stone('#a8908a'), cream = KEYS.render('#d6cdbd'), trim = KEYS.stone('#bdb8ae'), roof = KEYS.iron('#5f666a');
   for (const b of byId.get(23579447) || []) {
     ids.add(b.id);
     const E = edgesOf(b.ring), F = obbFrame(b.ring), y0 = b.y0, yl = y0 + 6.9, ye = y0 + 10.0;
@@ -1693,6 +1737,38 @@ function commissariat(L, byId) {
     }
   }
   return { key: 'commissariat_store', name: 'Commissariat Store', ids, M };
+}
+
+// ---- 20b. Department of Primary Industries Building (former Immigration Depot, 1865-66, Charles Tiffin; extended 1898, Thomas
+// Pye / John Murdoch; Queensland Heritage Register 601093; now National Trust House, William St). Sources: Wikipedia
+// "Department of Primary Industries Building" + QHR. Unpainted cream render on a porphyry basement, a quoined (rusticated)
+// ground floor, a sill band, tall paired sashes, a central two-storey gabled projection with a round-arched door and a date
+// shield ("1898"), jettied eaves and a hipped galvanised-iron roof. The OSM ring is the post-1994 cruciform footprint. [I]: which
+// edge is the front is taken as the longest facade turned to William St (north-east).
+function dpiBuilding(L, byId) {
+  const M = meshSet(), ids = new Set(), cream = KEYS.render('#d9cdb4'), trim = KEYS.stone('#e8dfca'), por = KEYS.stone('#7b5f58'), roof = KEYS.iron('#6a7377'), quoin = KEYS.render('#cfc2a6');
+  for (const b of byId.get(23579480) || []) {
+    ids.add(b.id);
+    const E = edgesOf(b.ring), F = obbFrame(b.ring), y0 = b.y0, ye = y0 + 8.6;
+    const front = longest(E, (e) => e.l > 5 && dotE(e, D_NE) > 0.85);
+    M.wallRing(por, b.ring, b.base, y0 + 0.6); M.wallRing(cream, b.ring, y0 + 0.6, ye);
+    bandE(M, por, E, y0 + 0.55, 0.15, 0.12, 2); bandE(M, trim, E, y0 + 4.5, 0.22, 0.1, 2); bandE(M, trim, E, ye - 0.35, 0.35, 0.35, 0);   // plinth cap, first-floor sill band, jettied eave
+    for (const e of E) if (e.l > 3) for (let k = 0; k < 3; k++) bandE(M, quoin, [e], y0 + 1.4 + k * 1.05, 0.12, 0.04, 0);   // rusticated ground-floor courses
+    const wopt = { y0: y0 + 0.9, fh: 3.9, storeys: 2, glass: KEYS.glass, surround: trim, kind: 'flat', w: 0.55, h: 2.1, sill: 0.5, bay: 2.3, minEdge: 3 };
+    windows(M, b.ring, { ...wopt, skip: (e) => e === front });
+    windows(M, b.ring, { ...wopt, skip: (e) => e !== front, pattern: (q, nb) => Math.abs(q - (nb - 1) / 2) > 1.6 });
+    roofscape(M, F, rectCells(b.ring, F, 0.8, 2), { roofKey: roof, wallKey: cream, copeKey: trim, eave: () => ye, pitch: 28, maxRise: () => 2.6, form: () => 'hip', ring: b.ring });
+    if (front) {
+      const Ff = ef(front, front.l / 2, 0), hw = Math.min(2.6, front.l / 2 - 0.4);
+      M.box(cream, Ff, -hw, hw, 0, 0.7, y0 + 0.6, ye); M.box(quoin, Ff, -hw - 0.2, hw + 0.2, 0, 0.75, y0 + 0.6, y0 + 4.5);
+      pediment(M, roof, cream, trim, Ff, hw + 0.2, -0.2, 0.7, ye, 2.2);
+      const bp = Ff.w(0, 0.76); M.arch(trim, [bp[0], y0 + 0.6, bp[1]], Ff.u, Ff.v, 2.0, 3.3, 'round', 0.0); M.arch(KEYS.dark, [bp[0], y0 + 0.7, bp[1]], Ff.u, Ff.v, 1.5, 2.8, 'round', 0.05);
+      const wp = Ff.w(0, 0.76); M.arch(trim, [wp[0], y0 + 5.0, wp[1]], Ff.u, Ff.v, 1.3, 2.4, 'flat', 0.0); M.arch(KEYS.glass, [wp[0], y0 + 5.2, wp[1]], Ff.u, Ff.v, 0.9, 2.0, 'flat', 0.04);
+      M.box(trim, Ff, -0.45, 0.45, 0.7, 0.85, ye + 0.6, ye + 1.5);   // the date shield in the pediment
+      for (const sg of [-1, 1]) M.box(trim, Ff, sg * (hw + 1.6) - 0.5, sg * (hw + 1.6) + 0.5, 0.0, 0.3, b.base, y0 + 0.9);   // lightwell coping each side of the entrance
+    }
+  }
+  return { key: 'dpi_building', name: 'Department of Primary Industries Building (National Trust House)', ids, M };
 }
 
 // ---- 21. Queens Gardens (node-sited like the Shrine: no OSM ids; the map's park polygon, paths and trees stay): the Queen
@@ -1742,7 +1818,7 @@ function queensGardens(L) {
   const A = [331.3, 991.8], d = norm2([285.7 - 331.3, 976.1 - 991.8]), n = [-d[1], d[0]];
   for (const s of [8, 16, 24, 32, 40]) {
     const x = A[0] + d[0] * s + n[0] * 1.8, z = A[1] + d[1] * s + n[1] * 1.8, y = T(x, z), Fl = frame([x, z], d);
-    M.cylinder(ci, x, z, 0.1, 0.05, y, y + 3.6, 6, false); M.box(ci, Fl, -0.17, 0.17, -0.17, 0.17, y + 3.6, y + 4.1); M.box(ci, Fl, -0.22, 0.22, -0.22, 0.22, y + 4.1, y + 4.2);
+    M.cylinder(ci, x, z, 0.1, 0.05, y, y + 3.6, 6, false); M.box(ci, Fl, -0.1, 0.1, -0.1, 0.1, y + 3.6, y + 3.95); M.box(ci, Fl, -0.14, 0.14, -0.14, 0.14, y + 3.95, y + 4.02);
   }
   return { key: 'queens_gardens', name: "Queens Gardens (statues, pond, lamps)", ids: new Set(), M };
 }
@@ -1750,7 +1826,7 @@ function queensGardens(L) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, queensGardens]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, queensGardens]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
