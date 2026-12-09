@@ -35,6 +35,7 @@ import { buildKGSquare } from './kgsquare.js';
 import { buildStoryBridge } from './storybridge.js';
 import { buildSouthBank } from './southbank.js';
 import { buildNBBridge } from './nbbridge.js';
+import { buildKurilpa } from './kurilpa.js';
 import { buildQWharf } from './qwharf.js';
 import { buildRomaSt } from './romast.js';
 import { buildFishLane } from './fishlane.js';
@@ -379,6 +380,10 @@ export async function create(G) {
   let nbbridge = null;
   try { nbbridge = buildNBBridge(G, L, group); } catch (err) { console.warn('[bne nbbridge] ' + (err && err.stack || err)); }
   timed('nbbridge');
+  // Kurilpa Bridge: walkable tensegrity footbridge, Kurilpa Point to Tank St (kurilpa.js)
+  let kurilpa = null;
+  try { kurilpa = buildKurilpa(G, L, group); } catch (err) { console.warn('[bne kurilpa] ' + (err && err.stack || err)); }
+  timed('kurilpa');
   // Queen's Wharf Brisbane: Sky Deck, T2/T3 curved towers, leisure deck + terrace, T1 crown (qwharf.js)
   let qwharf = null;
   try { qwharf = buildQWharf(G, L, group); } catch (err) { console.warn('[bne qwharf] ' + (err && err.stack || err)); }
@@ -421,8 +426,8 @@ export async function create(G) {
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, qwharf, romast,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, qwharf: qwharf?.stats, romast: romast?.stats, fishlane: fishlane?.stats, botanic: botanic?.stats, kpcliffs: kpcliffs?.stats, riverside: riverside?.stats, street: street.stats, buildings: bres.stats },
+    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, kurilpa, qwharf, romast,
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, kurilpa: kurilpa?.stats, qwharf: qwharf?.stats, romast: romast?.stats, fishlane: fishlane?.stats, botanic: botanic?.stats, kpcliffs: kpcliffs?.stats, riverside: riverside?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
