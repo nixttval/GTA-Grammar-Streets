@@ -121,6 +121,16 @@ export function makePolice(G, world) {
     };
     c.handbrake = false;
     const sp = v.speed;
+    if (m.ph !== 'stop') {   // a pedestrian in the way (behind when reversing, ahead when creeping forward): wait, then give the manoeuvre up
+      const dir = m.ph === 'rev' ? -1 : 1, pl = world.peds?.peds; let near = false;
+      if (pl) for (let i = 0; i < pl.length; i++) { const p = pl[i]; if (!p.alive) continue; const q = p.char.pos, dx = q.x - v.pos.x, dz = q.z - v.pos.z, f = (dx * fx + dz * fz) * dir; if (f > 0 && f < 4.7 && Math.abs(dx * fz - dz * fx) < 1.6) { near = true; break; } }
+      if (near) {
+        m.pw = (m.pw || 0) + dt; c.throttle = 0; c.brake = 1;
+        if (m.pw > 2.5) { u.uturn = null; u.utCool = 6; u.stuck = 0; u.prog = null; return false; }
+        return true;
+      }
+      m.pw = 0;
+    }
     if (m.ph === 'stop') {   // brake to walking pace first
       c.steer = m.side; c.throttle = 0; c.brake = 1; if (Math.abs(sp) < 5.5 || m.pt > 2.5) { m.ph = 'fwd'; m.pt = 0; } return true;
     }
