@@ -112,6 +112,46 @@ export function buildRiverside(G, L, group) {
     const hz = 2;   // collision pieces: 2 per segment, 2.3 m above the deck
     for (let h = 0; h < hz; h++) { const u0 = h / hz, u1 = (h + 1) / hz; const p = [a[0] + (b[0] - a[0]) * u0, a[1] + (b[1] - a[1]) * u0], q = [a[0] + (b[0] - a[0]) * u1, a[1] + (b[1] - a[1]) * u1]; addBox(Math.min(p[0], q[0]) - 0.12, Math.max(p[0], q[0]) + 0.12, Math.min(p[1], q[1]) - 0.12, Math.max(p[1], q[1]) + 0.12, DY - 0.3, DY + 2.3); stats.railBoxes++; }
   }
+  // ---- 2b. link: the deck's last point -> the Botanic Gardens Riverwalk start (elevatedPath 711022320, same deck level wl + 2.4), ~17 m ----
+  // The same concrete slab / edge beams / piles / steel rail as the deck, a rail on both sides (the wall falls away west of it), tapering from the
+  // deck's 3.2 m to the Botanic deck's 2.84 m. The Botanic Riverwalk itself is drawn by botanic.js (rail walls only), so its first stretch over the
+  // water also gets walkable deck colliders here (where the ground is more than 0.3 m below the deck), so the player can walk on into the Gardens.
+  const RWP = (L.map.elevatedPaths || []).find((e) => e.id === 711022320);
+  if (RWP && RWP.pts && RWP.pts.length > 1) {
+    const A = C[nZ - 1], B = RWP.pts[0], ldx = B[0] - A[0], ldz = B[1] - A[1], ll = Math.hypot(ldx, ldz), lyaw = Math.atan2(ldx, ldz);
+    const nL = Math.max(2, Math.round(ll / 3.5)), ln = [ldz / ll, -ldx / ll], hwAt = (u) => HW + (1.42 - HW) * u;
+    for (let q = 0; q < nL; q++) {
+      const u0 = q / nL, u1 = (q + 1) / nL, a = [A[0] + ldx * u0, A[1] + ldz * u0], b = [A[0] + ldx * u1, A[1] + ldz * u1], len = ll / nL, um = (u0 + u1) / 2, hw = hwAt(um);
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      obox(S, q % 2 ? 0xbab7ae : CONC, mx, DY - 0.11, mz, hw * 2, 0.22, len + 0.12, lyaw);
+      for (const sd of [-1, 1]) {
+        const ex = mx + ln[0] * sd * (hw - 0.12), ez = mz + ln[1] * sd * (hw - 0.12);
+        obox(S, BEAM, ex, DY - 0.5, ez, 0.26, 0.5, len + 0.12, lyaw);
+        const g = gY(ex, ez), y0 = Math.min(g, DY - 0.8) - 0.2;
+        obox(S, 0x77746e, ex, (y0 + DY - 0.75) / 2, ez, 0.42, DY - 0.75 - y0, 0.42, lyaw); stats.piles++;
+        const ra = [a[0] + ln[0] * sd * (hwAt(u0) - 0.1), a[1] + ln[1] * sd * (hwAt(u0) - 0.1)], rb = [b[0] + ln[0] * sd * (hwAt(u1) - 0.1), b[1] + ln[1] * sd * (hwAt(u1) - 0.1)];
+        member(S, STEEL, [ra[0], DY + 1.08, ra[1]], [rb[0], DY + 1.08, rb[1]], 0.07, 0.07);
+        member(S, STEEL, [ra[0], DY + 0.55, ra[1]], [rb[0], DY + 0.55, rb[1]], 0.04, 0.04);
+        member(S, STEEL, [ra[0], DY, ra[1]], [ra[0], DY + 1.08, ra[1]], 0.07, 0.07);
+        for (let h = 0; h < 2; h++) { const v0 = h / 2, v1 = (h + 1) / 2, p = [ra[0] + (rb[0] - ra[0]) * v0, ra[1] + (rb[1] - ra[1]) * v0], r2 = [ra[0] + (rb[0] - ra[0]) * v1, ra[1] + (rb[1] - ra[1]) * v1]; addBox(Math.min(p[0], r2[0]) - 0.12, Math.max(p[0], r2[0]) + 0.12, Math.min(p[1], r2[1]) - 0.12, Math.max(p[1], r2[1]) + 0.12, DY - 0.3, DY + 2.3); stats.railBoxes++; }
+      }
+      // (walking surface: a little longer at each end so no seam; 1.3 m half width keeps the player inside the rail colliders)
+      const ux = ldx / ll, uz = ldz / ll; segBox(a[0] - ux * 0.25, a[1] - uz * 0.25, b[0] + ux * 0.25, b[1] + uz * 0.25, Math.min(hw - 0.1, 1.4), DY - 0.45, DY); stats.deckBoxes++;
+      stats.deckSegs++; stats.deckLenM += len;
+    }
+    // the first stretch of the Botanic Riverwalk (walk surface only; botanic.js draws the deck, posts and rail walls)
+    let ztail = 0;
+    for (let i = 0; i + 1 < RWP.pts.length && ztail < 1; i++) {
+      const [x0, z0] = RWP.pts[i], [x1, z1] = RWP.pts[i + 1], l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(l / 3)), ux = (x1 - x0) / l, uz = (z1 - z0) / l;
+      for (let k = 0; k < n; k++) {
+        const ax = x0 + (x1 - x0) * k / n, az = z0 + (z1 - z0) * k / n, bx2 = x0 + (x1 - x0) * (k + 1) / n, bz2 = z0 + (z1 - z0) * (k + 1) / n;
+        if (bz2 > 1590) { ztail = 1; break; }
+        const g = gY((ax + bx2) / 2, (az + bz2) / 2);
+        if (g + 0.22 > DY + 2.2) { ztail = 1; break; }   // botanic.js stops its deck where the ground climbs out of reach
+        if (g < DY - 0.3) segBox(ax - ux * 0.25, az - uz * 0.25, bx2 + ux * 0.25, bz2 + uz * 0.25, 1.3, DY - 0.45, DY);
+      }
+    }
+  }
   // lamps every ~16 m on the inner side (head leans over the walk), benches every ~28 m facing the river, planters with a small tree every ~44 m
   const lampP = [], treeP = [];
   for (let k = 2; k < nZ - 2; k++) {
