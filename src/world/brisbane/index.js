@@ -37,6 +37,7 @@ import { buildSouthBank } from './southbank.js';
 import { buildNBBridge } from './nbbridge.js';
 import { buildQWharf } from './qwharf.js';
 import { buildRomaSt } from './romast.js';
+import { buildFishLane } from './fishlane.js';
 import { inShrine } from './landmarks/ids.js';
 
 const CHUNK = 128, NEAR = 360, HYST = 30;
@@ -383,6 +384,10 @@ export async function create(G) {
   let romast = null;
   try { romast = buildRomaSt(G, L, group); } catch (err) { console.warn('[bne romast] ' + (err && err.stack || err)); }
   timed('romast');
+  // Fish Lane + Town Square, South Brisbane (fishlane.js)
+  let fishlane = null;
+  try { fishlane = buildFishLane(G, L, group); } catch (err) { console.warn('[bne fishlane] ' + (err && err.stack || err)); }
+  timed('fishlane');
 
   // ---- the edge of the map: tall invisible walls (the hills go on beyond it) ----------------------------------
   {
@@ -402,7 +407,7 @@ export async function create(G) {
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
     mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, qwharf, romast,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, qwharf: qwharf?.stats, romast: romast?.stats, street: street.stats, buildings: bres.stats },
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, qwharf: qwharf?.stats, romast: romast?.stats, fishlane: fishlane?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
