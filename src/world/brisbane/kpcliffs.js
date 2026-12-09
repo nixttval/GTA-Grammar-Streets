@@ -16,6 +16,8 @@ const COL = new Map(), colOf = (h) => { let c = COL.get(h); if (!c) { c = new TH
 const NI = new WeakMap(), ni = (g) => { let q = NI.get(g); if (!q) { q = g.index ? g.toNonIndexed() : g; NI.set(g, q); } return q; };
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const sstep = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const vn = (x, sd) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i, sd) * (1 - u) + hash(i + 1, sd) * u; };
+const vn2 = (x, y, sd) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), h = (a, b) => hash(a + b * 37.7, sd); return (h(i, j) * (1 - ux) + h(i + 1, j) * ux) * (1 - uy) + (h(i, j + 1) * (1 - ux) + h(i + 1, j + 1) * ux) * uy; };
 const lerpK = (pts, z) => { if (z <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (z <= pts[i][0]) { const t = (z - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return pts[i - 1][1] + t * (pts[i][1] - pts[i - 1][1]); } return pts[pts.length - 1][1]; };
 function Acc() {
   const pos = [], nor = [], col = [], v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3(), tmp = new THREE.Color();
@@ -34,6 +36,15 @@ function Acc() {
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       push(a, nx, ny, nz, cc); push(b, nx, ny, nz, cc); push(c, nx, ny, nz, cc);
     },
+    // flat-normal triangle with a colour at each vertex (the rock face: no per-tile edges)
+    triC(a, b, c, ca, cb, cc, hint) {
+      const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+      if (hint && nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) { let t = b; b = c; c = t; t = cb; cb = cc; cc = t; nx = -nx; ny = -ny; nz = -nz; }
+      const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      push(a, nx, ny, nz, ca); push(b, nx, ny, nz, cb); push(c, nx, ny, nz, cc);
+    },
+    quadC(a, b, c, d, ca, cb, cc, cd, hint) { this.triC(a, b, c, ca, cb, cc, hint); this.triC(a, c, d, ca, cc, cd, hint); },
     quad(a, b, c, d, hex, hint) { this.tri(a, b, c, hex, hint); this.tri(a, c, d, hex, hint); },
     tint(hex, k, r = 0, g = 0, b = 0) { const c = colOf(hex); return tmp.clone().setRGB(Math.min(1, c.r * k + r), Math.min(1, c.g * k + g), Math.min(1, c.b * k + b)); },
     geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; },
@@ -61,15 +72,19 @@ export function buildKPCliffs(G, L, group) {
   // ---- 1. the face base line: the DEM lip for the northern reach (z 1192..1484), the OSM line (set 5 m out) for the southern ----
   const ctl = [];
   { let prev = 1316; const raw = [];
-    for (let z = 1192; z <= 1484; z += 3) { let xl = null; for (let x = 1300; x <= 1330; x += 2) if (Tc(x, z) > 1 && Tc(x - 2, z) < -1) { xl = x - 2 + 0.5; break; } raw.push(xl); }
+    for (let z = 1192; z <= 1514; z += 3) { let xl = null; for (let x = 1296; x <= 1330; x += 2) if (Tc(x, z) > 1 && Tc(x - 2, z) < -1) { xl = x - 2 + 0.5; break; } raw.push(xl); }
     for (let i = 0; i < raw.length; i++) { if (raw[i] == null) raw[i] = prev; else prev = raw[i]; }
     for (let i = 0; i < raw.length; i++) { let s = 0, n = 0; for (let k = -4; k <= 4; k++) { const j = Math.max(0, Math.min(raw.length - 1, i + k)); s += raw[j]; n++; } ctl.push([s / n, 1192 + i * 3]); } }
-  const wp = way.pts;
+  const wp = way.pts, osm = [];
   for (let i = 0; i < wp.length; i++) {
     if (wp[i][1] < 1556) continue;
     const a = wp[Math.max(0, i - 1)], b = wp[Math.min(wp.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
-    ctl.push([wp[i][0] + -tz * 5, wp[i][1] + tx * 5]);
+    osm.push([wp[i][0] + -tz * 5, wp[i][1] + tx * 5]);
   }
+  // the join (z ~1515-1556: the DEM has an inlet there): an S-curve from the end of the DEM lip to the first OSM point, so the base line bends instead of cutting a straight chord
+  { const a = ctl[ctl.length - 1], b = osm[0];
+    for (let k = 1; k <= 6; k++) { const u = k / 7, z = a[1] + (b[1] - a[1]) * u; ctl.push([a[0] + (b[0] - a[0]) * sstep(u), z]); } }
+  for (const q of osm) ctl.push(q);
   // resample every ~3 m, then smooth
   let pts = [];
   for (let i = 0; i < ctl.length - 1; i++) {
@@ -96,50 +111,54 @@ export function buildKPCliffs(G, L, group) {
   });
   yf = smooth(yf, 6);
   let yt = S.map((s, i) => {
-    const w = sstep((s.z - 1540) / 80), a = lerpK(TBL, s.z), b = yf[i] + 15;
+    const w = sstep((s.z - 1580) / 80), a = lerpK(TBL, s.z), b = yf[i] + 15;
     let y = (1 - w) * a + w * b;
     if (s.z < 1620) { let m = -9; for (let v = 0; v <= 40; v += 4) m = Math.max(m, Tc(s.x - s.nx * v, s.z - s.nz * v)); y = Math.max(y, m + 0.8); }
     return y;
   });
   yt = smooth(yt, 3);
-  // ---- 3. the face: rows with ledge pairs, jagged blocks, layered colour, dark streaks ----
+  // ---- 3. the face: weathered tuff. Vertical pillars with sparse recessed joints, a few irregular ledges (heights and recess drift along the
+  // face, pinching out in places), a continuous grey-pink palette from low-frequency noise, vertex-coloured so there are no tile edges ----
   const A = Acc();
-  const ROWS = [[0, 0], [0.11, 0], [0.23, 0], [0.35, 0], [0.35, 1], [0.47, 0], [0.58, 0], [0.68, 0], [0.68, 1], [0.79, 0], [0.9, 0], [1, 0]];
-  const BANDS = [0xa08a7c, 0x8f8279, 0xa9958a, 0x877a72, 0x9b887b, 0x94857a, 0xa39084];
-  const NR = ROWS.length;
-  const P = [], TOP = [], OUT = [];   // P[i][j] = vertex, TOP[i] = rim, OUT[i] = outermost offset
+  const NR = 12, LEDGE = [4, 8];
+  const GP = colOf(0x857a74), WM = colOf(0x9a8678), OLIVE = 0x4f5c36;
+  const rowT = (i) => { const L1 = 0.30 + 0.15 * vn(i / 9, 31), L2 = 0.62 + 0.16 * vn(i / 11, 37), m = (L2 - L1) / 3; return [0, 0.1, 0.2, L1, L1, L1 + m, L1 + 2 * m, L2, L2, L2 + (1 - L2) * 0.45, L2 + (1 - L2) * 0.8, 1]; };
+  // streak strength per column: broad dark runs, smoothed
+  let st = S.map((_, i) => (hash(Math.floor(i / 6), 5) < 0.15 ? 1 : 0));
+  for (let pass = 0; pass < 2; pass++) st = st.map((_, i) => (st[Math.max(0, i - 1)] + st[i] * 2 + st[Math.min(N - 1, i + 1)]) / 4);
+  const P = [], TOP = [], OUT = [], CV = [], TT = [];   // P[i][j] = vertex, CV colour, TOP[i] = rim, OUT[i] = outermost offset
   for (let i = 0; i < N; i++) {
-    const s = S[i], H = yt[i] - yf[i], b = Math.floor(i / 2), col = [];
-    let rec = 0, jj = 0, outer = -9;
+    const s = S[i], H = yt[i] - yf[i], pil = Math.floor(i / 4), T = rowT(i), col = [], cc = [];
+    const po = (hash(pil, 71) - 0.5) * 0.7, joint = i % 4 === 0 && hash(pil, 73) < 0.55, jrec = joint ? 0.5 + 0.5 * hash(pil, 74) : 0;
+    let rec = 0, outer = -9;
     for (let j = 0; j < NR; j++) {
-      const [t, ledge] = ROWS[j];
-      if (ledge) { const bump = hash(b + 7, j) < 0.2 ? 0.1 : 0.35 + hash(b, j + 3) * 0.6; rec += bump * Math.min(1, H / 14); } else if (j > 0) jj = j;
-      const o = (hash(b, jj) - 0.5) * (j === 0 ? 0.4 : 0.55) - rec;
-      const ledgeShift = 0.025 * Math.sin(s.z / 55 + j);
-      const y = yf[i] + (t + ledgeShift * (j > 0 && j < NR - 1 ? 1 : 0)) * H + ((j > 0 && j < NR - 1 && !ledge) || (ledge) ? (hash(i, jj) - 0.5) * 0.25 : 0);
+      const t = T[j], isL = LEDGE.includes(j);
+      if (isL) { const e = vn(i / 7, 50 + j), amt = e < 0.2 ? 0 : (0.3 + 1.1 * (e - 0.2) / 0.8) * Math.min(1, H / 14); rec += amt; }
+      const o = (j === 0 ? 0.1 * (hash(pil, 72) - 0.5) : po + (vn(i / 2.5, 80 + j) - 0.5) * 0.2 - jrec) - rec;
+      const y = yf[i] + t * H + (j > 0 && j < NR - 1 && !isL ? (hash(i, j) - 0.5) * 0.1 : 0);
       col.push([s.x + s.nx * o, y, s.z + s.nz * o]); if (o > outer) outer = o;
+      // vertex colour: grey-pink base drifting to a warm tint by smooth noise, low-frequency brightness, tapered streaks, dark joints, damp base
+      const n = vn2(s.z / 10, t * 3, 90), mix = 0.35 * vn2(s.z / 23, t * 2, 91);
+      let k = (0.8 + 0.4 * n) * (0.93 + 0.14 * vn(i / 1.5, 95)) + (hash(i, j) - 0.5) * 0.06, r = 0, g = 0;
+      if (j === 3 || j === 7) k *= 0.78; else if (j === 4 || j === 8) k *= 0.88;   // shadow under each ledge and in the back of its tread
+      if (t > 0.1) { const sk = st[i] * (0.45 + 0.55 * t); k *= 1 - 0.2 * sk; r += 0.015 * sk; }
+      if (joint && j > 0) k *= 0.62;
+      if (t < 0.12) { k *= 0.8; g += 0.01; }
+      cc.push(new THREE.Color(Math.min(1, (GP.r + (WM.r - GP.r) * mix) * k + r), Math.min(1, (GP.g + (WM.g - GP.g) * mix) * k + g), Math.min(1, (GP.b + (WM.b - GP.b) * mix) * k)));
     }
     // keep ledge pairs at the same height
-    for (let j = 0; j < NR; j++) if (ROWS[j][1]) col[j][1] = col[j - 1][1];
-    P.push(col); OUT.push(outer);
-    const topO = col[NR - 1];
-    TOP.push([topO[0], topO[1], topO[2]]);
+    for (const j of LEDGE) col[j][1] = col[j - 1][1];
+    P.push(col); CV.push(cc); TT.push(T); OUT.push(outer);
+    TOP.push([col[NR - 1][0], col[NR - 1][1], col[NR - 1][2]]);
   }
   for (let i = 0; i < N - 1; i++) {
     const s = S[i], hint = [s.nx, 0.6, s.nz];
-    // dark streaks run top-down in clumps of columns; iron staining tints a few of them
-    const sk = Math.floor(i / 1.7), streak = hash(sk, 5) < 0.17, rusty = hash(sk, 9) < 0.5;
     for (let j = 0; j < NR - 1; j++) {
-      const [t0r, l1] = ROWS[j + 1], isLedge = !!l1;
-      const t = (t0r + ROWS[j][0]) / 2, band = BANDS[(Math.floor(t * 7.5) + (hash(Math.floor(i / 3), 11) < 0.5 ? 1 : 0)) % BANDS.length];
-      let k = 0.94 + 0.12 * hash(Math.floor(i / 2), j), r = 0, g = 0, b = 0;
-      if (streak && t > 0.15) { k *= 0.66; if (rusty) { r = 0.05; g = -0.01; } }
-      if (t < 0.12) { k *= 0.74; g = 0.015; }                   // damp, algal base
-      let c;
-      if (isLedge) { c = hash(Math.floor(i / 2), j + 1) < 0.55 ? A.tint(0x5e6b3c, 0.9 + hash(i, j) * 0.3) : A.tint(0x8a8378, 0.95); }
-      else c = A.tint(band, k, r, g, b);
       const a = P[i][j], bb = P[i + 1][j], cc = P[i + 1][j + 1], d = P[i][j + 1];
-      A.quad(a, bb, cc, d, c, hint);
+      if (LEDGE.includes(j + 1)) {   // the ledge top: mostly bare grey rock, a little darker olive turf
+        const c = hash(Math.floor(i / 3), j + 1) < 0.2 ? A.tint(OLIVE, 0.9 + hash(i, j) * 0.3) : A.tint(0x6f6761, 0.9 + hash(i, j) * 0.2);
+        if (Math.abs(a[0] - d[0]) + Math.abs(a[2] - d[2]) > 0.03) A.quad(a, bb, cc, d, c, hint);
+      } else A.quadC(a, bb, cc, d, CV[i][j], CV[i + 1][j], CV[i + 1][j + 1], CV[i][j + 1], hint);
     }
   }
   stats.faceTris = Math.round(A.tris());
