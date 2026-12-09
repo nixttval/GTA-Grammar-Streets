@@ -2012,10 +2012,166 @@ function queensGardens(L) {
   return { key: 'queens_gardens', name: "Queens Gardens (statues, pond, lamps)", ids: new Set(), M };
 }
 
+// ---- 24. Gallery of Modern Art (Architectus, 2006; OSM 24228971). The 7-point ring is a 102 x 66 m rectangle whose long axis
+// runs bearing 49/229 (local u = 49 deg NE toward the river, v = 139 deg SE toward the plaza), origin ring vertex 0.
+// Evidence: Commons photos (Kurilpa Bridge 2009, Stanley Place SW end, main entrance), Wikipedia, ring + map.json.
+//   [S] NE end (river): two-three levels of clear glazing on exposed steel framing, a dark solid bay at its NW corner,
+//   [S] one huge thin flat roof plane tapering to its edges, cantilevered several metres past every wall, a small plant box on top,
+//   [S] SW end (Stanley Place): a dark charcoal-clad box cantilevered over a recessed ground floor of pale concrete columns and
+//       glazing, a ribbon window with angled fins about 2/3 up, a roof skylight slot toward the far end,
+//   [I] SE long side (plaza, 0 m from the footway): glazed pavilion wall with bracket struts under the roof edge,
+//   [I] NW long side: no evidence, plain charcoal panel wall with slot windows; [I] the ring is the roof edge, walls stand 4-6 m inside it,
+//   [I] heights (map.json's 12 m is a default): roof underside 11.4 m over the floor, slab 0.3 m at the edge to 0.8 m at the wall.
+function goma(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const panel = KEYS.iron('#34373b'), under = KEYS.iron('#b8bcc0'), top_ = KEYS.iron('#dde0e1'), col = KEYS.render('#cfcdc6'), steel = KEYS.iron('#454a50'), fin = KEYS.iron('#8d9298'), pod = KEYS.concrete;
+  for (const b of byId.get(24228971) || []) {
+    ids.add(b.id);
+    const R = b.ring, a49 = 49 * Math.PI / 180, F = frame(R[0], [Math.sin(a49), -Math.cos(a49)]), W = (u, v) => F.w(u, v);
+    const loc = R.map((p) => F.l(p[0], p[1])), U0 = Math.min(...loc.map((p) => p[0])), U1 = Math.max(...loc.map((p) => p[0])), V0 = Math.min(...loc.map((p) => p[1])), V1 = Math.max(...loc.map((p) => p[1]));
+    let yF = 0; for (let v = V0 + 4; v <= V1 - 4; v += 4) yF = Math.max(yF, G(...W(U0 + 8, v))); yF = Math.min(yF + 0.1, 7.3);
+    const yR = yF + 11.4, P3 = (u, v, y) => { const q = W(u, v); return [q[0], y, q[1]]; };
+    const wu0 = U0 + 6, wu1 = U1 - 5, wv0 = V0 + 4, wv1 = V1 - 4, ua = U0 + 38;   // walls: A (dark box, SW) u wu0..ua, B (glazed, NE) ua..wu1
+    // podium on the ring (concrete), its skirt following the falling ground to the river
+    M.cap(pod, R, yF - 0.05, true);
+    for (const e of edgesOf(R)) {
+      const k = Math.max(1, Math.round(e.l / 4));
+      for (let i = 0; i < k; i++) {
+        const A = [e.a[0] + e.t[0] * e.l * i / k, e.a[1] + e.t[1] * e.l * i / k], B = [e.a[0] + e.t[0] * e.l * (i + 1) / k, e.a[1] + e.t[1] * e.l * (i + 1) / k];
+        const yb = Math.min(G(A[0] + e.n[0] * 0.5, A[1] + e.n[1] * 0.5), G(B[0] + e.n[0] * 0.5, B[1] + e.n[1] * 0.5)) - 0.5;
+        if (yb < yF - 0.05) M.quad(pod, [A[0], yb, A[1]], [B[0], yb, B[1]], [B[0], yF - 0.05, B[1]], [A[0], yF - 0.05, A[1]], [e.n[0], 0, e.n[1]]);
+      }
+    }
+    // a wall plane in (u,v): from (ua,va) to (ub,vb) between y0..y1, outward normal n (local), pushed out by o
+    const wall = (key, ua_, va, ub, vb, y0, y1, n, o = 0) => {
+      const nw = [F.u[0] * n[0] + F.v[0] * n[1], F.u[1] * n[0] + F.v[1] * n[1]], P = (u, v, y) => { const q = W(u + n[0] * o, v + n[1] * o); return [q[0], y, q[1]]; };
+      M.quad(key, P(ua_, va, y0), P(ub, vb, y0), P(ub, vb, y1), P(ua_, va, y1), [nw[0], 0, nw[1]]);
+    };
+    const glaz = (a, va, b2, vb, y0, y1, n, back = KEYS.iron('#8e9ca3')) => { wall(back, a, va, b2, vb, y0, y1, n, -0.25); wall(KEYS.glass, a, va, b2, vb, y0, y1, n); };   // glass over a dark interior
+    // ---- A: dark charcoal box over a recessed ground floor (SW end)
+    const yA = yF + 4.4;
+    wall(panel, wu0, wv0, wu0, wv1, yA, yR, [-1, 0]);           // SW face (Stanley Place)
+    wall(panel, wu0, wv0, ua, wv0, yA, yR, [0, -1]);            // NW side
+    wall(panel, wu0, wv1, ua, wv1, yA, yR, [0, 1]);             // SE side
+    // ribbon window with angled fins on the SW face, about 2/3 up [S]
+    { const y0 = yF + 7.3, y1 = yF + 8.9; wall(KEYS.dark, wu0, wv0 + 5, wu0, wv1 - 5, y0, y1, [-1, 0], 0.06);
+      for (let v = wv0 + 5; v <= wv1 - 5 + 0.01; v += 2.2) { const a = P3(wu0, v, y0), c = P3(wu0 - 0.55, v + 0.9, y0), d = P3(wu0 - 0.55, v + 0.9, y1), e2 = P3(wu0, v, y1); M.quad(fin, a, c, d, e2, [-F.u[0], 0, -F.u[1]]); M.quad(fin, a, c, d, e2, [F.u[0], 0, F.u[1]]); } }
+    // two reveal lines in the panelling (staggered joints read as lighter lines)
+    for (const yy of [yF + 6.2, yF + 9.9]) { wall(KEYS.iron('#505459'), wu0, wv0, wu0, wv1, yy, yy + 0.12, [-1, 0], 0.03); wall(KEYS.iron('#505459'), wu0, wv0, ua, wv0, yy, yy + 0.12, [0, -1], 0.03); wall(KEYS.iron('#505459'), wu0, wv1, ua, wv1, yy, yy + 0.12, [0, 1], 0.03); }
+    for (let u = wu0 + 9; u < ua - 4; u += 8) { wall(KEYS.dark, u, wv0, u + 4.5, wv0, yF + 8.4, yF + 9.4, [0, -1], 0.05); wall(KEYS.dark, u, wv1, u + 4.5, wv1, yF + 8.4, yF + 9.4, [0, 1], 0.05); }
+    // soffit of the box over the arcade, recessed glazing and pale columns
+    M.quad(under, P3(wu0, wv0, yA), P3(ua, wv0, yA), P3(ua, wv1, yA), P3(wu0, wv1, yA), [0, -1, 0]);
+    const gu = wu0 + 5.5, gv0 = wv0 + 3.5, gv1 = wv1 - 3.5;
+    glaz(gu, gv0, gu, gv1, yF, yA, [-1, 0], KEYS.dark); glaz(gu, gv0, ua, gv0, yF, yA, [0, -1], KEYS.dark); glaz(gu, gv1, ua, gv1, yF, yA, [0, 1], KEYS.dark);
+    wall(panel, ua, wv0, ua, gv0, yF, yA, [-1, 0]); wall(panel, ua, gv1, ua, wv1, yF, yA, [-1, 0]);   // the arcades end against B's dark return walls
+    for (let v = wv0 + 1; v <= wv1; v += (wv1 - wv0 - 2) / 6) M.cylinder(col, ...W(wu0 + 0.8, v), 0.4, 0.4, yF, yA, 8, false);
+    for (let u = wu0 + 12; u < ua; u += 12) for (const v of [wv0 + 0.8, wv1 - 0.8]) M.cylinder(col, ...W(u, v), 0.4, 0.4, yF, yA, 8, false);
+    // ---- B: glazed pavilion (NE): glass to the roof on steel, floor edges at +3.8 and +7.6
+    const mull = (face, u0, v0, u1, v1, step) => {   // vertical steel mullions along a face
+      const len = Math.hypot(u1 - u0, v1 - v0), k = Math.max(1, Math.round(len / step)), t = [(u1 - u0) / len, (v1 - v0) / len];
+      for (let i = 0; i <= k; i++) { const q = [u0 + t[0] * len * i / k, v0 + t[1] * len * i / k], c = W(q[0] + face[0] * 0.12, q[1] + face[1] * 0.12); M.box(steel, frame(c, F.u), -0.09, 0.09, -0.09, 0.09, yF, yR, { top: false }); }
+    };
+    const vd = wv0 + 13;   // the dark solid bay at the NW corner of the NE end [S]
+    glaz(wu1, vd, wu1, wv1, yF, yR, [1, 0]); wall(panel, wu1, wv0, wu1, vd, yF, yR, [1, 0]);
+    mull([1, 0], wu1, vd, wu1, wv1, 3.3);
+    glaz(ua, wv1, wu1, wv1, yF, yR, [0, 1]); mull([0, 1], ua, wv1, wu1, wv1, 3.0);   // plaza side [I]
+    wall(panel, ua, wv0, wu1, wv0, yF, yR, [0, -1]);                                            // NW side [I]
+    for (let u = ua + 5; u < wu1 - 4; u += 9) for (const yy of [yF + 3.4, yF + 7.2]) wall(KEYS.dark, u, wv0, u + 5.5, wv0, yy, yy + 1.1, [0, -1], 0.05);
+    for (const yy of [yF + 3.8, yF + 7.6]) {   // floor-edge bands behind the glass
+      M.box(under, frame(W((wu1 + ua) / 2, wv1), F.u), -(wu1 - ua) / 2, (wu1 - ua) / 2, 0.02, 0.28, yy - 0.3, yy + 0.3);
+      M.box(under, frame(W(wu1, (vd + wv1) / 2), F.u), -0.28, -0.02, -(wv1 - vd) / 2, (wv1 - vd) / 2, yy - 0.3, yy + 0.3);
+    }
+    // SW-end plane between A and B on the glazed (SE) side already glass; plaza-side struts bracing the roof edge [I]
+    for (let u = ua + 4; u < wu1; u += 6) {
+      const a = P3(u, wv1, yR - 3.0), c = P3(u, wv1 + 3.4, yR + 0.05), d = P3(u, wv1, yR);
+      M.tri(steel, a, c, d, [F.v[0], 0, F.v[1]]); M.tri(steel, a, c, d, [-F.v[0], 0, -F.v[1]]);
+    }
+    // ---- the roof: one thin flat plane, tapering to the edge, over the whole ring
+    const yt = yR + 0.8, ye = yR + 0.5, I = [[wu0 - 0.3, wv0 - 0.3], [wu1 + 0.3, wv0 - 0.3], [wu1 + 0.3, wv1 + 0.3], [wu0 - 0.3, wv1 + 0.3]], O = [[U0, V0], [U1, V0], [U1, V1], [U0, V1]];
+    M.quad(top_, P3(...O[0], yt), P3(...O[1], yt), P3(...O[2], yt), P3(...O[3], yt), [0, 1, 0]);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4, ou = O[j][0] - O[i][0], ov = O[j][1] - O[i][1], l = Math.hypot(ou, ov), n = [ov / l, -ou / l], nw = [F.u[0] * n[0] + F.v[0] * n[1], F.u[1] * n[0] + F.v[1] * n[1]];
+      if ((n[0] * (I[0][0] - O[i][0]) + n[1] * (I[0][1] - O[i][1])) > 0) { n[0] = -n[0]; n[1] = -n[1]; nw[0] = -nw[0]; nw[1] = -nw[1]; }
+      M.quad(top_, P3(...O[i], ye), P3(...O[j], ye), P3(...O[j], yt), P3(...O[i], yt), [nw[0], 0, nw[1]]);   // edge
+      M.quad(under, P3(...O[i], ye), P3(...O[j], ye), P3(...I[j], yR), P3(...I[i], yR), [-nw[0] * 0.15, -1, -nw[1] * 0.15]);   // tapering soffit
+    }
+    M.quad(under, P3(...I[0], yR), P3(...I[1], yR), P3(...I[2], yR), P3(...I[3], yR), [0, -1, 0]);
+    M.quad(KEYS.dark, P3(ua - 3, wv0 + 8, yt + 0.03), P3(ua + 1, wv0 + 8, yt + 0.03), P3(ua + 1, wv1 - 8, yt + 0.03), P3(ua - 3, wv1 - 8, yt + 0.03), [0, 1, 0]);   // skylight slot [S]
+    M.box(under, frame(W(wu1 - 24, (wv0 + wv1) / 2 - 6), F.u), -5, 5, -3.5, 3.5, yt, yt + 2.4);   // small plant box [S]
+  }
+  return { key: 'goma', name: 'Gallery of Modern Art (GOMA)', ids, M };
+}
+
+// ---- 25. State Library of Queensland (Robin Gibson 1988; Donovan Hill + Peddle Thorp 2006; OSM 146305691). The 27-point ring
+// is rectilinear in a frame rotated bearing 59 (u toward the river, v = 149 deg), origin ring vertex 0; it is built as the
+// maximal rectangles of that plan, each with its own height, so the stepped river front (ring edges 8-16) steps up away
+// from the water. Only the faces the photos show are detailed.
+//   [S] river face: a long low off-white concrete band with continuous dark ribbon windows under a planted roof (SE half);
+//       the NW end taller off-white bays with ribbon windows under a flat glazed canopy with a green-glass roof-edge strip;
+//       lower terraces (timber deck) at the front with an orange-red box on glass above [S: Commons riverside 2007, from river 2014]
+//   [S] Wikipedia: 1988 straight-faced concrete and glass C shape, 2006 fifth floor + river addition, Stanley Place side
+//   [I] Knowledge Walk = the 17 x 29 m slot cut into the NW side (ring edges 22-25): glazed on its three sides, open to the NW
+//   [I] rect heights (the step pattern follows the ring and the 5 levels of map.json), SW/SE faces plain (no photo of them)
+function slq(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const conc = KEYS.render('#d8d2c2'), conc2 = KEYS.stone('#bcb5a3'), dkG = KEYS.dark, glass = KEYS.glass, green = KEYS.copper('#566b3c'), deck = KEYS.timber('#8a6a46'), orange = KEYS.iron('#c0462c'), steel = KEYS.iron('#454a50');
+  const gglass = 'glass_window|' + snap('#7fb59f');
+  for (const b of byId.get(146305691) || []) {
+    ids.add(b.id);
+    const R = b.ring, a59 = 59 * Math.PI / 180, F = frame(R[0], [Math.sin(a59), -Math.cos(a59)]), W = (u, v) => F.w(u, v);
+    const rects = rectCells(R, F, 1.5, 2).map((r) => {
+      const cu = (r[0] + r[1]) / 2, cv = (r[2] + r[3]) / 2;
+      const d = cu < 2 ? 13.5 : r[1] < 21 ? 21.5 : r[1] < 38 ? 28.0 : r[1] < 50 ? 24.0 : r[0] > 88 ? (cv < 50 ? 7.6 : 8.4) : cv < 20 ? 21.6 : 11.8, top = b.top - 28.05 + d;   // heights below the 5-level block: offsets from its top
+      return { r, top, kind: cu < 2 ? 'A' : r[1] < 21 ? 'F' : r[1] < 38 ? 'B' : r[1] < 50 ? 'D' : r[0] > 88 ? 'T' : cv < 20 ? 'C' : 'E' };
+    });
+    const at = (u, v) => rects.find((q) => u > q.r[0] - 0.9 && u < q.r[1] + 0.9 && v > q.r[2] - 0.9 && v < q.r[3] + 0.9);
+    const slotFace = (u, v) => u > 2.4 && u < 20.3 && v > -1.2 && v < 29.4;
+    const nrm = (n) => [F.u[0] * n[0] + F.v[0] * n[1], 0, F.u[1] * n[0] + F.v[1] * n[1]];
+    for (const q of rects) {
+      const [u0, u1, v0, v1] = q.r, top = q.top;
+      // roof
+      const roofKey = q.kind === 'E' ? green : q.kind === 'T' ? deck : conc2;
+      M.quad(roofKey, ...[[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const p = W(u, v); return [p[0], top, p[1]]; }), [0, 1, 0]);
+      // four faces, each cut where neighbouring rects start/stop and every ~5 m for the ground
+      for (const [n, a, c] of [[[1, 0], [u1, v0], [u1, v1]], [[-1, 0], [u0, v1], [u0, v0]], [[0, 1], [u1, v1], [u0, v1]], [[0, -1], [u0, v0], [u1, v0]]]) {
+        const al = n[0] === 0 ? 0 : 1, lo = Math.min(a[al], c[al]), hi = Math.max(a[al], c[al]), cuts = new Set([lo, hi]);
+        for (const o of rects) for (const x of [o.r[al * 2], o.r[al * 2 + 1]]) if (x > lo + 0.5 && x < hi - 0.5) cuts.add(x);
+        const sorted = [...cuts].sort((x, y) => x - y), pieces = [];
+        for (let i = 0; i + 1 < sorted.length; i++) { const k = Math.max(1, Math.round((sorted[i + 1] - sorted[i]) / 5)); for (let j = 0; j < k; j++) pieces.push([sorted[i] + (sorted[i + 1] - sorted[i]) * j / k, sorted[i] + (sorted[i + 1] - sorted[i]) * (j + 1) / k]); }
+        const fixed = n[0] === 0 ? a[1] : a[0];
+        for (const [s0, s1] of pieces) {
+          const P = (s) => (n[0] === 0 ? [s, fixed] : [fixed, s]), A = P(s0), B = P(s1), mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+          const nb = at(mid[0] + n[0] * 1.3, mid[1] + n[1] * 1.3), hn = nb ? nb.top : null; if (hn !== null && hn >= top - 0.05) continue;
+          const wm = W(mid[0] + n[0] * 0.6, mid[1] + n[1] * 0.6), g = G(wm[0], wm[1]), y0 = hn !== null ? hn : g - 0.5; if (y0 >= top - 0.2) continue;
+          // wall direction a->b must have outward-facing normal: quad normal passed explicitly
+          const Q = (key, ya, yb, o = 0) => { const pa = W(A[0] + n[0] * o, A[1] + n[1] * o), pb = W(B[0] + n[0] * o, B[1] + n[1] * o); M.quad(key, [pa[0], ya, pa[1]], [pb[0], ya, pb[1]], [pb[0], yb, pb[1]], [pa[0], yb, pa[1]], nrm(n)); };
+          const slot = slotFace(mid[0], mid[1]) && hn === null, river = n[0] === 1 && q.r[1] > 88;
+          if (slot && hn === null) { Q(dkG, y0, top, -0.2); Q(glass, y0, top, 0.02); const k = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 3)); for (let i = 0; i <= k; i++) { const p = W(A[0] + (B[0] - A[0]) * i / k + n[0] * 0.1, A[1] + (B[1] - A[1]) * i / k + n[1] * 0.1); M.box(steel, frame(p, F.u), -0.08, 0.08, -0.08, 0.08, Math.max(y0, g), top, { top: false }); } continue; }
+          Q(conc, y0, top);
+          // continuous ribbon windows, one per ~3.9 m storey counted down from the roof
+          for (let k = 0; k < (hn === null && ((n[0] === -1 && n[1] === 0) || (n[0] === 0 && n[1] === 1)) ? 0 : 6); k++) {   // SW and SE faces stay plain (no photo)
+            const yw = top - 3.9 * (k + 1) + 1.0; if (yw < y0 + 0.4) break; if (hn !== null && yw < hn + 0.1) break;
+            if (q.kind === 'C' && river && k === 0) Q(glass, yw - 0.3, top - 0.35, 0.05); else Q(dkG, yw, yw + 1.7, 0.05);
+          }
+          if (q.kind === 'C' && n[0] === 1 && !slot) Q(gglass, top - 1.5, top - 0.1, 0.09);   // green-glass strip along the canopy edge [S]
+        }
+      }
+      // parapet / planted-roof kerb
+      if (q.kind !== 'T') for (const e of edgesOf([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => W(u, v)))) {
+        const nb = at(...F.l(e.a[0] + e.n[0] * 1.3 + e.t[0] * e.l / 2, e.a[1] + e.n[1] * 1.3 + e.t[1] * e.l / 2)); if (nb && nb.top >= top - 0.05) continue;
+        const Fe = frame([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], e.t); M.box(conc2, Fe, -e.l / 2, e.l / 2, e.n[0] * Fe.v[0] + e.n[1] * Fe.v[1] > 0 ? -0.35 : 0, e.n[0] * Fe.v[0] + e.n[1] * Fe.v[1] > 0 ? 0 : 0.35, top, top + 0.45, { top: true });
+      }
+      if (q.kind === 'C') { const p = (u, v) => { const w = W(u, v); return [w[0], top + 0.72, w[1]]; }; const f = frame(W((u0 + u1) / 2 + 0.7, (v0 + v1) / 2), F.u); M.box(conc2, f, -(u1 - u0) / 2 - 0.7, (u1 - u0) / 2 + 0.7, -(v1 - v0) / 2 + 0.2, (v1 - v0) / 2 - 0.2, top + 0.45, top + 0.7, { top: false, bottom: true }); M.quad(glass, p(u0 + 0.5, v0 + 1), p(u1 + 1.4, v0 + 1), p(u1 + 1.4, v1 - 1), p(u0 + 0.5, v1 - 1), [0, 1, 0]); }   // flat glazed canopy over the top level, overhanging the river side
+      if (q.kind === 'T' && v0 > 20 && v1 < 50) { const f = frame(W(u1 - 3.2, (v0 + v1) / 2), F.u); M.box(orange, f, -3.0, 3.0, -4.6, 4.6, top, top + 3.4); const d = frame(W(u1 - 3.2, (v0 + v1) / 2), F.u); M.box(glass, d, 2.95, 3.05, -3.8, 3.8, top + 0.3, top + 3.0, { top: false }); }   // orange-red box over the deck [S]
+    }
+  }
+  return { key: 'slq', name: 'State Library of Queensland', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, queensGardens]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, queensGardens]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);

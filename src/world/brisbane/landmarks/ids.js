@@ -25,6 +25,8 @@ export const HERO_IDS = new Set([
   23579447,    // Commissariat Store
   23579480,    // Department of Primary Industries Building (National Trust House, QHR 601093)
   361550693,    // Old Government House (Tiffin 1862, QHR 600118): the SE front (ring edges 27-31) proved against the Commons front-facade photo
+  24228971,     // Gallery of Modern Art (Architectus 2006): long axis bearing 49/229, glazed NE river end, dark SW Stanley Place end, cantilever roof
+  146305691,    // State Library of Queensland (Gibson 1988 + 2006 redevelopment): stepped river terraces, Knowledge Walk slot
   1476696349,  // Brisbane Transit Centre / old busway-roof outline: demolished 2020 (Cross River Rail Roma St station site); romast.js draws a works site, no hero mesh
   18377129, 1267671508, 1267671509,   // Queen's Wharf podium parts (casino / Leisure Deck, west terraced podium, south riverfront podium): qwharf.js draws them; collision walls stay
 ]);
