@@ -791,23 +791,6 @@ function parliament(L, byId) {
   return { key: 'parliament', name: 'Parliament House', ids, M };
 }
 
-// ---- Old Government House (Charles Tiffin, 1860-62; QUT Gardens Point) ------------------------------------------------
-// Two-storey Classical Revival in pale sandstone (#d4bf9b estimated); the upper terraces were roofed in 1873 into two-storey
-// verandahs with cast-iron balustrades; hipped corrugated sheet-metal roofs (grey, inferred). The OSM outline is an irregular
-// courtyard plan (rounded bays on the north-west), cut into rectangles for the roofs; the entrance portico is not drawn
-// (the dossier flags it as inferred). Which face is the front is unverified: verandahs go on the long straight faces.
-function oldGov(L, byId) {
-  const M = meshSet(), ids = new Set(), stone = KEYS.stone('#d4bf9b'), trim = KEYS.stone('#e7dcc4'), roof = KEYS.iron('#7f8a8c');
-  for (const b of byId.get(361550693) || []) {
-    ids.add(b.id);
-    const F = obbFrame(b.ring), y0 = b.y0;
-    block(M, b, { F, rects: rectCells(b.ring, F, 2.5, 5), wall: stone, trim, plinth: KEYS.granite('#8e7f78'), roof, eaveH: 9.2, storeys: 2, pitch: 24, form: () => 'hip', maxRise: () => 3.2,
-      win: { kind: 'flat', w: 1.3, h: 2.4, sill: 1.0, bay: 3.4, minEdge: 3.4 } });
-    for (const e of edgesOf(b.ring).filter((q) => q.l >= 12)) verandah(M, e, 0.5, e.l - 0.5, y0, y0 + 8.6, 2.4, { roofKey: roof, postKey: trim, floorY: y0 + 4.6, floorKey: trim, railKey: KEYS.castIron, postEvery: 3.4 });
-  }
-  return { key: 'old_government_house', name: 'Old Government House', ids, M };
-}
-
 // ---- the Old Windmill (1828, Wickham Terrace) ---------------------------------------------------------------------
 // A circular tapering tower about 16 m high, 8.4 m across at the base and 4.5 m at the top, mock-ashlar render; on top
 // a cantilevered observation platform with an iron railing, a small hexagonal timber cabin and the time ball on its
@@ -1533,7 +1516,7 @@ function anzacTrees(L) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, oldGov, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
