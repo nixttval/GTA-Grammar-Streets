@@ -2168,10 +2168,140 @@ function slq(L, byId) {
   return { key: 'slq', name: 'State Library of Queensland', ids, M };
 }
 
+// ---- 26. Queensland Performing Arts Centre (Robin Gibson, 1985; Playhouse 1998; Glasshouse 2026). OSM 146305201 (main ring) and
+// 558992192 (Glasshouse). Both rings are on one grid: bearing 58/238 (u = 58 deg toward the river, v = 148 deg toward Russell St).
+//   [S] pale sand / off-white board-formed concrete stacked boxes, flat roofs, no cornice; the Grey St face (SW, ring edges 0-2) has a
+//       low podium with a street canopy and, above it, a dark glazed foyer bay behind deep vertical concrete fins that step shorter
+//       toward the NW (Commons "Grey Street facade"); tallest blank box at the SE end; river side stepped terraces with glazed foyers
+//       (Commons 217 George St, night 2017); main entrance on the NW (Melbourne St / Victoria Bridge) side (Wikipedia)
+//   [M] ring edges and terrain from map.json; box heights/steps are [I] (photo scale, +-30%), the map's 55 m top is a placeholder
+//   [S] Glasshouse (Blight Rayner + Snohetta, Commons construction photo May 2025): open undercroft with round columns, foyer box
+//       cantilevered over it wrapped in rippling pale blue-green glass, thin pale roof edge; glass faces SW (Grey St) and SE [I: which faces]
+//   NOT built (inconclusive): forecourt, courtyards, Lyric / Concert Hall / Cremorne tower assignment, plant detail, murals
+function qpac(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const conc = KEYS.render('#d4c7a8'), conc2 = KEYS.render('#a89b7e'), roofK = KEYS.stone('#b9b1a0'), dk = KEYS.dark, steel = KEYS.iron('#6a6e72');
+  const gglass = 'glass_window|' + snap('#9cc8bc'), white = KEYS.iron('#e6e9e8'), soffit = KEYS.concrete;
+  const main = (byId.get(146305201) || [])[0], gh = (byId.get(558992192) || [])[0];
+  if (!main) return { key: 'qpac', name: 'Queensland Performing Arts Centre', ids, M };
+  ids.add(main.id); if (gh) ids.add(gh.id);
+  const R = main.ring, a58 = 58 * Math.PI / 180, F = frame(R[0], [Math.sin(a58), -Math.cos(a58)]), W = (u, v) => F.w(u, v);
+  const nrm = (n) => [F.u[0] * n[0] + F.v[0] * n[1], 0, F.u[1] * n[0] + F.v[1] * n[1]];
+  // main boxes in (u0,u1,v0,v1,top ASL, kind) [I heights]
+  const GHT = 21.0, B = [
+    [-1, 10.9, 0, 99.2, 19.5, 'pod'],            // Grey St podium + canopy
+    [10.9, 31, -1.9, 45, 28.5, 'mid'],           // lower fly box, NW half of the Grey St block
+    [10.9, 31, 45, 99.2, 33, 'mid'],             // taller blank box toward the SE end
+    [31, 58, 0, 56.6, 40, 'tw'], [58, 76, 0, 56.6, 32, 'tr'], [76, 90, 0, 56.6, 25, 'tr'],       // NW tower and river terraces
+    [31, 58, 56.6, 99.2, 42, 'tw'], [58, 76, 56.6, 99.2, 33, 'tr'], [76, 88, 56.6, 99.2, 25.5, 'tr'],
+    [36.8, 60, 99.2, 138.4, 30, 'tw'], [60, 88, 99.2, 138.4, 26, 'tr'], [31, 36.8, 123.3, 138.4, 24, 'tw'],
+    [40.4, 88, 138.4, 160.3, 26, 'tr'],          // Playhouse end
+  ].map(([u0, u1, v0, v1, top, kind]) => ({ u0, u1, v0, v1, top, kind }));
+  const ghRing = gh ? gh.ring : null;
+  const topAt = (u, v, x, z) => { for (const q of B) if (u > q.u0 - 0.6 && u < q.u1 + 0.6 && v > q.v0 - 0.6 && v < q.v1 + 0.6) return q.top; return ghRing && inRing(ghRing, x, z) ? GHT : null; };
+  const P3 = (u, v, y) => { const q = W(u, v); return [q[0], y, q[1]]; };
+  for (const q of B) {
+    const { u0, u1, v0, v1, top } = q;
+    M.quad(roofK, P3(u0, v0, top), P3(u1, v0, top), P3(u1, v1, top), P3(u0, v1, top), [0, 1, 0]);
+    for (const [n, a, c] of [[[1, 0], [u1, v0], [u1, v1]], [[-1, 0], [u0, v1], [u0, v0]], [[0, 1], [u1, v1], [u0, v1]], [[0, -1], [u0, v0], [u1, v0]]]) {
+      const al = n[0] === 0 ? 0 : 1, lo = Math.min(a[al], c[al]), hi = Math.max(a[al], c[al]), cuts = new Set([lo, hi]);
+      for (const o of B) for (const x of [al === 0 ? o.u0 : o.v0, al === 0 ? o.u1 : o.v1]) if (x > lo + 0.5 && x < hi - 0.5) cuts.add(x);
+      const sorted = [...cuts].sort((x, y) => x - y), pieces = [];
+      for (let i = 0; i + 1 < sorted.length; i++) { const k = Math.max(1, Math.round((sorted[i + 1] - sorted[i]) / 14)); for (let j = 0; j < k; j++) pieces.push([sorted[i] + (sorted[i + 1] - sorted[i]) * j / k, sorted[i] + (sorted[i + 1] - sorted[i]) * (j + 1) / k]); }
+      const fixed = n[0] === 0 ? a[1] : a[0];
+      for (const [s0, s1] of pieces) {
+        const PP = (s) => (n[0] === 0 ? [s, fixed] : [fixed, s]), A = PP(s0), Bq = PP(s1), mid = [(A[0] + Bq[0]) / 2, (A[1] + Bq[1]) / 2];
+        const probe = W(mid[0] + n[0] * 1.4, mid[1] + n[1] * 1.4), hn = topAt(mid[0] + n[0] * 1.4, mid[1] + n[1] * 1.4, probe[0], probe[1]);
+        if (hn !== null && hn >= top - 0.05) continue;
+        const gA = W(A[0] + n[0] * 0.5, A[1] + n[1] * 0.5), gB = W(Bq[0] + n[0] * 0.5, Bq[1] + n[1] * 0.5);
+        const yA = hn !== null ? hn : G(gA[0], gA[1]) - 0.6, yB = hn !== null ? hn : G(gB[0], gB[1]) - 0.6, y0 = Math.min(yA, yB), yz = Math.max(yA, yB);
+        if (yz >= top - 0.2) continue;
+        const Q = (key, ya, yb, o = 0, sa = 0, sb = 1) => {
+          const l = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]), tt = [(Bq[0] - A[0]) / l, (Bq[1] - A[1]) / l];
+          const pa = W(A[0] + tt[0] * l * sa + n[0] * o, A[1] + tt[1] * l * sa + n[1] * o), pb = W(A[0] + tt[0] * l * sb + n[0] * o, A[1] + tt[1] * l * sb + n[1] * o);
+          M.quad(key, [pa[0], ya, pa[1]], [pb[0], ya, pb[1]], [pb[0], yb, pb[1]], [pa[0], yb, pa[1]], nrm(n));
+        };
+        // sloped skirt: bottom follows the ground at both ends
+        { const pa = W(A[0], A[1]), pb = W(Bq[0], Bq[1]); M.quad(conc, [pa[0], yA, pa[1]], [pb[0], yB, pb[1]], [pb[0], top, pb[1]], [pa[0], top, pa[1]], nrm(n)); }
+        // horizontal board-formed reveal lines, one per ~4.1 m storey down from the roof (outer faces only; not on the Glasshouse side)
+        const outer = hn === null;
+        if (outer && !(n[1] === 1 && Math.abs(fixed - 99.2) < 3)) for (let k = 0; k < 7; k++) { const yy = top - 4.1 * (k + 1); if (yy < yz + 1) break; Q(conc2, yy, yy + 0.14, 0.04); }
+        // river (NE) face and NW face: glazed foyer storeys between deep ribs, under a projecting concrete band
+        const river = n[0] === 1 && fixed > 87, nw = n[1] === -1;
+        if (outer && (river || nw) && q.kind !== 'tw') {
+          const gTop = Math.min(top - 1.2, yz + 8.2);
+          if (gTop > yz + 3) { Q(dk, yz + 1.2, gTop, 0.1); Q(steel, gTop - 0.01, gTop + 0.3, 0.2); }
+        }
+        if (outer && nw && q.kind === 'tw') { const gTop = yz + 6.5; Q(dk, yz + 1.2, gTop, 0.1); Q(conc2, gTop, gTop + 0.5, 0.5); }
+        // tall blank towers: a few dark recessed slot windows high up [S: small dark slots]
+        if (outer && q.kind === 'tw' && top - yz > 22 && (n[1] === 1 || n[0] === 1)) Q(dk, top - 9.5, top - 8.2, 0.05, 0.3, 0.7);
+      }
+    }
+  }
+  // deep concrete ribs shading the NE (river) foyers and the NW entrance front [S wiki: ribs carrying steel grids]
+  { const ribs = (u, v0, v1, step, dep, dir) => { for (let v = v0; v <= v1 + 0.01; v += step) { const g = G(...W(u + dir * 1, v)), top = Math.min(g + 9.5, 24); M.box(conc, frame(W(u + dir * dep / 2, v), F.u), -dep / 2, dep / 2, -0.35, 0.35, g - 0.4, top, { top: true, bottom: false }); } };
+    ribs(88.5, 62, 158, 6.2, 1.6, 1);
+    // NW front: ribs on the u 31..90 tower front, glazed foyer behind
+    for (let u = 36; u <= 88; u += 6) { const g = G(...W(u, -1)), top = Math.min(g + 10, 24); M.box(conc, frame(W(u, -0.8), F.u), -0.35, 0.35, -0.9, 0.9, g - 0.4, top, { top: true, bottom: false }); }
+  }
+  // ---- Grey St (SW) face [S photo]: dark foyer bay behind deep tapering fins above the podium roof; podium dark ribbon + canopy
+  { const yP = 19.5, uF = 10.9, vA = 20, vB = 78, yT = 27;
+    M.quad(dk, P3(uF, vA, yP), P3(uF, vB, yP), P3(uF, vB, yT), P3(uF, vA, yT), [-F.u[0], 0, -F.u[1]]);
+    M.quad(conc2, P3(uF - 0.1, vA - 0.4, yT), P3(uF - 0.1, vB + 0.4, yT), P3(uF - 0.1, vB + 0.4, yT + 0.8), P3(uF - 0.1, vA - 0.4, yT + 0.8), [-F.u[0], 0, -F.u[1]]);
+    const nF = Math.round((vB - vA) / 2.5);
+    for (let i = 0; i <= nF; i++) {
+      const v = vA + (vB - vA) * i / nF, t = i / nF, d = 0.9 + 2.3 * t, h = yT - 0.6 - (1 - t) * 1.8;   // deeper and taller toward the SE, shorter toward the NW
+      M.box(conc, frame(W(uF - d / 2, v), F.u), -d / 2, d / 2, -0.28, 0.28, yP, h, { top: true, bottom: false });
+    }
+    // podium: dark ribbon window and the entrance canopy on the SW face
+    const gv = (v) => G(...W(-1.6, v));
+    for (let v = 8; v < 95; v += 18) { const e = Math.min(v + 12, 95), g = gv((v + e) / 2); M.quad(dk, P3(-1.02, v, g + 2.6), P3(-1.02, e, g + 2.6), P3(-1.02, e, g + 4.2), P3(-1.02, v, g + 4.2), [-F.u[0], 0, -F.u[1]]); }
+    { const v0 = 58, v1 = 78, g = gv(68); M.box(conc2, frame(W(-4.5, (v0 + v1) / 2), F.u), -3.5, 3.5, -(v1 - v0) / 2, (v1 - v0) / 2, g + 4.0, g + 4.6, { top: true, bottom: true }); M.quad(dk, P3(-1.03, v0, g + 0.3), P3(-1.03, v1, g + 0.3), P3(-1.03, v1, g + 4.0), P3(-1.03, v0, g + 4.0), [-F.u[0], 0, -F.u[1]]); }
+  }
+  // ---- Glasshouse [S/I]: the polygon's exposed edges are SW (Grey St, e0-e2) and SE (e3,e4); the NE edges abut the main ring
+  if (gh) {
+    const GR = gh.ring, s = Math.sign(area2(GR)), ex = [];
+    for (let i = 0; i < GR.length; i++) {
+      const a = GR[i], b = GR[(i + 1) % GR.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < 3) continue;
+      const n = [s * dz / l, -s * dx / l], t = [dx / l, dz / l], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      // exposed = the point 2 m out is not inside the main ring
+      if (inRing(R, mid[0] + n[0] * 2, mid[1] + n[1] * 2)) continue;
+      ex.push({ a, b, l, t, n, sw: n[0] * (-F.u[0]) + n[1] * (-F.u[1]) > 0.7 });
+    }
+    M.cap(white, GR, GHT, true);
+    const ySoff = 15.0, yF = 20.5;
+    for (const e of ex) {
+      const k = Math.max(1, Math.round(e.l / 6));
+      for (let i = 0; i < k; i++) {
+        const s0 = e.l * i / k, s1 = e.l * (i + 1) / k, pa = [e.a[0] + e.t[0] * s0, e.a[1] + e.t[1] * s0], pb = [e.a[0] + e.t[0] * s1, e.a[1] + e.t[1] * s1];
+        const ga = G(pa[0] + e.n[0], pa[1] + e.n[1]), gb = G(pb[0] + e.n[0], pb[1] + e.n[1]);
+        const wob = e.sw ? (i % 2 ? 0.9 : 0) : 0;   // the foyer box overhangs the undercroft; glass ripples in plan on the SW face
+        const X = (p, o) => [p[0] + e.n[0] * o, p[1] + e.n[1] * o];
+        const gA = X(pa, wob * (i % 2 ? 0 : 1)), gB = X(pb, wob * (i % 2 ? 1 : 0));
+        const tn = [e.n[0], 0, e.n[1]];
+        // glass wall (rippling on the SW face) and thin pale fascia
+        M.quad(gglass, [gA[0], ySoff, gA[1]], [gB[0], ySoff, gB[1]], [gB[0], yF, gB[1]], [gA[0], yF, gA[1]], tn);
+        M.quad(white, [gA[0], yF, gA[1]], [gB[0], yF, gB[1]], [gB[0], GHT, gB[1]], [gA[0], GHT, gA[1]], tn);
+        if (e.sw) {
+          // undercroft: dark recessed wall, concrete soffit, round columns
+          const ra = X(pa, -5), rb = X(pb, -5);
+          M.quad(dk, [ra[0], Math.min(ga, gb) - 0.5, ra[1]], [rb[0], Math.min(ga, gb) - 0.5, rb[1]], [rb[0], ySoff, rb[1]], [ra[0], ySoff, ra[1]], tn);
+          M.quad(soffit, [ra[0], ySoff, ra[1]], [rb[0], ySoff, rb[1]], [gB[0], ySoff, gB[1]], [gA[0], ySoff, gA[1]], [0, -1, 0]);
+          const cx = pa[0] + e.n[0] * -1.2, cz = pa[1] + e.n[1] * -1.2; M.cylinder(conc, cx, cz, 0.45, 0.45, ga - 0.5, ySoff, 8, false);
+        } else {
+          // SE face: pale concrete plinth below the glass
+          M.quad(conc, [pa[0], ga - 0.6, pa[1]], [pb[0], gb - 0.6, pb[1]], [pb[0], ySoff, pb[1]], [pa[0], ySoff, pa[1]], tn);
+        }
+      }
+    }
+  }
+  return { key: 'qpac', name: 'Queensland Performing Arts Centre', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, queensGardens]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, queensGardens]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
