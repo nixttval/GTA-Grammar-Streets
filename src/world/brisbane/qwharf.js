@@ -10,7 +10,10 @@
 //              the Sky Deck ribbon (white fascia, glass rail, planted inner strip, link spans, the arm toward T1), the T1 crown + spandrel bands
 //   towers     one glass mesh: the two 101 m curved towers (extruded from the hole footprints) with bronze fins
 //   trees      the map's own street-tree family (G.bneTrees), instanced on the leisure deck and terrace roofs (never blobs)
-// All of it is above the podium roof (>= 20 m up) or inside the map's own empty holes: no colliders (nothing reachable), nothing on a road.
+// The three podium parts (casino 18377129, west 1267671508, south 1267671509; HERO_IDS in landmarks/ids.js) are drawn here in dark glass with bronze
+// vertical fins instead of the generic brick/retail box: the casino podium rises to the ~37 m Leisure Deck (y0 + 15.6) with a planted edge, the west
+// podium is a three-tier bronze/glass crescent with planted terraces and a portal where the Neville Bonner Bridge (nbbridge.js, deck 14.6 at s = 0) lands.
+// Their collision walls are the outline walls buildings.js keeps for 'hero' parts (the roofs and terraces are unreachable): no extra colliders here.
 import * as THREE from 'three';
 import { followSun } from '../sunshadow.js';
 
@@ -49,15 +52,24 @@ const cen = (r) => [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) 
 // outward unit normal (x,z) of the edge a->b of ring r (the side away from the ring's interior)
 const outN = (r, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, s = area(r) > 0 ? 1 : -1; return [s * dz / l, -s * dx / l]; };
 
+// ring offset by d metres (d > 0 = inwards) with mitred vertex normals (the miter factor is clamped)
+const offRing = (r, d) => r.map((p, i) => {
+  const a = r[(i + r.length - 1) % r.length], b = r[(i + 1) % r.length], n0 = outN(r, a, p), n1 = outN(r, p, b);
+  let mx = n0[0] + n1[0], mz = n0[1] + n1[1]; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+  const k = 1 / Math.max(0.55, mx * n1[0] + mz * n1[1]);
+  return [p[0] - mx * d * k, p[1] - mz * d * k];
+});
+
 export function buildQWharf(G, L, group) {
   const t0 = performance.now(), stats = { draws: 0, tris: 0, ms: 0, colliders: 0, towers: 0, fins: 0, lamps: 0, trees: 0, skyDeckLen: 0, skyDeckY: 0 };
   const bld = (id) => L.map.buildings.find((b) => b.id === id);
-  const cas = bld(18377129), t1 = bld(1017694360), sp = bld(1267671509), t4 = bld(1267671507);
+  const cas = bld(18377129), t1 = bld(1017694360), sp = bld(1267671509), wp = bld(1267671508), t4 = bld(1267671507);
   if (!cas || !t1 || !cas.holes || cas.holes.length < 3) return { stats };
   const S = Acc(), GL = Acc();
+  const gnd = (x, z) => { try { const y = G.groundY ? G.groundY(x, z) : L.terrainY(x, z); return Number.isFinite(y) ? y : null; } catch (e) { return null; } };
   const BLK = 0x1b2128, GLASS = 0x232d36, BRONZE = 0x6b5237, WHITE = 0xeceeef, STONE = 0xbdb8ae, STONE2 = 0xa7a39a, GREEN = 0x3f5a2a, RAIL = 0xc9d3d8, LAMP = 0x2c3034, TIMBER = 0x7d5f40, STEEL = 0x8f979c;
   const rnd = (() => { let s = 0x51a7f3d1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
-  const slabTop = cas.top;   // the generic podium roof (game datum 32.6)
+  const slabTop = cas.y0 + 15.6;   // the Leisure Deck: ~37 m above the street (the generic podium roof, 32.6, was ~5 m too low)
 
   // the two empty podium holes (not T4) are the T2 / T3 footprints; T4 hole is the one containing the T4 centroid
   const t4c = t4 ? cen(t4.ring) : [480, 1179];
@@ -150,21 +162,49 @@ export function buildQWharf(G, L, group) {
     }
   }
 
+  // ---- podium walls: dark glass + bronze vertical fins + thin bronze bands, from foot(p) up to yTop ----
+  const BRZ2 = 0x5a4430, SOIL = 0x2f4721;
+  const podiumWalls = (r, foot, yTop, sp, fd, bandEvery) => {
+    const n = r.length;
+    for (let i = 0; i < n; i++) {
+      const a = r[i], b = r[(i + 1) % n], o = outN(r, a, b), f = [o[0], 0, o[1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), fa = foot(a), fb = foot(b), fm = Math.min(fa, fb);
+      GL.quad([a[0], fa, a[1]], [b[0], fb, b[1]], [b[0], yTop, b[1]], [a[0], yTop, a[1]], GLASS, f);
+      const q = (y0, y1, off, hex) => S.quad([a[0] + o[0] * off, y0, a[1] + o[1] * off], [b[0] + o[0] * off, y0, b[1] + o[1] * off], [b[0] + o[0] * off, y1, b[1] + o[1] * off], [a[0] + o[0] * off, y1, a[1] + o[1] * off], hex, f);
+      q(yTop - 1.2, yTop, 0.12, BRONZE);
+      for (let y = fm + bandEvery; y < yTop - 2; y += bandEvery) q(y, y + 0.5, 0.1, BRZ2);
+      const nf = Math.max(1, Math.round(l / sp)), ry = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      for (let k = 0; k < nf; k++) { const t = (k + 0.5) / nf; box(S, BRONZE, a[0] + (b[0] - a[0]) * t + o[0] * fd / 2, fm, a[1] + (b[1] - a[1]) * t + o[1] * fd / 2, fd, yTop - fm + 0.1, 0.3, ry); stats.fins++; }
+    }
+  };
+  // a planted / paved band between inward offsets d0 < d1 of ring r (top at yt, rising from yb)
+  const strip = (r, d0, d1, yb, yt, hex, side = SOIL) => {
+    const A = offRing(r, d0), B = offRing(r, d1), n = r.length;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a0 = A[i], a1 = A[j], b0 = B[i], b1 = B[j];
+      S.quad([a0[0], yt, a0[1]], [a1[0], yt, a1[1]], [b1[0], yt, b1[1]], [b0[0], yt, b0[1]], hex, true);
+      if (yt - yb > 0.05) {
+        const o = outN(r, r[i], r[j]);
+        S.quad([a0[0], yb, a0[1]], [a1[0], yb, a1[1]], [a1[0], yt, a1[1]], [a0[0], yt, a0[1]], side, [o[0], 0, o[1]]);
+        S.quad([b0[0], yb, b0[1]], [b1[0], yb, b1[1]], [b1[0], yt, b1[1]], [b0[0], yt, b0[1]], side, [-o[0], 0, -o[1]]);
+      }
+    }
+  };
+
   // ---- podium: bronze vertical fins + white fascia ring + leisure-deck paving / planting / lamps on the casino roof ----
-  const zs0 = cas.y0, ring = cas.ring, nR = ring.length, topY = slabTop;
+  const ring = cas.ring, nR = ring.length, topY = slabTop;
+  podiumWalls(ring, (p) => Math.min(cas.base, gnd(p[0], p[1]) ?? cas.base) - 0.3, topY, 3.6, 0.7, 6.5);
+  strip(ring, 0.6, 2.8, topY + 0.1, topY + 0.7, GREEN);   // the planted deck edge
   const treeSpots = [];
   const inHole = (x, z) => cas.holes.some((h) => inRing(h, x, z));
   const onDeck = (x, z) => inRing(ring, x, z) && !inHole(x, z);
   for (let i = 0; i < nR; i++) {
     const a = ring[i], b = ring[(i + 1) % nR], o = outN(ring, a, b), l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const nf = Math.max(1, Math.round(l / 3.6));
-    for (let k = 0; k < nf; k++) { const t = (k + 0.5) / nf; const x = a[0] + (b[0] - a[0]) * t + o[0] * 0.3, z = a[1] + (b[1] - a[1]) * t + o[1] * 0.3; box(S, BRONZE, x, zs0, z, 0.45, topY - zs0 + 0.2, 0.45, Math.atan2(b[0] - a[0], b[1] - a[1])); stats.fins++; }
     // white fascia / parapet round the roof edge (1.1 m high, 0.5 m thick), set in 0.2 m
     S.quad([a[0] + o[0] * 0.35, topY, a[1] + o[1] * 0.35], [b[0] + o[0] * 0.35, topY, b[1] + o[1] * 0.35], [b[0] + o[0] * 0.35, topY + 1.2, b[1] + o[1] * 0.35], [a[0] + o[0] * 0.35, topY + 1.2, a[1] + o[1] * 0.35], WHITE, [o[0], 0, o[1]]);
     S.quad([a[0] - o[0] * 0.3, topY + 1.2, a[1] - o[1] * 0.3], [b[0] - o[0] * 0.3, topY + 1.2, b[1] - o[1] * 0.3], [b[0] + o[0] * 0.35, topY + 1.2, b[1] + o[1] * 0.35], [a[0] + o[0] * 0.35, topY + 1.2, a[1] + o[1] * 0.35], WHITE, true);
     // planted setback strip 4 m in from the edge: trees every ~11 m, lamp every ~22 m
     const n2 = Math.max(1, Math.floor(l / 11));
-    for (let k = 0; k < n2; k++) { const t = (k + 0.5) / n2, x = a[0] + (b[0] - a[0]) * t - o[0] * 3.5, z = a[1] + (b[1] - a[1]) * t - o[1] * 3.5; if (onDeck(x, z) && onDeck(x - o[0] * 2, z - o[1] * 2)) { treeSpots.push([x, topY, z]); box(S, STONE2, x, topY, z, 3.2, 0.5, 3.2, 0); box(S, 0x4a3b2a, x, topY + 0.5, z, 2.8, 0.05, 2.8, 0); if (k % 2 === 0) { const lx = x - o[0] * 3, lz = z - o[1] * 3; if (onDeck(lx, lz)) { cyl(S, LAMP, lx, topY, lz, 0.1, 0.06, 5, 6); box(S, 0xfff0c0, lx, topY + 5, lz, 0.4, 0.15, 0.4); stats.lamps++; } } } }
+    for (let k = 0; k < n2; k++) { const t = (k + 0.5) / n2, x = a[0] + (b[0] - a[0]) * t - o[0] * 1.7, z = a[1] + (b[1] - a[1]) * t - o[1] * 1.7; if (onDeck(x, z) && onDeck(x - o[0] * 2, z - o[1] * 2)) { treeSpots.push([x, topY + 0.2, z]); if (k % 2 === 0) { const lx = x - o[0] * 4.5, lz = z - o[1] * 4.5; if (onDeck(lx, lz)) { cyl(S, LAMP, lx, topY, lz, 0.1, 0.06, 5, 6); box(S, 0xfff0c0, lx, topY + 5, lz, 0.4, 0.15, 0.4); stats.lamps++; } } } }
     for (let h = 0; h < cas.holes.length; h++) void h;
   }
   // parapet round the three podium holes (the towers rise through the roof)
@@ -178,13 +218,36 @@ export function buildQWharf(G, L, group) {
     const r = sp.ring, n = r.length, y = sp.top;
     const V = (p) => new THREE.Vector2(p[0], p[1]), tt = THREE.ShapeUtils.triangulateShape(r.map(V), []);
     for (const t of tt) S.tri([r[t[0]][0], y + 0.1, r[t[0]][1]], [r[t[1]][0], y + 0.1, r[t[1]][1]], [r[t[2]][0], y + 0.1, r[t[2]][1]], TIMBER, true);
+    podiumWalls(r, (p) => Math.min(sp.base, gnd(p[0], p[1]) ?? sp.base) - 0.3, y, 3.2, 0.6, 6);
     for (let i = 0; i < n; i++) {
-      const a = r[i], b = r[(i + 1) % n], o = outN(r, a, b), l = Math.hypot(b[0] - a[0], b[1] - a[1]), nf = Math.max(1, Math.round(l / 3.2));
-      for (let k = 0; k < nf; k++) { const t = (k + 0.5) / nf; box(S, BRONZE, a[0] + (b[0] - a[0]) * t + o[0] * 0.3, sp.y0, a[1] + (b[1] - a[1]) * t + o[1] * 0.3, 0.4, y - sp.y0 + 0.2, 0.4, 0); stats.fins++; }
+      const a = r[i], b = r[(i + 1) % n], o = outN(r, a, b), l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       S.quad([a[0] + o[0] * 0.3, y, a[1] + o[1] * 0.3], [b[0] + o[0] * 0.3, y, b[1] + o[1] * 0.3], [b[0] + o[0] * 0.3, y + 1.1, b[1] + o[1] * 0.3], [a[0] + o[0] * 0.3, y + 1.1, a[1] + o[1] * 0.3], RAIL, [o[0], 0, o[1]]);
       const n2 = Math.max(1, Math.floor(l / 9));
       for (let k = 0; k < n2; k++) { const t = (k + 0.5) / n2, x = a[0] + (b[0] - a[0]) * t - o[0] * 3, z = a[1] + (b[1] - a[1]) * t - o[1] * 3; if (inRing(r, x, z) && inRing(r, x - o[0] * 2, z - o[1] * 2)) { treeSpots.push([x, y, z]); box(S, STONE2, x, y, z, 2.8, 0.5, 2.8, 0); box(S, 0x4a3b2a, x, y + 0.5, z, 2.4, 0.05, 2.4, 0); if (k % 2) { const lx = x - o[0] * 2.6, lz = z - o[1] * 2.6; if (inRing(r, lx, lz)) { cyl(S, LAMP, lx, y, lz, 0.09, 0.06, 4.2, 6); box(S, 0xfff0c0, lx, y + 4.2, lz, 0.35, 0.12, 0.35); stats.lamps++; } } } }
     }
+  }
+
+  // ---- west podium (1267671508): three bronze/glass tiers with planted terraces; the Neville Bonner Bridge lands on its west face ----
+  if (wp) {
+    const r = wp.ring, base = wp.base, tiers = [[base + 11.5, 0], [base + 18.5, 2.4], [wp.top, 4.8]];
+    let prev = null;
+    tiers.forEach(([yt, d], ti) => {
+      const rr = d ? offRing(r, d) : r;
+      podiumWalls(rr, ti ? () => tiers[ti - 1][0] : (p) => Math.min(base, gnd(p[0], p[1]) ?? base) - 0.3, yt, ti ? 4 : 3.2, 0.6, 6);
+      if (prev) { const A = prev.ring, B = rr, n = A.length; for (let i = 0; i < n; i++) { const j = (i + 1) % n; S.quad([A[i][0], prev.y + 0.04, A[i][1]], [A[j][0], prev.y + 0.04, A[j][1]], [B[j][0], prev.y + 0.04, B[j][1]], [B[i][0], prev.y + 0.04, B[i][1]], STONE2, true); } }
+      if (ti < tiers.length - 1) { strip(r, d + 0.5, d + 1.6, yt + 0.04, yt + 0.6, GREEN); for (let i = ti % 2; i < rr.length; i += 3) { const p = offRing(r, d + 1.05)[i]; treeSpots.push([p[0], yt + 0.15, p[1]]); } }
+      prev = { ring: rr, y: yt };
+    });
+    // the roof of the top tier: stone with a planted rim and a few trees
+    const top = offRing(r, tiers[2][1]), V = (p) => new THREE.Vector2(p[0], p[1]);
+    for (const t of THREE.ShapeUtils.triangulateShape(top.map(V), [])) S.tri([top[t[0]][0], wp.top + 0.06, top[t[0]][1]], [top[t[1]][0], wp.top + 0.06, top[t[1]][1]], [top[t[2]][0], wp.top + 0.06, top[t[2]][1]], STONE, true);
+    strip(r, tiers[2][1] + 0.4, tiers[2][1] + 1.8, wp.top + 0.06, wp.top + 0.6, GREEN);
+    { const ti = offRing(r, tiers[2][1] + 1.1); for (let i = 1; i < ti.length; i += 4) treeSpots.push([ti[i][0], wp.top + 0.15, ti[i][1]]); }
+    // the bridge portal on the straight west face (x = 349.3): bronze frame round a dark opening at the deck end (nbbridge deckY(0) = 14.6)
+    const pa = r[1], pz = pa[1], pd = 14.6, fx = pa[0] - 0.12;
+    S.quad([fx, pd, pz - 2.5], [fx, pd, pz + 2.5], [fx, pd + 3.4, pz + 2.5], [fx, pd + 3.4, pz - 2.5], 0x0a0d10, [-1, 0, 0]);
+    box(S, BRONZE, pa[0] - 0.3, pd - 0.6, pz - 3, 0.7, 4.6, 0.7); box(S, BRONZE, pa[0] - 0.3, pd - 0.6, pz + 3, 0.7, 4.6, 0.7); box(S, BRONZE, pa[0] - 0.3, pd + 3.4, pz, 0.7, 0.9, 6.7);
+    stats.westTiers = tiers.length;
   }
 
   // ---- assemble ----
@@ -195,7 +258,7 @@ export function buildQWharf(G, L, group) {
   const TV0 = G.bneTrees, TV = TV0 && TV0.variants.length > 3 ? { ...TV0, variants: [TV0.variants[1], TV0.variants[3]] } : null;
   if (TV && treeSpots.length) {
     const tl = TV.variants.map(() => []);
-    const keep = treeSpots.filter((_, i) => Math.floor(i * 20 / treeSpots.length) !== Math.floor((i - 1) * 20 / treeSpots.length) || i === 0);   // ~20 trees (each ~1k tris: keeps the module under the 30k budget)
+    const keep = treeSpots.filter((_, i) => Math.floor(i * 26 / treeSpots.length) !== Math.floor((i - 1) * 26 / treeSpots.length) || i === 0);   // ~26 trees (each ~1k tris: keeps the module inside the 40k budget)
     for (const [x, y, z] of keep) { const k = Math.floor(rnd() * tl.length), s = 0.9 + rnd() * 0.35; tl[k].push(M4(x, y + 0.5, z, rnd() * 6.28, s, s * 1.1, s)); stats.trees++; }
     const trees = new THREE.Group(); trees.name = 'qwharf_trees'; out.add(trees);
     for (let k = 0; k < tl.length; k++) if (tl[k].length) for (const { geo, mat } of TV.variants[k]) {
