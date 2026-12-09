@@ -14,7 +14,7 @@ export function rewardCamera(G, player, giver, hero, giftTime, giverMark) {
   const a = heart(lead), b = giverMark.clone().add(V(0, 1.17, 0));
   const middle = a.clone().lerp(b, 0.5);
   const car = hero.pos.clone().add(V(0, 0.9, 0));
-  const boards = G.world?.billboards?.screens?.filter(s => (s.feature || s.kind === 'nvidia') && s.w > s.h * 2 && s.w > 20) || [];
+  const boards = G.world?.billboards?.screens?.filter(s => (s.feature || s.kind === 'voltex') && s.w > s.h * 2 && s.w > 20) || [];
   const probe = new THREE.PerspectiveCamera(58, camera.aspect, camera.near, camera.far);
   const dir = V();
   const open = (from, to, ref) => {

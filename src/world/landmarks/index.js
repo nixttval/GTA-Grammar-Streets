@@ -1,7 +1,7 @@
 // Landmarks: the one-off pieces of a level that the facade kit cannot make. For Times Square:
 //   the narrow tower on the island at the south end (lot `one_ts`; its screens are the billboards module's),
 //   the red glass steps on Duffy Square with the ticket booth under them (level.redSteps),
-//   the VOLTEX store (lot `nvidia_store`: a parody shop, two storeys of glass with a lit interior and a door),
+//   the VOLTEX store (lot `voltex_store`: a parody shop, two storeys of glass with a lit interior and a door),
 //   theatre marquees with invented show names (lots marked `marquee`), subway entrances and the long
 //   granite benches of the plazas (level.life).
 // Static geometry is merged into one mesh per material; lit signs share one canvas atlas.
@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { addPortAuthority } from './port_authority.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { faceLine } from '../buildings/batch.js';
-import { THEATRES, drawNvLogo, drawEmblem, NV_GREEN } from '../billboards/ads.js';
+import { THEATRES, drawVxLogo, drawEmblem, VX_GREEN } from '../billboards/ads.js';
 
 const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif', HEAVY = '"Arial Black", Impact, sans-serif', SERIF = 'Didot, "Bodoni 72", Georgia, serif';
 const SHOWS = ['THE LAST MATINEE', 'NEON & RAIN', 'A NIGHT ON 45TH', 'CLOSING TIME', 'GHOSTLIGHT', 'MIDTOWN SERENADE', 'KINGS OF NOWHERE', 'PAPER MOONLIGHT', 'MS. FORTUNE', 'ELEVEN BLOCKS', 'HARBORLIGHT', 'SAY IT IN LIGHTS'];
@@ -53,7 +53,7 @@ export async function createLandmarks(G) {
   }
   const fitText = (c, text, weight, face, maxW, maxH) => { let px = maxH; c.font = `${weight} ${px}px ${face}`; const w = c.measureText(text).width; if (w > maxW) px = Math.floor(px * maxW / w); c.font = `${weight} ${px}px ${face}`; return px; };
 
-  const out = { group, nvidia: null, steps: null, tower: null, marquees: [], subways: [] };
+  const out = { group, voltex: null, steps: null, tower: null, marquees: [], subways: [] };
 
   // =============================== the tower on the island ========================================
   const ots = level.lots.find((l) => l.custom === 'one_ts');
@@ -124,7 +124,7 @@ export async function createLandmarks(G) {
   }
 
   // =============================== the VOLTEX store ===============================================
-  const nv = level.lots.find((l) => l.custom === 'nvidia');
+  const nv = level.lots.find((l) => l.custom === 'voltex');
   if (nv) {
     const x0 = nv.minX, x1 = nv.maxX, z0 = nv.minZ, z1 = nv.maxZ, yC = 7.4, yT = nv.height, door = nv.door, dzc = door.z, G0 = H + 0.02;
     box('@shopfloor', x0, x1, 0, G0, z0, z1);
@@ -155,14 +155,14 @@ export async function createLandmarks(G) {
       c.fillStyle = '#020502'; c.fillRect(0, 0, w, h);
       c.strokeStyle = 'rgba(118,185,0,.45)'; c.lineWidth = 3; for (let i = 0; i < 24; i++) { c.beginPath(); for (let x = 0; x <= w; x += 20) c.lineTo(x, h * 0.5 + Math.sin(x * 0.006 + i * 0.5) * h * (0.08 + i * 0.016) + (i - 12) * 7); c.stroke(); }
       c.fillStyle = 'rgba(0,0,0,.72)'; c.fillRect(w * 0.03, h * 0.14, w * 0.5, h * 0.72);
-      drawNvLogo(c, w * 0.04, h * 0.14, w * 0.48, h * 0.72, NV_GREEN, '#000000', '#ffffff');
+      drawVxLogo(c, w * 0.04, h * 0.14, w * 0.48, h * 0.72, VX_GREEN, '#000000', '#ffffff');
       c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; fitText(c, 'THE MORE YOU BUY,', 'italic 900', SANS, w * 0.4, h * 0.17); c.fillText('THE MORE YOU BUY,', w * 0.77, h * 0.36);
-      c.fillStyle = NV_GREEN; fitText(c, 'THE MORE YOU SAVE', 'italic 900', SANS, w * 0.4, h * 0.17); c.fillText('THE MORE YOU SAVE', w * 0.77, h * 0.56);
+      c.fillStyle = VX_GREEN; fitText(c, 'THE MORE YOU SAVE', 'italic 900', SANS, w * 0.4, h * 0.17); c.fillText('THE MORE YOU SAVE', w * 0.77, h * 0.56);
       c.fillStyle = '#b8e860'; fitText(c, 'GRAPHICS  ·  A.I.  ·  LEATHER JACKETS', '700', SANS, w * 0.36, h * 0.07); c.fillText('GRAPHICS  ·  A.I.  ·  LEATHER JACKETS', w * 0.77, h * 0.76);
     });
     sign(wall, [x1 - 0.32, 1.1, z0 + 1.5], [x1 - 0.32, 1.1, z1 - 1.5], [x1 - 0.32, 6.9, z1 - 1.5], [x1 - 0.32, 6.9, z0 + 1.5], 2.8, 'nv');
     // the name: the whole fascia in brand green with the mark in black, on both street faces
-    const fascia = region(1900, 118, (c, w, h) => { c.fillStyle = NV_GREEN; c.fillRect(0, 0, w, h); for (const q of [0.18, 0.5, 0.82]) drawNvLogo(c, w * (q - 0.15), 0, w * 0.3, h, '#000000', NV_GREEN, '#000000'); });
+    const fascia = region(1900, 118, (c, w, h) => { c.fillStyle = VX_GREEN; c.fillRect(0, 0, w, h); for (const q of [0.18, 0.5, 0.82]) drawVxLogo(c, w * (q - 0.15), 0, w * 0.3, h, '#000000', VX_GREEN, '#000000'); });
     sign(fascia, [x0 - 0.37, yC + 0.12, z0], [x0 - 0.37, yC + 0.12, z1 + 0.35], [x0 - 0.37, yT, z1 + 0.35], [x0 - 0.37, yT, z0], 2.7, 'nv');
     sign(fascia, [x0 - 0.35, yC + 0.12, z1 + 0.37], [x1, yC + 0.12, z1 + 0.37], [x1, yT, z1 + 0.37], [x0 - 0.35, yT, z1 + 0.37], 2.7, 'nv');
     // (the blades that stand out over the pavement at each end are screens: level.screens, drawn by src/world/billboards)
@@ -172,7 +172,7 @@ export async function createLandmarks(G) {
     // three pooled lights, as before: the room, and brand green on the pavement outside the door and at the corner
     light({ type: 'point', pos: [x0 + 8, 5.2, (z0 + z1) / 2], color: 0xe2ffd0, intensity: 1000, distance: 30 });
     for (const lz of [dzc - 3, z1 - 3]) light({ type: 'point', pos: [x0 - 2.2, 3.2, lz], color: 0xeaffdc, intensity: 200, distance: 9 });   // (the brand green on the pavement in front of the doors, a few metres: it was 1100 over 22 m and flooded the street)
-    out.nvidia = { door: new THREE.Vector3(x0 - 0.5, H, dzc), inside: new THREE.Vector3(x0 + 3, H, dzc), doorWidth: dw * 2, lot: nv, signs: null };
+    out.voltex = { door: new THREE.Vector3(x0 - 0.5, H, dzc), inside: new THREE.Vector3(x0 + 3, H, dzc), doorWidth: dw * 2, lot: nv, signs: null };
   }
 
   // =============================== theatre marquees ===============================================
@@ -258,13 +258,13 @@ export async function createLandmarks(G) {
     // across the avenue otherwise lays a vivid green patch on the road at the player's feet
     const nvm = sm.clone(); nvm.name = 'landmark_signs_nv'; let signK = 1;
     G.tod?.on((p) => { signK = Math.max(p.glow?.signs ?? 1, 0.35 + 0.65 * Math.min(1, (p.sky?.gain ?? 0.3) / 1.9)); sm.color.setScalar(signK); nvm.color.setScalar(signK); }, 'landmark signs');
-    const nvMirror = () => { const d = out.nvidia ? G.camera.position.distanceTo(out.nvidia.door) : 99; nvm.color.setScalar(signK); void d; };   // (wave 3: no longer dimmed in the wet-road mirror near the store; the road's Fresnel and ceiling handle it)
+    const nvMirror = () => { const d = out.voltex ? G.camera.position.distanceTo(out.voltex.door) : 99; nvm.color.setScalar(signK); void d; };   // (wave 3: no longer dimmed in the wet-road mirror near the store; the road's Fresnel and ceiling handle it)
     for (const [name, b] of Object.entries(sBuckets)) {
       if (!b.sIdx.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.sPos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.sUv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.sCol, 3)); g.setIndex(b.sIdx); g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, name === 'nv' ? nvm : sm); if (name === 'nv') mesh.onBeforeRender = nvMirror; mesh.name = name === 'main' ? 'landmark_signs' : 'landmark_signs_' + name; mesh.matrixAutoUpdate = false; group.add(mesh);
-      if (name === 'nv' && out.nvidia) out.nvidia.signs = mesh;
+      if (name === 'nv' && out.voltex) out.voltex.signs = mesh;
     }
   }
   addPortAuthority(G, group);

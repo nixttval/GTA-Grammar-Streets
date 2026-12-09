@@ -142,9 +142,9 @@ addLot({ id: 'twenty_ts', block: 'C1', minX: 15, maxX: 64, minZ: -239, maxZ: zS(
   signs: [{ f: 'W', y0: 5.5, y1: 38 }, { f: 'S', y0: 6, y1: 38, u0: 0, u1: 40 }] });
 addLot({ id: 'palace', block: 'C2', minX: 15, maxX: 78, minZ: zN('C2'), maxZ: -158, fronts: ['W', 'N'], floors: 10, style: 'glass_curtain', tower: T(177, 'glass', 5),
   signs: [{ f: 'W', y0: 5.5, y1: 42 }, { f: 'N', y0: 6, y1: 40, u0: -34, u1: -0.01 }] });
-addLot({ id: 'nvidia_store', block: 'C2', minX: 15, maxX: 39, minZ: -158, maxZ: zS('C2'), fronts: ['W', 'S'], floors: 2, custom: 'nvidia', groundFloor: 'custom', sign: 'VOLTEX',
-  // one very large screen stands on the roof and runs round the corner (src/world/billboards draws it; kind 'nvidia' is the store's own artwork)
-  signs: [{ f: 'W', y0: 9.7, y1: 27.5, whole: true, kind: 'nvidia', own: 'nvidia' }, { f: 'S', y0: 9.7, y1: 27.5, whole: true, kind: 'nvidia', own: 'nvidia' }] });
+addLot({ id: 'voltex_store', block: 'C2', minX: 15, maxX: 39, minZ: -158, maxZ: zS('C2'), fronts: ['W', 'S'], floors: 2, custom: 'voltex', groundFloor: 'custom', sign: 'VOLTEX',
+  // one very large screen stands on the roof and runs round the corner (src/world/billboards draws it; kind 'voltex' is the store's own artwork)
+  signs: [{ f: 'W', y0: 9.7, y1: 27.5, whole: true, kind: 'voltex', own: 'voltex' }, { f: 'S', y0: 9.7, y1: 27.5, whole: true, kind: 'voltex', own: 'voltex' }] });
 addLot({ id: 'equity', block: 'C2', minX: 39, maxX: 78, minZ: -158, maxZ: zS('C2'), fronts: ['S', 'W'], floors: 12, style: 'stone_office', tower: T(57, 'masonry', 2),
   signs: [{ f: 'W', y0: 12, y1: 44 }, { f: 'S', y0: 6, y1: 26, u0: 0, u1: 30 }] });
 addLot({ id: 'bertelsmann', block: 'C3', minX: 15, maxX: 82, minZ: zN('C3'), maxZ: zS('C3'), fronts: ['W', 'S', 'N'], floors: 9, style: 'glass_curtain', tower: T(223, 'glass', 6),
@@ -206,18 +206,18 @@ for (const bl of blocks) if (bl.outer) {
     u += w;
   }
 }
-const store = lots.find((l) => l.id === 'nvidia_store');
+const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
 // Screens placed outright (src/world/billboards): the store's two blades, standing out over the pavement at each end of
 // its big screen, two-sided, so the name is read from far up and down the avenue. a to b is left to right seen from the front.
 const screens = [];
 for (const z of [store.minZ + 0.55, store.maxZ + 0.05]) {
   // (y1 58: tall enough to clear the neighbours' projecting screens in the sightline down the avenue from 150 m either way)
-  const xa = store.minX - 5.6, xb = store.minX - 0.1, o = { y0: 9.7, y1: 58, kind: 'nvidia', own: 'nvidia', lot: 'nvidia_store' };
+  const xa = store.minX - 5.6, xb = store.minX - 0.1, o = { y0: 9.7, y1: 58, kind: 'voltex', own: 'voltex', lot: 'voltex_store' };
   screens.push({ a: [xa, z + 0.25], b: [xb, z + 0.25], ...o }, { a: [xb, z - 0.25], b: [xa, z - 0.25], ...o });
 }
 // and a rooftop sign set back 2 m from the parapet, over the wrap-round screen, facing the avenue
-screens.push({ a: [store.minX + 2, store.minZ + 2.5], b: [store.minX + 2, store.maxZ - 2.5], y0: 28.8, y1: 35, kind: 'nvidia', own: 'nvidia', lot: 'nvidia_store' });
+screens.push({ a: [store.minX + 2, store.minZ + 2.5], b: [store.minX + 2, store.maxZ - 2.5], y0: 28.8, y1: 35, kind: 'voltex', own: 'voltex', lot: 'voltex_store' });
 
 // ---- intersections -------------------------------------------------------------------------
 const intersections = [];
@@ -242,8 +242,8 @@ const redSteps = { minX: -28, maxX: -14, minZ: -189, maxZ: -171, rise: 4.9, step
 // ---- gameplay anchors ----------------------------------------------------------------------
 const kerb7E = AVE.seventh + 7.8;      // the parking lane along the avenue's east kerb
 const anchors = {
-  nvidia_store_door: { x: store.door.x - 0.6, y: CURB_H, z: store.door.z, heading: E },        // standing on the sidewalk, facing the door
-  nvidia_store_kerb: { x: kerb7E, y: 0, z: store.door.z, heading: S },                          // a car's length of free kerb opposite the door
+  voltex_store_door: { x: store.door.x - 0.6, y: CURB_H, z: store.door.z, heading: E },        // standing on the sidewalk, facing the door
+  voltex_store_kerb: { x: kerb7E, y: 0, z: store.door.z, heading: S },                          // a car's length of free kerb opposite the door
   // the lead starts on the avenue's west pavement by the red steps, his car at the kerb in front of him, nose down the
   // avenue with the traffic: the driver's door opens onto the traffic lane, the passenger's onto clear pavement
   player_start: { x: -10.9, y: CURB_H, z: -160.6, heading: E },   // (two steps from the car's kerb-side door, facing it)
@@ -278,7 +278,7 @@ const parked = [{ x: anchors.player_car.x, z: anchors.player_car.z, heading: anc
 {
   const r = rng.fork('parked');
   const types = ['sedan', 'taxi', 'hatch', 'suv', 'taxi', 'sedan', 'pickup', 'taxi'];
-  const keep = [anchors.player_car, anchors.nvidia_store_kerb, spawn.getawayCar];
+  const keep = [anchors.player_car, anchors.voltex_store_kerb, spawn.getawayCar];
   for (const s of streets) for (const p of s.parking) {
     for (let t = s.from + 30; t < s.to - 30; t += r.range(6.6, 12)) {
       const x = s.axis === 'x' ? t : s.c + p, z = s.axis === 'x' ? s.c + p : t;
@@ -415,6 +415,9 @@ export const level = {
   variety: true,                        // every building is its own version of its archetype (window height, sills, bars, lit rooms)
   plainPoles: true,                     // nor overhead wires or banners on its lamp posts
   propZone: { minX: -165, maxX: 165, minZ: -292, maxZ: 302 },   // street furniture and litter: the square and a block round it
+  ledDaylight: true,                    // T2: LED boards stay vivid by day (billboards/led.js)
+  steamThin: true,                      // T2: thin, low steam plumes (fx/index.js)
+  towerRoofscape: true,                 // T2: crowns, setbacks, penthouses on the backdrop towers (backdrop/city.js)
   plazaPaving: true,                    // the Broadway plazas get their own pale paving and street furniture (src/world/street, src/world/props)
   leanMirror: true,                     // the road, what lies flat on it and small furniture are left out of the road's mirror pass
   streets, blocks, alleys, lots, intersections, spawn, parked, shots, store,

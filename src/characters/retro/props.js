@@ -43,13 +43,13 @@ export function buildGpuBoxes(side = 1) {
   const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
   // the big face of a box (top half of the canvas): black, a bright green slash, the product name, a chip
   g.fillStyle = '#0b0c0d'; g.fillRect(0, 0, N, N);
-  g.fillStyle = '#76b900'; g.beginPath(); g.moveTo(0, 46); g.lineTo(N, 12); g.lineTo(N, 22); g.lineTo(0, 56); g.fill();
+  g.fillStyle = '#8ad400'; g.beginPath(); g.moveTo(0, 46); g.lineTo(N, 12); g.lineTo(N, 22); g.lineTo(0, 56); g.fill();
   g.fillStyle = '#e8e8e8'; g.font = 'bold 15px Helvetica, Arial, sans-serif'; g.textAlign = 'left'; g.fillText('GFX 9090', 6, 20);
-  g.font = 'bold 7px Helvetica, Arial, sans-serif'; g.fillStyle = '#76b900'; g.fillText('ULTRA  32 GB', 7, 30);
+  g.font = 'bold 7px Helvetica, Arial, sans-serif'; g.fillStyle = '#8ad400'; g.fillText('ULTRA  32 GB', 7, 30);
   g.fillStyle = '#2b2d30'; g.fillRect(72, 30, 44, 26); g.fillStyle = '#4a4d52'; g.fillRect(76, 34, 36, 18); for (let i = 0; i < 6; i++) { g.fillStyle = '#1a1b1d'; g.fillRect(80 + i * 5, 36, 3, 14); }
   g.fillStyle = '#5a5d62'; g.fillRect(0, 62, N, 2);
   // the edges (bottom half): black with a green band
-  g.fillStyle = '#101112'; g.fillRect(0, 64, N, 64); g.fillStyle = '#76b900'; g.fillRect(0, 88, N, 6); g.fillStyle = '#d8d8d8'; g.font = 'bold 9px Helvetica, Arial, sans-serif'; g.fillText('GFX 9090', 8, 110);
+  g.fillStyle = '#101112'; g.fillRect(0, 64, N, 64); g.fillStyle = '#8ad400'; g.fillRect(0, 88, N, 6); g.fillStyle = '#d8d8d8'; g.font = 'bold 9px Helvetica, Arial, sans-serif'; g.fillText('GFX 9090', 8, 110);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.userData.texSize = N;
   const B = new RB({ x: 0 }), w = { x: 1 }, s = side, sx = 0.085, sy = 0.25, sz = 0.36;
   const cartonRanges = [];
