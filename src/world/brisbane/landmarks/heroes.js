@@ -2547,10 +2547,178 @@ function oneWilliam(L, byId) {
   return { key: 'one_william', name: 'One William Street', ids, M };
 }
 
+// ---- L39: Brisbane Convention & Exhibition Centre (Cox 1995; Grey St extension 2012) --------------------------------
+// FULL replacement of the three OSM rings (their map heights are placeholders: main ring hSrc 'default'). Frame of the
+// main hall [S map]: centre (-250,1420), axis a = (-0.515,-0.857) (NW, bearing 329/149), n = (-0.857,0.515) toward the
+// SW (Merivale St); world = c + s a + t n. Hall s -205..202 (SE..NW), t -38 (NE, Grey St side) .. +70 (SW, Merivale St),
+// with five triangular rib bumps on the SW face at s = -125, -53, 19, 91, 163 [S map] = the five hyperbolic paraboloids
+// of the roof [S Wikipedia, I: bump-to-bay match]. Roof: six spans between the ribs, each a saddle (alternating twist so
+// the rib lines are continuous) under a shallow cross vault; ridge ~24 m over the ground, eave corners ~12 m [I].
+// Extension [I, photos bcec_grey_ext/_grey_st/_main]: the raked canopy + black sign box end is the NW nose of 145078167
+// (by Melbourne St / South Brisbane Station); the long glazed Grey St face (outward 58) of both extension rings carries a
+// dark fin screen over glass, a white plinth, raked white V-columns and balcony slabs.
+function bcec(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const roofK = KEYS.iron('#c4c9cc'), ribK = KEYS.iron('#8a9096'), wallK = KEYS.iron('#aeb4b8'), plinthK = KEYS.concrete, cream = KEYS.render('#cfc3a8'),
+    glassK = 'glass_window|0x80b8a0', darkK = KEYS.dark, white = KEYS.render('#e8e6e0'), black = KEYS.iron('#1b1f26'), char = KEYS.iron('#2c2f34'), soffit = KEYS.iron('#33363a');
+  const C = [-250, 1420], A = [-0.515, -0.857], N = [-0.857, 0.515];
+  const W = (s, t) => [C[0] + A[0] * s + N[0] * t, C[1] + A[1] * s + N[1] * t], ST = (x, z) => [(x - C[0]) * A[0] + (z - C[1]) * A[1], (x - C[0]) * N[0] + (z - C[1]) * N[1]];
+  const RIBS = [-125, -53, 19, 91, 163], S0 = -207, S1 = 204, T0 = -38, T1 = 70;
+  const spanOf = (s) => { let i = 0; while (i < RIBS.length && s > RIBS[i]) i++; return i; };
+  const spanBounds = (i) => [i === 0 ? S0 : RIBS[i - 1], i === RIBS.length ? S1 : RIBS[i]];
+  // eave datum along the hall: the ground on the centre line, thinned to a coarse polyline
+  const dPts = []; for (let s = S0; s <= S1 + 1; s += 41) dPts.push([s, G(...W(s, 15))]);
+  const datum = (s) => { for (let i = 0; i + 1 < dPts.length; i++) if (s <= dPts[i + 1][0]) { const [a, ya] = dPts[i], [b, yb] = dPts[i + 1]; return ya + (yb - ya) * Math.max(0, (s - a) / (b - a)); } return dPts[dPts.length - 1][1]; };
+  const roofY = (s, t) => {
+    const i = spanOf(s), [a, b] = spanBounds(i), p = Math.max(0, Math.min(1, (s - a) / (b - a))), q = Math.max(0, Math.min(1, (t - T0) / (T1 - T0))), sg = i % 2 ? -1 : 1;
+    return datum(s) + 13 + 5.5 * (1 - (2 * q - 1) ** 2) + sg * 3.6 * (2 * p - 1) * (2 * q - 1);
+  };
+  const main = (byId.get(565816564) || [])[0];
+  if (main) {
+    ids.add(main.id);
+    const R = main.ring, st = R.map((p) => ST(p[0], p[1]));
+    // walls: every ring edge in ~5 m pieces, foot on the ground, top on the roof surface
+    for (const e of edgesOf(R)) {
+      const k = Math.max(1, Math.ceil(e.l / 5));
+      for (let i = 0; i < k; i++) {
+        const pa = [e.a[0] + e.t[0] * e.l * i / k, e.a[1] + e.t[1] * e.l * i / k], pb = [e.a[0] + e.t[0] * e.l * (i + 1) / k, e.a[1] + e.t[1] * e.l * (i + 1) / k];
+        const sa = ST(...pa), sb = ST(...pb), ya = roofY(sa[0], sa[1]), yb = roofY(sb[0], sb[1]);
+        M.quad(wallK, [pa[0], G(...pa) - 0.6, pa[1]], [pb[0], G(...pb) - 0.6, pb[1]], [pb[0], yb, pb[1]], [pa[0], ya, pa[1]], [e.n[0], 0, e.n[1]]);
+      }
+    }
+    // envelope of the ring at s (min / max t over the crossings)
+    const env = (s) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < st.length; i++) { const a = st[i], b = st[(i + 1) % st.length]; if ((a[0] - s) * (b[0] - s) > 0 || a[0] === b[0]) continue; const t = a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]); lo = Math.min(lo, t); hi = Math.max(hi, t); }
+      return lo <= hi ? [lo, hi] : null;
+    };
+    const sl = []; for (let s = S0; s < S1; s += 4) sl.push(s); for (const r of RIBS) sl.push(r - 0.01, r + 0.01); sl.sort((a, b) => a - b);
+    const cols = sl.map((s) => ({ s, e: env(s) })).filter((c) => c.e);
+    const NT = 8, vtx = (s, t) => { const q = W(s, t); return [q[0], roofY(s, t), q[1]]; };
+    for (let j = 0; j + 1 < cols.length; j++) {
+      const c0 = cols[j], c1 = cols[j + 1]; if (c1.s - c0.s > 6) continue;
+      if (spanOf((c0.s + c1.s) / 2) !== spanOf(c0.s + 0.001) && Math.abs(c1.s - c0.s) > 0.1) continue;
+      for (let k = 0; k < NT; k++) {
+        const f0 = k / NT, f1 = (k + 1) / NT, ta = c0.e[0] + (c0.e[1] - c0.e[0]) * f0, tb = c0.e[0] + (c0.e[1] - c0.e[0]) * f1, tc = c1.e[0] + (c1.e[1] - c1.e[0]) * f1, td = c1.e[0] + (c1.e[1] - c1.e[0]) * f0;
+        M.quad(roofK, vtx(c0.s, ta), vtx(c0.s, tb), vtx(c1.s, tc), vtx(c1.s, td), [0, 1, 0]);
+      }
+    }
+    // steel ribs along the five rib lines, over the roof
+    for (const r of RIBS) { const e0 = env(r); if (!e0) continue; const n = 12; for (let k = 0; k < n; k++) { const ta = e0[0] + (e0[1] - e0[0]) * k / n, tb = e0[0] + (e0[1] - e0[0]) * (k + 1) / n, o = (v) => [v[0], v[1] + 0.25, v[2]]; M.quad(ribK, o(vtx(r - 0.7, ta)), o(vtx(r - 0.7, tb)), o(vtx(r + 0.7, tb)), o(vtx(r + 0.7, ta)), [0, 1, 0]); } }
+    // glazed ribbon along the Merivale (SW) chords and a plinth, cream stair/lift towers at the rib bumps [I]
+    for (const e of edgesOf(R)) {
+      const mid = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], ms = ST(...mid);
+      if (e.l < 12 || ms[1] < 55) continue;
+      const g = Math.max(G(...e.a), G(...e.b), G(...mid));
+      slotE(M, glassK, e, 1.5, e.l - 1.5, g + 1.8, g + 6.4, 0.12);
+    }
+    for (const r of RIBS) {
+      const c = W(r, 70), F = frame(c, A);   // F.u along the axis; F.v = (0.857,-0.515) points NE: the tower sits on the SW side (-v)
+      const gb = Math.min(G(...W(r, 64)), G(...W(r, 76))), yT = datum(r) + 32;
+      M.box(cream, F, -3.2, 3.2, -6.5, 4.5, gb - 0.6, yT);
+      const o = F.w(0, -6.56); M.quad(darkK, [o[0] - A[0] * 0.8, yT - 14, o[1] - A[1] * 0.8], [o[0] + A[0] * 0.8, yT - 14, o[1] + A[1] * 0.8], [o[0] + A[0] * 0.8, yT - 3, o[1] + A[1] * 0.8], [o[0] - A[0] * 0.8, yT - 3, o[1] - A[1] * 0.8], [N[0], 0, N[1]]);
+      M.box(ribK, F, -3.5, 3.5, -6.8, 4.8, yT, yT + 0.5);
+    }
+  }
+  // extension rings: flat roof at the Grey St frontage + 25 m [S wiki 5 levels, ~25 m; I]
+  for (const id of [145078167, 565765970]) for (const b of byId.get(id) || []) {
+    ids.add(b.id);
+    const R = b.ring, E = edgesOf(R), face = E.filter((e) => e.n[0] * 0.848 + e.n[1] * -0.53 > 0.93).sort((a, c) => c.l - a.l)[0];
+    if (!face) continue;
+    const g0 = G(...face.a), g1 = G(...face.b), yR = (g0 + g1) / 2 + 26, ds = (s) => g0 + (g1 - g0) * s / face.l;
+    M.wallRing(wallK, R, (x, z) => G(x, z) - 0.6, yR); M.cap(roofK, R, yR, true); band(M, white, R, yR, 0.7, 0.25);
+    const l = face.l;
+    // dark fin screen over glass: five ribbon levels (straight lines on the sloping ground), fins every 3 m
+    for (let k = 0; k < 5; k++) {
+      const yk = (s) => ds(s) + 1.8 + k * (yR - ds(s) - 3.2) / 5, hk = (s) => (yR - ds(s) - 3.2) / 5 * 0.62;
+      M.quad(glassK, eP(face, 0.5, 0.1, yk(0.5)), eP(face, l - 0.5, 0.1, yk(l - 0.5)), eP(face, l - 0.5, 0.1, yk(l - 0.5) + hk(l)), eP(face, 0.5, 0.1, yk(0.5) + hk(0)), [face.n[0], 0, face.n[1]]);
+    }
+    for (let s = 1.5; s < l - 1; s += 3) M.box(char, frame([face.a[0] + face.t[0] * s + face.n[0] * 0.55, face.a[1] + face.t[1] * s + face.n[1] * 0.55], face.t), -0.11, 0.11, -0.35, 0.35, ds(s) + 8.4, yR - 0.6);
+    for (let s = 0; s < l; s += 6) { const s1 = Math.min(l, s + 6); M.quad(plinthK, eP(face, s, 0.35, ds(s) - 0.4), eP(face, s1, 0.35, ds(s1) - 0.4), eP(face, s1, 0.35, ds(s1) + 1.2), eP(face, s, 0.35, ds(s) + 1.2), [face.n[0], 0, face.n[1]]); }
+    // ground colonnade: raked white V-columns leaning out to a balcony slab with a glass balustrade at level 2 [S photos]
+    const yb = (s) => ds(s) + 8.2;
+    for (let s = 3.5; s < l - 2; s += 7) {
+      const f = (d, y, h) => [face.a[0] + face.t[0] * s + face.n[0] * d, y, face.a[1] + face.t[1] * s + face.n[1] * d];
+      const a = f(0.4, ds(s) - 0.4), b = f(3.0, yb(s)), hw = 0.55, tx = face.t[0] * hw, tz = face.t[1] * hw;
+      const P = [[a[0] - tx, a[1], a[2] - tz], [a[0] + tx, a[1], a[2] + tz], [b[0] + tx, b[1], b[2] + tz], [b[0] - tx, b[1], b[2] - tz]];
+      M.quad(white, P[0], P[1], P[2], P[3], [face.n[0], 0.4, face.n[1]]); M.quad(white, P[1], P[0], P[3], P[2], [-face.n[0], -0.4, -face.n[1]]);
+      M.quad(white, P[1], [a[0] + tx + face.n[0] * 0.45, a[1], a[2] + tz + face.n[1] * 0.45], [b[0] + tx + face.n[0] * 0.45, b[1], b[2] + tz + face.n[1] * 0.45], P[2], face.t);
+      M.quad(white, [a[0] - tx + face.n[0] * 0.45, a[1], a[2] - tz + face.n[1] * 0.45], P[0], P[3], [b[0] - tx + face.n[0] * 0.45, b[1], b[2] - tz + face.n[1] * 0.45], [-face.t[0], 0, -face.t[1]]);
+    }
+    for (const lv of [8.2, 14]) {
+      const y0 = (s) => ds(s) + lv;
+      M.quad(white, eP(face, 0, 3.0, y0(0)), eP(face, l, 3.0, y0(l)), eP(face, l, 3.0, y0(l) + 0.45), eP(face, 0, 3.0, y0(0) + 0.45), [face.n[0], 0, face.n[1]]);
+      M.quad(white, eP(face, 0, 0.1, y0(0) + 0.45), eP(face, l, 0.1, y0(l) + 0.45), eP(face, l, 3.0, y0(l) + 0.45), eP(face, 0, 3.0, y0(0) + 0.45), [0, 1, 0]);
+      M.quad(white, eP(face, 0, 0.1, y0(0)), eP(face, l, 0.1, y0(l)), eP(face, l, 3.0, y0(l)), eP(face, 0, 3.0, y0(0)), [0, -1, 0]);
+      M.quad(glassK, eP(face, 0, 2.9, y0(0) + 0.45), eP(face, l, 2.9, y0(l) + 0.45), eP(face, l, 2.9, y0(l) + 1.45), eP(face, 0, 2.9, y0(0) + 1.45), [face.n[0], 0, face.n[1]]);
+    }
+  }
+  // the canopy end: black sign box and the raked, sloping dark-soffit canopy at the NW nose of 145078167 [I: photos]
+  for (const b of byId.get(145078167) || []) {
+    const P1 = [-192, 1296], P2 = [-205, 1307], P0 = [-177, 1314], nrm = norm2([-0.629, -0.777]), ent = [P2[0] - P1[0], P2[1] - P1[1]], len = Math.hypot(...ent), ut = [ent[0] / len, ent[1] / len];
+    const top = (() => { const f = edgesOf(b.ring).filter((e) => e.n[0] * 0.848 + e.n[1] * -0.53 > 0.93).sort((a, c) => c.l - a.l)[0]; return (G(...f.a) + G(...f.b)) / 2 + 26; })();
+    const F = frame([(P1[0] + P2[0]) / 2, (P1[1] + P2[1]) / 2], ut);   // F.v = outward (NW)
+    M.box(black, F, -len / 2 + 0.6, len / 2 - 0.6, 0, 1.3, top - 14.5, top - 6.5);
+    const lb = F.w(0, 1.35); M.quad(KEYS.iron('#e6e8ea'), [lb[0] - ut[0] * 6, top - 11.2, lb[1] - ut[1] * 6], [lb[0] + ut[0] * 6, top - 11.2, lb[1] + ut[1] * 6], [lb[0] + ut[0] * 6, top - 9.8, lb[1] + ut[1] * 6], [lb[0] - ut[0] * 6, top - 9.8, lb[1] - ut[1] * 6], [nrm[0], 0, nrm[1]]);
+    const reach = 11.5, ya = top - 5.5, yt = top - 2.5, pt = (p, k, y) => [p[0] + nrm[0] * reach * k, y, p[1] + nrm[1] * reach * k];
+    const mk = (p, k, y) => pt(p, k, y);
+    M.quad(roofK, [P2[0], ya + 0.5, P2[1]], [P1[0], ya + 0.5, P1[1]], mk(P1, 1, yt + 0.5), mk(P2, 1, yt + 0.5), [0, 1, 0]);
+    M.quad(soffit, [P2[0], ya, P2[1]], [P1[0], ya, P1[1]], mk(P1, 1, yt), mk(P2, 1, yt), [0, -1, 0]);
+    M.quad(roofK, [P1[0], ya + 0.5, P1[1]], [P0[0], ya + 0.5, P0[1]], mk(P0, 0.55, yt - 0.3 + 0.5), mk(P1, 1, yt + 0.5), [0, 1, 0]);
+    M.quad(soffit, [P1[0], ya, P1[1]], [P0[0], ya, P0[1]], mk(P0, 0.55, yt - 0.3), mk(P1, 1, yt), [0, -1, 0]);
+    for (const p of [P1, P2]) { const q = mk(p, 1, 0); M.cylinder(KEYS.iron('#6f757a'), q[0], q[2], 0.3, 0.3, G(q[0], q[2]) - 0.3, yt, 8, true); }
+  }
+  return { key: 'bcec', name: 'Brisbane Convention & Exhibition Centre', ids, M };
+}
+
+// ---- L39: Brisbane Square (Denton Corker Marshall 2006): the base ---------------------------------------------------
+// ADD-ON style: the 38-storey shaft (963343038/39/40) stays the generic glass shader tower (night windows kept, 151 m
+// [S wiki]); the six 3-level podium strips (963343041..46) are REPLACED by the four coloured pods, and the tower gets the
+// three round steel pipe columns up its NE end (George St, outward 49), pilotis in the NW undercroft and a dark glass
+// crown (top ~27 m, cantilevered at the NE end) [S photos bsq_george/_adelaide_pods/_northquay/_reddacliff; I: colours,
+// sizes]. Frame: u (0.755,-0.656) NE along the long axis, v (0.656,0.755) SE; tower u -36..36, v -15..15 [S map].
+function brisbaneSquare(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z), silver = KEYS.iron('#b9bdbf'), crown = KEYS.dark, roofG = KEYS.iron('#9aa0a4');
+  const POD = { 963343045: '#2f6fd6', 963343044: '#f2d020', 963343043: '#e8962a', 963343042: '#b4babd', 963343041: '#f2d020', 963343046: '#7fc21f' };
+  for (const [id, hex] of Object.entries(POD)) for (const b of byId.get(+id) || []) {
+    ids.add(b.id);
+    const R = b.ring, wall = KEYS.iron(hex), c = centroid(R), F = obbFrame(R);
+    let gmax = G(c[0], c[1]); for (const p of R) gmax = Math.max(gmax, G(p[0], p[1]));
+    const yT = gmax + 10.6, gc = G(c[0], c[1]);
+    M.wallRing(wall, R, (x, z) => G(x, z) - 0.6, yT); M.cap(roofG, R, yT, true); band(M, roofG, R, yT, 0.35, 0.12);
+    // diagonal glass slashes on the two long faces [S photos]
+    for (const e of edgesOf(R)) {
+      if (e.l < 30) continue;
+      const y0 = gc + 2.2, y1 = Math.min(gc + 8.6, yT - 1);
+      for (let s = 5; s + 8 < e.l; s += 13) M.quad(KEYS.dark, eP(e, s, 0.07, y0), eP(e, s + 2.6, 0.07, y0), eP(e, s + 7, 0.07, y1), eP(e, s + 4.4, 0.07, y1), [e.n[0], 0, e.n[1]]);
+    }
+  }
+  const t = (byId.get(963343038) || [])[0];
+  if (t) {
+    const R = t.ring, F = frame(obbFrame(R).c, [Math.sin(49 * Math.PI / 180), -Math.cos(49 * Math.PI / 180)]), top = t.top, W = (u, v) => F.w(u, v);
+    const cb = top - 27;
+    // dark crown wrapping the top ~27 m, cantilevered 4 m beyond the NE end face
+    band(M, crown, R, cb, 27, 0.4);
+    M.box(crown, F, 30, 40.4, -15.4, 15.4, cb, top + 0.2, { bottom: true });
+    // three round steel pipe columns up the NE end, braced in pairs with Z diagonals every ~12 m [S bsq_george]
+    const vs = [-9, 0, 9], uP = 37.2;
+    for (const v of vs) { const p = W(uP, v); M.cylinder(silver, p[0], p[1], 0.55, 0.55, G(p[0], p[1]) - 0.4, cb, 8, true); }
+    const nU = [F.u[0], 0, F.u[1]];
+    for (let k = 0, y = G(...W(uP, 0)) + 2; y + 12 < cb; k++, y += 12) for (let j = 0; j < 2; j++) {
+      const va = vs[j] + 0.5, vb = vs[j + 1] - 0.5, [a, b] = k % 2 ? [va, vb] : [vb, va], pa = W(uP, a), pb = W(uP, b);
+      M.quad(silver, [pa[0], y, pa[1]], [pb[0], y + 12, pb[1]], [pb[0], y + 12.5, pb[1]], [pa[0], y + 0.5, pa[1]], nU);
+      M.quad(silver, [pa[0], y, pa[1]], [pb[0], y + 12, pb[1]], [pb[0], y + 12.5, pb[1]], [pa[0], y + 0.5, pa[1]], [-nU[0], 0, -nU[2]]);
+    }
+    // pilotis in the open undercroft along the NW face (silver round columns ~2 m) [S photos]
+    for (const u of [-30, -18, -6, 6]) { const p = W(u, -13.2); M.cylinder(silver, p[0], p[1], 1.0, 1.0, G(p[0], p[1]) - 0.4, G(p[0], p[1]) + 11, 12, true); }
+  }
+  return { key: 'brisbane_square', name: 'Brisbane Square', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, oneWilliam]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, oneWilliam, bcec, brisbaneSquare]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);

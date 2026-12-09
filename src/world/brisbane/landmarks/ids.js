@@ -31,6 +31,8 @@ export const HERO_IDS = new Set([
   7698202, 18157403,   // Queensland Art Gallery (Gibson 1982) and Queensland Museum (Gibson 1986): pale board-formed concrete boxes, planted river terraces, SE entrances
   1476696349,  // Brisbane Transit Centre / old busway-roof outline: demolished 2020 (Cross River Rail Roma St station site); romast.js draws a works site, no hero mesh
   18377129, 1267671508, 1267671509,   // Queen's Wharf podium parts (casino / Leisure Deck, west terraced podium, south riverfront podium): qwharf.js draws them; collision walls stay
+  565816564, 565765970, 145078167,   // Brisbane Convention & Exhibition Centre (main hall + the two Grey St extension rings): full replacement, map heights are placeholders
+  963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 
 // the Shrine of Remembrance's terrace (heroes.js anzacShrine): centre = OSM memorial node 1548316448, u along (0.755,-0.656),

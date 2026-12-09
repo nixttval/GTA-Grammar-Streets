@@ -38,6 +38,8 @@ import { buildNBBridge } from './nbbridge.js';
 import { buildKurilpa } from './kurilpa.js';
 import { buildKPBridge } from './kpbridge.js';
 import { buildGoodwill } from './goodwill.js';
+import { buildJollyBridge } from './jollybridge.js';
+import { buildVictoria } from './victoria.js';
 import { buildQWharf } from './qwharf.js';
 import { buildRomaSt } from './romast.js';
 import { buildFishLane } from './fishlane.js';
@@ -392,6 +394,12 @@ export async function create(G) {
   timed('kpbridge');
   try { goodwill = buildGoodwill(G, L, group); } catch (err) { console.warn('[bne goodwill] ' + (err && err.stack || err)); }
   timed('goodwill');
+  // William Jolly Bridge (1932 concrete-encased steel through-arch, walkable/drivable deck) and Victoria Bridge (1969 box girder, bus/walk/cycle deck): jollybridge.js, victoria.js
+  let jollybridge = null, victoria = null;
+  try { jollybridge = buildJollyBridge(G, L, group); } catch (err) { console.warn('[bne jollybridge] ' + (err && err.stack || err)); }
+  timed('jollybridge');
+  try { victoria = buildVictoria(G, L, group); } catch (err) { console.warn('[bne victoria] ' + (err && err.stack || err)); }
+  timed('victoria');
   // Queen's Wharf Brisbane: Sky Deck, T2/T3 curved towers, leisure deck + terrace, T1 crown (qwharf.js)
   let qwharf = null;
   try { qwharf = buildQWharf(G, L, group); } catch (err) { console.warn('[bne qwharf] ' + (err && err.stack || err)); }
@@ -434,8 +442,8 @@ export async function create(G) {
 
   return {
     group, streetData: SD, street, buildings: bres, crowd: crowdPool, tiles,
-    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, kurilpa, kpbridge, goodwill, qwharf, romast,
-    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, kurilpa: kurilpa?.stats, kpbridge: kpbridge?.stats, goodwill: goodwill?.stats, qwharf: qwharf?.stats, romast: romast?.stats, fishlane: fishlane?.stats, botanic: botanic?.stats, kpcliffs: kpcliffs?.stats, riverside: riverside?.stats, street: street.stats, buildings: bres.stats },
+    mall, parkland, vicpark, kgsquare, storybridge, southbank, nbbridge, kurilpa, kpbridge, goodwill, jollybridge, victoria, qwharf, romast,
+    stats: { chunks: chunks.length, ms, mall: mall?.stats, parkland: parkland?.stats, vicpark: vicpark?.stats, kgsquare: kgsquare?.stats, storybridge: storybridge?.stats, southbank: southbank?.stats, nbbridge: nbbridge?.stats, kurilpa: kurilpa?.stats, kpbridge: kpbridge?.stats, goodwill: goodwill?.stats, jollybridge: jollybridge?.stats, victoria: victoria?.stats, qwharf: qwharf?.stats, romast: romast?.stats, fishlane: fishlane?.stats, botanic: botanic?.stats, kpcliffs: kpcliffs?.stats, riverside: riverside?.stats, street: street.stats, buildings: bres.stats },
     update(dt) { for (const u of updaters) u(dt); },
   };
 }
