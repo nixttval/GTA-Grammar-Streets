@@ -19,6 +19,10 @@ export const HERO_IDS = new Set([
   146577878,    // Albert Street Uniting Church
   23731495, 1460165987, 1460165999,   // Nepal Peace Pagoda and its two side pavilions (southbank.js builds them; collision walls stay)
   141298955,    // Brisbane Arcade (Queen St Mall / Adelaide St fronts; the Shrine and Anzac Square planting are node-sited sites without OSM ids)
+  23579443, 927498188,   // Old State Library (1879 block and the 1959 extension)
+  141453765, 141453775,  // Queensland Government Printing Office (George St and William St buildings)
+  23579352,    // Harris Terrace
+  23579447,    // Commissariat Store
   18377129, 1267671508, 1267671509,   // Queen's Wharf podium parts (casino / Leisure Deck, west terraced podium, south riverfront podium): qwharf.js draws them; collision walls stay
 ]);
 
