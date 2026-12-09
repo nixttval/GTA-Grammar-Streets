@@ -2,12 +2,14 @@
 // polygons map.places kind=platform, at-grade rails, bus_stop nodes A-F of the Brisbane Coach Terminal on Parkland Crescent, the busway
 // platform 2 polygon, buildings, trees), Wikipedia (Roma Street railway station: Cross River Rail platforms 11/12 still under
 // construction, first services expected 2029 -> NOT modelled; the Brisbane Transit Centre was demolished and replaced by the coach
-// terminal -> not modelled). Colours and forms are inferred (OSM roof:colour=red, skillion / round); no Google 3D tile data is used.
+// terminal). OSM 1476696349 (the old Transit Centre deck, 10 m stone box) is suppressed (landmarks/ids.js) and drawn as the
+// Cross River Rail Roma St works site instead (hoarding, bare pad, cabins, two tower cranes: [I] plausible, not surveyed). Colours and forms are inferred (OSM roof:colour=red, skillion / round); no Google 3D tile data is used.
 //   platforms   concrete deck drape on the platform polygons, clear of the rails (>= 1.8 m) and buildings
 //   canopies    nine long red platform shelters (skillion or barrel roof on a post row), posts only where they stand on a platform
 //   busway      a light flat-roof shelter along the busway platform 2 polygon
 //   coach bays  shelter, bench, bin, bay sign pole and kerb bollards at stops A-F
 //   forecourt   paving on the free (non-ballast, non-road, non-building) ground south-east of the heritage building, a taxi rank
+//   works site  CRR Roma St site on the demolished Brisbane Transit Centre ring: hoarding (posts collide), earth pad, cabins, 2 cranes
 //   trees       the map's own street-tree family (G.bneTrees) in the forecourt and by the coach bays
 // Everything stands on terrainY; colliders only for solid items (posts, shelters, signs, bollards, trunks).
 import * as THREE from 'three';
@@ -75,7 +77,9 @@ export function buildRomaSt(G, L, group) {
   const RG = new Map(), rk = (i, j) => i * 4096 + j;
   for (const s of rails) { const i0 = Math.floor((Math.min(s[0], s[2]) - 4) / 16), i1 = Math.floor((Math.max(s[0], s[2]) + 4) / 16), j0 = Math.floor((Math.min(s[1], s[3]) - 4) / 16), j1 = Math.floor((Math.max(s[1], s[3]) + 4) / 16); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = rk(i + 100, j + 100); let a = RG.get(k); if (!a) RG.set(k, a = []); a.push(s); } }
   const railDist = (x, z) => { const a = RG.get(rk(Math.floor(x / 16) + 100, Math.floor(z / 16) + 100)); let d = 4; if (a) for (const s of a) d = Math.min(d, segDist(s[0], s[1], s[2], s[3], x, z)); return d; };
-  const blds = M.buildings.filter((b) => b.ring && b.ring[0] && !b.part && inX(b.ring[0][0], -420, 40) && inX(b.ring[0][1], 40, 420)).map((b) => b.ring);
+  const TC_ID = 1476696349, tcB = M.buildings.find((b) => b.id === TC_ID), tcRing = tcB && tcB.ring;   // the demolished Brisbane Transit Centre (2020) footprint = the works site
+  const inWorks = (x, z, m = 2) => !!tcRing && (inRing(tcRing, x, z) || ringDist(tcRing, x, z) < m);
+  const blds = M.buildings.filter((b) => b.id !== TC_ID && b.ring && b.ring[0] && !b.part && inX(b.ring[0][0], -420, 40) && inX(b.ring[0][1], 40, 420)).map((b) => b.ring);
   const bAABB = blds.map((r) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of r) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); } return [a, b, c, d]; });
   const bldNear = (x, z, m = 0) => blds.some((r, i) => { const q = bAABB[i]; return x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m && (inRing(r, x, z) || (m > 0 && ringDist(r, x, z) < m)); });
   const onPlatform = (x, z) => platforms.some((r) => inRing(r, x, z));
@@ -168,16 +172,16 @@ export function buildRomaSt(G, L, group) {
   }
 
   // ---- forecourt paving: free ground SE of the heritage building (not ballast / road / building) and a taxi rank on the Roma St kerb ----
-  const FC = 4, fOK = (x, z) => { const v = surf(x, z); return v !== 'road' && v !== 'ballast' && v !== 'water' && !bldNear(x, z, 1.5) && railDist(x, z) >= 4; };
+  const FC = 4, fOK = (x, z) => { const v = surf(x, z); return !inWorks(x, z) && v !== 'road' && v !== 'ballast' && v !== 'water' && !bldNear(x, z, 1.5) && railDist(x, z) >= 4; };
   for (let x = -252; x < -126; x += FC) for (let z = 248; z < 300; z += FC) {
     const mx = x + FC / 2, mz = z + FC / 2;
     if (!fOK(mx, mz) || !fOK(x, z) || !fOK(x + FC, z + FC) || onPlatform(mx, mz)) continue;
     const hex = (Math.floor(x / FC) + Math.floor(z / FC)) & 1 ? 0x4c4a46 : 0x484642;
     PV.quad(P2(x, z), P2(x + FC, z), P2(x + FC, z + FC), P2(x, z + FC), hex, true); stats.forecourtCells++;
   }
-  // taxi rank: a sidewalk spot on the Roma Street kerb west of the old Transit Centre frontage
+  // taxi rank: a sidewalk spot on the Roma Street kerb west of the Transit Centre site (demolished 2020; works hoarding now)
   { let best = null;
-    for (let x = -300; x < -170; x += 2) for (let z = 290; z < 340; z += 2) { if (surf(x, z) !== 'sidewalk' || bldNear(x, z, 2)) continue; const rd = roadDir(x, z); if (!rd || rd[2] < 6) continue; const sc = rd[2]; if (!best || sc > best.sc) best = { x, z, sc, rd }; }
+    for (let x = -300; x < -170; x += 2) for (let z = 290; z < 340; z += 2) { if (surf(x, z) !== 'sidewalk' || bldNear(x, z, 2) || inWorks(x, z, 4)) continue; const rd = roadDir(x, z); if (!rd || rd[2] < 6) continue; const sc = rd[2]; if (!best || sc > best.sc) best = { x, z, sc, rd }; }
     if (best) {
       const len = Math.hypot(best.rd[0], best.rd[1]) || 1, tx = best.rd[0] / len, tz = best.rd[1] / len, sx = -tz, sz = tx, ang = Math.atan2(-sz, sx);
       const px = best.x, pz = best.z, y = T0(px, pz);
@@ -187,6 +191,58 @@ export function buildRomaSt(G, L, group) {
         stats.taxi = 1;
       }
     } }
+
+
+  // ---- Cross River Rail Roma St works site on the demolished Brisbane Transit Centre footprint ([I]: plausible, not surveyed) ----
+  if (tcRing) {
+    const HOARD = [0x3f5f86, 0x4a6a8f], HPOST = 0x4a4f54, EARTH = 0x5c5348, EARTH2 = 0x645a4d, ORG = 0xe0701f, CAB = [0xe4e4dc, 0x3c6e9c, 0xb8bcbf];
+    const sgn = Math.sign(tcRing.reduce((a, p, i) => { const q = tcRing[(i + 1) % tcRing.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) || 1;
+    // earth pad: 4 m cells inside the ring at the surrounding ground (the old deck height y0 34.79 is not used), clear of rails and the busway road
+    const WC = 4; let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9; for (const p of tcRing) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); c0 = Math.min(c0, p[1]); c1 = Math.max(c1, p[1]); }
+    for (let x = Math.floor(a0 / WC) * WC; x < a1; x += WC) for (let z = Math.floor(c0 / WC) * WC; z < c1; z += WC) {
+      if (![[0, 0], [WC, 0], [WC, WC], [0, WC], [WC / 2, WC / 2]].every(([u, v]) => inRing(tcRing, x + u, z + v) && railDist(x + u, z + v) > 1.5 && surf(x + u, z + v) !== 'road')) continue;
+      PV.quad(P2(x, z), P2(x + WC, z), P2(x + WC, z + WC), P2(x, z + WC), (Math.floor(x / WC) + Math.floor(z / WC)) & 1 ? EARTH : EARTH2, true);
+    }
+    // hoarding: 2.4 m corrugated panels (alternating blue-grey) on posts along the ring, except where the outside is ballast / rail
+    let hp = 0;
+    for (let i = 0; i < tcRing.length; i++) {
+      const a = tcRing[i], b = tcRing[(i + 1) % tcRing.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1) continue;
+      const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, nx = sgn * tz, nz = -sgn * tx, ns = Math.max(1, Math.round(l / 2.4));
+      for (let k = 0; k < ns; k++) {
+        const s0 = l * k / ns, s1 = l * (k + 1) / ns, m = (s0 + s1) / 2, ox = a[0] + tx * m + nx * 2, oz = a[1] + tz * m + nz * 2;
+        if (surf(ox, oz) === 'ballast' || railDist(ox, oz) < 3 || bldNear(ox, oz, 0)) continue;
+        const pa = [a[0] + tx * s0 - nx * 0.3, a[1] + tz * s0 - nz * 0.3], pb = [a[0] + tx * s1 - nx * 0.3, a[1] + tz * s1 - nz * 0.3];
+        const ya = T0(pa[0], pa[1]) - 0.1, yb = T0(pb[0], pb[1]) - 0.1, hex = HOARD[(i + k) & 1];
+        S.quad([pa[0], ya, pa[1]], [pb[0], yb, pb[1]], [pb[0], yb + 2.4, pb[1]], [pa[0], ya + 2.4, pa[1]], hex);
+        S.quad([pa[0], ya + 2.3, pa[1]], [pb[0], yb + 2.3, pb[1]], [pb[0], yb + 2.4, pb[1]], [pa[0], ya + 2.4, pa[1]], ORG);   // hazard-orange top rail
+        if ((hp++ & 1) === 0) { box(S, HPOST, pa[0], ya, pa[1], 0.14, 2.6, 0.14, Math.atan2(-tz, tx)); addC(pa[0], pa[1], 0.2, 2.6, 'pole', ya); stats.workPosts = (stats.workPosts || 0) + 1; }
+      }
+    }
+    // site cabins and a stacked container, [I] positions inside the ring
+    const cab = (cx, cz, ry, hex, stack) => {
+      const c = Math.cos(ry), sn = Math.sin(ry);
+      if (![[-3.2, -1.4], [3.2, -1.4], [3.2, 1.4], [-3.2, 1.4]].every(([u, v]) => inRing(tcRing, cx + u * c - v * sn, cz + u * sn + v * c)) || railDist(cx, cz) <= 3) return;
+      const y = T0(cx, cz); box(S, hex, cx, y + 0.3, cz, 6.4, 2.6, 2.8, ry); box(S, ORG, cx, y + 2.9, cz, 6.4, 0.12, 2.8, ry); addRB(cx, cz, 6.4, 2.8, ry, y, 3.0, 'prop');
+      if (stack) box(S, CAB[1], cx, y + 3.02, cz, 6.4, 2.6, 2.8, ry);
+    };
+    [[-196, 296, 0.31, CAB[0], false], [-189, 301, 0.31, CAB[2], true], [-205, 307, 0.31, CAB[0], false], [-178, 306, 0.31, CAB[1], false], [-215, 311, 0.31, CAB[2], false]].forEach((q) => cab(...q));
+    // two tower cranes: a lattice mast (four legs, a brace ring every 5 m), slewing ring + cab, 40 m jib with rungs, counterweight
+    const crane = (cx, cz, ry, H) => {
+      if (!inRing(tcRing, cx, cz)) return;
+      const y = T0(cx, cz), YEL2 = 0xe3b21b;
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(S, YEL2, cx + u * 1.0, y, cz + v * 1.0, 0.22, H, 0.22);
+      for (let h = 2.5; h < H; h += 5) { box(S, YEL2, cx, y + h, cz - 1.0, 2.2, 0.14, 0.14); box(S, YEL2, cx, y + h, cz + 1.0, 2.2, 0.14, 0.14); box(S, YEL2, cx - 1.0, y + h, cz, 0.14, 0.14, 2.2); box(S, YEL2, cx + 1.0, y + h, cz, 0.14, 0.14, 2.2); }
+      box(S, STEEL, cx, y + H, cz, 2.6, 0.8, 2.6); box(S, 0xc8c8c0, cx, y + H + 0.8, cz, 2.4, 2.0, 2.0, ry);   // slewing ring, cab
+      const J = (u, v, hh) => [cx + Math.cos(ry) * u - Math.sin(ry) * v, y + H + 0.8 + hh, cz - Math.sin(ry) * u + Math.cos(ry) * v];
+      for (const [side, hh] of [[-0.6, 0], [0.6, 0], [0, 1.2]]) { const m = J(14, side, hh); box(S, YEL2, m[0], m[1], m[2], 52, 0.18, 0.18, ry); }
+      for (let u = -10; u <= 38; u += 4) { const p = J(u, 0, 0); box(S, YEL2, p[0], p[1], p[2], 0.1, 1.3, 1.2, ry); }
+      const tw = J(-11, 0, 0); box(S, 0x6f6f6a, tw[0], tw[1] - 1.3, tw[2], 3.0, 1.6, 2.0, ry);   // counterweight
+      const A = J(0, 0, 1.2); box(S, YEL2, A[0], A[1], A[2], 0.3, 3.4, 0.3);   // A-frame stub
+      const hk = J(28, 0, 0); box(S, STEEL, hk[0], hk[1] - 8, hk[2], 0.08, 8, 0.08); box(S, ORG, hk[0], hk[1] - 8.6, hk[2], 0.5, 0.6, 0.5);
+      addC(cx, cz, 1.7, H, 'pole', y); stats.cranes = (stats.cranes || 0) + 1;
+    };
+    crane(-190, 310, 0.52, 52); crane(-211, 317, 2.05, 46);
+  }
 
   // ---- trees (G.bneTrees): forecourt edges and behind the coach bays, on grass only ----
   const TV0 = G.bneTrees, TV = TV0 && TV0.variants.length > 1 ? { ...TV0, variants: [TV0.variants[1]] } : null, tl = [];
