@@ -86,7 +86,7 @@ export function buildRomaSt(G, L, group) {
   const P2 = (x, z) => [x, T0(x, z) + 0.16, z];
   for (const r of platforms) {
     let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of r) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }
-    const cs = 3, n = r.length;
+    const cs = 4, n = r.length;
     for (let z = Math.floor(c / cs) * cs; z < d; z += cs) {
       const mz = z + cs / 2, xs = [];   // scanline crossings of the polygon at this row: cells between pairs are inside
       for (let i = 0, j = n - 1; i < n; j = i++) { const zi = r[i][1], zj = r[j][1]; if ((zi > mz) !== (zj > mz)) xs.push((r[j][0] - r[i][0]) * (mz - zi) / (zj - zi) + r[i][0]); }
@@ -94,7 +94,7 @@ export function buildRomaSt(G, L, group) {
       for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.ceil((xs[k] + 0.5) / cs) * cs - cs / 2; x + cs / 2 < xs[k + 1] - 0.5; x += cs) {
         const mx = x + cs / 2, x0 = x, z0 = z;
         if (railDist(mx, mz) < 1.8 || railDist(x0, z0) < 1.4 || railDist(x0 + cs, z0 + cs) < 1.4 || bldNear(mx, mz, 0.5) || surf(mx, mz) === 'road') continue;
-        const hex = ((Math.floor(x0 / cs) + Math.floor(z0 / cs)) & 1 ? CONC : CONC2);
+        const hex = 0x85837d;
         PV.quad(P2(x0, z0), P2(x0 + cs, z0), P2(x0 + cs, z0 + cs), P2(x0, z0 + cs), hex, true); stats.platformCells++;
       }
     }
@@ -172,7 +172,7 @@ export function buildRomaSt(G, L, group) {
   for (let x = -252; x < -126; x += FC) for (let z = 248; z < 300; z += FC) {
     const mx = x + FC / 2, mz = z + FC / 2;
     if (!fOK(mx, mz) || !fOK(x, z) || !fOK(x + FC, z + FC) || onPlatform(mx, mz)) continue;
-    const hex = (Math.floor(x / FC) + Math.floor(z / FC)) & 1 ? 0x8d8a83 : 0x84817a;
+    const hex = (Math.floor(x / FC) + Math.floor(z / FC)) & 1 ? 0x4c4a46 : 0x484642;
     PV.quad(P2(x, z), P2(x + FC, z), P2(x + FC, z + FC), P2(x, z + FC), hex, true); stats.forecourtCells++;
   }
   // taxi rank: a sidewalk spot on the Roma Street kerb west of the old Transit Centre frontage
