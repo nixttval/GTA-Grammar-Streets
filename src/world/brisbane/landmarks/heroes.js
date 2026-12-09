@@ -2298,10 +2298,159 @@ function qpac(L, byId) {
   return { key: 'qpac', name: 'Queensland Performing Arts Centre', ids, M };
 }
 
+// ---- L34. Queensland Art Gallery (Robin Gibson, 1982; OSM 7698202) and Queensland Museum (Gibson, 1986; OSM 18157403).
+// Tags: [S] sourced (map.json rings, Wikipedia, Commons photos: QAG river facade 03 / Entrance 1, QM Facade 01+02), [I] inferred.
+//   [S] the two rings share one 94.5 m wall (QAG e7 = QM e23 and the jog QAG e0-e6 = QM e24-e31): drawn once, as a seam; the
+//       QM wall shows above the QAG roof only. The rings' long axis is bearing 58/238; the river is to the NE (e23/e25, brg 58)
+//   [S] QAG river face: planted parapet terraces over deeply shaded loggias on square columns, a planter wall at the foot
+//   [I] the terraces are drawn as three projecting planted bands over dark slots on the face (ring = footprint, no set-back)
+//   [S] QAG SE end (e10, brg 149): wide stair to a recessed entrance, a cantilevered 'ART GALLERY' sign block above (no lettering)
+//   [S] QAG courtyards = the two map holes (open to the sky); [U] the Water Mall skylight is not drawn
+//   [S] QM SE face (e12, brg 149): board-formed face with two rows of dark recessed slots, glass entrance box + dark canopy and a
+//       grey fin at its NE end, shallow stair [I: glass box 12.5 m wide]; the Melbourne St footbridge is outside the ring: not built
+//   [I] heights: flat roofs, QAG 21.5 m ASL (~13-15 m over the plaza), QM 27.5 m ASL (~20 m over the plaza), roof plant boxes +3/+4;
+//       the map's 34 / 43 m tops are levels x 4.15 placeholders. The low-confidence NW tower of QM is not built.
+const segD = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2)); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t); };
+const nearRing = (p, ring, tol = 0.35) => ring.some((a, i) => segD(p, a, ring[(i + 1) % ring.length]) < tol);
+const segX = (a, b, c, d) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b); };
+// merge holes into the outer ring along a bridge each (earClip takes one simple polygon)
+function bridgeHoles(ring, holes) {
+  let R = ring.slice(); const s = Math.sign(area2(R));
+  for (const h0 of holes) {
+    const H = Math.sign(area2(h0)) === s ? h0.slice().reverse() : h0.slice(), all = [R, ...holes.map((q) => q)];
+    let best = null;
+    for (let i = 0; i < R.length; i++) for (let j = 0; j < H.length; j++) {
+      const d = Math.hypot(R[i][0] - H[j][0], R[i][1] - H[j][1]); if (best && d >= best.d) continue;
+      let ok = true;
+      for (const P of all) for (let k = 0; k < P.length && ok; k++) { const c = P[k], e = P[(k + 1) % P.length]; if (c === R[i] || e === R[i] || c === H[j] || e === H[j] || (c[0] === H[j][0] && c[1] === H[j][1])) continue; if (segX(R[i], H[j], c, e)) ok = false; }
+      if (ok) best = { d, i, j };
+    }
+    if (!best) continue;
+    const { i, j } = best, mid = []; for (let k = 0; k <= H.length; k++) mid.push(H[(j + k) % H.length]);
+    R = [...R.slice(0, i + 1), ...mid, ...R.slice(i)];
+  }
+  return R;
+}
+// wall of one ring edge in pieces <= step m, bottom following the ground (or fixed yb)
+function skirtE(M, key, e, yTop, G, step = 6, yb = null) {
+  const k = Math.max(1, Math.ceil(e.l / step));
+  for (let i = 0; i < k; i++) {
+    const A = [e.a[0] + e.t[0] * e.l * i / k, e.a[1] + e.t[1] * e.l * i / k], B = [e.a[0] + e.t[0] * e.l * (i + 1) / k, e.a[1] + e.t[1] * e.l * (i + 1) / k];
+    const ya = yb ?? G(A[0] + e.n[0] * 0.5, A[1] + e.n[1] * 0.5) - 0.6, yc = yb ?? G(B[0] + e.n[0] * 0.5, B[1] + e.n[1] * 0.5) - 0.6;
+    M.quad(key, [A[0], ya, A[1]], [B[0], yc, B[1]], [B[0], yTop, B[1]], [A[0], yTop, A[1]], [e.n[0], 0, e.n[1]]);
+  }
+}
+const slotE = (M, key, e, s0, s1, y0, y1, off = 0.06) => M.quad(key, eP(e, s0, off, y0), eP(e, s1, off, y0), eP(e, s1, off, y1), eP(e, s0, off, y1), [e.n[0], 0, e.n[1]]);
+// stair of n steps up to a landing at the wall: edge e, s0..s1 along it
+function stairE(M, key, e, s0, s1, yTop, G, n, run) {
+  const sm = (s0 + s1) / 2, F = ef(e, sm), P = [e.a[0] + e.t[0] * sm + e.n[0] * (n * run + 0.4), e.a[1] + e.t[1] * sm + e.n[1] * (n * run + 0.4)], yf = G(P[0], P[1]);
+  for (let i = 0; i < n; i++) { const y = yf + (yTop - yf) * (i + 1) / n; M.box(key, F, -(s1 - s0) / 2, (s1 - s0) / 2, 0, (n - i) * run, yf - 0.5, y); }   // v outward: each tread reaches the wall, the higher ones are shorter
+}
+const plantBox = (M, key, ring, holes, F, cu, cv, du, dv, y0, h) => {
+  const c = [[cu - du, cv - dv], [cu + du, cv - dv], [cu + du, cv + dv], [cu - du, cv + dv]].map(([u, v]) => F.w(u, v));
+  if (!c.every((q) => inRing(ring, q[0], q[1]) && !holes.some((H) => inRing(H, q[0], q[1])))) return;
+  M.box(key, F, cu - du, cu + du, cv - dv, cv + dv, y0 - 0.2, y0 + h);
+};
+function qag(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const conc = KEYS.render('#d4c8ac'), conc2 = KEYS.render('#b3a98e'), dk = KEYS.dark, green = KEYS.copper('#566b3c'), roofK = KEYS.stone('#c9c2b0'), steel = KEYS.iron('#5a5e62');
+  for (const b of byId.get(7698202) || []) {
+    ids.add(b.id);
+    const R = b.ring, Hs = b.holes || [], qm = (byId.get(18157403) || [])[0], YT = 21.5;
+    const E = edgesOf(R), shared = (e) => qm && nearRing(e.a, qm.ring) && nearRing(e.b, qm.ring) && nearRing([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], qm.ring);
+    const a58 = 58 * Math.PI / 180, c0 = centroid(R), F = frame(c0, [Math.sin(a58), -Math.cos(a58)]);
+    M.cap(roofK, bridgeHoles(R, Hs), YT, true);
+    for (const e of E) {
+      if (shared(e)) continue;
+      skirtE(M, conc, e, YT, G);
+      if (e.l < 6) continue;
+      const brg = (Math.atan2(e.n[0], -e.n[1]) * 180 / Math.PI + 360) % 360;
+      // pale fascia, board-formed reveal lines
+      slotE(M, conc2, e, 0, e.l, YT - 0.8, YT, 0.25);
+      for (const yy of [YT - 4.1, YT - 8.2, YT - 12.3]) slotE(M, conc2, e, 0, e.l, yy, yy + 0.12, 0.04);
+      const river = Math.abs(brg - 58) < 6 && e.l > 15;
+      if (river) {   // [S] planted terraces over shaded loggias on square columns; [I] drawn as projecting bands
+        for (const yc of [YT - 0.5, YT - 4.3, YT - 8.1, YT - 11.9]) {
+          const lo = yc - 0.5, nb = Math.max(2, Math.round(e.l / 4.4));
+          M.quad(conc, eP(e, 0, 1.3, lo), eP(e, e.l, 1.3, lo), eP(e, e.l, 1.3, yc), eP(e, 0, 1.3, yc), [e.n[0], 0, e.n[1]]);
+          M.quad(conc, eP(e, 0, 0, yc), eP(e, e.l, 0, yc), eP(e, e.l, 1.3, yc), eP(e, 0, 1.3, yc), [0, 1, 0]);
+          M.quad(green, eP(e, 0.3, 1.1, yc + 0.4), eP(e, e.l - 0.3, 1.1, yc + 0.4), eP(e, e.l - 0.3, 1.1, yc), eP(e, 0.3, 1.1, yc), [e.n[0], 0, e.n[1]]);
+          M.quad(green, eP(e, 0.3, 0.3, yc + 0.4), eP(e, e.l - 0.3, 0.3, yc + 0.4), eP(e, e.l - 0.3, 1.1, yc + 0.4), eP(e, 0.3, 1.1, yc + 0.4), [0, 1, 0]);
+          slotE(M, dk, e, 0.4, e.l - 0.4, lo - 2.3, lo, 0.08);
+          for (let q = 0; q <= nb; q++) { const s = e.l * q / nb, f = ef(e, s, 0.5); M.box(conc, f, -0.25, 0.25, -0.2, 0.2 + 0.4, lo - 2.4, lo, { top: false }); }
+        }
+      } else if (e.l > 9) {   // other faces: dark recessed ribbon slots in two rows [S: slots on the photographed SE end]
+        const nb = Math.max(1, Math.floor(e.l / 11)), pit = e.l / nb;
+        for (const [y0, y1] of [[YT - 4.3, YT - 2.6], [YT - 9.2, YT - 7.5]]) for (let q = 0; q < nb; q++) slotE(M, dk, e, q * pit + 1.5, (q + 1) * pit - 1.5, y0, y1, 0.06);
+      }
+      // SE entrance end (e10): stair, dark entrance bay, cantilevered sign block [S Entrance 1 photo]
+      if (e.l > 30 && Math.abs(brg - 149) < 6) {
+        const yL = G(...eP(e, 13, 0, 0).filter((_, i) => i !== 1)) + 2.4;
+        stairE(M, conc2, e, 6.5, 20.5, yL, G, 12, 0.36);
+        slotE(M, dk, e, 8.5, 18.5, yL + 0.1, yL + 5.2, 0.1);
+        for (const s of [8.2, 13.5, 18.8]) M.box(conc, ef(e, s, 0.4), -0.3, 0.3, -0.3, 0.3, yL, yL + 5.4, { top: false });
+        const fS = ef(e, 13, 1.8); M.box(conc, fS, -7.5, 7.5, -2.2, 2.2, yL + 5.4, yL + 6.2, { bottom: true });   // canopy slab
+        M.box(conc, ef(e, 13, 1.4), -9, 9, -1.4, 1.4, YT - 0.2, YT + 3.4, { bottom: true });                       // sign block [S: 'ART GALLERY' band, no lettering]
+        slotE(M, dk, e, 5, 21, YT + 0.8, YT + 2.4, 2.84);
+      }
+    }
+    // courtyards [S map holes]: inner walls, floor
+    for (const H of Hs) { const gy = G(...centroid(H)); M.wallRing(conc, H, gy - 0.3, YT - 0.8, true); M.cap(KEYS.stone('#a8a090'), H, gy + 0.05, true); const e0 = edgesOf(H); for (const e of e0) if (e.l > 6) slotE(M, dk, { ...e, n: [-e.n[0], -e.n[1]] }, 1.5, e.l - 1.5, gy + 2.2, gy + 5.5, 0.1); }
+    // roof: plant boxes (+3) and two taller windowless blocks (+4.5) [I positions; photo 1/3: boxes on the roof]
+    plantBox(M, conc, R, Hs, F, -12, 4, 3.5, 3.5, YT, 3);
+    plantBox(M, conc, R, Hs, F, 14, -12, 3.5, 3.5, YT, 3);
+    plantBox(M, conc, R, Hs, F, -22, 20, 3, 3, YT, 3);
+    plantBox(M, conc, R, Hs, F, 4, 22, 8, 7, YT, 4.5);
+    plantBox(M, conc, R, Hs, F, -18, -16, 7, 7, YT, 4.5);
+  }
+  return { key: 'qag', name: 'Queensland Art Gallery', ids, M };
+}
+
+function qmuseum(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const conc = KEYS.render('#c4b9a0'), conc2 = KEYS.render('#a39982'), dk = KEYS.dark, roofK = KEYS.stone('#b9b2a2'), fin = KEYS.iron('#a5a9ab'), canopy = KEYS.iron('#4a4e52'), steel = KEYS.iron('#6a6e72');
+  const tint = 'glass_window|0x80b8a0', YT = 27.5, YQ = 21.5;
+  for (const b of byId.get(18157403) || []) {
+    ids.add(b.id);
+    const R = b.ring, qag = (byId.get(7698202) || [])[0], E = edgesOf(R);
+    const shared = (e) => qag && nearRing(e.a, qag.ring) && nearRing(e.b, qag.ring) && nearRing([(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], qag.ring);
+    M.cap(roofK, R, YT, true);
+    for (const e of E) {
+      if (shared(e)) { skirtE(M, conc, e, YT, G, 12, YQ); continue; }   // seam: the QM wall above the QAG roof only
+      skirtE(M, conc, e, YT, G);
+      if (e.l < 6) continue;
+      const brg = (Math.atan2(e.n[0], -e.n[1]) * 180 / Math.PI + 360) % 360, se = e.l > 20 && Math.abs(brg - 149) < 6;
+      slotE(M, conc2, e, 0, e.l, YT - 0.7, YT, 0.2);
+      for (const yy of [YT - 4.7, YT - 9.4, YT - 14.1]) slotE(M, conc2, e, 0, e.l, yy, yy + 0.12, 0.04);
+      const nb = Math.max(1, Math.floor(e.l / 13)), pit = e.l / nb, s0 = se ? 0 : 0;
+      if (se) {   // [S Facade 01/02]: two rows of two slots on the left, small window low left; glass entrance box NE
+        for (const [y0, y1] of [[YT - 4.6, YT - 2.8], [YT - 9.3, YT - 7.5]]) for (const [a, c] of [[11, 17.4], [18.5, 24.4]]) { if (c <= e.l) slotE(M, dk, e, a, c - 0.5, y0, y1, 0.07); }
+        slotE(M, dk, e, 3, 8, YT - 7.5, YT - 5.9, 0.07);
+        const yL = G(...[e.a[0] + e.t[0] * 15 + e.n[0] * 5, e.a[1] + e.t[1] * 15 + e.n[1] * 5]) + 0.2;
+        stairE(M, KEYS.stone('#cfc8b8'), e, 5, e.l + 1, yL + 2.2, G, 12, 0.42);
+        const sc = 0.66 * e.l, fb = ef(e, sc, 0);
+        M.box(tint, fb, -6.25, 6.25, 0, 4.2, yL + 2.2, yL + 10.2, { top: false });                    // glass entrance box [I: 12.5 m wide, 2 storeys]
+        M.box(canopy, ef(e, sc, 0), -7.5, 7.5, 0, 6.5, yL + 10.2, yL + 10.9, { bottom: true });
+        for (let q = 0; q <= 8; q++) M.box(steel, ef(e, sc - 6.25 + q * 12.5 / 8, 4.25), -0.07, 0.07, -0.07, 0.07, yL + 2.2, yL + 10.2, { top: false });   // glazing mullions
+        M.box(steel, ef(e, sc, 4.25), -6.3, 6.3, -0.1, 0.1, yL + 6.1, yL + 6.4);                           // cantilevered canopy
+        M.box(fin, ef(e, Math.min(e.l - 1, sc + 7.6), 0), -0.9, 0.9, 0, 4.4, yL + 2.2, yL + 15.5);    // grey cladding fin [S Queensland_Museum.jpg]
+      } else {
+        const rows = [[YT - 4.6, YT - 2.8], [YT - 9.3, YT - 7.5]];
+        for (const [y0, y1] of rows) for (let q = 0; q < nb; q++) if (e.l > 12) slotE(M, dk, e, q * pit + 2, (q + 1) * pit - 2, y0, y1, 0.06);
+      }
+    }
+    // rooftop plant box [S photo: small box on the SE roof] and one more mid-roof [I]
+    const a58 = 58 * Math.PI / 180, c0 = centroid(R), F = frame(c0, [Math.sin(a58), -Math.cos(a58)]);
+    plantBox(M, conc, R, [], F, 6, 18, 3.5, 3.5, YT, 3);
+    plantBox(M, conc, R, [], F, 0, -14, 4, 4, YT, 2.6);
+  }
+  return { key: 'qmuseum', name: 'Queensland Museum', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, queensGardens]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
