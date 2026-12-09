@@ -104,6 +104,13 @@ export function makePolice(G, world) {
     u.uturn = { hd, direct, side: rp >= rn ? 1 : -1, ph: 'stop', pt: 0, t: 0, n: 0 };
     return true;
   }
+  // a live pedestrian in the box 4.7 m ahead (dir 1) or behind (dir -1) the car, 1.6 m either side of its axis
+  function pedInBox(v, dir) {
+    const pl = world.peds?.peds; if (!pl) return false;
+    const fx = Math.sin(v.heading), fz = Math.cos(v.heading);
+    for (let i = 0; i < pl.length; i++) { const p = pl[i]; if (!p.alive) continue; const q = p.char.pos, dx = q.x - v.pos.x, dz = q.z - v.pos.z, f = (dx * fx + dz * fz) * dir; if (f > 0 && f < 4.7 && Math.abs(dx * fz - dz * fx) < 1.6) return true; }
+    return false;
+  }
   // steers the unit through the manoeuvre; false once it is round (or has given up), then the unit drives on as usual
   function runUTurn(u, dt, goal) {
     const v = u.v, c = v.controls, m = u.uturn, fx = Math.sin(v.heading), fz = Math.cos(v.heading);
@@ -122,8 +129,7 @@ export function makePolice(G, world) {
     c.handbrake = false;
     const sp = v.speed;
     if (m.ph !== 'stop') {   // a pedestrian in the way (behind when reversing, ahead when creeping forward): wait, then give the manoeuvre up
-      const dir = m.ph === 'rev' ? -1 : 1, pl = world.peds?.peds; let near = false;
-      if (pl) for (let i = 0; i < pl.length; i++) { const p = pl[i]; if (!p.alive) continue; const q = p.char.pos, dx = q.x - v.pos.x, dz = q.z - v.pos.z, f = (dx * fx + dz * fz) * dir; if (f > 0 && f < 4.7 && Math.abs(dx * fz - dz * fx) < 1.6) { near = true; break; } }
+      const near = pedInBox(v, m.ph === 'rev' ? -1 : 1);
       if (near) {
         m.pw = (m.pw || 0) + dt; c.throttle = 0; c.brake = 1;
         if (m.pw > 2.5) { u.uturn = null; u.utCool = 6; u.stuck = 0; u.prog = null; return false; }
@@ -225,14 +231,18 @@ export function makePolice(G, world) {
       target = Math.min(target, Math.max(2, (fwd - 4) * 1.5 + Math.max(0, (o.speed || 0) * (o.parked ? 0 : Math.cos(angleDelta(o.heading, v.heading))))));
     }
     // Stuck: back out.
-    if (u.reverse > 0) { u.reverse -= dt; c.throttle = -1; c.brake = 0; c.steer = u.revSteer ?? -steer; c.handbrake = false; return distGoal; }
-    if (Math.abs(v.speed) < 0.8 && target > 3) { u.stuck += dt; if (u.stuck > 1.4) { u.stuck = 0; u.reverse = 1.3; u.revSteer = null; } } else u.stuck = 0;
+    if (u.revCool > 0) u.revCool -= dt;
+    if (u.reverse > 0) {
+      // a pedestrian behind: hold with the brake, and give the reverse up after 1.5 s (no new one for 4 s)
+      if (pedInBox(v, -1)) { u.revPw = (u.revPw || 0) + dt; c.throttle = 0; c.brake = 1; c.handbrake = false; if (u.revPw > 1.5) { u.reverse = 0; u.revPw = 0; u.revCool = 4; u.stuck = 0; u.prog = null; } return distGoal; }
+      u.revPw = 0; u.reverse -= dt; c.throttle = -1; c.brake = 0; c.steer = u.revSteer ?? -steer; c.handbrake = false; return distGoal; }
+    if (Math.abs(v.speed) < 0.8 && target > 3) { u.stuck += dt; if (u.stuck > 1.4 && !(u.revCool > 0)) { u.stuck = 0; u.reverse = 1.3; u.revSteer = null; } } else u.stuck = 0;
     // No headway (lane graph levels): less than 4 m made good in 3.5 s while meaning to move, e.g. two units nose to nose,
     // each braking for the other (target 2: the speed check above never fires). Back out for a random time, wheel to a
     // random side, so that two units do not mirror each other.
     if (lanesNav) {
       if (!u.prog || Math.hypot(v.pos.x - u.prog.x, v.pos.z - u.prog.z) > 4 || target < 1 || distGoal < (stopDist || 0) + 8) u.prog = { x: v.pos.x, z: v.pos.z, t: 0 };
-      else if ((u.prog.t += dt) > 3.5) { u.prog = null; u.stuck = 0; u.reverse = 0.9 + rng() * 1.4; u.revSteer = rng() < 0.5 ? 1 : -1; }
+      else if ((u.prog.t += dt) > 3.5 && !(u.revCool > 0)) { u.prog = null; u.stuck = 0; u.reverse = 0.9 + rng() * 1.4; u.revSteer = rng() < 0.5 ? 1 : -1; }
     }
     c.steer = steer; c.handbrake = false;
     if (v.speed < target) { c.throttle = clamp((target - v.speed) * 0.5, 0.25, 1); c.brake = 0; }
