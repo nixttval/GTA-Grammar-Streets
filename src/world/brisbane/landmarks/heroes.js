@@ -666,60 +666,146 @@ function cityHall(L, byId) {
 }
 
 // ---- Parliament House (Charles Tiffin, 1865-68; French Second Empire) ---------------------------------------------
-// Woogaroo sandstone (#c8a78c sampled), copper-clad mansards (#6a5552 sampled from one 2008 photo: unverified), a
-// curved mansard dome over the George / Alice St corner pavilion, tall pyramidal mansards on the end pavilions,
-// two-level arcaded loggias (round arches on piers) to George and Alice Streets, dormers in the mansards.
+// Woogaroo sandstone (#c8a78c sampled). The OSM outline is an L of two wings meeting at the George / Alice St corner:
+// the Alice St (north-west) wing 1889 and the George St (north-east) wing 1868, with a projecting central entrance
+// pavilion (porte-cochere with a balustraded terrace above) and end pavilions. Dark slate/zinc mansards (the 1860s
+// roofs were zinc / galvanised iron; the present sheet copper is not drawn) with iron cresting along the deck line,
+// dormers (every bay on the street slopes, sparser to the rear), tall mansards on the pavilions, a curved mansard dome
+// over the corner. Two-level round-arched loggias with pilasters and a cast-iron balcony rail on both street fronts.
+// The plan is cut into explicit rectangles in a frame anchored on the north corner vertex, a' along George St, b' into
+// the block (OSM facets run at exactly 49 / -41 degrees).
 function parliament(L, byId) {
-  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#c8a78c'), dress = KEYS.stone('#d9bfa6'), cop = KEYS.copper('#6a5552');
+  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#c8a78c'), dress = KEYS.stone('#d9bfa6'), slate = KEYS.slate('#505560'), zinc = KEYS.slate('#5e646a'), iron = KEYS.castIron, cresting = KEYS.slate('#2b2d31');
   for (const b of byId.get(8040447) || []) {
     ids.add(b.id);
-    const F = obbFrame(b.ring), rects = rectCells(b.ring, F, 1.2, 4), eaveH = 17, ye = b.y0 + eaveH;
-    // the corner pavilion: the rectangle nearest the George / Alice St intersection (OSM: their shared node, north of
-    // the building at about (618, 1247) in game metres)
-    const GA = [618.5, 1246.7], dGA = (r) => { const p = F.w((r[0] + r[1]) / 2, (r[2] + r[3]) / 2); return Math.hypot(p[0] - GA[0], p[1] - GA[1]); };
-    const corner = rects.filter((r) => Math.min(r[1] - r[0], r[3] - r[2]) >= 8).sort((a, c) => dGA(a) - dGA(c))[0];
-    M.wallRing(KEYS.granite('#8e7f78'), b.ring, b.base, b.y0 + 1.2);
-    M.wallRing(sand, b.ring, b.y0 + 1.2, ye);
-    for (const y of [b.y0 + 1.2, b.y0 + 6.6, b.y0 + 11.9]) band(M, dress, b.ring, y, 0.35, 0.12);
+    const F0 = obbFrame(b.ring), A = F0.u[0] < 0 ? [-F0.u[0], -F0.u[1]] : F0.u;
+    const P0 = b.ring.reduce((m, p) => (Math.hypot(p[0] - 606.9, p[1] - 1278.7) < Math.hypot(m[0] - 606.9, m[1] - 1278.7) ? p : m), b.ring[0]);
+    const Fa = frame(P0, A), eaveH = 17, ye = b.y0 + eaveH, y0 = b.y0;
+    // rectangles [a0, a1, b0, b1] in Fa (a' east-north-east along George St, b' south-east into the block)
+    const C = [-0.4, 26.1, 0, 23], AW = [-0.4, 27, 23, 51], SP = [-0.4, 27, 51, 73.7];
+    const GL1 = [26.1, 35.1, 0.7, 19.5], GC = [35.1, 68.3, -3.8, 22.7], GL2 = [68.3, 80.5, 0.6, 19.4], GE = [80.5, 96.4, -1.2, 16.5];
+    const unL = (n) => [n[0] * Fa.u[0] + n[1] * Fa.u[1], n[0] * Fa.v[0] + n[1] * Fa.v[1]];
+    const kindOf = (e) => { const [nu, nv] = unL(e.n); return e.l >= 6 && nv < -0.9 ? 'G' : e.l >= 6 && nu < -0.9 ? 'A' : null; };   // street fronts: George (NE), Alice (NW)
+    const PCa = 51.7, PCw = 6.7;   // porte-cochere centre (a') and half width incl. piers
+    M.wallRing(KEYS.granite('#8e7f78'), b.ring, b.base, y0 + 1.2);
+    M.wallRing(sand, b.ring, y0 + 1.2, ye);
+    for (const y of [y0 + 1.2, y0 + 6.6, y0 + 11.9]) band(M, dress, b.ring, y, 0.35, 0.12);
     band(M, dress, b.ring, ye - 0.8, 0.8, 0.35);
-    // the loggias: deep round arches on the two longest street fronts (dark recess), windows elsewhere
-    const E = edgesOf(b.ring).sort((a, c) => c.l - a.l).slice(0, 2);
-    windows(M, b.ring, { y0: b.y0 + 1.2, fh: 5.4, storeys: 3, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.5, h: 3.4, sill: 0.8, bay: 3.6,
-      pattern: () => true, skip: (e) => E.some((q) => q.a === e.a && q.b === e.b) });
-    windows(M, b.ring, { y0: b.y0 + 1.2, fh: 5.4, storeys: 3, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.5, h: 3.4, sill: 0.8, bay: 4.2,
-      skip: (e) => !E.some((q) => q.a === e.a && q.b === e.b), yMax: (q, f) => (f < 2 ? -1e9 : 1e9) });
-    for (const e of E) { const nb = Math.floor(e.l / 4.2); for (let q = 0; q < nb; q++) { const s = (q + 0.5) * e.l / nb; for (const yy of [b.y0 + 1.4, b.y0 + 6.8]) M.arch(KEYS.dark, [e.a[0] + e.t[0] * s, yy, e.a[1] + e.t[1] * s], e.t, e.n, 3.0, 4.6, 'round', 0.09); } }
-    roofscape(M, F, rects.filter((r) => r !== corner), { roofKey: cop, topKey: cop, wallKey: sand, eave: () => ye, form: () => 'mansard', mansardH: 5, mansardD: 1.5, ring: b.ring,
-      onRoof: (r, Fr, u0, u1, v0, v1) => {
-        // dormers along the long sides of each mansard, a chimney stack at each end
-        for (const [vv, sg] of [[v0, -1], [v1, 1]]) for (let u = u0 + 2.2; u < u1 - 1.6; u += 4) {
-          const p = Fr.w(u, vv - sg * 0.9), Fd = frame(p, Fr.u), n = [Fr.v[0] * sg, Fr.v[1] * sg];
-          M.box(dress, Fd, -0.7, 0.7, -0.7, 0.7, ye + 0.6, ye + 2.9);
-          M.arch(KEYS.glass, [p[0] + n[0] * 0.72, ye + 0.9, p[1] + n[1] * 0.72], Fr.u, n, 0.8, 1.6, 'round', 0.0);
-          M.dome(dress, p[0], p[1], 0.8, ye + 2.9, 0.5, 8, 2, 0);
-        }
-        for (const u of [u0 + 1.2, u1 - 1.2]) M.box(dress, frame(Fr.w(u, (v0 + v1) / 2), Fr.u), -0.5, 0.5, -1.1, 1.1, ye + 4, ye + 8.2);
-      } });
-    // the corner pavilion's curved mansard dome
-    if (corner) {
-      // (its own walls a storey above the eaves, then the convex mansard: a four-sided dome to ~28 m, iron cresting)
-      const cc = F.w((corner[0] + corner[1]) / 2, (corner[2] + corner[3]) / 2), rr = Math.min(corner[1] - corner[0], corner[3] - corner[2]) / 2 - 0.4, Fc = frame(cc, F.u);
-      const ring = [Fc.w(-rr, -rr), Fc.w(rr, -rr), Fc.w(rr, rr), Fc.w(-rr, rr)], yp = ye + 3.2;
-      M.wallRing(sand, ring, ye - 1, yp); band(M, dress, ring, yp - 0.6, 0.6, 0.3);
-      windows(M, ring, { y0: ye, fh: 3.2, storeys: 1, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.2, h: 2.0, sill: 0.4, bay: 3.0 });
-      const roofR = [Fc.w(-rr - 0.3, -rr - 0.3), Fc.w(rr + 0.3, -rr - 0.3), Fc.w(rr + 0.3, rr + 0.3), Fc.w(-rr - 0.3, rr + 0.3)];
-      // the curve: four rings of a square section bowing out (a convex mansard), to a flat crown with cresting
-      const prof = [[1.0, 0], [0.97, 0.3], [0.88, 0.58], [0.7, 0.82], [0.45, 1.0]], Hd = Math.max(4, b.y0 + 28 - yp - 0.6), c0 = Fc.c;
-      for (let j = 0; j + 1 < prof.length; j++) for (let i = 0; i < 4; i++) {
-        const A = roofR[i], Bq = roofR[(i + 1) % 4], P = (p, k) => [c0[0] + (p[0] - c0[0]) * prof[k][0], yp + Hd * prof[k][1], c0[1] + (p[1] - c0[1]) * prof[k][0]];
-        const m = [(A[0] + Bq[0]) / 2 - c0[0], 0.7, (A[1] + Bq[1]) / 2 - c0[1]];
-        M.quad(cop, P(A, j), P(Bq, j), P(Bq, j + 1), P(A, j + 1), m);
+    // windows (round-headed, three storeys) on the plain faces; on the street fronts only the top storey (the loggias below)
+    windows(M, b.ring, { y0: y0 + 1.2, fh: 5.4, storeys: 3, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.5, h: 3.4, sill: 0.8, bay: 3.6, skip: (e) => !!kindOf(e) });
+    windows(M, b.ring, { y0: y0 + 1.2, fh: 5.4, storeys: 3, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.5, h: 3.4, sill: 0.8, bay: 4.2, skip: (e) => !kindOf(e), yMax: (q, f) => (f < 2 ? -1e9 : 1e9) });
+    // the loggias: two tiers of deep round arches between pilasters, a cast-iron balcony rail across the upper tier
+    for (const e of edgesOf(b.ring)) {
+      const k = kindOf(e); if (!k) continue;
+      const nb = Math.floor(e.l / 4.2), pitch = e.l / nb, at = (s) => [e.a[0] + e.t[0] * s, e.a[1] + e.t[1] * s];
+      const inPC = (s) => { if (k !== 'G') return false; const p = at(s), la = Fa.l(p[0], p[1])[0]; return Math.abs(la - PCa) < PCw + 1.2; };
+      for (let q = 0; q <= nb; q++) {
+        const s = q * pitch, P = at(s), Fp = frame(P, e.t), vs = (Fp.v[0] * e.n[0] + Fp.v[1] * e.n[1]) > 0 ? 1 : -1;
+        if (inPC(s) && k === 'G') continue;
+        M.box(dress, Fp, -0.26, 0.26, vs > 0 ? -0.05 : -0.3, vs > 0 ? 0.3 : 0.05, y0 + 1.2, ye - 0.8, { top: false });
       }
-      M.fan(cop, roofR.map((p) => [c0[0] + (p[0] - c0[0]) * 0.45, yp + Hd, c0[1] + (p[1] - c0[1]) * 0.45]), [0, 1, 0]);
-      for (let i = 0; i < 4; i++) { const A = roofR[i], Bq = roofR[(i + 1) % 4], P = (p) => [c0[0] + (p[0] - c0[0]) * 0.45, yp + Hd, c0[1] + (p[1] - c0[1]) * 0.45], a = P(A), bq = P(Bq); M.quad(KEYS.castIron, a, bq, [bq[0], bq[1] + 0.6, bq[2]], [a[0], a[1] + 0.6, a[2]], [ (A[0] + Bq[0]) / 2 - c0[0], 0, (A[1] + Bq[1]) / 2 - c0[1]]); }
+      for (let q = 0; q < nb; q++) {
+        const s = (q + 0.5) * pitch; if (inPC(s)) continue;
+        const P = at(s);
+        for (const yy of [y0 + 1.4, y0 + 6.8]) M.arch(KEYS.dark, [P[0], yy, P[1]], e.t, e.n, 3.0, 4.6, 'round', 0.09);
+        const p0 = (d) => [P[0] - e.t[0] * 1.5 + e.n[0] * d, y0 + 6.8, P[1] - e.t[1] * 1.5 + e.n[1] * d], p1 = (d) => [P[0] + e.t[0] * 1.5 + e.n[0] * d, y0 + 6.8, P[1] + e.t[1] * 1.5 + e.n[1] * d];
+        const up = (p, h) => [p[0], p[1] + h, p[2]], a = p0(0.14), c = p1(0.14);
+        M.quad(iron, a, c, up(c, 1.0), up(a, 1.0), [e.n[0], 0, e.n[1]]); M.quad(iron, a, c, up(c, 1.0), up(a, 1.0), [-e.n[0], 0, -e.n[1]]);
+      }
+    }
+    // ---- roofs ---------------------------------------------------------------------------------------------------
+    const crest = (p, q, y, n) => {   // iron cresting between two ground points at height y: a rail and fleur spikes
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]), t = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], at = (s, h) => [p[0] + t[0] * s, y + h, p[1] + t[1] * s], nn = [n[0], 0, n[1]], nm = [-n[0], 0, -n[1]];
+      M.quad(cresting, at(0, 0), at(l, 0), at(l, 0.45), at(0, 0.45), nn); M.quad(cresting, at(0, 0), at(l, 0), at(l, 0.45), at(0, 0.45), nm);
+      const k = Math.max(1, Math.floor(l / 1.4));
+      for (let i = 0; i <= k; i++) { const s = l * i / k; M.tri(cresting, at(s - 0.13, 0.45), at(s + 0.13, 0.45), at(s, 1.1), nn); M.tri(cresting, at(s - 0.13, 0.45), at(s + 0.13, 0.45), at(s, 1.1), nm); }
+    };
+    const deco = (mH, D, chim) => (r, Fr, u0, u1, v0, v1) => {
+      const slope = mH / (D + 0.25), ysk = ye + mH;
+      for (const [s0, s1, c, sg, alongU] of [[u0, u1, v0, -1, true], [u0, u1, v1, 1, true], [v0, v1, u0, -1, false], [v0, v1, u1, 1, false]]) {
+        const n = alongU ? [Fr.v[0] * sg, Fr.v[1] * sg] : [Fr.u[0] * sg, Fr.u[1] * sg], t = alongU ? Fr.u : Fr.v;
+        const pt = (s, d) => (alongU ? Fr.w(s, c - sg * d) : Fr.w(c - sg * d, s));
+        const mid = pt((s0 + s1) / 2, -3); if (inRing(b.ring, mid[0], mid[1])) continue;   // a side that faces another wing
+        const [nu, nv] = unL(n), street = nv < -0.7 || nu < -0.7, L2 = s1 - s0, cnt = Math.max(1, Math.floor((L2 - 1.4) / (street ? 4.2 : 8.4)));
+        crest(pt(s0 + D, D), pt(s1 - D, D), ysk, n);
+        for (let i = 0; i < cnt; i++) {
+          const s = s0 + L2 * (i + 0.5) / cnt, P = pt(s, 0.15), yb = ye + slope * 0.4 - 0.15, yt = yb + 2.6;
+          const w = (u, d, y) => [P[0] + t[0] * u - n[0] * d, y, P[1] + t[1] * u - n[1] * d];
+          const Fd = frame(P, t), vsn = (Fd.v[0] * n[0] + Fd.v[1] * n[1]) > 0 ? 1 : -1;
+          M.box(dress, Fd, -0.65, 0.65, vsn > 0 ? -1.3 : 0, vsn > 0 ? 0 : 1.3, yb, yt, { top: false });
+          M.arch(KEYS.glass, [P[0] + n[0] * 0.03, yb + 0.35, P[1] + n[1] * 0.03], t, n, 0.85, 1.75, 'round', 0.0);
+          const nn = [n[0], 0, n[1]];
+          M.tri(dress, w(-0.8, -0.02, yt), w(0.8, -0.02, yt), w(0, -0.02, yt + 0.95), nn);
+          for (const sd of [-1, 1]) M.quad(slate, w(sd * 0.8, -0.02, yt), w(sd * 0.8, 1.3, yt), w(0, 1.3, yt + 0.95), w(0, -0.02, yt + 0.95), [sd * t[0] * 0.5, 0.8, sd * t[1] * 0.5]);
+        }
+      }
+      if (chim) for (const u of [u0 + 1.2, u1 - 1.2]) M.box(dress, frame(Fr.w(u, (v0 + v1) / 2), Fr.u), -0.5, 0.5, -1.1, 1.1, ye + 4, ye + 8.2);
+    };
+    const roofs = (rects, mH, D, chim, top) => roofscape(M, Fa, rects, { roofKey: slate, topKey: top || zinc, wallKey: sand, eave: () => ye, form: () => 'mansard', mansardH: mH, mansardD: D, ring: b.ring, onRoof: deco(mH, D, chim) });
+    roofs([AW, GL1, GL2], 5, 1.5, true);
+    roofs([GC], 6.5, 3);
+    roofs([SP], 7, 4);
+    roofs([GE], 7, 3.5);
+    roofs([C], 3, 3.2);
+    // ---- the porte-cochere (George St central entrance): arched drive-through, balustraded terrace above, steps ------
+    {
+      const fl = y0 + 0.2, a0 = PCa - PCw, a1 = PCa + PCw, bF = -3.8, bD = -9.0, hh = fl + 5.2, W = (a, d) => Fa.w(a, d);
+      const g = b.base - 0.4, nSt = Math.max(2, Math.ceil((fl - b.base) / 0.19)), tread = 0.3, rise = (fl - g) / nSt;
+      M.box(dress, Fa, a0 - 0.6, a1 + 0.6, bD - 0.3, bF + 0.05, g, fl);
+      for (let i = 1; i < nSt; i++) M.box(dress, Fa, PCa - 5.6, PCa + 5.6, bD - 0.3 - tread * (nSt - i), bD - 0.3 - tread * (nSt - i - 1), g, g + rise * (nSt - i) + 0.0, { top: true });
+      M.box(sand, Fa, a0, a1, bD, bD + 0.9, fl, hh);   // front wall (arches drawn on it)
+      for (const sg of [-1, 1]) M.box(sand, Fa, sg > 0 ? a1 - 0.9 : a0, sg > 0 ? a1 : a0 + 0.9, bD, bF, fl, hh);   // returns
+      M.box(dress, Fa, a0 - 0.3, a1 + 0.3, bD - 0.3, bF, hh, hh + 0.5);   // cornice slab = terrace floor
+      const fn = [-Fa.v[0], 0, -Fa.v[1]], nF = [-Fa.v[0], -Fa.v[1]], tA = Fa.u, p3 = (a, d, y) => { const q = W(a, d); return [q[0], y, q[1]]; };
+      for (const x of [-4.55, 0, 4.55]) { const q = W(PCa + x, bD - 0.03); M.arch(dress, [q[0], fl, q[1]], tA, nF, 3.7, 4.55, 'round', 0.0); M.arch(KEYS.dark, [q[0], fl, q[1]], tA, nF, 3.0, 4.1, 'round', 0.04); }
+      for (const sg of [-1, 1]) { const q = W(sg > 0 ? a1 + 0.03 : a0 - 0.03, (bD + bF) / 2), nn = [Fa.u[0] * sg, Fa.u[1] * sg]; M.arch(KEYS.dark, [q[0], fl, q[1]], [-Fa.v[0], -Fa.v[1]], nn, 3.0, 4.1, 'round', 0.03); }
+      // the balustrade: cap rail, plinth rail and square balusters round the three open sides of the terrace
+      const rail = (aa, ab, da, db) => { for (const [y0r, y1r, w] of [[hh + 0.5, hh + 0.7, 0.22], [hh + 1.35, hh + 1.55, 0.26]]) M.box(dress, Fa, Math.min(aa, ab) - w, Math.max(aa, ab) + w, Math.min(da, db) - w, Math.max(da, db) + w, y0r, y1r); };
+      rail(a0 - 0.15, a1 + 0.15, bD - 0.15, bD - 0.15); rail(a0 - 0.15, a0 - 0.15, bD - 0.15, bF); rail(a1 + 0.15, a1 + 0.15, bD - 0.15, bF);
+      const post = (a, d) => M.box(dress, Fa, a - 0.07, a + 0.07, d - 0.07, d + 0.07, hh + 0.7, hh + 1.35, { top: false });
+      for (let a = a0 - 0.15; a <= a1 + 0.16; a += 0.6) post(a, bD - 0.15);
+      for (let d = bD - 0.15 + 0.6; d < bF - 0.2; d += 0.6) { post(a0 - 0.15, d); post(a1 + 0.15, d); }
+      for (const a of [a0 - 0.15, a1 + 0.15]) for (const d of [bD - 0.15]) M.box(dress, Fa, a - 0.2, a + 0.2, d - 0.2, d + 0.2, hh + 0.5, hh + 1.9);
+      // the entrance proper: a tall arched door in the wall behind, framed
+      { const q = W(PCa, bF - 0.03); M.arch(dress, [q[0], fl + 0.1, q[1]], tA, nF, 3.4, 4.9, 'round', 0.0); M.arch(KEYS.dark, [q[0], fl + 0.1, q[1]], tA, nF, 2.8, 4.3, 'round', 0.04); }
+      void fn; void p3;
+    }
+    // ---- the corner pavilion's dome ---------------------------------------------------------------------------------
+    {
+      const cc = Fa.w((C[0] + C[1]) / 2, (C[2] + C[3]) / 2), rr = 8.2, Fc = frame(cc, Fa.u), yp = ye + 3.2 + 3;
+      const ring = [Fc.w(-rr, -rr), Fc.w(rr, -rr), Fc.w(rr, rr), Fc.w(-rr, rr)];
+      M.wallRing(sand, ring, ye + 1.5, yp); band(M, dress, ring, yp - 0.6, 0.6, 0.3);
+      windows(M, ring, { y0: ye + 3.2, fh: 3.2, storeys: 1, glass: KEYS.glass, surround: dress, kind: 'round', w: 1.2, h: 2.0, sill: 0.4, bay: 3.2 });
+      const roofR = [Fc.w(-rr - 0.3, -rr - 0.3), Fc.w(rr + 0.3, -rr - 0.3), Fc.w(rr + 0.3, rr + 0.3), Fc.w(-rr - 0.3, rr + 0.3)];
+      const prof = [[1.0, 0], [0.97, 0.3], [0.88, 0.58], [0.7, 0.82], [0.45, 1.0]], Hd = Math.max(4, y0 + 28 - yp - 0.6), c0 = Fc.c;
+      for (let j = 0; j + 1 < prof.length; j++) for (let i = 0; i < 4; i++) {
+        const A2 = roofR[i], Bq = roofR[(i + 1) % 4], P = (p, k) => [c0[0] + (p[0] - c0[0]) * prof[k][0], yp + Hd * prof[k][1], c0[1] + (p[1] - c0[1]) * prof[k][0]];
+        M.quad(zinc, P(A2, j), P(Bq, j), P(Bq, j + 1), P(A2, j + 1), [(A2[0] + Bq[0]) / 2 - c0[0], 0.7, (A2[1] + Bq[1]) / 2 - c0[1]]);
+      }
+      const top = (p) => [c0[0] + (p[0] - c0[0]) * 0.45, yp + Hd, c0[1] + (p[1] - c0[1]) * 0.45];
+      M.fan(zinc, roofR.map(top), [0, 1, 0]);
+      for (let i = 0; i < 4; i++) { const A2 = roofR[i], Bq = roofR[(i + 1) % 4]; crest([top(A2)[0], top(A2)[2]], [top(Bq)[0], top(Bq)[2]], yp + Hd, [(A2[0] + Bq[0]) / 2 - c0[0], (A2[1] + Bq[1]) / 2 - c0[1]]); }
+      M.cylinder(iron, c0[0], c0[1], 0.07, 0.04, yp + Hd, yp + Hd + 7, 5, false);   // flagstaff
     }
   }
   return { key: 'parliament', name: 'Parliament House', ids, M };
+}
+
+// ---- Old Government House (Charles Tiffin, 1860-62; QUT Gardens Point) ------------------------------------------------
+// Two-storey Classical Revival in pale sandstone (#d4bf9b estimated); the upper terraces were roofed in 1873 into two-storey
+// verandahs with cast-iron balustrades; hipped corrugated sheet-metal roofs (grey, inferred). The OSM outline is an irregular
+// courtyard plan (rounded bays on the north-west), cut into rectangles for the roofs; the entrance portico is not drawn
+// (the dossier flags it as inferred). Which face is the front is unverified: verandahs go on the long straight faces.
+function oldGov(L, byId) {
+  const M = meshSet(), ids = new Set(), stone = KEYS.stone('#d4bf9b'), trim = KEYS.stone('#e7dcc4'), roof = KEYS.iron('#7f8a8c');
+  for (const b of byId.get(361550693) || []) {
+    ids.add(b.id);
+    const F = obbFrame(b.ring), y0 = b.y0;
+    block(M, b, { F, rects: rectCells(b.ring, F, 2.5, 5), wall: stone, trim, plinth: KEYS.granite('#8e7f78'), roof, eaveH: 9.2, storeys: 2, pitch: 24, form: () => 'hip', maxRise: () => 3.2,
+      win: { kind: 'flat', w: 1.3, h: 2.4, sill: 1.0, bay: 3.4, minEdge: 3.4 } });
+    for (const e of edgesOf(b.ring).filter((q) => q.l >= 12)) verandah(M, e, 0.5, e.l - 0.5, y0, y0 + 8.6, 2.4, { roofKey: roof, postKey: trim, floorY: y0 + 4.6, floorKey: trim, railKey: KEYS.castIron, postEvery: 3.4 });
+  }
+  return { key: 'old_government_house', name: 'Old Government House', ids, M };
 }
 
 // ---- the Old Windmill (1828, Wickham Terrace) ---------------------------------------------------------------------
@@ -1447,7 +1533,7 @@ function anzacTrees(L) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees]) {
+  for (const f of [bgs, cityHall, parliament, oldGov, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);

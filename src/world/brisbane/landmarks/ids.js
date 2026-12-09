@@ -7,6 +7,7 @@ export const HERO_IDS = new Set([
   64142489, 64142490, 480017436, 62752010, 62753309, 62752069, 64142488, 62751996, 62753308,   // + the Lilley Centre (2010)
   243893440,    // Brisbane City Hall clock tower (the hall stays the facade kit's; its dome and portico are added)
   8040447,      // Parliament House
+  361550693,    // Old Government House (QUT Gardens Point)
   1384456307,   // The Old Windmill
   482272245,    // Roma Street station (1873 building)
   148276861,    // St Stephen's Cathedral
