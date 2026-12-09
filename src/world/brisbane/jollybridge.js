@@ -11,13 +11,27 @@ import { Acc, member, obox, tube, makePath, lerpK } from './kpbridge.js';
 
 const CREAM = 0xe6dec6, CREAM2 = 0xd6cdb3, PLINTH = 0x8a8472, ASPH = 0x4b4b4d, FOOT = 0xcdc6b2, POLE = 0x7d8580, DARK = 0x4a4538;
 
+// End-blend weight: 0 beyond E metres from either end of a deck of length TOT, rising smoothly to 1 at the very end (L41: decks meet the ground at every lateral offset, no lip).
+export const endW = (d, TOT, E) => { const e = Math.min(d, TOT - d); if (e >= E) return 0; const s = 1 - Math.max(0, e) / E; return s * s * (3 - 2 * s); };
+
+// One deck-surface cell between four corner points (p00,p01,p11,p10 around the cell): an up-facing top (2 tris) and a down-facing underside th lower (2 tris), so the surface can follow terrain that differs laterally.
+export function deckCell(S, hex, p00, p01, p11, p10, th = 0.5) {
+  const put = (a, b, c, up) => { const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); if ((ny >= 0) === up) S.tri(a, b, c, hex); else S.tri(a, c, b, hex); };
+  put(p00, p01, p11, true); put(p00, p11, p10, true);
+  const dn = (p) => [p[0], p[1] - th, p[2]];
+  put(dn(p00), dn(p01), dn(p11), false); put(dn(p00), dn(p11), dn(p10), false);
+}
+
 // Walkable/drivable colliders for a bridge strip: rows 1 m in z, scan-converted from the deck outline polygon (so a diagonal deck never leaves AABB overhangs).
 // frames: array of {x,z,nx,nz}, half = half width; yAt(d) -> deck surface; nearest(x,z) -> d.
-export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop') {
+// opt.blend = { E, ground(x,z), TOT }: within E m of either end the surface is blended per piece to ground+0.02 (so it meets terrain exactly at the end at any lateral offset); opt.minX clips the deck (playable edge).
+export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = {}) {
   const poly = [];
   for (const f of frames) poly.push([f.x + f.nx * half, f.z + f.nz * half]);
   for (let i = frames.length - 1; i >= 0; i--) { const f = frames[i]; poly.push([f.x - f.nx * half, f.z - f.nz * half]); }
   let z0 = 1e9, z1 = -1e9; for (const p of poly) { z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+  const bl = opt.blend, minX = opt.minX ?? -1e9;
+  const yPt = (x, zc) => { const d = nearest(x, zc), b = yAt(d); if (!bl) return b; const w = endW(d, bl.TOT, bl.E); return w ? b + (bl.ground(x, zc) + 0.02 - b) * w : b; };
   let n = 0;
   for (let z = Math.floor(z0); z < z1; z += 1) {
     const zc = z + 0.5, xs = [];
@@ -28,15 +42,15 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop') {
     }
     xs.sort((p, q) => p - q);
     for (let i = 0; i + 1 < xs.length; i += 2) {
-      if (xs[i + 1] - xs[i] < 0.05) continue;
-      // a row on a diagonal deck is long: split it until the deck height is within 0.12 m across each piece
+      if (xs[i + 1] - xs[i] < 0.05 || xs[i + 1] < minX) continue;
+      // a row on a diagonal deck is long: split it until the deck height is within 0.12 m across each piece (0.5 m minimum pieces inside an end blend zone, where terrain varies laterally)
       const put = (xa, xb) => {
-        const ya = yAt(nearest(xa, zc)), yb = yAt(nearest(xb, zc));
-        if (Math.abs(ya - yb) > 0.12 && xb - xa > 1.2) { const xm = (xa + xb) / 2; put(xa, xm); put(xm, xb); return; }
+        const ya = yPt(xa, zc), yb = yPt(xb, zc);
+        if (Math.abs(ya - yb) > 0.12 && xb - xa > (bl ? 0.5 : 1.2)) { const xm = (xa + xb) / 2; put(xa, xm); put(xm, xb); return; }
         const y = Math.max(ya, yb);
-        col.addBox({ minX: xa, maxX: xb, minZ: z, maxZ: z + 1, y0: y - 0.5, y1: y, tag }); n++;
+        col.addBox({ minX: Math.max(xa, minX), maxX: xb, minZ: z, maxZ: z + 1, y0: y - 0.5, y1: y, tag }); n++;
       };
-      put(xs[i], xs[i + 1]);
+      put(Math.max(xs[i], minX), xs[i + 1]);
     }
   }
   return n;
@@ -62,19 +76,31 @@ export function buildJollyBridge(G, L, group) {
   const dP = [[-560.5, 453.5], [-549, 522], [-537.5, 594], [-525.5, 666]].map(([x, z]) => nearest(x, z));   // [D] N pylon, P1, P2, S pylon
   const dS = dP[3], DECK = 11.0;                                                                              // [I] RL 11 over the river
   const sp = at(0), ep = at(TOT);
+  const E = 12, gE = (d, o) => { const e = at(d); return gY(e.x - e.uz * o, e.z + e.ux * o); };   // end blend zone [m]; ground at lateral offset o
   const latMin = (e) => Math.min(gY(e.x, e.z), gY(e.x - e.uz * 9.5, e.z + e.ux * 9.5), gY(e.x + e.uz * 9.5, e.z - e.ux * 9.5));   // lowest ground across the deck width: the ends meet the ground without a kerb
-  const prof = [[0, latMin(sp) + 0.02], [45, DECK], [dS, DECK], [TOT, latMin(ep) + 0.02]];
+  const prof = [[0, gY(sp.x, sp.z) + 0.02], [45, DECK], [dS, DECK], [TOT, gY(ep.x, ep.z) + 0.02]];
   const deckY = (d) => { const p = at(d); return Math.max(lerpK(prof, d), latMin(p) + 0.06); };
+  const surf = (d, o) => { const b = deckY(d), w = endW(d, TOT, E); return w ? b + (gE(d, o) + 0.02 - b) * w : b; };   // deck surface at lateral offset o: blended into the terrain within E m of each end
   const HS = 10.6, HR = 10.2, HRIB = 10.9, HC = 7.1;   // slab half width [I 21.2 m], balustrade line, rib centre, carriageway half width [D 14.2 m]
-  const frame = (d) => { const e = at(d); return { ...e, y: deckY(d), nx: -e.uz, nz: e.ux }; };
-  const pt = (f, o, dy = 0) => [f.x + f.nx * o, f.y + dy, f.z + f.nz * o];
+  const frame = (d) => { const e = at(d); return { ...e, d, y: surf(d, 0), nx: -e.uz, nz: e.ux }; };
+  const pt = (f, o, dy = 0) => [f.x + f.nx * o, (o ? surf(f.d, o) : f.y) + dy, f.z + f.nz * o];
   const yawOf = (f) => Math.atan2(f.ux, f.uz);
 
   // ---- deck: cream slab, asphalt carriageway, kerbs, fascia beams, cross girders ----
   const STEP = 4, segs = [];
   for (let d = 0; d < TOT - 1e-6;) { const e = Math.min(TOT, d + STEP); segs.push([d, e]); d = e; }
+  const zoneSeg = (d0, d1) => Math.min(d0, TOT - d1) < E;
   for (const [d0, d1] of segs) {
     const a = frame(d0), b = frame(d1);
+    if (zoneSeg(d0, d1)) {   // end zone: lateral strips, each following the blended surface (the collider never sits proud of the slab)
+      const NS = 16, sw = 2 * HS / NS, sub = 2;
+      for (let q = 0; q < sub; q++) {
+        const qa = frame(d0 + (d1 - d0) * q / sub), qb = frame(d0 + (d1 - d0) * (q + 1) / sub);
+        for (let k = 0; k < NS; k++) { const c0 = -HS + k * sw, c1 = c0 + sw, cm = (c0 + c1) / 2; deckCell(S, Math.abs(cm) < HC ? ASPH : FOOT, pt(qa, c0, -0.03), pt(qb, c0, -0.03), pt(qb, c1, -0.03), pt(qa, c1, -0.03)); }
+      }
+      for (const sd of [1, -1]) member(S, CREAM, pt(a, sd * (HS - 0.3), -1.15), pt(b, sd * (HS - 0.3), -1.15), 0.6, 1.45);
+      continue;
+    }
     member(S, FOOT, pt(a, 0, -0.33), pt(b, 0, -0.33), 2 * HS, 0.6);
     member(S, ASPH, pt(a, 0, -0.025), pt(b, 0, -0.025), 2 * HC, 0.05);
     for (const sd of [1, -1]) {
@@ -83,8 +109,8 @@ export function buildJollyBridge(G, L, group) {
       member(Lt, 0xfff0d0, pt(a, sd * (HS - 0.62), -1.7), pt(b, sd * (HS - 0.62), -1.7), 0.1, 0.06);
     }
   }
-  for (let d = 3; d < TOT; d += 6) { const f = frame(d); member(S, CREAM2, pt(f, -HS + 0.7, -1.25), pt(f, HS - 0.7, -1.25), 0.5, 0.9); }
-  stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest);
+  for (let d = 3; d < TOT; d += 6) { if (Math.min(d, TOT - d) < E) continue; const f = frame(d); member(S, CREAM2, pt(f, -HS + 0.7, -1.25), pt(f, HS - 0.7, -1.25), 0.5, 0.9); }
+  stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: gY } });
 
   // ---- balustrades: cast concrete panels + posts; thin collider walls facing the deck; lamp poles every 24 m ----
   for (const sd of [1, -1]) {
@@ -94,7 +120,8 @@ export function buildJollyBridge(G, L, group) {
       member(S, CREAM2, [pa[0], pa[1] + 1.02, pa[2]], [pb[0], pb[1] + 1.02, pb[2]], 0.4, 0.14);
       if (k % 2 === 0) member(S, CREAM, pa, [pa[0], pa[1] + 1.2, pa[2]], 0.42, 0.42);
       const c0 = pt(a, 0), c1 = pt(b, 0);
-      addWallToward([pa[0], pa[2]], [pb[0], pb[2]], [(c0[0] + c1[0]) / 2, (c0[2] + c1[2]) / 2], Math.min(pa[1], pb[1]) - 0.3, Math.max(pa[1], pb[1]) + 2.3);
+      const w0 = Math.max(d0, 2), w1 = Math.min(d1, TOT - 2);   // no wall on the last 2 m at each end: walk on/off the deck at any lateral offset
+      if (w1 - w0 > 0.5) { const wa = pt(frame(w0), sd * HR), wb = pt(frame(w1), sd * HR); addWallToward([wa[0], wa[2]], [wb[0], wb[2]], [(c0[0] + c1[0]) / 2, (c0[2] + c1[2]) / 2], Math.min(wa[1], wb[1]) - 0.3, Math.max(wa[1], wb[1]) + 2.3); }
     }
     for (let d = 14; d < TOT - 4; d += 24) {
       const f = frame(d), p = pt(f, sd * (HR + 0.05)), top = [p[0], p[1] + 8.6, p[2]], arm = pt(f, sd * (HR - 2.2), 8.75);

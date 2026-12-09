@@ -2519,6 +2519,37 @@ function riparian(L, byId) {
   return { key: 'riparian', name: 'Riparian Plaza', ids, M };
 }
 
+// L40: Waterfront Place, 1 Eagle St. Add-on over the generic shader shaft (keeps the lit night windows). Map: the 4.5 m
+// outer rim record (140804995, now the sourced 162 m roof) wraps the 11 building:parts (162/154/146 tiers). The rim IS the
+// visible facade, so the bands hug it. [S] Wikipedia: 162 m, 40 floors, polished granite, sawtooth east/west faces.
+// [P] Commons photos (E, N, W views): stone spandrel per floor, two louvred plant bands on the smooth curved side,
+// dark granite crown. Edge indices follow the ring (smooth: 9..18 east/south, 28..39 west/north).
+function waterfront(L, byId) {
+  const M = meshSet(), ids = new Set(), stone = KEYS.render('#8a8272'), granite = KEYS.iron('#5c564f'), louv = KEYS.iron('#2a2c30');
+  for (const b of byId.get(140804995) || []) {
+    if (b.part) continue;
+    const R = b.ring, y0 = b.base, roof = b.top, H = roof - y0, Y = (f) => y0 + f * H;
+    // stone spandrel loop on every floor above the lobby, up to the crown
+    for (let y = y0 + 6; y < roof - 12; y += H / 40) band(M, stone, R, y, 0.7, 0.2);
+    // granite lobby base [S] and crown drum [P]
+    band(M, granite, R, y0, 5.5, 0.3);
+    band(M, granite, R, roof - 12, 12, 0.35);
+    band(M, louv, R, roof - 7, 3.2, 0.4);
+    band(M, granite, R, roof, 0.9, 0.5);
+    // two louvred plant bands on the smooth faces at ~38% and ~68% [P]
+    const es = edgesOf(R);
+    es.forEach((e, i) => {
+      if (!((i >= 9 && i <= 18) || (i >= 28 && i <= 39)) || e.l < 5) return;
+      for (const f of [0.38, 0.68]) {
+        band(M, stone, R, Y(f) - 0.3, 0.4, 0.25);
+        const n = Math.floor(e.l / 1.6);
+        for (let q = 0; q < n; q++) wingLine(M, louv, e, (q + 0.5) * e.l / n, Y(f), Y(f) + 10, 0.5, 0.3);
+      }
+    });
+  }
+  return { key: 'waterfront', name: 'Waterfront Place', ids, M };
+}
+
 // L38: One William Street. The override top is the roof (the mast tip is the CTBUH 259.8 m architectural height; the
 // roof is ~224 m, Brisbane Development "without the spire 224 m"). Generic shaft stays; this adds the roof border and two
 // D-shaped lobes split by a stem with plant, white drum lights, the SE slot-line pair, a louvred plant band and the mast.
@@ -2718,7 +2749,7 @@ function brisbaneSquare(L, byId) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, oneWilliam, bcec, brisbaneSquare]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
