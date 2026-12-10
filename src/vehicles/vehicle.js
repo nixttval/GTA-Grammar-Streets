@@ -295,7 +295,7 @@ export class Vehicle {
     let sum = 0, bump = 0, mean = 0;
     // a kerb is a step under one or two wheels; a hill moves all four together, so each wheel's change is measured
     // against the others' (on flat ground the mean change is zero and this is the plain step test it always was)
-    for (let i = 0; i < 4; i++) { const w = this.wheels[i]; this.toWorld(w.x, 0, w.z, _v); _gy[i] = sys.supportY(_v.x, _v.z, this.pos.y + 0.5); mean += (_gy[i] - this.gy[i]) / 4; }
+    for (let i = 0; i < 4; i++) { const w = this.wheels[i]; this.toWorld(w.x, 0, w.z, _v); _gy[i] = sys.supportY(_v.x, _v.z, this.pos.y + 0.5, this.deckNear !== false); mean += (_gy[i] - this.gy[i]) / 4; }
     for (let i = 0; i < 4; i++) {
       const gy = _gy[i]; if (Math.abs(gy - this.gy[i] - mean) > 0.05 && dt > 0) bump += 1; this.gy[i] = gy; sum += gy;
     }

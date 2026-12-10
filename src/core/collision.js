@@ -84,12 +84,12 @@ export function makeCollision() {
   }
 
   let nDeck = 0;   // boxes flagged deck:true (drivable/walkable bridge decks)
-  const DC = 8, deckCells = new Set(), dk = (i, j) => i * 100003 + j, circleFilters = [];   // coarse cells (never unmarked) that hold a deck box: a cheap 'no deck near' test
+  const DC = 2, deckGrid = new Map(), deckCoarse = new Set(), dk = (i, j) => i * 100003 + j, circleFilters = [];   // deck boxes only, filed in 2 m cells: deckTop never gathers the whole solid grid
   const api = {
     boxes, circles, targets, walls,
     ground: null,   // (x, z) -> terrain height, for a level that is not flat
     // tag: 'building' | 'barrier' | 'prop' | 'pole' | ... ; ref: anything you want back from a hit.
-    addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.deck) { nDeck++; for (let i = Math.floor((o.minX - 1) / DC), i1 = Math.floor((o.maxX + 1) / DC); i <= i1; i++) for (let j = Math.floor((o.minZ - 1) / DC), j1 = Math.floor((o.maxZ + 1) / DC); j <= j1; j++) deckCells.add(dk(i, j)); } if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
+    addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.deck) { nDeck++; for (let i = Math.floor(o.minX / DC), i1 = Math.floor(o.maxX / DC); i <= i1; i++) for (let j = Math.floor(o.minZ / DC), j1 = Math.floor(o.maxZ / DC); j <= j1; j++) { deckCoarse.add(dk(j >> 3, i >> 3)); const k = dk(i, j); let a = deckGrid.get(k); if (!a) deckGrid.set(k, a = []); a.push(o); } } if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
     // once a frame (src/main.js): the moving boxes are re-filed
     tick() { frameNo++; },
     addCircle(c) { const o = { y0: 0, y1: 4, tag: 'pole', ref: null, ...c, _id: seq++ }; for (let i = 0; i < circleFilters.length; i++) if (circleFilters[i](o)) return o;   // (refused: never stored)
@@ -103,7 +103,7 @@ export function makeCollision() {
     addTarget(t) { targets.push(t); return t; },
     removeTarget(t) { const i = targets.indexOf(t); if (i >= 0) targets.splice(i, 1); },
     remove(o) {
-      let i = boxes.indexOf(o); if (i >= 0) { boxes.splice(i, 1); if (o.deck) nDeck--; }
+      let i = boxes.indexOf(o); if (i >= 0) { boxes.splice(i, 1); if (o.deck) { nDeck--; for (const a of deckGrid.values()) { const q = a.indexOf(o); if (q >= 0) a.splice(q, 1); } } }
       i = circles.indexOf(o); if (i >= 0) circles.splice(i, 1);
       i = walls.indexOf(o); if (i >= 0) walls.splice(i, 1);
       i = moving.indexOf(o); if (i >= 0) { moving.splice(i, 1); mFrame = -1; } else grid = null;
@@ -115,13 +115,24 @@ export function makeCollision() {
     // (Vehicles use it: a bridge deck is a floor for a car that is on it, never one to snap up onto from underneath.)
     // a predicate every later addCircle is tested against: true = the circle is not added (street furniture built after a bridge module)
     addCircleFilter(fn) { circleFilters.push(fn); },
+    // true if a deck box lies within r (a coarse 16 m test, no false negatives): vehicles ask once a frame and skip the per-wheel deck queries elsewhere
+    deckNear(x, z, r) {
+      if (!nDeck) return false;
+      for (let i = Math.floor((x - r) / 16), i1 = Math.floor((x + r) / 16); i <= i1; i++) for (let j = Math.floor((z - r) / 16), j1 = Math.floor((z + r) / 16); j <= j1; j++) if (deckCoarse.has(dk(j, i))) return true;
+      return false;
+    },
     deckTop(x, z, reach, r = 0.05, soft = false) {   // r: also decks within r of the point (a footprint)
       if (!nDeck) return -Infinity;
-      const i0 = Math.floor((x - r) / DC), i1 = Math.floor((x + r) / DC), j0 = Math.floor((z - r) / DC), j1 = Math.floor((z + r) / DC);
-      let near = false; for (let i = i0; i <= i1 && !near; i++) for (let j = j0; j <= j1; j++) if (deckCells.has(dk(i, j))) { near = true; break; }
-      if (!near) return -Infinity;
-      const list = gather(x - r, x + r, z - r, z + r, false); let top = -Infinity, up = Infinity;
-      for (let i = 0; i < list.length; i++) { const b = list[i]; if (b.deck && x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) { if (b.y1 <= reach) { if (b.y1 > top) top = b.y1; } else if (b.y1 < up) up = b.y1; } }
+      let top = -Infinity, up = Infinity;
+      {   // 16 m coarse cells (never unmarked): nothing deck-like within r of the point -> out at once
+        const ci0 = Math.floor((x - r) / 16), ci1 = Math.floor((x + r) / 16), cj0 = Math.floor((z - r) / 16), cj1 = Math.floor((z + r) / 16); let any = false;
+        for (let i = ci0; i <= ci1 && !any; i++) for (let j = cj0; j <= cj1; j++) if (deckCoarse.has(dk(j, i))) { any = true; break; }
+        if (!any) return -Infinity;
+      }
+      for (let i = Math.floor((x - r) / DC), i1 = Math.floor((x + r) / DC); i <= i1; i++) for (let j = Math.floor((z - r) / DC), j1 = Math.floor((z + r) / DC); j <= j1; j++) {
+        const a = deckGrid.get(dk(i, j)); if (!a) continue;
+        for (let q = 0; q < a.length; q++) { const b = a[q]; if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) { if (b.y1 <= reach) { if (b.y1 > top) top = b.y1; } else if (b.y1 < up) up = b.y1; } }
+      }
       // soft: no deck row at or below `reach`, but one a little above it (a step in the deck's own rows, e.g. a ramp lip): hold at `reach`, so a wheel that is on the deck never drops to the ground through the seam
       if (soft && top === -Infinity && up <= reach + 1.2) return reach;
       return top;

@@ -38,6 +38,7 @@ export function initPhysics(v) {
 // One fixed step of the driving model.
 export function stepVehicle(v, h, sys) {
   const p = v.ph, c = v.controls;
+  const cl = sys.G.collision; v.deckNear = !!(cl && cl.deckNear && cl.deckNear(v.pos.x, v.pos.z, 7));   // a bridge deck within reach of the car's wheels and circles? (else every deck query below is skipped)
   let thr = clamp(+c.throttle || 0, -1, 1), brk = clamp(+c.brake || 0, 0, 1);
   const steerIn = clamp(+c.steer || 0, -1, 1), hb = !!c.handbrake;
   const sp = Math.abs(p.vx);
@@ -84,7 +85,7 @@ export function stepVehicle(v, h, sys) {
   // car slows climbing, gathers speed going down and rolls back on a steep street if nothing holds it
   if (sys.slopes) {
     const hs = Math.sin(v.heading), hc = Math.cos(v.heading);
-    const gf = sys.supportY(v.pos.x + hs * p.a, v.pos.z + hc * p.a, v.pos.y + 0.5), gr = sys.supportY(v.pos.x - hs * p.b, v.pos.z - hc * p.b, v.pos.y + 0.5);
+    const gf = sys.supportY(v.pos.x + hs * p.a, v.pos.z + hc * p.a, v.pos.y + 0.5, v.deckNear), gr = sys.supportY(v.pos.x - hs * p.b, v.pos.z - hc * p.b, v.pos.y + 0.5, v.deckNear);
     const grade = (gf - gr) / L;
     p.grade = grade;
     const fSlope = -p.m * G_ACC * grade / Math.sqrt(1 + grade * grade);
@@ -139,7 +140,7 @@ export function stepVehicle(v, h, sys) {
   for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 3; k++) {
     const off = p.offs[k], cx = v.pos.x + sh * off, cz = v.pos.z + ch * off;
     _q.x = cx; _q.z = cz;
-    const dk = col.deckTop(cx, cz, v.pos.y + 0.5, p.rad);   // a circle over (or touching) a bridge deck no higher than a ramp lip: the deck's own rows are floor, not wall
+    const dk = v.deckNear ? col.deckTop(cx, cz, v.pos.y + 0.5, p.rad) : -Infinity;   // a circle over (or touching) a bridge deck no higher than a ramp lip: the deck's own rows are floor, not wall
     const res = col.resolveCircle(_q, p.rad, { y: dk > -1e8 ? Math.max(v.pos.y, dk) + 0.1 : v.pos.y, height: 1.3 });
     let nx = res.nx, nz = res.nz, hit = res.hit, tag = res.tag;
     const B = sys.bounds;
