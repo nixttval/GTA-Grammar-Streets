@@ -148,6 +148,7 @@ export async function create(G, canvas) {
     scene.environmentIntensity = num('env', p.sky.env);
     warm.copy(warmRaw).multiplyScalar(skyGain * p.fog.warm);
     cool.copy(coolRaw).multiplyScalar(skyGain * p.fog.cool);
+    if (p.fog.tint) cool.multiply(new THREE.Color(...p.fog.tint));   // city-only (times_square midday): haze takes the dome's blue
     sky.uniforms.uHorizon.value.copy(coolRaw).multiplyScalar(p.sky.horizon);
   }
   await applySky(T0, tod.name);

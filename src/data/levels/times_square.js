@@ -417,6 +417,7 @@ export const level = {
   propZone: { minX: -165, maxX: 165, minZ: -292, maxZ: 302 },   // street furniture and litter: the square and a block round it
   ledDaylight: true,                    // T2: LED boards stay vivid by day (billboards/led.js)
   steamThin: true,                      // T2: thin, low steam plumes (fx/index.js)
+  skyFade: [220, 820],                  // T3: far towers go see-through over the real sky sooner (default 260..1250)
   towerRoofscape: true,                 // T2: crowns, setbacks, penthouses on the backdrop towers (backdrop/city.js)
   plazaPaving: true,                    // the Broadway plazas get their own pale paving and street furniture (src/world/street, src/world/props)
   leanMirror: true,                     // the road, what lies flat on it and small furniture are left out of the road's mirror pass

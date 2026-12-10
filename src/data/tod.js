@@ -134,9 +134,9 @@ export const TOD_LEVEL = {
   times_square: {
     midday: {
       // A lower afternoon key gives projecting frames a shadow; the sky fills the shaded avenue.
-      sky: { gain: 1.74, sat: 1.08, env: 2.8, envCity: 1.4, envFloor: .60 },
+      sky: { gain: 1.74, sat: 1.08, env: 2.8, envCity: 1.4, envFloor: .60, horizon: 2.6 },
       sun: { azimuth: Math.PI * .64, minElevation: .70, maxElevation: .76, color: 0xffe5c5, intensity: 36 },
-      fog: { density: .00094, cool: .92, warm: .34 },
+      fog: { density: .00094, cool: .92, warm: .34, tint: [.80, .92, 1.14] },
       post: { exposure: 1.30, bloom: .15, bloomThresh: 2.35, vignette: .17, black: .0006, pivot: .40, contrast: 1.10, sat: 1.10, white: 1.02, rays: .25, shoulder: .44, tone: [.94,1,1.065,1.045,1,.95] },
       rainLook: { exposure: 1.09, bloom: 1.20, fog: 1.95, skyMix: 1, skyGain: .54 },
       wetness: .10, glassSky: .70,

@@ -126,7 +126,12 @@ void main() {
     vec2 fw = fwidth(q);
     cell = floor(q); vec2 uv = q - cell;
     vec2 lo, hi;
-    if (style < 0.5) { lo = vec2(0.25, 0.20); hi = vec2(0.75, 0.80); }
+    if (style < 0.5) {
+      lo = vec2(0.25, 0.20); hi = vec2(0.75, 0.80);
+      #ifdef BD_VARIED
+        float vs = fract(seed * 13.7); lo = vec2(0.18 + 0.14 * vs, 0.16 + 0.10 * vs); hi = vec2(0.82 - 0.14 * vs, 0.82 - 0.08 * vs);
+      #endif
+    }
     else if (style < 1.5) { lo = vec2(0.035, 0.32); hi = vec2(0.965, 0.86); }
     else { lo = vec2(0.035, 0.045); hi = vec2(0.965, 0.80); f0 = 0.16; }
     #ifdef TOWER_FACADE
@@ -289,7 +294,12 @@ void main() {
     vec3 R = reflect(-V, Ng);
     float fr = f0 + (1.0 - f0) * pow(1.0 - max(dot(V, Ng), 0.0), 5.0);
     vec3 refl = bdEnv(R, style > 1.5 ? 1.0 : 2.0) * mix(0.22, 1.0, smoothstep(-0.2, 0.06, R.y));
-    vec3 glassCol = refl * fr * vec3(0.86, 0.93, 1.0) * (1.0 - 0.6 * revealMask) + vec3(0.010, 0.012, 0.016) * light;
+    vec3 gTint = vec3(0.86, 0.93, 1.0);
+    #ifdef BD_VARIED
+      // curtain walls reflect in their own glass colour (teal, bronze, smoked, silver)
+      if (style > 1.5) gTint = mix(gTint, vCol.rgb / max(max(vCol.r, max(vCol.g, vCol.b)), 1e-3), 0.6);
+    #endif
+    vec3 glassCol = refl * fr * gTint * (1.0 - 0.6 * revealMask) + vec3(0.010, 0.012, 0.016) * light;
     glassCol = mix(glassCol, (style < 0.5 ? vec3(0.16, 0.15, 0.14) : vec3(0.03, 0.032, 0.036)) * light, frameMask);
     #ifdef TOWER_FACADE
       if (uTowerSkyGain > 0.0) {
@@ -375,9 +385,9 @@ void main() {
 }`;
 
 // opts.ground: read the per-instance terrain y (iGnd, written by index.js boxMesh from each box's `ground`).
-export function makeFacadeMaterial(uniforms, sceneFog, tower = false, { ground = false } = {}) {
+export function makeFacadeMaterial(uniforms, sceneFog, tower = false, { ground = false, varied = false } = {}) {
   return new THREE.ShaderMaterial({
-    name: tower ? 'tower_facade' : 'backdrop_facade', uniforms, defines: {...hazeDefines(sceneFog), ...(tower ? {TOWER_FACADE:1} : {}), ...groundDefines(ground)},
+    name: tower ? 'tower_facade' : 'backdrop_facade', uniforms, defines: {...hazeDefines(sceneFog), ...(tower ? {TOWER_FACADE:1} : {}), ...(varied ? {BD_VARIED:1} : {}), ...groundDefines(ground)},
     vertexShader: VERT, fragmentShader: FRAG,
     transparent: true, premultipliedAlpha: true, depthWrite: true, fog: !!sceneFog,
   });
