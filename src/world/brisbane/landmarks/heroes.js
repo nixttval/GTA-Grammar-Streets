@@ -3227,7 +3227,7 @@ function qldClub(L, byId) {
       windows(M, R, { y0: Y(yy), fh: 4, storeys: 1, glass: gl, surround: trim, kind: 'flat', w: w + 0.2, h: hh, sill: sl, bay: 3.6, minEdge: 4, skip: (e) => skipFront.has(e.a) });
     }
     // centre recess [I: 3.8-4.2 m deep from qc_alice_1 / qc_01]: back wall at v = vb, half-shaded render (darker below), side returns, dark soffits and floors, 7 bays 2.886 m, the middle one the entry
-    const pc = 20.2 / 7, u00 = 9.4, vb = -4.1, nvv = [n[0], 0, n[1]], rd1 = KEYS.render('#766c58'), rd2 = KEYS.render('#9c9078'), sof = KEYS.render('#3a342a'), glT = 'glass_window|' + snap('#7f8f98'), rev = KEYS.render('#5a5040');
+    const pc = 20.2 / 7, u00 = 9.4, vb = -4.1, nvv = [n[0], 0, n[1]], rd1 = KEYS.render('#5e5444'), rd2 = KEYS.render('#7e745e'), sof = KEYS.render('#3a342a'), glT = 'glass_window|' + snap('#3c464e'), rev = KEYS.render('#5a5040');
     M.quad(rd1, P3(F, u00, vb, Y(0)), P3(F, 29.6, vb, Y(0)), P3(F, 29.6, vb, Y(4.2)), P3(F, u00, vb, Y(4.2)), nvv);
     M.quad(rd2, P3(F, u00, vb, Y(4.2)), P3(F, 29.6, vb, Y(4.2)), P3(F, 29.6, vb, Y(8.3)), P3(F, u00, vb, Y(8.3)), nvv);
     for (const [uu, sg] of [[u00, 1], [29.6, -1]]) {   // side returns, facing into the recess
@@ -3435,7 +3435,7 @@ function triPed(M, key, F, u0, u1, v0, v1, y, rise) {
 // windows between paired pilasters, cornice and balustrade. Heights [I] from the photo proportion: floors 4.4 / 4.2 / 4.6, parapet top +14.7, dome apex ~+22.8 (map 17.2 is low).
 function naldham(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const cream = KEYS.render('#efe9dc'), shade = KEYS.render('#d9d2c0'), rec = KEYS.render('#2e2820'), soff = KEYS.render('#2a241c'), floorD = KEYS.slate('#3e3a36'), green = KEYS.copper('#9bb5a2'), dk = KEYS.dark, gl = 'glass_window|' + snap('#7f8f98'), barK = KEYS.iron('#e8e4dc'), roofK = KEYS.concrete;   // [S nal_2024] mid-grey panes, white frames and glazing bars; plain KEYS.glass reads near-black by day
+  const cream = KEYS.render('#efe9dc'), shade = KEYS.render('#d9d2c0'), rec = KEYS.render('#2e2820'), soff = KEYS.render('#2a241c'), floorD = KEYS.slate('#3e3a36'), green = KEYS.copper('#9bb5a2'), dk = KEYS.dark, gl = 'glass_window|' + snap('#3c464e'), barK = KEYS.iron('#e8e4dc'), roofK = KEYS.concrete;   // [S nal_2024] mid-grey panes, white frames and glazing bars; plain KEYS.glass reads near-black by day
   for (const b of byId.get(23892825) || []) {
     ids.add(b.id);
     const R = b.ring; if (R.length !== 12) continue;
@@ -3603,7 +3603,7 @@ function tattersalls(L, byId) {
   const A = (byId.get(128689093) || [])[0]; for (const b of [...(byId.get(128689093) || []), ...(byId.get(140809488) || [])]) ids.add(b.id);
   if (!A || A.ring.length !== 12) return { key: 'tattersalls', name: 'Tattersalls Club', ids, M };
   const R = A.ring, U = norm2([R[4][0] - R[2][0], R[4][1] - R[2][1]]), Fs = frame(R[2], U), w = (u, v) => Fs.w(u, v);
-  const brick = KEYS.brick('#8a4a38'), cream = KEYS.render('#eee7d4'), buff = KEYS.stone('#d8bfa2'), buff2 = KEYS.stone('#c8ac8c'), greenW = KEYS.timber('#2f5a45'), awn = KEYS.iron('#2f5a45'), iron = KEYS.castIron, navy = KEYS.render('#2a3040'), dk = KEYS.dark, gl = KEYS.glass, hood = KEYS.iron('#b8bcbc'), lett = KEYS.iron('#5a4a38'), glT = 'glass_window|' + snap('#7f8f98'), barK = KEYS.iron('#e8e4dc'), deco = KEYS.stone('#d9bfa3'), decoD = KEYS.stone('#b89c80'), flute = KEYS.stone('#8a7258'), lett2 = KEYS.iron('#3c3050');
+  const brick = KEYS.brick('#8a4a38'), cream = KEYS.render('#eee7d4'), buff = KEYS.stone('#d8bfa2'), buff2 = KEYS.stone('#c8ac8c'), greenW = KEYS.timber('#2f5a45'), awn = KEYS.iron('#2f5a45'), iron = KEYS.castIron, navy = KEYS.render('#2a3040'), dk = KEYS.dark, gl = KEYS.glass, hood = KEYS.iron('#b8bcbc'), lett = KEYS.iron('#5a4a38'), glT = 'glass_window|' + snap('#3c464e'), barK = KEYS.iron('#e8e4dc'), deco = KEYS.stone('#d9bfa3'), decoD = KEYS.stone('#b89c80'), flute = KEYS.stone('#8a7258'), lett2 = KEYS.iron('#3c3050');
   const y0 = G(...w(12, -0.3)) + 0.3, Y = (h) => y0 + h, base = Math.min(...R.map((q) => G(q[0], q[1]))) - 0.6;
   // masses (bearing-139 frame from R[2]; u along Edward, v into the block): classical front, west buff wing (Queen St), tall rear block
   M.box(cream, Fs, 0, 24.9, -0.3, 12, base, Y(15.0)); M.box(buff, Fs, -21.6, 0, -0.3, 40.1, base, Y(17.8)); M.box(buff, Fs, 0, 25, 12, 39.2, base, Y(21.2));
