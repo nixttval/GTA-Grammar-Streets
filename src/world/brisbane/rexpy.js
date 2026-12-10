@@ -102,6 +102,8 @@ export function buildRiversideExpy(G, L, group) {
     for (const sd of [1, -1]) {
       member(S, CONC2, pt(a, sd * (HS - 0.25), 0.3), pt(b, sd * (HS - 0.25), 0.3), 0.5, 0.9);   // parapet base
       member(S, RAILW, pt(a, sd * (HS - 0.25), 0.9), pt(b, sd * (HS - 0.25), 0.9), 0.14, 0.12);  // white top rail
+      member(Lt, 0x4fd6ff, pt(a, sd * (HS + 0.03), 0.62), pt(b, sd * (HS + 0.03), 0.62), 0.16, 0.22);   // [I] continuous cyan edge line on the parapet outer face (as kurilpa.js edge lines): reads from road, riverbank and below
+      member(Lt, 0xfff0d0, pt(a, sd * (HS - 0.25), 1.02), pt(b, sd * (HS - 0.25), 1.02), 0.16, 0.08);   // [I] warm line on top of the white rail
     }
   }
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, target: (x, z, d, b) => b + Math.max(-1.2, Math.min(1.2, gY(x, z) - gC(d))) } });
@@ -112,11 +114,13 @@ export function buildRiversideExpy(G, L, group) {
       const pa = pt(frame(w0), sd * HR), pb = pt(frame(w1), sd * HR), c = frame((w0 + w1) / 2);
       addWallToward([pa[0], pa[2]], [pb[0], pb[2]], [c.x, c.z], Math.min(pa[1], pb[1]) - 0.3, Math.max(pa[1], pb[1]) + 2.3);
     }
-    for (let d = 20 + (sd > 0 ? 0 : 24); d < TOT - 20; d += 48) {   // lamp poles with curved arms over the road
+    for (let d = 20 + (sd > 0 ? 0 : 16); d < TOT - 20; d += 32) {   // lamp poles with curved arms over the road
       if (inFree(d)) continue;
       const f = frame(d), p = pt(f, sd * (HS - 0.2)), top = [p[0], p[1] + 9, p[2]], arm = pt(f, sd * (HS - 3.4), 9.3);
       member(S, POLE, p, top, 0.22, 0.22); member(S, POLE, top, arm, 0.1, 0.1);
-      member(Lt, 0xf4f8ff, [arm[0], arm[1] - 0.1, arm[2]], [arm[0], arm[1] - 0.1, arm[2] + 0.001], 0.6, 0.14); stats.lamps++;
+      // [I] night read: a 1.8 m luminaire aligned to the road (the jollybridge 0.6 m sliver faced world Z and vanished at 48 m spacing) + a warm halo under it
+      member(Lt, 0xf4f8ff, [arm[0] - f.ux * 0.9, arm[1] - 0.12, arm[2] - f.uz * 0.9], [arm[0] + f.ux * 0.9, arm[1] - 0.12, arm[2] + f.uz * 0.9], 0.45, 0.16);
+      member(Lt, 0xffe2b0, [arm[0] - f.ux * 0.6, arm[1] - 0.3, arm[2] - f.uz * 0.6], [arm[0] + f.ux * 0.6, arm[1] - 0.3, arm[2] + f.uz * 0.6], 0.8, 0.06); stats.lamps++;
     }
   }
 
