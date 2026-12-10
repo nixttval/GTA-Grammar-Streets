@@ -3739,7 +3739,7 @@ function winRows(M, F, us, ys, w, h, trimK, glK, kind = 'flat', v = 0.02) {
 // a square window at the SE end, and a low balustrade fence along the SE side. Ring 24317203 is a plain 13.8 x 14.1 rectangle: front edge 0 = Edward St (outward 229). Heights [I] +-1 m.
 function navalOffices(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#7a3b2e'), cream = KEYS.render('#e2cf9d'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.tile('#9c4a3a'), soffit = KEYS.render('#e0d2aa');
+  const brick = KEYS.brick('#5e3226'), cream = KEYS.render('#dcc78e'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.tile('#4a1e18'), soffit = KEYS.render('#e0d2aa');
   const dk = KEYS.dark, gl = KEYS.glass, copper = KEYS.copper('#5f9a8a'), louv = KEYS.timber('#3a2a20'), lett = KEYS.iron('#4a3a2c'), blue = KEYS.render('#2f5a9a');
   for (const b of byId.get(24317203) || []) {
     ids.add(b.id);
@@ -3750,11 +3750,19 @@ function navalOffices(L, byId) {
     // walls: brick ground floor, cream upper floor, plinth and string course
     M.box(brick, F, 0, W, -D, 0, base, Y(3.9), { top: false }); M.box(cream, F, 0, W, -D, 0, Y(3.9), Y(7.8), { top: false });
     M.box(shade, F, -0.08, W + 0.08, -D - 0.08, 0.1, base, Y(0.55)); M.box(trim, F, -0.08, W + 0.08, -D - 0.08, 0.12, Y(3.8), Y(4.12));
-    // eaves slab (solid both ways) and the hipped roof
-    M.box(soffit, F, -0.75, W + 0.75, -D - 0.75, 0.75, Y(7.55), Y(7.82), { bottom: true });
-    hipSolid(M, roofK, soffit, F, 0, W, -D, 0, Y(7.82), Y(9.3), 0.75);
+    // eaves board (flat soffit underneath) and a truncated hip: 35 deg slopes (steeper than the real ~22 deg so the roof clears the eave line from street level) rising to a flat deck that carries the lantern
+    { const ov = 0.55, ins = 3.4, tn = 0.7, yd = 7.82 + ins * tn, ye = 7.82 - ov * tn, k = 1 / Math.hypot(1, tn), sn = tn * k;
+      M.box(soffit, F, -ov, W + ov, -D - ov, ov, Y(ye - 0.14), Y(ye + 0.01), { top: false });
+      const eo = (u, v) => P3(F, u, v, Y(ye)), dp = (u, v) => P3(F, u, v, Y(yd));
+      M.quad(roofK, eo(-ov, ov), eo(W + ov, ov), dp(W - ins, -ins), dp(ins, -ins), [F.v[0] * sn, k, F.v[1] * sn]);
+      M.quad(roofK, eo(W + ov, ov), eo(W + ov, -D - ov), dp(W - ins, -D + ins), dp(W - ins, -ins), [F.u[0] * sn, k, F.u[1] * sn]);
+      M.quad(roofK, eo(W + ov, -D - ov), eo(-ov, -D - ov), dp(ins, -D + ins), dp(W - ins, -D + ins), [-F.v[0] * sn, k, -F.v[1] * sn]);
+      M.quad(roofK, eo(-ov, -D - ov), eo(-ov, ov), dp(ins, -ins), dp(ins, -D + ins), [-F.u[0] * sn, k, -F.u[1] * sn]);
+      M.quad(roofK, dp(ins, -ins), dp(W - ins, -ins), dp(W - ins, -D + ins), dp(ins, -D + ins), [0, 1, 0]); }
     // cream banded corner piers on the ground floor and brick strips on the upper floor (front)
-    for (const [a, c] of [[0, 0.95], [W - 0.95, W]]) { M.box(trim, F, a, c, 0, 0.1, Y(0.55), Y(3.8), { top: false }); for (let k = 0; k < 4; k++) M.box(shade, F, a - 0.02, c + 0.02, 0, 0.14, Y(0.9 + k * 0.8), Y(1.0 + k * 0.8), { top: false }); }
+    // banded ground floor: a dark brick core with cream bands (0.3 m at 0.6 m pitch), on the NW end pier, the right flank of the arched window and the SE end pier
+    const bandPier = (a, c, ya, yb) => { M.box(brick, F, a, c, 0, 0.1, Y(ya), Y(yb), { top: false }); for (let y = ya + 0.05; y + 0.3 <= yb + 0.001; y += 0.6) M.box(trim, F, a - 0.02, c + 0.02, 0, 0.17, Y(y), Y(y + 0.3), { top: false }); };
+    bandPier(0, 1.65, 0.55, 3.8); bandPier(5.3, 5.9, 1.75, 3.8); bandPier(W - 0.95, W, 0.55, 3.8);
     for (const uu of [0.3, 1.9, 6.85, 8.7, 10.4, 11.7, W - 0.3]) M.box(brick, F, uu - 0.17, uu + 0.17, 0, 0.07, Y(4.12), Y(7.55), { top: false });
     // NW wing: plaque band, NAVAL OFFICES, hooded arched paired window
     M.box(trim, F, 0.95, 5.9, 0, 0.12, Y(0.55), Y(1.65)); letters(M, lett, F, 3.45, 0.13, Y(0.88), 'NAVAL OFFICES', 0.065, 0.05, 0.075);
@@ -3767,22 +3775,22 @@ function navalOffices(L, byId) {
     const uc = 0.565 * W, Fp = frame(F.w(uc, 0), F.u);
     M.box(trim, F, uc - 1.9, uc + 1.9, 0, 1.55, base, Y(0.22));                                  // portico step / floor
     for (const s of [-1, 1]) {
-      M.box(trim, Fp, s * 1.5 - 0.26, s * 1.5 + 0.26, 0.75, 1.27, Y(0.22), Y(3.6), { top: false }); M.box(trim, Fp, s * 1.5 - 0.26, s * 1.5 + 0.26, -0.05, 0.32, Y(0.22), Y(3.6), { top: false });
-      for (let k = 0; k < 4; k++) M.box(shade, Fp, s * 1.5 - 0.3, s * 1.5 + 0.3, 0.71, 1.31, Y(0.7 + k * 0.8), Y(0.8 + k * 0.8), { top: false });
+      M.box(brick, Fp, s * 1.5 - 0.26, s * 1.5 + 0.26, 0.75, 1.27, Y(0.22), Y(3.6), { top: false }); M.box(brick, Fp, s * 1.5 - 0.26, s * 1.5 + 0.26, -0.05, 0.32, Y(0.22), Y(3.6), { top: false });
+      for (let y = 0.4; y + 0.3 <= 3.6; y += 0.6) { M.box(trim, Fp, s * 1.5 - 0.3, s * 1.5 + 0.3, 0.71, 1.31, Y(y), Y(y + 0.3), { top: false }); M.box(trim, Fp, s * 1.5 - 0.3, s * 1.5 + 0.3, -0.09, 0.36, Y(y), Y(y + 0.3), { top: false }); }
     }
     M.box(trim, Fp, -2.0, 2.0, -0.05, 1.35, Y(3.6), Y(4.12));
     M.quad(dk, P3(Fp, -1.24, 0.3, Y(3.58)), P3(Fp, 1.24, 0.3, Y(3.58)), P3(Fp, 1.24, 1.27, Y(3.58)), P3(Fp, -1.24, 1.27, Y(3.58)), [0, -1, 0]);
     segPed(M, trim, Fp, 1.85, -0.05, 1.35, Y(4.12), 1.0, 8);
     disc(M, blue, P3(Fp, 0, 1.36, Y(4.95)), F.u, F.v, 0.34, 0.02, 10); letters(M, lett, Fp, 0, 1.37, Y(4.2), '1900', 0.045, 0.04, 0.05);
     M.arch(dk, P3(Fp, 0, 0.02, Y(0.22)), F.u, F.v, 1.7, 3.3, 'round', 0.05); M.arch(gl, P3(Fp, 0, 0.02, Y(0.4)), F.u, F.v, 1.1, 2.6, 'round', 0.09);
-    // lantern cupola on the ridge (brick base, louvres, copper cap, finial) and the two corner chimneys
-    const Fc = frame(F.w(W / 2, -D / 2), F.u);
-    M.box(brick, Fc, -0.85, 0.85, -0.85, 0.85, Y(8.9), Y(9.7), { top: false }); M.box(louv, Fc, -0.6, 0.6, -0.6, 0.6, Y(9.7), Y(10.5), { top: false });
-    M.box(copper, Fc, -0.8, 0.8, -0.8, 0.8, Y(10.5), Y(10.65), { bottom: true });
-    M.pyramid(copper, [Fc.w(-0.75, -0.75), Fc.w(0.75, -0.75), Fc.w(0.75, 0.75), Fc.w(-0.75, 0.75)], Y(10.65), Y(11.6)); M.cylinder(copper, ...Fc.w(0, 0), 0.04, 0.03, Y(11.6), Y(12.3), 5, true);
+    // lantern on the roof deck (brick base, louvres, copper skirt and cap, finial) and the two corner chimneys
+    const Fc = frame(F.w(W / 2, -D / 2), F.u), yd = 7.82 + 3.4 * 0.7;
+    M.box(brick, Fc, -1.0, 1.0, -1.0, 1.0, Y(yd), Y(yd + 0.6), { top: false }); M.box(louv, Fc, -0.75, 0.75, -0.75, 0.75, Y(yd + 0.6), Y(yd + 1.9), { top: false });
+    M.box(copper, Fc, -0.95, 0.95, -0.95, 0.95, Y(yd + 1.9), Y(yd + 2.05), { bottom: true });
+    M.pyramid(copper, [Fc.w(-0.9, -0.9), Fc.w(0.9, -0.9), Fc.w(0.9, 0.9), Fc.w(-0.9, 0.9)], Y(yd + 2.05), Y(yd + 3.1)); M.cylinder(copper, ...Fc.w(0, 0), 0.05, 0.03, Y(yd + 3.1), Y(yd + 4.0), 5, true);
     for (const uu of [1.4, W - 1.9]) {
       const Fh = frame(F.w(uu, -1.6), F.u);
-      M.box(cream, Fh, 0, 0.95, 0, 0.95, Y(6.8), Y(10.2), { top: false }); M.box(brick, Fh, -0.03, 0.98, -0.03, 0.98, Y(9.0), Y(9.35), { top: false }); M.box(trim, Fh, -0.12, 1.07, -0.12, 1.07, Y(10.2), Y(10.5), { bottom: true });
+      M.box(cream, Fh, 0, 0.95, 0, 0.95, Y(6.8), Y(11.0), { top: false }); M.box(brick, Fh, -0.03, 0.98, -0.03, 0.98, Y(10.1), Y(10.45), { top: false }); M.box(trim, Fh, -0.12, 1.07, -0.12, 1.07, Y(11.0), Y(11.3), { bottom: true });
     }
     // SE side wall (outward = U): brick ground floor with 4 openings, cream upper floor with 3 windows, low balustrade fence on a brick plinth
     const Fe = foF(F.w(W, 0), U);
@@ -3802,7 +3810,7 @@ function navalOffices(L, byId) {
 // half); front outward 228 (Edward St); NW side free, SE side a party wall with R Martin & Co. Heights [I] from the foreshortened photo: ground 4.6, floors 4.0 / 3.7 / 3.3, parapet to 16.5.
 function spencers(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const cream = KEYS.render('#ece6d6'), shade = KEYS.render('#d4cdb8'), mar = KEYS.render('#7a2a2a'), dk = KEYS.dark, gl = KEYS.glass, roofK = KEYS.slate('#9a9894');
+  const cream = KEYS.render('#ece6d6'), shade = KEYS.render('#d4cdb8'), pedS = KEYS.render('#8a8068'), mar = KEYS.render('#7a2a2a'), dk = KEYS.dark, gl = KEYS.glass, roofK = KEYS.slate('#9a9894');
   const A = (byId.get(49748199) || [])[0], Bb = (byId.get(49748198) || [])[0];
   for (const b of [...(byId.get(49748199) || []), ...(byId.get(49748198) || [])]) ids.add(b.id);
   if (!A || !Bb || A.ring.length !== 4 || Bb.ring.length !== 4) return { key: 'spencers_building', name: 'Spencers Building', ids, M };
@@ -3832,7 +3840,11 @@ function spencers(L, byId) {
     M.arch(shade, P3(F, c, 0.02, Y(0.9)), F.u, F.v, p * 0.82, 3.55, 'round', 0.02); M.arch(gl, P3(F, c, 0.02, Y(1.0)), F.u, F.v, p * 0.72, 3.3, 'round', 0.07); M.arch(dk, P3(F, c, 0.02, Y(1.0)), F.u, F.v, p * 0.72, 2.2, 'flat', 0.1);
     // floors 1-2 arched, floor 3 rectangular
     for (const [yb, h, kind] of [[YF[0] + 0.85, 2.6, 'round'], [YF[1] + 0.8, 2.4, 'round'], [YF[2] + 0.75, 1.9, 'flat']]) { M.arch(cream, at(yb - 0.12), F.u, F.v, ww + 0.34, h + 0.26, kind, 0.015); M.arch(gl, at(yb), F.u, F.v, ww, h, kind, 0.06); }
-    if (mid) triPed(M, cream, F, c - 1.05, c + 1.05, -0.1, 0.24, Y(YF[0] + 3.6), 0.62);
+    if (mid) {   // floor-1 pediment: sits on the ground string course just under the window sills, shaded tympanum and base slab so it reads
+      triPed(M, cream, F, c - 1.5, c + 1.5, -0.1, 0.45, Y(YF[0] + 0.3), 0.5);
+      M.box(pedS, F, c - 1.6, c + 1.6, -0.1, 0.5, Y(YF[0] + 0.3), Y(YF[0] + 0.4));
+      M.tri(pedS, P3(F, c - 1.0, 0.47, Y(YF[0] + 0.4)), P3(F, c + 1.0, 0.47, Y(YF[0] + 0.4)), P3(F, c, 0.47, Y(YF[0] + 0.7)), nvF);
+    }
   });
   for (const hc of [bays[1][0], bays[4][0]]) triPed(M, cream, F, hc - 1.8, hc + 1.8, -0.38, 0.06, Y(16.5), 1.3);
   // NW side (free), NE rear: windows in rows; SE is a party wall (plain)
@@ -3848,7 +3860,7 @@ function spencers(L, byId) {
 // the SE side is a party wall with Youngs Building, the rest plain buff render with regular windows.
 function metroArts(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const cream = KEYS.render('#d9c9a0'), cream2 = KEYS.render('#eee2bc'), brown = KEYS.render('#6f4a3a'), gl = KEYS.glass, dk = KEYS.dark, roofK = KEYS.slate('#8f969a');
+  const cream = KEYS.render('#cdb98a'), cream2 = KEYS.render('#f1e6c4'), brown = KEYS.render('#6f4a3a'), gl = KEYS.glass, dk = KEYS.dark, roofK = KEYS.slate('#8f969a');
   for (const b of byId.get(49748194) || []) {
     ids.add(b.id);
     const R = b.ring; if (R.length !== 8) continue;
@@ -3873,9 +3885,11 @@ function metroArts(L, byId) {
       }
       if (isA) triPed(M, brown, F, c - 1.3, c + 1.3, -0.1, 0.35, Y(11.65), 0.7);
       if (isA) M.box(cream2, F, c - 1.45, c + 1.45, -0.1, 0.35, Y(H), Y(H + 0.55));
-      for (const s of isA ? [0] : [-0.875, 0.875]) M.box(cream2, F, c + s - 0.15, c + s + 0.15, 0, 0.12, Y(4.6), Y(19.5), { top: false });
+      for (const s of isA ? [0] : [-0.875, 0.875]) { M.box(cream2, F, c + s - 0.2, c + s + 0.2, 0, 0.3, Y(4.6), Y(19.5), { top: false }); for (let f = 1; f <= 3; f++) M.box(brown, F, c + s - 0.25, c + s + 0.25, 0, 0.35, Y(4.5 + f * 3.9 - 0.29), Y(4.5 + f * 3.9 - 0.14), { top: false }); }
     }
-    for (const bu of [0, 4.0, 9.7, 13.7, 19.4, W]) { const a = Math.max(0, bu - 0.28), c2 = Math.min(W, bu + 0.28); M.box(cream2, F, a, c2, 0, 0.14, Y(4.6), Y(19.7), { top: false }); }
+    for (const bu of [0, 4.0, 9.7, 13.7, 19.4, W]) { const a = Math.max(0, bu - 0.35), c2 = Math.min(W, bu + 0.35); M.box(cream2, F, a, c2, 0, 0.4, Y(4.6), Y(19.7), { top: false }); for (let f = 1; f <= 3; f++) M.box(brown, F, a - 0.03, c2 + 0.03, 0, 0.45, Y(4.5 + f * 3.9 - 0.29), Y(4.5 + f * 3.9 - 0.14), { top: false }); }
+    // projecting string courses at the floor lines, each with a dark drip strip under it
+    for (let f = 1; f <= 3; f++) { M.box(cream2, F, -0.05, W + 0.05, -0.1, 0.32, Y(4.5 + f * 3.9), Y(4.8 + f * 3.9)); M.box(brown, F, -0.05, W + 0.05, 0, 0.2, Y(4.5 + f * 3.9 - 0.14), Y(4.5 + f * 3.9), { top: false }); }
     // heavy brown dentil cornice and flat parapet
     M.box(brown, F, -0.1, W + 0.1, -0.1, 0.62, Y(19.9), Y(20.4)); M.box(brown, F, -0.1, W + 0.1, -0.1, 0.4, Y(20.4), Y(H));
     for (let k = 0; k < Math.floor(W / 0.5); k++) M.box(brown, F, 0.12 + k * 0.5, 0.12 + k * 0.5 + 0.26, 0, 0.32, Y(19.5), Y(19.9), { top: false });
@@ -3891,7 +3905,7 @@ function metroArts(L, byId) {
 // colonnade 4.9, eave 8.5, wing gable apex 10.2, central apex 11.2, chimneys ~12. Footprint is the map ring with the porch/verandah projections (which are not in OSM) added in front.
 function portOffice(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const rend = KEYS.render('#e4c390'), shade = KEYS.render('#c9a46a'), colK = KEYS.render('#dcb982'), barge = KEYS.timber('#6b2b2b'), soffG = KEYS.timber('#7fae8a'), iron = KEYS.iron('#3d6b4f'), roofK = KEYS.iron('#7e8c7c');
+  const rend = KEYS.render('#e4c390'), shade = KEYS.render('#c9a46a'), colK = KEYS.render('#dcb982'), colP = KEYS.render('#f4e8c8'), backK = KEYS.render('#b78a52'), barge = KEYS.timber('#6b2b2b'), soffG = KEYS.timber('#7fae8a'), iron = KEYS.iron('#3d6b4f'), roofK = KEYS.iron('#7e8c7c');
   const dk = KEYS.dark, gl = KEYS.glass, ceil = KEYS.timber('#2a2018'), louv = KEYS.timber('#44503c'), brickK = KEYS.brick('#9a5640'), lett = KEYS.iron('#5a3a2a'), pale = KEYS.render('#eadcb8');
   for (const b of byId.get(48850870) || []) {
     ids.add(b.id);
@@ -3931,18 +3945,20 @@ function portOffice(L, byId) {
     // ---- central bay: rusticated end piers, four round columns, entablature + THE PORT OFFICE, dark arched openings and ceiling, steps, balcony, three windows, oculus
     const uC = 29.05;
     M.box(colK, F, 24.2, 33.9, -0.55, 2.0, base, Y(0.2));
-    for (const [a, c] of [[24.2, 25.15], [32.95, 33.9]]) { M.box(colK, F, a, c, -0.55, 2.0, Y(0.2), Y(4.0), { top: false }); for (let k = 0; k < 5; k++) M.box(shade, F, a - 0.02, c + 0.02, -0.55, 2.02, Y(0.7 + k * 0.7), Y(0.8 + k * 0.7), { top: false }); }
+    for (const [a, c] of [[24.2, 25.15], [32.95, 33.9]]) { M.box(colP, F, a, c, -0.55, 2.0, Y(0.2), Y(4.0), { top: false }); for (let k = 0; k < 5; k++) M.box(shade, F, a - 0.02, c + 0.02, -0.55, 2.02, Y(0.7 + k * 0.7), Y(0.8 + k * 0.7), { top: false }); }
     for (const cu of [25.5, 27.8, 30.3, 32.7]) {
-      const [cx, cz] = F.w(cu, 1.55);
-      M.cylinder(colK, cx, cz, 0.4, 0.38, Y(0.2), Y(0.55), 10, false); M.cylinder(colK, cx, cz, 0.3, 0.29, Y(0.55), Y(3.7), 10, false); M.cylinder(colK, cx, cz, 0.38, 0.4, Y(3.7), Y(4.0), 10, false);
+      const [cx, cz] = F.w(cu, 1.7);
+      M.cylinder(colP, cx, cz, 0.4, 0.38, Y(0.2), Y(0.55), 10, false); M.cylinder(colP, cx, cz, 0.3, 0.29, Y(0.55), Y(3.7), 12, false); M.cylinder(colP, cx, cz, 0.38, 0.4, Y(3.7), Y(4.0), 10, false);
     }
     for (const [d, y] of [[0.0, -0.2], [0.6, -0.4]]) M.box(colK, F, 25.6, 32.5, 2.0 + d, 2.6 + d, base, Y(y));
     M.quad(ceil, P3(F, 25.15, -0.55, Y(3.98)), P3(F, 32.95, -0.55, Y(3.98)), P3(F, 32.95, 2.0, Y(3.98)), P3(F, 25.15, 2.0, Y(3.98)), [0, -1, 0]);
-    for (const [s, w, h] of [[0, 2.0, 3.4], [-2.7, 1.5, 3.1], [2.7, 1.5, 3.1]]) {
-      M.arch(shade, P3(F, uC + s, -0.55, Y(0.2)), F.u, F.v, w + 0.4, h + 0.3, 'round', 0.02); M.arch(dk, P3(F, uC + s, -0.55, Y(0.2)), F.u, F.v, w, h, 'round', 0.05);
-      if (s !== 0) M.arch(gl, P3(F, uC + s, -0.55, Y(0.6)), F.u, F.v, w - 0.5, h - 0.7, 'round', 0.08); else M.arch(gl, P3(F, uC, -0.55, Y(0.9)), F.u, F.v, 1.1, 2.0, 'round', 0.08);
+    // darker ochre back wall of the porch (just proud of the wall plane) so the pale columns stand clear of it; big dark openings
+    M.quad(backK, P3(F, 25.15, -0.53, Y(0.2)), P3(F, 32.95, -0.53, Y(0.2)), P3(F, 32.95, -0.53, Y(3.98)), P3(F, 25.15, -0.53, Y(3.98)), nOut);
+    for (const [s, w, h] of [[0, 2.6, 3.5], [-2.7, 1.8, 3.3], [2.7, 1.8, 3.3]]) {
+      M.arch(shade, P3(F, uC + s, -0.55, Y(0.2)), F.u, F.v, w + 0.3, h + 0.2, 'round', 0.04); M.arch(dk, P3(F, uC + s, -0.55, Y(0.2)), F.u, F.v, w, h, 'round', 0.06);
+      if (s !== 0) M.arch(gl, P3(F, uC + s, -0.55, Y(0.6)), F.u, F.v, w - 1.1, h - 0.9, 'round', 0.09); else M.arch(gl, P3(F, uC, -0.55, Y(0.9)), F.u, F.v, 1.1, 2.0, 'round', 0.09);
     }
-    M.box(colK, F, 24.2, 33.9, -0.55, 2.05, Y(4.0), Y(4.9)); letters(M, lett, F, uC, 2.06, Y(4.28), 'THE PORT OFFICE', 0.085, 0.085, 0.1);
+    M.box(colP, F, 24.2, 33.9, -0.55, 2.05, Y(4.0), Y(4.9)); letters(M, lett, F, uC, 2.06, Y(4.28), 'THE PORT OFFICE', 0.085, 0.085, 0.1);
     M.box(colK, F, 23.95, 34.15, -0.55, 2.25, Y(4.9), Y(5.2), { bottom: true });
     balus(M, pale, F, 24.3, 33.8, 2.05, Y(5.2), 1.0, 0.28, 0.07); M.box(pale, F, 24.2, 24.4, -0.55, 2.2, Y(5.2), Y(6.0)); M.box(pale, F, 33.7, 33.9, -0.55, 2.2, Y(5.2), Y(6.0));
     M.box(colK, F, 24.3, 33.8, -0.7, -0.43, Y(5.55), Y(5.8));
@@ -3950,12 +3966,12 @@ function portOffice(L, byId) {
     disc(M, colK, P3(F, uC, -0.55, Y(9.9)), F.u, F.v, 0.7, 0.02, 12); disc(M, dk, P3(F, uC, -0.55, Y(9.9)), F.u, F.v, 0.5, 0.05, 12);
     // ---- two-level verandahs (u 9.8-24.2 and 33.9-48.1): ground columns on plinths with round-arch infill over a dark loggia, deck, thin upper posts, iron balustrade, low roof
     for (const [a, c] of [[9.8, 24.2], [33.9, 48.1]]) {
-      const n = Math.round((c - a) / 3.6), p = (c - a) / n;
+      const n = Math.round((c - a) / 2.8), p = (c - a) / n;
       M.box(shade, F, a, c, -0.55, 1.4, Y(4.6), Y(4.9));
       M.quad(ceil, P3(F, a, -0.55, Y(4.58)), P3(F, c, -0.55, Y(4.58)), P3(F, c, 1.4, Y(4.58)), P3(F, a, 1.4, Y(4.58)), [0, -1, 0]);
+      M.box(shade, F, a, c, 0.9, 1.5, Y(4.15), Y(4.6));   // flat architrave carried on slim columns (no front arches: po_1889 / portoffice_2019)
       for (let k = 0; k < n; k++) {
         const ua = a + k * p, ub2 = ua + p, cc = (ua + ub2) / 2;
-        archSpan(M, rend, ceil, F, ua + 0.17, ub2 - 0.17, 1.2, Y(4.6 - (p - 0.34) / 2), Y(4.6), 1.75, 5);
         M.arch(shade, P3(F, cc, -0.55, Y(0.3)), F.u, F.v, 2.4, 3.8, 'round', 0.02); M.arch(dk, P3(F, cc, -0.55, Y(0.3)), F.u, F.v, 2.0, 3.6, 'round', 0.05);
         if (k % 2 === 0) M.arch(gl, P3(F, cc, -0.55, Y(0.7)), F.u, F.v, 1.2, 2.6, 'round', 0.08);
         M.arch(shade, P3(F, cc, -0.55, Y(5.35)), F.u, F.v, 2.3, 3.0, 'round', 0.02); M.arch(dk, P3(F, cc, -0.55, Y(5.35)), F.u, F.v, 1.9, 2.8, 'round', 0.05);
@@ -3963,7 +3979,7 @@ function portOffice(L, byId) {
       }
       for (let k = 1; k < n; k++) {
         const uu = a + k * p, [cx, cz] = F.w(uu, 1.2);
-        M.box(shade, F, uu - 0.3, uu + 0.3, 0.9, 1.5, Y(0.0), Y(0.6)); M.cylinder(colK, cx, cz, 0.17, 0.16, Y(0.6), Y(4.6), 8, false);
+        M.box(shade, F, uu - 0.3, uu + 0.3, 0.9, 1.5, Y(0.0), Y(0.6)); M.cylinder(colP, cx, cz, 0.19, 0.18, Y(0.6), Y(4.0), 10, false); M.box(colP, F, uu - 0.26, uu + 0.26, 0.94, 1.46, Y(4.0), Y(4.15));
         M.box(iron, F, uu - 0.045, uu + 0.045, 1.255, 1.345, Y(4.9), Y(8.15), { top: false });
       }
       for (const uu of [a, c]) M.box(iron, F, uu - 0.045 - (uu === c ? 0.1 : -0.1), uu + 0.045 - (uu === c ? 0.1 : -0.1), 1.255, 1.345, Y(4.9), Y(8.15), { top: false });
@@ -3988,6 +4004,7 @@ const OFFICE = [[1.0, 0.72, 0.36], [1.0, 0.8, 0.5], [0.95, 0.66, 0.3]];
 // church windows: muted stained-glass tints (desaturated, then pulled toward lamp amber in litGlass) so a lit nave reads as warm light behind coloured glass, not neon fills
 const STAINED = [[1.0, 0.66, 0.3], [0.86, 0.46, 0.34], [0.5, 0.56, 0.82], [0.46, 0.7, 0.52], [0.96, 0.8, 0.46], [0.9, 0.62, 0.4]];
 const AMBER = [1.0, 0.68, 0.32];
+const WARM = [[1.0, 0.58, 0.22], [0.95, 0.52, 0.18], [1.0, 0.64, 0.28]];   // deep amber palette for the large panes of the Edward St heroes (no clipping to cream)
 const GLOW_PROFILE = {
   qld_national_bank: ['office', 0.3], treasury: ['office', 0.22], parliament: ['office', 0.25], customs_house: ['office', 0.5], gpo: ['office', 0.25],
   lands_admin: ['office', 0.25], old_state_library: ['office', 0.25], printing_office: ['office', 0.25], harris_terrace: ['office', 0.2], commissariat: ['office', 0.25],
@@ -3996,7 +4013,7 @@ const GLOW_PROFILE = {
   masonic_temple: ['church', 0.5], st_johns: ['church', 0.65], albert_st_uniting: ['church', 0.65], baptist_city_tabernacle: ['church', 0.6],
   qld_club: ['office', 0.25], mansions: ['office', 0.42], nab_queen: ['office', 0.3],
   naldham_house: ['office', 0.4], mineral_house: ['office', 0.3], tattersalls: ['office', 0.3],
-  port_office: ['office', 0.35], metro_arts: ['office', 0.4], naval_offices: ['office', 0.4], spencers_building: ['office', 0.35],
+  port_office: ['office', 0.35, 0.95, WARM], metro_arts: ['office', 0.4], naval_offices: ['office', 0.4, 0.95, WARM], spencers_building: ['office', 0.35],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -4017,8 +4034,8 @@ function litGlass(s) {
         // offices: whole storeys light together (hash by storey), churches: per window
         const r = kind === 'office' ? hash01(s.key, Math.floor(y0 / 3.4), 0) * 0.65 + hash01(s.key, cx + cz, y0) * 0.35 : hash01(s.key, cx + cz * 1.7, y0);
         if (r < p) {
-          const pal = kind === 'church' ? STAINED : OFFICE, c = pal[Math.floor(hash01(s.key + 'c', cx * 1.3 + cz, y0) * pal.length) % pal.length];
-          let g = kind === 'church' ? 0.9 : 1.7, cc = c; const off = 0.05;
+          const pal = kind === 'church' ? STAINED : (prof[3] || OFFICE), c = pal[Math.floor(hash01(s.key + 'c', cx * 1.3 + cz, y0) * pal.length) % pal.length];
+          let g = kind === 'church' ? 0.9 : (prof[2] ?? 1.7), cc = c; const off = 0.05;
           if (kind === 'church') { const mix = 0.45 + 0.2 * hash01(s.key + 'm', cx - cz, y0), vary = 0.72 + 0.28 * hash01(s.key + 'v', cx + cz, y0 * 1.3); cc = [c[0] + (AMBER[0] - c[0]) * mix, c[1] + (AMBER[1] - c[1]) * mix, c[2] + (AMBER[2] - c[2]) * mix]; g *= vary; }
           for (let k = i * 9; k < j * 9; k += 3) {
             const t = Math.floor(k / 9);
