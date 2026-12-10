@@ -33,6 +33,10 @@ export const HERO_IDS = new Set([
   18377129, 1267671508, 1267671509,   // Queen's Wharf podium parts (casino / Leisure Deck, west terraced podium, south riverfront podium): qwharf.js draws them; collision walls stay
   565816564, 565765970, 145078167,   // Brisbane Convention & Exhibition Centre (main hall + the two Grey St extension rings): full replacement, map heights are placeholders
   140804995,   // Waterfront Place outline (162 m, one hole tiled by the 11 tower parts): not drawn (it would wrap the parts in a full-height 4.5 m rim); the parts stand from the ground and heroes.js waterfront() dresses them. Collision walls stay
+  23892775,    // St Stephen's Chapel (Old St Stephen's, 1850)
+  101469384,   // Ann Street Presbyterian Church (1873)
+  185028159,   // St Andrew's Uniting Church, Creek St (1905)
+  49233019,    // Masonic Temple, Ann St (1930)
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 

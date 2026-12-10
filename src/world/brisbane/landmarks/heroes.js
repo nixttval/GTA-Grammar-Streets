@@ -2769,10 +2769,209 @@ function brisbaneSquare(L, byId) {
   return { key: 'brisbane_square', name: 'Brisbane Square', ids, M };
 }
 
+// ---- L42: heritage churches and the Masonic Temple (research L42a; [S] sourced, [I] inferred from Commons photos) -------
+// Every plan is built in a frame whose u runs from the street front into the building, so the front elevation is the
+// plane u = 0 (the ring edge facing the street) and 'outward' is -u. Heights above the floor datum y0; every height
+// is [I] unless the dossier says otherwise (the OSM heights of 12 / 13.2 / 12 m are placeholders; the Masonic 27 m is a tag).
+const wpt = (F, u, v, y) => { const q = F.w(u, v); return [q[0], y, q[1]]; };
+// the floor datum: the map's y0, raised to the ground at the front where the level's terrain stands higher (capped at +2 m)
+const floorAt = (b, g) => Math.max(b.y0, Math.min(g - 0.2, b.y0 + 2.0));
+const ringEdge = (R, i) => edgesOf(R).find((e) => e.a === R[i] && e.b === R[(i + 1) % R.length]);
+// a flat disc facing n (horizontal unit [x,z]); c = world centre; off = metres proud
+function disc(M, key, c, t, n, r, off, seg = 14) {
+  const pts = [];
+  for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, cs = Math.cos(a) * r, sn = Math.sin(a) * r; pts.push([c[0] + t[0] * cs + n[0] * off, c[1] + sn, c[2] + t[1] * cs + n[1] * off]); }
+  M.fan(key, pts, [n[0], 0, n[1]]);
+}
+// a semicircular bay bulging toward -u from the plane u = cu
+function bayHalf(M, key, F, cu, cv, r, y0, y1, seg = 8) {
+  const pt = (a, rr, y) => { const q = F.w(cu - rr * Math.cos(a), cv + rr * Math.sin(a)); return [q[0], y, q[1]]; }, top = [];
+  for (let i = 0; i < seg; i++) {
+    const a0 = -Math.PI / 2 + Math.PI * i / seg, a1 = -Math.PI / 2 + Math.PI * (i + 1) / seg, am = (a0 + a1) / 2, n = [-Math.cos(am) * F.u[0] + Math.sin(am) * F.v[0], 0, -Math.cos(am) * F.u[1] + Math.sin(am) * F.v[1]];
+    M.quad(key, pt(a0, r, y0), pt(a1, r, y0), pt(a1, r, y1), pt(a0, r, y1), n);
+  }
+  for (let i = 0; i <= seg; i++) top.push(pt(-Math.PI / 2 + Math.PI * i / seg, r, y1));
+  M.fan(key, top, [0, 1, 0]);
+}
+// a gabled porch on wall edge e at s: walls, a gable roof, a pointed or round door in the front
+function gabledPorch(M, e, s, o) {
+  const c = [e.a[0] + e.t[0] * s - e.n[0] * 0.05, e.a[1] + e.t[1] * s - e.n[1] * 0.05], Fp = frame(c, e.n), W = o.w / 2, ye = o.y0 + o.eave;
+  M.box(o.wall, Fp, 0, o.d, -W, W, o.base, ye, { top: false });
+  const tris = M.gable(o.roof, Fp, -0.1, o.d, -W, W, ye, o.y0 + o.ridge, 0.2);
+  gableEnds(M, o.wall, o.dress, [tris[1]], Fp, true);
+  const m = Fp.w(o.d, 0), P = [m[0], o.y0, m[1]];
+  M.arch(o.dress, P, Fp.v, Fp.u, o.dw + 0.5, o.dh + 0.5, o.kind || 'pointed', 0.05);
+  M.arch(o.door || KEYS.dark, P, Fp.v, Fp.u, o.dw, o.dh, o.kind || 'pointed', 0.09);
+  return Fp;
+}
+
+// ---- St Stephen's Chapel (Old St Stephen's, Pugin attrib., 1850; QHR 600108): honey sandstone, plain nave, west gable to Elizabeth St
+function stStephensChapel(L, byId) {
+  const M = meshSet(), ids = new Set(), stone = KEYS.stone('#c6b08a'), dress = KEYS.stone('#ddd0ae'), slate = KEYS.slate('#55504b'), dk = KEYS.dark, gl = KEYS.glass;
+  for (const b of byId.get(23892775) || []) {
+    ids.add(b.id);
+    const R = b.ring, base = b.base, W0 = [(R[7][0] + R[0][0]) / 2, (R[7][1] + R[0][1]) / 2], F = frame(W0, norm2([R[1][0] - R[0][0], R[1][1] - R[0][1]])), y0 = floorAt(b, L.terrainY(W0[0], W0[1]));
+    const hw = 4.2, NL = 15.7, CL = 22.0, E = 4.2, RN = 9.0, RC = 7.8, nW = [-F.u[0], -F.u[1]], nE = F.u, t = F.v;
+    M.wallRing(stone, R, base, y0 + 0.5); M.wallRing(stone, R, y0 + 0.5, y0 + E);
+    band(M, dress, R, y0 + 0.5, 0.16, 0.08); band(M, dress, R, y0 + E - 0.22, 0.22, 0.1);
+    // roofs: nave ridge 9.0, chancel 7.8 (slate)
+    const t1 = M.gable(slate, F, 0, NL, -hw, hw, y0 + E, y0 + RN, 0.2); gableEnds(M, stone, dress, t1, F, true);
+    const t2 = M.gable(slate, F, NL, CL, -3.5, 3.2, y0 + E, y0 + RC, 0.2); gableEnds(M, stone, dress, [t2[1]], F, true);
+    // west gable: door, string course, five-light traceried window, stepped corner buttresses, bell-cote
+    M.arch(dress, wpt(F, 0, 0, y0), t, nW, 2.2, 2.7, 'pointed', 0.05); M.arch(dk, wpt(F, 0, 0, y0), t, nW, 1.35, 2.15, 'pointed', 0.09);
+    M.box(dress, F, -0.14, 0, -hw - 0.1, hw + 0.1, y0 + 2.75, y0 + 2.95);
+    M.arch(dress, wpt(F, 0, 0, y0 + 3.0), t, nW, 3.3, 4.3, 'pointed', 0.05); M.arch(dk, wpt(F, 0, 0, y0 + 3.15), t, nW, 2.8, 3.9, 'pointed', 0.09);
+    for (const v of [-1.05, -0.35, 0.35, 1.05]) M.box(dress, F, -0.16, -0.02, v - 0.04, v + 0.04, y0 + 3.15, y0 + 6.1);
+    for (const sg of [-1, 1]) {
+      const a = sg > 0 ? hw - 0.45 : -hw - 0.45, c = sg > 0 ? hw + 0.45 : -hw + 0.45;
+      M.box(stone, F, -0.7, 0.4, Math.min(a, c) - (sg > 0 ? 0 : 0), Math.max(a, c), base, y0 + 2.2);
+      M.box(stone, F, -0.5, 0.4, Math.min(a, c) + 0.08, Math.max(a, c) - 0.08, y0 + 2.2, y0 + 4.0);
+      M.box(dress, F, -0.55, 0.4, Math.min(a, c) + 0.03, Math.max(a, c) - 0.03, y0 + 4.0, y0 + 4.16);
+    }
+    // bell-cote on the apex: stone shaft, open arched bell, small gabled cap and cross (top about 13 m)
+    M.box(stone, F, 0, 0.6, -0.9, 0.9, y0 + 8.1, y0 + 10.6); M.box(dress, F, -0.06, 0.66, -1.0, 1.0, y0 + 10.5, y0 + 10.7);
+    M.arch(dress, wpt(F, 0, 0, y0 + 8.6), t, nW, 1.3, 1.9, 'pointed', 0.03); M.arch(dk, wpt(F, 0, 0, y0 + 8.7), t, nW, 0.9, 1.6, 'pointed', 0.07);
+    const tc = M.gable(stone, F, -0.06, 0.66, -0.95, 0.95, y0 + 10.7, y0 + 11.9, 0.0); gableEnds(M, stone, dress, tc, F, true);
+    M.box(dress, frame(F.w(0.3, 0), F.u), -0.06, 0.06, -0.06, 0.06, y0 + 11.9, y0 + 13.2); M.box(dress, frame(F.w(0.3, 0), F.u), -0.06, 0.06, -0.35, 0.35, y0 + 12.4, y0 + 12.55);
+    // SW porch (gable to the street side wall) and the lancets
+    const e0 = ringEdge(R, 0);
+    gabledPorch(M, e0, 5.9, { w: 2.4, d: 2.5, eave: 3.0, ridge: 4.9, y0, base, wall: stone, roof: slate, dress, dw: 1.1, dh: 2.2 });
+    const wo = { y0, fh: 4, storeys: 1, glass: gl, surround: dress, kind: 'pointed', w: 0.78, h: 2.5, sill: 0.95, bay: 3.8, minEdge: 6 };
+    windows(M, R, { ...wo, skip: (e) => e.n[0] * F.v[0] + e.n[1] * F.v[1] > 0.7 || e.n[0] * F.u[0] + e.n[1] * F.u[1] > 0.7 || e.n[0] * F.u[0] + e.n[1] * F.u[1] < -0.7 });
+    windows(M, R, { ...wo, skip: (e) => !(e.n[0] * F.v[0] + e.n[1] * F.v[1] > 0.7), pattern: (q) => q !== 1 });
+    // east end: three lancets and a small rose in the gable
+    for (const v of [-1.55, -0.15, 1.25]) { M.arch(dress, wpt(F, CL, v, y0 + 1.1), t, nE, 0.85, 2.5, 'pointed', 0.03); M.arch(gl, wpt(F, CL, v, y0 + 1.2), t, nE, 0.55, 2.2, 'pointed', 0.06); }
+    disc(M, dress, wpt(F, CL, -0.15, y0 + 5.7), t, nE, 0.55, 0.03, 10); disc(M, gl, wpt(F, CL, -0.15, y0 + 5.7), t, nE, 0.4, 0.06, 10);
+  }
+  return { key: 'st_stephens_chapel', name: "St Stephen's Chapel (Old St Stephen's)", ids, M };
+}
+
+// ---- Ann Street Presbyterian Church (1873 rebuild, 1897 additions; QHR 600071): cream render, steep red-brown iron gables;
+// the Ann St gable has the 3 m wheel window, two lancets, a projecting double-door porch and stepped corner buttresses [S/I photo]
+function annStPresbyterian(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const cream = KEYS.render('#eee5c8'), trim = KEYS.render('#d8c698'), roofK = KEYS.iron('#7a4034'), brown = KEYS.timber('#6a3f2c'), stoneK = KEYS.stone('#bfb49a'), dk = KEYS.dark, gl = KEYS.glass, ironK = KEYS.castIron;
+  for (const b of byId.get(101469384) || []) {
+    ids.add(b.id);
+    const R = b.ring, base = b.base, mid = [(R[7][0] + R[0][0]) / 2, (R[7][1] + R[0][1]) / 2], F = frame(mid, norm2([R[1][0] - R[0][0], R[1][1] - R[0][1]])), y0 = floorAt(b, G(mid[0], mid[1]));
+    const t = F.v, n = [-F.u[0], -F.u[1]], rects = rectCells(R, F, 0.8, 2), fr = (v, y, d = 0) => { const q = F.w(-d, v); return [q[0], y, q[1]]; };
+    block(M, b, { F, rects, wall: cream, plinth: stoneK, trim, roof: roofK, cope: brown, eaveH: 5.0, storeys: 1, pitch: 51, maxRise: () => 6.2,
+      win: { kind: 'pointed', w: 0.75, h: 2.7, sill: 1.5, bay: 3.8, minEdge: 10, glass: gl } });
+    // the Ann St gable: wheel window, quatrefoil, lancets, double-door porch
+    disc(M, trim, fr(0, y0 + 5.3), t, n, 1.5, 0.03, 16); disc(M, dk, fr(0, y0 + 5.3), t, n, 1.3, 0.06, 16);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; disc(M, trim, fr(Math.cos(a) * 0.82, y0 + 5.3 + Math.sin(a) * 0.82), t, n, 0.3, 0.09, 8); }
+    disc(M, trim, fr(0, y0 + 5.3), t, n, 0.3, 0.1, 8);
+    disc(M, trim, fr(0, y0 + 7.9), t, n, 0.55, 0.03, 10); disc(M, dk, fr(0, y0 + 7.9), t, n, 0.42, 0.06, 4);
+    for (const v of [-2.9, 2.9]) { M.arch(trim, fr(v, y0 + 1.9), t, n, 1.1, 2.4, 'pointed', 0.03); M.arch(gl, fr(v, y0 + 2.0), t, n, 0.75, 2.1, 'pointed', 0.06); }
+    M.box(trim, F, -0.45, 0, -2.15, 2.15, base, y0 + 3.3); M.box(trim, F, -0.58, 0.05, -2.3, 2.3, y0 + 3.3, y0 + 3.55);
+    for (const v of [-0.72, 0.72]) { M.arch(trim, fr(v, y0, 0.45), t, n, 1.5, 2.65, 'pointed', 0.02); M.arch(KEYS.render('#b8c4d0'), fr(v, y0, 0.45), t, n, 1.2, 2.35, 'pointed', 0.05); }
+    for (const sg of [-1, 1]) {   // stepped corner buttresses
+      const v0 = sg > 0 ? 3.85 : -5.6, v1 = v0 + 1.75;
+      M.box(cream, F, -0.75, 0.3, v0, v1, base, y0 + 2.8); M.box(cream, F, -0.5, 0.3, v0 + 0.3, v1 - 0.3, y0 + 2.8, y0 + 4.3); M.box(trim, F, -0.56, 0.3, v0 + 0.24, v1 - 0.24, y0 + 4.3, y0 + 4.45);
+    }
+    // steps down from the porch to the Ann St garden, gate piers and an iron palisade
+    const gy = Math.min(y0 - 0.4, G(...F.w(-5, 0))), ns = Math.max(3, Math.min(13, Math.round((y0 - gy) / 0.2) + 1)), rise = (y0 - gy) / ns, run = 0.42;
+    for (let k = 0; k < ns; k++) M.box(stoneK, F, -0.45 - run * (k + 1), -0.45 - run * k, -1.35, 1.35, gy - 0.3, y0 - rise * (k + 1) + rise * 0.999);
+    const fu = -(0.45 + run * ns + 0.5);
+    for (const v of [-1.6, 1.6]) { const g = G(...F.w(fu, v)); M.box(trim, frame(F.w(fu, v), F.u), -0.3, 0.3, -0.3, 0.3, g - 0.3, g + 1.55); M.box(trim, frame(F.w(fu, v), F.u), -0.36, 0.36, -0.36, 0.36, g + 1.55, g + 1.7); }
+    const bars = []; for (let v = -9.0; v <= 9.01; v += 0.5) if (Math.abs(v) > 1.95) bars.push(v);
+    for (let i = 0; i < bars.length; i++) {
+      const g = G(...F.w(fu, bars[i])); M.box(ironK, frame(F.w(fu, bars[i]), F.u), -0.02, 0.02, -0.02, 0.02, g - 0.2, g + 1.2, { top: true });
+      if (i + 1 < bars.length && bars[i + 1] - bars[i] < 0.6) M.box(ironK, frame(F.w(fu, (bars[i] + bars[i + 1]) / 2), F.u), -0.015, 0.015, -0.25, 0.25, g + 1.0, g + 1.04);
+    }
+  }
+  return { key: 'ann_st_presbyterian', name: 'Ann Street Presbyterian Church', ids, M };
+}
+
+// ---- St Andrew's Uniting Church (Payne 1905; QHR 600086): Romanesque Revival red brick, Creek St gable, 45-degree corner tower
+function stAndrews(L, byId) {
+  const M = meshSet(), ids = new Set(), brick = KEYS.brick('#a4503a'), brick2 = KEYS.brick('#bb6040'), trim = KEYS.stone('#d4bd94'), tile = KEYS.tile('#a8553a'), dk = KEYS.dark, gl = KEYS.glass, iron = KEYS.castIron;
+  for (const b of byId.get(185028159) || []) {
+    ids.add(b.id);
+    const R = b.ring, base = b.base, mid = [(R[0][0] + R[1][0]) / 2, (R[0][1] + R[1][1]) / 2], d = norm2([R[1][0] - R[0][0], R[1][1] - R[0][1]]), F = frame(mid, [d[1], -d[0]]), y0 = floorAt(b, L.terrainY(mid[0], mid[1]));
+    const t = F.v, n = [-F.u[0], -F.u[1]], fr = (v, y, dd = 0) => { const q = F.w(-dd, v); return [q[0], y, q[1]]; };
+    const rects = rectCells(R, F, 0.8, 2);
+    block(M, b, { F, rects, wall: brick, plinth: brick2, trim, roof: tile, cope: trim, eaveH: 9.0, storeys: 1, pitch: 28, maxRise: () => 5.2,
+      win: { kind: 'round', w: 1.15, h: 3.0, sill: 4.6, bay: 4.2, minEdge: 8, glass: gl, surround: trim, skip: (e) => e.n[0] * F.u[0] + e.n[1] * F.u[1] < -0.9 } });
+    // Creek St front: ground-floor entrance arcade, cornice, the great arch with its semicircular bay, flanking windows
+    M.box(trim, F, -0.7, 0.05, -8.2, 8.9, y0 + 4.0, y0 + 4.4);
+    for (const v of [-4.3, 0, 4.3]) { M.arch(trim, fr(v, y0 + 0.2), t, n, 3.0, 3.9, 'round', 0.03); M.arch(dk, fr(v, y0 + 0.2), t, n, 2.3, 3.4, 'round', 0.07); }
+    for (const v of [-2.15, 2.15, 6.45, -6.45]) for (const dv of [-0.2, 0.2]) { const q = F.w(-0.12, v + dv); M.cylinder(trim, q[0], q[1], 0.13, 0.13, y0 + 0.2, y0 + 3.6, 6, true); }
+    M.arch(brick2, fr(0, y0 + 4.4), t, n, 10.4, 9.8, 'round', 0.03); M.arch(dk, fr(0, y0 + 4.4), t, n, 9.0, 8.6, 'round', 0.06);
+    bayHalf(M, brick, F, 0.2, 0, 3.6, y0 + 4.4, y0 + 10.0, 10); bayHalf(M, trim, F, 0.2, 0, 3.85, y0 + 9.7, y0 + 10.1, 10); bayHalf(M, brick2, F, 0.2, 0, 3.7, y0 + 7.2, y0 + 7.6, 10);
+    for (const a of [-0.6, 0, 0.6]) { const q = F.w(0.2 - 3.6 * Math.cos(a * 1.1), 3.6 * Math.sin(a * 1.1)), nn = [-Math.cos(a * 1.1) * F.u[0] + Math.sin(a * 1.1) * F.v[0], -Math.cos(a * 1.1) * F.u[1] + Math.sin(a * 1.1) * F.v[1]]; M.arch(dk, [q[0], y0 + 7.9, q[1]], [-nn[1], nn[0]], nn, 0.7, 2.0, 'round', 0.05); }
+    for (const v of [-6.9, 6.9]) { M.arch(trim, fr(v, y0 + 5.6), t, n, 1.9, 2.9, 'round', 0.03); M.arch(gl, fr(v, y0 + 5.7), t, n, 1.5, 2.6, 'round', 0.06); }
+    // Ann St side: porch to the Session House
+    const e11 = ringEdge(R, 11);
+    if (e11) gabledPorch(M, e11, 5.1, { w: 3.6, d: 2.0, eave: 4.6, ridge: 6.8, y0, base, wall: brick, roof: tile, dress: trim, dw: 1.6, dh: 3.0, kind: 'round' });
+    // the tower at the W corner, set 45 degrees to the grid (compass-aligned square 4.4 m)
+    const tc = [625.6, 223.1], Ft = frame(tc, [1, 0]), h = 2.2, TR = [Ft.w(-h, -h), Ft.w(h, -h), Ft.w(h, h), Ft.w(-h, h)], yb = y0 + 20.0;
+    M.wallRing(brick, TR, base, yb);
+    for (const yy of [y0 + 4.2, y0 + 10.0, y0 + 15.0]) band(M, trim, TR, yy, 0.25, 0.1);
+    band(M, trim, TR, yb - 0.5, 0.5, 0.35); band(M, trim, TR, yb, 0.5, 0.2);
+    for (const e of edgesOf(TR)) {
+      const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+      M.arch(brick2, [m[0], y0 + 15.7, m[1]], e.t, e.n, 1.5, 3.7, 'round', 0.03); M.arch(dk, [m[0], y0 + 15.8, m[1]], e.t, e.n, 1.0, 3.3, 'round', 0.07);
+      M.arch(trim, [m[0], y0 + 7.8, m[1]], e.t, e.n, 0.9, 2.0, 'round', 0.03); M.arch(gl, [m[0], y0 + 7.9, m[1]], e.t, e.n, 0.6, 1.8, 'round', 0.06);
+    }
+    const dw = [-1, 0], dm = [623.5, 223.0];   // the great arched entrance on the W face
+    M.arch(trim, [dm[0], y0 + 0.2, dm[1]], [0, 1], dw, 3.4, 4.8, 'round', 0.04);
+    M.arch(dk, [dm[0], y0 + 0.2, dm[1]], [0, 1], dw, 2.5, 4.2, 'round', 0.08);
+    for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = Ft.w(su * (h - 0.05), sv * (h - 0.05)); M.cylinder(trim, p[0], p[1], 0.3, 0.2, yb + 0.5, yb + 1.9, 4, true, Math.PI / 4); }
+    M.pyramid(tile, [Ft.w(-h + 0.15, -h + 0.15), Ft.w(h - 0.15, -h + 0.15), Ft.w(h - 0.15, h - 0.15), Ft.w(-h + 0.15, h - 0.15)], yb + 0.5, yb + 5.0);
+    M.cylinder(iron, tc[0], tc[1], 0.06, 0.03, yb + 5.0, yb + 6.6, 4, false);
+  }
+  return { key: 'st_andrews', name: "St Andrew's Uniting Church", ids, M };
+}
+
+// ---- Masonic Temple (Atkinson, Powell & Conrad 1930; QHR 600074): Yangan sandstone, six fluted giant Corinthian columns
+// across the Ann St front on a granite base, deep modillion cornice and cresting parapet; plain flanks, flat roof (27 m [S: OSM tag])
+function masonicTemple(L, byId) {
+  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#d2b07c'), dress = KEYS.stone('#dcc392'), gran = KEYS.granite('#8a8782'), roofK = KEYS.iron('#5c5f62'), dk = KEYS.dark, gl = KEYS.glass, bronze = KEYS.iron('#6b5430');
+  for (const b of byId.get(49233019) || []) {
+    ids.add(b.id);
+    const R = b.ring, base = b.base, front = ringEdge(R, 7), E = edgesOf(R), FW = 11.9, fm = [(front.a[0] + front.b[0]) / 2, (front.a[1] + front.b[1]) / 2], y0 = floorAt(b, L.terrainY(fm[0], fm[1]));
+    const F = frame(fm, [-front.n[0], -front.n[1]]), t = F.v, n = [-F.u[0], -F.u[1]];
+    const isFront = (e) => dotE(e, D_NW) > 0.7, flank = E.filter((e) => !isFront(e));
+    for (const e of flank) { wallE(M, gran, e, base, y0 + 0.6); wallE(M, sand, e, y0 + 0.6, y0 + 26.0); }
+    bandE(M, dress, flank.filter((e) => dotE(e, D_SW) < 0.7), y0 + 24.2, 0.5, 0.4, 0);
+    M.cap(roofK, R, y0 + 25.4);
+    // portico: granite plinth, recessed wall, end piers, entablature, cornice, parapet, six columns
+    M.box(gran, F, -0.3, 2.6, -FW, FW, base, y0 + 0.6);
+    M.quad(sand, wpt(F, 2.6, -FW, y0 + 0.6), wpt(F, 2.6, FW, y0 + 0.6), wpt(F, 2.6, FW, y0 + 19.0), wpt(F, 2.6, -FW, y0 + 19.0), n);
+    for (const sg of [-1, 1]) M.box(sand, F, 0, 2.6, sg > 0 ? 10.95 : -FW, sg > 0 ? FW : -10.95, y0 + 0.6, y0 + 19.0, { top: false });
+    M.box(sand, F, -0.1, 2.6, -FW, FW, y0 + 19.0, y0 + 22.4, { bottom: true });
+    M.box(dress, F, -0.1, 2.6, -FW, FW, y0 + 19.0, y0 + 19.3); M.box(dress, F, -0.14, 2.6, -FW, FW, y0 + 21.0, y0 + 21.25);
+    M.box(dress, F, -1.0, 2.6, -FW - 0.05, FW + 0.05, y0 + 22.4, y0 + 24.4, { bottom: true });
+    for (let v = -FW + 0.4; v <= FW - 0.3; v += 0.8) M.box(dress, F, -1.0, -0.8, v - 0.12, v + 0.12, y0 + 22.0, y0 + 22.4);   // modillions
+    M.box(sand, F, -0.3, 1.2, -FW, FW, y0 + 24.4, y0 + 27.0);
+    M.box(dress, F, -0.4, 1.3, -FW, FW, y0 + 26.7, y0 + 27.0);
+    for (let v = -10.5; v <= 10.6; v += 3.5) M.box(dress, F, -0.35, 0.9, v - 0.4, v + 0.4, y0 + 27.0, y0 + 27.9);
+    for (let i = 0; i < 6; i++) {
+      const v = -10.25 + i * 4.1, q = F.w(1.0, v);
+      M.cylinder(sand, q[0], q[1], 0.78, 0.66, y0 + 0.9, y0 + 17.6, 14, false);
+      M.cylinder(gran, q[0], q[1], 1.05, 0.95, y0 + 0.6, y0 + 0.9, 14, true);
+      M.cylinder(dress, q[0], q[1], 0.66, 1.0, y0 + 17.6, y0 + 19.0, 12, false);
+      M.box(dress, frame(q, F.u), -1.15, 1.15, -1.15, 1.15, y0 + 18.85, y0 + 19.05);
+    }
+    // entrance in the central bay (a little right of centre): bronze door under a hood, leadlight window above, side windows
+    const dv = 0.25;
+    M.arch(dress, wpt(F, 2.6, dv, y0 + 0.6), t, n, 2.6, 4.0, 'flat', 0.03); M.arch(bronze, wpt(F, 2.6, dv, y0 + 0.6), t, n, 2.0, 3.5, 'flat', 0.06); M.arch(dk, wpt(F, 2.6, dv, y0 + 0.6), t, n, 1.7, 3.0, 'flat', 0.1);
+    M.box(dress, F, 1.7, 2.6, dv - 1.6, dv + 1.6, y0 + 4.6, y0 + 5.0);
+    M.arch(dress, wpt(F, 2.6, 0, y0 + 6.4), t, n, 2.5, 5.6, 'flat', 0.03); M.arch(gl, wpt(F, 2.6, 0, y0 + 6.6), t, n, 2.1, 5.2, 'flat', 0.06);
+    for (const v of [-6.15, 6.15, -10.0, 10.0]) { M.arch(dress, wpt(F, 2.6, v, y0 + 2.0), t, n, 1.9, 2.7, 'flat', 0.03); M.arch(gl, wpt(F, 2.6, v, y0 + 2.1), t, n, 1.5, 2.3, 'flat', 0.06); }
+    for (let k = 0; k < 3; k++) M.box(gran, F, -0.3 - 0.45 * (3 - k), 0, dv - 1.8, dv + 1.8, base, y0 + 0.6 - 0.2 * (3 - k));
+    for (const v of [-3.6, 3.6]) { const q = F.w(0.5, v); M.cylinder(KEYS.castIron, q[0], q[1], 0.05, 0.035, y0 + 0.6, y0 + 10.5, 5, false); }
+    // flanks: four storeys of plain windows on the NE flank (Hutton Lane) and the rear; the SW side is a party wall
+    windows(M, R, { y0: y0 + 0.9, fh: 6, storeys: 4, glass: gl, surround: dress, kind: 'flat', w: 1.3, h: 2.3, sill: 1.5, bay: 4.6, minEdge: 14, skip: (e) => isFront(e) || dotE(e, D_SW) > 0.7 });
+  }
+  return { key: 'masonic_temple', name: 'Masonic Temple (Ann St)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
