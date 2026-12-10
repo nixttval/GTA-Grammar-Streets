@@ -64,12 +64,14 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = 
 // (|lateral| < band) are removed: a car on the deck would be stopped by a pole that is only really there on the kerb line. Returns the count.
 export function clearDeckPoles(col, at, nearest, TOT, band, reach = 12) {
   let n = 0;
-  for (const c of col.circles.slice()) {
-    if (c.tag !== 'pole') continue;
+  const inLane = (c) => {
+    if (c.tag !== 'pole') return false;
     const d = nearest(c.x, c.z), e = at(d), dx = c.x - e.x, dz = c.z - e.z;
     const lat = dx * -e.uz + dz * e.ux, along = dx * e.ux + dz * e.uz;   // (beyond an end, nearest clamps to it: `along` is then the distance past the end)
-    if (Math.abs(lat) < band && Math.abs(along) < ((d <= 0 || d >= TOT) ? reach : 0.6)) { col.remove(c); n++; }
-  }
+    return Math.abs(lat) < band && Math.abs(along) < ((d <= 0.5 || d >= TOT - 0.5) ? reach : 0.6);
+  };
+  for (const c of col.circles.slice()) if (inLane(c)) { col.remove(c); n++; }
+  if (col.addCircleFilter) col.addCircleFilter(inLane);   // poles the street furniture adds later (after this module) are refused the same way
   return n;
 }
 

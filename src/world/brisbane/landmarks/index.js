@@ -36,6 +36,18 @@ export function makeLandmarks(G, L = G.level) {
     stats.sites.push({ key: s.key, tris: Math.round(tris), meshes: g.children.length });
     stats.tris += tris; stats.meshes += g.children.length;
   }
+  // one shared unlit glow mesh for every lit heritage window; hidden (not drawn) by day via tod glow.fixtures
+  const gp = [], gc = [];
+  for (const s of sites) if (s.glow) { for (const v of s.glow.pos) gp.push(v); for (const v of s.glow.col) gc.push(v); }
+  if (gp.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
+    const gm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true, side: THREE.DoubleSide });
+    const gmesh = new THREE.Mesh(geo, gm); gmesh.name = 'landmark_glow'; gmesh.frustumCulled = false; gmesh.castShadow = false; gmesh.receiveShadow = false; gmesh.matrixAutoUpdate = false;
+    if (G.tod && G.tod.bindColor) G.tod.bindColor(gm, 'fixtures'); else gm.visible = false;
+    group.add(gmesh); stats.glowTris = gp.length / 9;
+  }
   stats.tris = Math.round(stats.tris); stats.ms = Math.round(performance.now() - t0);
   return { group, ids, sites, stats };
 }
