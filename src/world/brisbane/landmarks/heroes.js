@@ -2993,6 +2993,28 @@ function qnBank(L, byId) {
     band(M, lime, R, Y(0.9), 0.25, 0.1); band(M, lime, R, Y(6.55), 0.45, 0.22); M.cap(sand, R, Y(7.0));
     const sel = new Set([R[3], R[5], R[7], R[8]]);
     windows(M, R, { y0: Y(0), fh: 7, storeys: 1, glass: gl, surround: lime, kind: 'round', w: 1.5, h: 4.6, sill: 1.1, bay: 4.2, minEdge: 5, skip: (e) => !sel.has(e.a) });
+    // Creek St end: the street falls ~10 m below the Queen St datum, so the arched ground storey steps down with the terrain (rows of arches
+    // on the Creek St face and the corner pylon face, each snapped to the footpath, none further than ~5 m above it) [I: the real arcade sits at street level]
+    {
+      const arches = (e, n, w) => {
+        const pitch = e.l / n;
+        for (let q = 0; q < n; q++) {
+          const s = (q + 0.5) * pitch, P = eP(e, s, 0, 0), g = Math.max(G(P[0], P[2]), G(P[0] + e.n[0] * 2, P[2] + e.n[1] * 2));
+          const ys = [];
+          if (Y(1.1) - (g + 0.5) > 5) {
+            ys.push(Math.max(g + 0.5, Y(-5.9)));
+            if (Y(-5.9) - (g + 0.5) > 5) ys.push(Math.max(g + 0.5, Y(-12.9)));
+          }
+          for (const y of ys) { M.arch(lime, [P[0], y - 0.08, P[2]], e.t, e.n, w + 0.3, 4.84, 'round', 0.025); M.arch(gl, [P[0], y, P[2]], e.t, e.n, w, 4.6, 'round', 0.05); }
+        }
+      };
+      arches(eC, Math.max(1, Math.floor(eC.l / 4.2)), 1.5);
+      const e9 = ringEdge(R, 9);
+      if (e9) {
+        const P = eP(e9, e9.l / 2, 0, 0), g = Math.max(G(P[0], P[2]), G(P[0] + e9.n[0] * 2, P[2] + e9.n[1] * 2));
+        for (const y of [Y(1.1), Math.max(g + 0.5, Y(-5.0)), Math.max(g + 0.5, Y(-12.9))]) if (y >= g + 0.4 && y + 4.6 < Y(6.6)) { M.arch(lime, [P[0], y - 0.08, P[2]], e9.t, e9.n, 1.8, 4.84, 'round', 0.025); M.arch(gl, [P[0], y, P[2]], e9.t, e9.n, 1.5, 4.6, 'round', 0.05); }
+      }
+    }
     // arched entrance at the middle of the porch: granite steps, rusticated piers, dark cedar leaves, iron fanlight
     const dm = eP(eD, eD.l / 2, 0, Y(0)), Fd = frame([dm[0], dm[2]], eD.n);
     M.box(gran, Fd, 0, 0.9, -1.9, 1.9, Y(-1.0), Y(-0.22)); M.box(gran, Fd, 0.9, 1.5, -1.9, 1.9, Y(-1.4), Y(-0.44));
