@@ -41,6 +41,9 @@ export const HERO_IDS = new Set([
   44363539,    // Baptist City Tabernacle, 163 Wickham Tce (Gailey 1890, QHR 600175): full replacement
   28741969,    // Queensland Club (Stanley 1884, QHR 600113): full replacement
   140792955,   // The Mansions (Addison 1889): full replacement
+  23892825,    // Naldham House, 193 Mary St (McCredie Bros & Chambers 1888, QHR 600133): full replacement
+  48850876,    // Old Mineral House, 2 Edward St (Gailey 1888, QHR 600092): full replacement
+  128689093, 140809488,   // Tattersalls Club (Hall & Prentice 1926 / Art Deco 1939, QHR 600093): full replacement of both outline parts
   130636821,   // National Australia Bank, 180 Queen St (Henderson 1930): full replacement of the generic glass slab
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
