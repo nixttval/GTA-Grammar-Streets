@@ -3384,7 +3384,7 @@ const GLOW_PROFILE = {
   dpi_building: ['office', 0.25], old_museum: ['office', 0.2], old_gov_house: ['office', 0.2], roma_station: ['office', 0.2],
   st_stephens: ['church', 0.65], st_stephens_chapel: ['church', 0.65], ann_st_presbyterian: ['church', 0.65], st_andrews: ['church', 0.6],
   masonic_temple: ['church', 0.5], st_johns: ['church', 0.65], albert_st_uniting: ['church', 0.65], baptist_city_tabernacle: ['church', 0.6],
-  qld_club: ['office', 0.22], mansions: ['office', 0.22], nab_queen: ['office', 0.3],
+  qld_club: ['office', 0.25], mansions: ['office', 0.42], nab_queen: ['office', 0.3],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
