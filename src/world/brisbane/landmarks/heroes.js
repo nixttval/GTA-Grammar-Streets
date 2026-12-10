@@ -3314,6 +3314,9 @@ function mansions(L, byId) {
       for (const [yy, hh, kind] of [[0.9, 3.0, 'round'], [4.9, 3.0, 'round'], [8.9, 1.9, 'round']]) windows(M, R, { y0: Y(yy), fh: 4, storeys: 1, glass: gl, surround: lime, kind, w: 1.1, h: hh, sill: 0, bay: 3.4, minEdge: 6, skip: (q) => skipM.has(q.a) });
       const dm = eP(e, 5.5, 0, Y(0.1)); M.arch(lime, dm, e.t, e.n, 2.0, 3.5, 'round', 0.05); M.arch(door, dm, e.t, e.n, 1.5, 3.1, 'round', 0.09);
       for (let k = 0; k < 3; k++) M.box(lime, frame([dm[0], dm[2]], e.n), 0, 0.5 + 0.4 * (3 - k), -1.0, 1.0, base + 0.2, Y(-0.1 * k)); }
+    // roofs are single-sided faces: add a ceiling under the flat roof and a reversed copy of every roof face so they are solid seen from below
+    M.cap(roofK, R, Y(EV) - 0.02, false);
+    { const rb = M.out.get(roofK); if (rb) { const np = rb.pos.length; for (let i = 0; i < np; i += 9) { const a = rb.pos.slice(i, i + 9), na = rb.nor.slice(i, i + 9); rb.pos.push(a[0], a[1], a[2], a[6], a[7], a[8], a[3], a[4], a[5]); rb.nor.push(-na[0], -na[1], -na[2], -na[6], -na[7], -na[8], -na[3], -na[4], -na[5]); } } }
   }
   return { key: 'mansions', name: 'The Mansions (40 George St)', ids, M };
 }
