@@ -107,7 +107,7 @@ export function buildRiversideExpy(G, L, group) {
     }
   }
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, target: (x, z, d, b) => b + Math.max(-1.2, Math.min(1.2, gY(x, z) - gC(d))) } });
-  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5);   // L46: no street-furniture pole stands in a lane of the deck (cars drive it)
+  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5, deckY);   // L46: no street-furniture pole stands in a lane of the deck (cars drive it)
   for (const sd of [1, -1]) {
     for (let k = 0; k < segs.length; k++) {   // collider walls, none on the last 2 m at each end
       const [d0, d1] = segs[k], w0 = Math.max(d0, 2), w1 = Math.min(d1, TOT - 2);

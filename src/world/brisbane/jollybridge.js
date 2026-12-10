@@ -61,12 +61,15 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = 
 }
 
 // L46: street-furniture pole colliders (furniture.js, ground-level lamps and power poles) that stand in the carriageway band of a deck
-// (|lateral| < band) are removed: a car on the deck would be stopped by a pole that is only really there on the kerb line. Returns the count.
-export function clearDeckPoles(col, at, nearest, TOT, band, reach = 12) {
+// (|lateral| < band, base within 2 m of the deck surface) are removed, and so are bollard-sized props there: a car on the deck would be stopped by a pole that is only really there on the kerb line. Returns the count.
+export function clearDeckPoles(col, at, nearest, TOT, band, deckY, reach = 12) {
   let n = 0;
   const inLane = (c) => {
-    if (c.tag !== 'pole') return false;
+    const pole = c.tag === 'pole';
+    // (a bollard-sized prop standing in the end blend zone of the carriageway is as much a pole as a lamp: a car on lane 0 stops dead against it)
+    if (!pole && !(c.tag === 'prop' && c.r <= 0.5 && c.y1 - c.y0 <= 3)) return false;
     const d = nearest(c.x, c.z), e = at(d), dx = c.x - e.x, dz = c.z - e.z;
+    if (c.y0 < deckY(d) - 2) return false;   // (a lamp on the ground under the deck, or on the river bank, is not on it)
     const lat = dx * -e.uz + dz * e.ux, along = dx * e.ux + dz * e.uz;   // (beyond an end, nearest clamps to it: `along` is then the distance past the end)
     return Math.abs(lat) < band && Math.abs(along) < ((d <= 0.5 || d >= TOT - 0.5) ? reach : 0.6);
   };
@@ -130,7 +133,7 @@ export function buildJollyBridge(G, L, group) {
   }
   for (let d = 3; d < TOT; d += 6) { if (Math.min(d, TOT - d) < E) continue; const f = frame(d); member(S, CREAM2, pt(f, -HS + 0.7, -1.25), pt(f, HS - 0.7, -1.25), 0.5, 0.9); }
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: gY } });
-  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5);
+  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5, deckY);
 
   // ---- balustrades: cast concrete panels + posts; thin collider walls facing the deck; lamp poles every 24 m ----
   for (const sd of [1, -1]) {

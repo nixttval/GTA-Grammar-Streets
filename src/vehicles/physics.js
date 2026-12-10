@@ -140,7 +140,7 @@ export function stepVehicle(v, h, sys) {
   for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 3; k++) {
     const off = p.offs[k], cx = v.pos.x + sh * off, cz = v.pos.z + ch * off;
     _q.x = cx; _q.z = cz;
-    const dk = v.deckNear ? col.deckTop(cx, cz, v.pos.y + 0.5, p.rad) : -Infinity;   // a circle over (or touching) a bridge deck no higher than a ramp lip: the deck's own rows are floor, not wall
+    const dk = v.deckNear ? col.deckTop(cx, cz, v.pos.y + 0.9, p.rad) : -Infinity;   // a circle over (or touching) a bridge deck no higher than a ramp lip (0.9 m: the deck's blended edge rows step by up to that much): the deck's own rows are floor, not wall
     const res = col.resolveCircle(_q, p.rad, { y: dk > -1e8 ? Math.max(v.pos.y, dk) + 0.1 : v.pos.y, height: 1.3 });
     let nx = res.nx, nz = res.nz, hit = res.hit, tag = res.tag;
     const B = sys.bounds;

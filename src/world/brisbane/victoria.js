@@ -68,7 +68,7 @@ export function buildVictoria(G, L, group) {
     }
   }
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: gY } });
-  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5);   // L46: no street-furniture pole stands in a lane of the deck (cars drive it)
+  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5, deckY);   // L46: no street-furniture pole stands in a lane of the deck (cars drive it)
 
   // ---- balustrade (steel, ochre top rail) + collider walls; black curved-arm lamps every 22 m ----
   for (const sd of [1, -1]) {

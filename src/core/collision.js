@@ -118,7 +118,8 @@ export function makeCollision() {
     // true if a deck box lies within r (a coarse 16 m test, no false negatives): vehicles ask once a frame and skip the per-wheel deck queries elsewhere
     deckNear(x, z, r) {
       if (!nDeck) return false;
-      for (let i = Math.floor((x - r) / 16), i1 = Math.floor((x + r) / 16); i <= i1; i++) for (let j = Math.floor((z - r) / 16), j1 = Math.floor((z + r) / 16); j <= j1; j++) if (deckCoarse.has(dk(j, i))) return true;
+      const i0 = Math.floor((x - r) / 16), i1 = Math.floor((x + r) / 16), j0 = Math.floor((z - r) / 16), j1 = Math.floor((z + r) / 16);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (deckCoarse.has(dk(j, i))) return true;
       return false;
     },
     deckTop(x, z, reach, r = 0.05, soft = false) {   // r: also decks within r of the point (a footprint)
