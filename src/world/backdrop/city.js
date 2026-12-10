@@ -61,7 +61,7 @@ export function buildCity(G) {
 
   // the tower builder (setbacks, wings, crowns, plant, signs) writes through box() and point() above
   const S = { shaft: false };
-  const { building, panel, steam } = makeTowerBuilder({ rng, box, point, towardLevel, stats, state: S, crowns: !!L.towerRoofscape });
+  const { building, panel, steam } = makeTowerBuilder({ rng, box, point, towardLevel, stats, state: S, crowns: !!L.towerRoofscape, varied: !!L.towerRoofscape });
 
   // How tall the city wants to be at (x, z): taller and denser toward the west and north.
   function district(x, z) {
@@ -415,10 +415,49 @@ export function towerLook(r, H, force) {
   return { seed, kind, col, style, fH, bW, lit, shadowH };
 }
 
+// T3 facade variety (levels with towerRoofscape only; buildCity passes varied). Overrides a tower's wall colour, bay and floor size
+// from its own forked stream v, after towerLook has drawn from the main one, so the skyline and the lit-window pattern never move.
+// Real Midtown West mix: limestone and buff-brick prewar setbacks, red/brown brick lofts, light precast 1950s-60s slabs, painted
+// concrete, dark smoked and bronze curtain walls, blue-green reflective glass, new silvery glass.
+const VARIED = {
+  limestone: [0xc8bda5, 0xb7a98d, 0xd0c6ae, 0xbfb49a, 0xaaa08a],
+  loft: [0x7b3f2e, 0x8a4a36, 0x6a3a2e, 0x7a4636],
+  tan: [0x9a7a5c, 0x8a6a52, 0x6e5646, 0xa08566],
+  granite: [0xa8a39a, 0x8f8b84, 0xb3aea4],
+  precast: [0xb5afa3, 0xa39e92, 0xc4bfb3, 0xaaa59a],
+  paint: [0xcfccc4, 0xbab7b0, 0x8a8a86, 0xdad7cf],
+  smoked: [0x1c2630, 0x2b2e31, 0x1b2a45, 0x232c33],
+  bronze: [0x3a3128, 0x2e2822, 0x45382b],
+  teal: [0x1f3a3f, 0x24454a, 0x2c4a52, 0x2a4f5a],
+  silver: [0x6a7580, 0x7b858e, 0x5f6c78],
+};
+function variedLook(v, look, H) {
+  const pick = (k) => lin(v.pick(VARIED[k]));
+  const { kind } = look;
+  if (kind === 'masonry') {
+    const t = v.range(0, 1);
+    if (t < 0.40) { look.col = pick('limestone'); look.fH = v.range(3.5, 3.9); look.bW = v.range(2.2, 2.9); }
+    else if (t < 0.68) { look.col = pick('loft'); look.fH = v.range(3.3, 3.7); look.bW = v.range(3.0, 3.9); }
+    else if (t < 0.88) { look.col = pick('tan'); look.fH = v.range(3.3, 3.8); look.bW = v.range(2.4, 3.2); }
+    else { look.col = pick('granite'); look.fH = v.range(3.6, 4.0); look.bW = v.range(2.6, 3.4); }
+  } else if (kind === 'deco') {
+    look.col = pick(v.chance(0.7) ? 'limestone' : 'granite'); look.fH = v.range(3.6, 4.0); look.bW = v.range(2.2, 2.8);
+  } else if (kind === 'modern') {
+    const t = v.range(0, 1);
+    look.col = pick(t < 0.5 ? 'precast' : 'paint');
+    look.bW = v.chance(0.3) ? v.range(1.7, 2.4) : v.range(3.2, 6.0);      // narrow bays read as vertical fins
+  } else {
+    const t = v.range(0, 1);
+    look.col = pick(t < 0.30 ? 'smoked' : t < 0.52 ? 'teal' : t < 0.74 ? 'bronze' : t < 0.90 ? 'silver' : 'smoked');
+    look.bW = v.chance(0.3) ? v.range(3.0, 4.6) : v.range(1.5, 3.0);
+  }
+  return look;
+}
+
 // The tower builder. box(o) and point(o) receive boxes and light points in the shape buildCity uses (see
 // boxDefaults/pointDefaults); rng feeds steam; towardLevel(x, z) -> [fx, fz] is the axis the signs face;
 // state.shaft (read live) marks a shaft standing on modelled floors: no screens or roof billboards.
-export function makeTowerBuilder({ rng, box, point, towardLevel = () => [0, 1], stats = { buildings: 0 }, state = { shaft: false }, crowns = false }) {
+export function makeTowerBuilder({ rng, box, point, towardLevel = () => [0, 1], stats = { buildings: 0 }, state = { shaft: false }, crowns = false, varied = false }) {
   // A plume of steam: a few soft sprites that rise, spread and fade (type 6 points).
   function steam(x, y, z, height, size, col) {
     const dx = rng.range(-0.25, 0.25), dz = rng.range(-0.25, 0.25), ph = rng();
@@ -434,7 +473,9 @@ export function makeTowerBuilder({ rng, box, point, towardLevel = () => [0, 1], 
     const w = x1 - x0, dp = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     if (w < 4 || dp < 4) return;
     stats.buildings++;
-    const { seed, kind, col, style, fH, bW, lit, shadowH } = towerLook(r, H, force);
+    const look0 = towerLook(r, H, force);
+    if (varied) variedLook(r.fork(`v${Math.round(x0)},${Math.round(z0)}`), look0, H);
+    const { seed, kind, col, style, fH, bW, lit, shadowH } = look0;
     const common = { col, style, seed, fH, bW, lit, shadowH };
     const gH = 4.6;
     let topY = H, tx = w, tz = dp, ox = cx, oz = cz;

@@ -58,7 +58,7 @@ export async function create(G) {
   city.boxes.forEach((b, i) => { b._d = out(b); b._i = i; });
   city.boxes.sort((a, b) => a._d - b._d || a._i - b._i);
   const n = city.boxes.length;
-  const facadeMat = makeFacadeMaterial(U, sceneFog);
+  const facadeMat = makeFacadeMaterial(U, sceneFog, false, { varied: !!G.level.towerRoofscape });
   const mesh = boxMesh(city.boxes.filter(b => !b.round && !b.towerProfile), { material: facadeMat });
   const upperWalls = city.boxes.filter(b => b.towerProfile);
   if (upperWalls.length) {
@@ -153,7 +153,7 @@ export function makeBackdropUniforms(G) {
   const U = {
     uFogCol: { value: new THREE.Color(0x6e6478) },
     uFog: { value: new THREE.Vector4(0.0042, 200, 760, 1.6) },
-    uSkyFade: { value: new THREE.Vector2(260, 1250) },
+    uSkyFade: { value: new THREE.Vector2(...(G.level.skyFade || [260, 1250])) },
     uSunDir: { value: new THREE.Vector3(...G.level.sun.dir).normalize() },
     uSunCol: { value: new THREE.Color(G.level.sun.color).multiplyScalar(G.level.sun.intensity / Math.PI) },
     uAmb: { value: new THREE.Color(0.035, 0.035, 0.045) },
