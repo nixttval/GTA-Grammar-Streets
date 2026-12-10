@@ -3673,9 +3673,9 @@ function tattersalls(L, byId) {
     }
     M.box(deco, Fq, U0, U1, 0, 0.27, Y(12.0), Y(12.5));                                              // reeded lintel band
     for (let k = 0; k < 14; k++) { const u = U0 + 0.5 + k * (U1 - U0 - 1.0) / 13; qq(flute, u - 0.04, u + 0.04, 12.05, 12.45, 0.28); }
-    // lettering "TATTERSALLS / CLVB" in dark blocks (letter-sized, centred on the front)
-    const word = (n, wd, y1, y2) => { const pitch = wd / n; for (let k = 0; k < n; k++) { const u = UC - wd / 2 + (k + 0.5) * pitch; qq(lett2, u - pitch * 0.32, u + pitch * 0.32, y1, y2, 0.17); qq(deco, u - pitch * 0.12, u + pitch * 0.12, y1 + (y2 - y1) * 0.3, y1 + (y2 - y1) * 0.62, 0.175); } };
-    word(11, 8.5, 13.6, 14.3); word(4, 3.5, 12.7, 13.4);
+    // lettering "TATTERSALLS / CLVB": two lines of block capitals built from thin flat strokes (dark purple), centred on the front
+    M.box(deco, Fq, 27.6, 37.8, 0, 0.5, Y(12.55), Y(14.6));                                          // a low-relief lettering plate over the pier tops so the letters stand clear of the reeded piers
+    letters(M, lett2, Fq, UC, 0.51, Y(13.65), 'TATTERSALLS', 0.2, 0.16, 0.22); letters(M, lett2, Fq, UC, 0.51, Y(12.7), 'CLVB', 0.2, 0.16, 0.3);
     M.box(deco, Fq, U0, U1, 0, 0.35, Y(15.0), Y(15.6));                                              // reeded cap
     for (let k = 0; k < 20; k++) { const u = U0 + 0.4 + k * (U1 - U0 - 0.8) / 19; qq(flute, u - 0.035, u + 0.035, 15.05, 15.55, 0.36); }
     M.box(deco, Fq, 30.3, 35.1, 0, 0.3, Y(15.6), Y(16.3)); M.box(decoD, Fq, UC - 0.3, UC + 0.3, 0.3, 0.4, Y(16.3), Y(16.9));   // stepped crest and shield
@@ -3684,6 +3684,302 @@ function tattersalls(L, byId) {
   const Fr = foF(w(0, 12), [-U[0], -U[1]]);
   for (let k = 0; k < 8; k++) { const uc = 1.8 + k * 3.2; M.arch(buff2, P3(Fr, uc, 0.02, Y(18.6)), Fr.u, Fr.v, 2.0, 1.9, 'flat', 0.02); M.arch(glT, P3(Fr, uc, 0.02, Y(18.7)), Fr.u, Fr.v, 1.7, 1.7, 'flat', 0.05); }
   return { key: 'tattersalls', name: 'Tattersalls Club (206 Edward / 215 Queen St)', ids, M };
+}
+
+// ---- L53 helpers ----------------------------------------------------------------------------------------------------------
+// 3x5 block-letter glyphs (rows top to bottom) for the lettering on frieze / plaque / sign bands
+const GLY = {
+  A: '010101111101101', B: '110101110101110', C: '011100100100011', E: '111100110100111', F: '111100110100100', H: '101101111101101', I: '111010010010111',
+  L: '100100100100111', N: '101111111101101', O: '111101101101111', P: '110101110100100', R: '110101110101101', S: '011100010001110', T: '111010010010010',
+  V: '101101101101010', 1: '010110010010111', 9: '111101111001111', 0: '111101101101111',
+};
+// text centred on u = uc of frame F, at plane offset v, base height y; cw x ch = one glyph cell (a glyph is 3 x 5 cells), gap between glyphs. Thin flat quads (runs of cells merged).
+function letters(M, key, F, uc, v, y, text, cw, ch, gap) {
+  const pitch = 3 * cw + gap, nv = [F.v[0], 0, F.v[1]];
+  let u = uc - (text.length * pitch - gap) / 2;
+  for (const c of text) {
+    const g = GLY[c];
+    if (g) for (let r = 0; r < 5; r++) {
+      let k = 0;
+      while (k < 3) {
+        if (g[r * 3 + k] !== '1') { k++; continue; }
+        let k2 = k; while (k2 < 3 && g[r * 3 + k2] === '1') k2++;
+        const ya = y + (4 - r) * ch, yb = ya + ch;
+        M.quad(key, P3(F, u + k * cw, v, ya), P3(F, u + k2 * cw, v, ya), P3(F, u + k2 * cw, v, yb), P3(F, u + k * cw, v, yb), nv);
+        k = k2;
+      }
+    }
+    u += pitch;
+  }
+}
+// a gable roof (ridge along F.u) that is solid from both sides: sloped tops, an offset underside, and barge boards on the rake. Returns the end triangles (as M.gable).
+function gabSolid(M, top, under, barge, F, u0, u1, v0, v1, ye, yr, ov = 0.3, th = 0.08) {
+  const vm = (v0 + v1) / 2, hw = (v1 - v0) / 2, k = (yr - ye) / hw, l = Math.hypot(1, k), drop = k * ov, ya = ye - drop, P = (u, v, y) => P3(F, u, v, y);
+  const e0 = [P(u0 - ov, v0 - ov, ya), P(u1 + ov, v0 - ov, ya)], e1 = [P(u0 - ov, v1 + ov, ya), P(u1 + ov, v1 + ov, ya)], r = [P(u0 - ov, vm, yr), P(u1 + ov, vm, yr)];
+  const n0 = [-F.v[0] * k / l, 1 / l, -F.v[1] * k / l], n1 = [F.v[0] * k / l, 1 / l, F.v[1] * k / l], dn = (n) => [-n[0], -n[1], -n[2]], dw = (p) => [p[0], p[1] - th, p[2]];
+  M.quad(top, e0[0], e0[1], r[1], r[0], n0); M.quad(top, e1[0], e1[1], r[1], r[0], n1);
+  M.quad(under, dw(e0[0]), dw(e0[1]), dw(r[1]), dw(r[0]), dn(n0)); M.quad(under, dw(e1[0]), dw(e1[1]), dw(r[1]), dw(r[0]), dn(n1));
+  if (barge) for (const e of [e0, e1]) { const nu = [F.u[0], 0, F.u[1]], dd = (p) => [p[0], p[1] - 0.32, p[2]]; M.quad(barge, e[1], r[1], dd(r[1]), dd(e[1]), nu); }
+  return [[P(u0, v0, ye), P(u0, v1, ye), P(u0, vm, yr)], [P(u1, v0, ye), P(u1, v1, ye), P(u1, vm, yr)]];
+}
+// a hipped roof solid from below: M.hip plus a flat soffit plate under the eave overhang
+function hipSolid(M, top, under, F, u0, u1, v0, v1, ye, yr, ov = 0.5) {
+  M.hip(top, F, u0, u1, v0, v1, ye, yr, ov);
+  const ys = ye - (yr - ye) * ov / ((v1 - v0) / 2) - 0.06;
+  M.quad(under, P3(F, u0 - ov, v0 - ov, ys), P3(F, u1 + ov, v0 - ov, ys), P3(F, u1 + ov, v1 + ov, ys), P3(F, u0 - ov, v1 + ov, ys), [0, -1, 0]);
+}
+// rows of window openings on a face of frame F (u positions us, sill heights ys): surround + glass; kind 'flat' | 'round'
+function winRows(M, F, us, ys, w, h, trimK, glK, kind = 'flat', v = 0.02) {
+  for (const y of ys) for (const u of us) { M.arch(trimK, P3(F, u, v, y - 0.1), F.u, F.v, w + 0.3, h + 0.2, kind, 0.01); M.arch(glK, P3(F, u, v, y), F.u, F.v, w, h, kind, 0.05); }
+}
+
+// ---- Naval Offices (1900-01, 3 Edward St; Arts & Crafts, two storeys, single-storey Tuscan portico). [S] Commons naval_2019_02 / _03 (front from Edward St looking NE; SE corner oblique):
+// hipped red roof on deep cream eaves with a square lantern cupola on the ridge, two stuccoed corner chimneys, dark red brick ground floor with cream banded piers, cream render upper floor
+// with brick strips, a four-pier portico (cartouche pediment with a blue medallion and 1900) over a dark arched door, the NAVAL OFFICES plaque under an arched hooded window at the NW end,
+// a square window at the SE end, and a low balustrade fence along the SE side. Ring 24317203 is a plain 13.8 x 14.1 rectangle: front edge 0 = Edward St (outward 229). Heights [I] +-1 m.
+function navalOffices(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#7a3b2e'), cream = KEYS.render('#e2cf9d'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.tile('#9c4a3a'), soffit = KEYS.render('#e0d2aa');
+  const dk = KEYS.dark, gl = KEYS.glass, copper = KEYS.copper('#5f9a8a'), louv = KEYS.timber('#3a2a20'), lett = KEYS.iron('#4a3a2c'), blue = KEYS.render('#2f5a9a');
+  for (const b of byId.get(24317203) || []) {
+    ids.add(b.id);
+    const R = b.ring; if (R.length !== 4) continue;
+    const U = norm2([R[1][0] - R[0][0], R[1][1] - R[0][1]]), F = frame(R[0], U), W = Math.hypot(R[1][0] - R[0][0], R[1][1] - R[0][1]), D = Math.hypot(R[3][0] - R[0][0], R[3][1] - R[0][1]);
+    const y0 = G(...F.w(W / 2, 0.8)) + 0.35, Y = (h) => y0 + h, base = Math.min(...R.map((q) => G(q[0], q[1]))) - 0.6, nvF = [F.v[0], 0, F.v[1]];
+    const qd = (key, u0, u1, ya, yb, v) => M.quad(key, P3(F, u0, v, Y(ya)), P3(F, u1, v, Y(ya)), P3(F, u1, v, Y(yb)), P3(F, u0, v, Y(yb)), nvF);
+    // walls: brick ground floor, cream upper floor, plinth and string course
+    M.box(brick, F, 0, W, -D, 0, base, Y(3.9), { top: false }); M.box(cream, F, 0, W, -D, 0, Y(3.9), Y(7.8), { top: false });
+    M.box(shade, F, -0.08, W + 0.08, -D - 0.08, 0.1, base, Y(0.55)); M.box(trim, F, -0.08, W + 0.08, -D - 0.08, 0.12, Y(3.8), Y(4.12));
+    // eaves slab (solid both ways) and the hipped roof
+    M.box(soffit, F, -0.75, W + 0.75, -D - 0.75, 0.75, Y(7.55), Y(7.82), { bottom: true });
+    hipSolid(M, roofK, soffit, F, 0, W, -D, 0, Y(7.82), Y(9.3), 0.75);
+    // cream banded corner piers on the ground floor and brick strips on the upper floor (front)
+    for (const [a, c] of [[0, 0.95], [W - 0.95, W]]) { M.box(trim, F, a, c, 0, 0.1, Y(0.55), Y(3.8), { top: false }); for (let k = 0; k < 4; k++) M.box(shade, F, a - 0.02, c + 0.02, 0, 0.14, Y(0.9 + k * 0.8), Y(1.0 + k * 0.8), { top: false }); }
+    for (const uu of [0.3, 1.9, 6.85, 8.7, 10.4, 11.7, W - 0.3]) M.box(brick, F, uu - 0.17, uu + 0.17, 0, 0.07, Y(4.12), Y(7.55), { top: false });
+    // NW wing: plaque band, NAVAL OFFICES, hooded arched paired window
+    M.box(trim, F, 0.95, 5.9, 0, 0.12, Y(0.55), Y(1.65)); letters(M, lett, F, 3.45, 0.13, Y(0.88), 'NAVAL OFFICES', 0.065, 0.05, 0.075);
+    M.arch(trim, P3(F, 3.45, 0, Y(1.75)), F.u, F.v, 3.5, 2.4, 'round', 0.04); M.arch(gl, P3(F, 3.45, 0, Y(1.82)), F.u, F.v, 3.0, 2.1, 'round', 0.09);
+    M.box(trim, F, 3.4, 3.5, 0.08, 0.14, Y(1.82), Y(3.4)); M.box(trim, F, 3.2, 3.7, 0.04, 0.2, Y(3.85), Y(4.0));
+    // SE wing: square window; upper floor windows
+    M.arch(trim, P3(F, 11.0, 0, Y(1.1)), F.u, F.v, 1.5, 2.55, 'flat', 0.03); M.arch(gl, P3(F, 11.0, 0, Y(1.2)), F.u, F.v, 1.15, 2.3, 'flat', 0.07);
+    winRows(M, F, [7.8], [Y(4.75)], 1.0, 1.4, trim, gl); winRows(M, F, [11.0], [Y(4.65)], 1.15, 2.2, trim, gl);
+    // portico: four banded piers (two front, two engaged), entablature, segmental cartouche pediment, medallion, 1900, dark arched door and ceiling
+    const uc = 0.565 * W, Fp = frame(F.w(uc, 0), F.u);
+    M.box(trim, F, uc - 1.9, uc + 1.9, 0, 1.55, base, Y(0.22));                                  // portico step / floor
+    for (const s of [-1, 1]) {
+      M.box(trim, Fp, s * 1.5 - 0.26, s * 1.5 + 0.26, 0.75, 1.27, Y(0.22), Y(3.6), { top: false }); M.box(trim, Fp, s * 1.5 - 0.26, s * 1.5 + 0.26, -0.05, 0.32, Y(0.22), Y(3.6), { top: false });
+      for (let k = 0; k < 4; k++) M.box(shade, Fp, s * 1.5 - 0.3, s * 1.5 + 0.3, 0.71, 1.31, Y(0.7 + k * 0.8), Y(0.8 + k * 0.8), { top: false });
+    }
+    M.box(trim, Fp, -2.0, 2.0, -0.05, 1.35, Y(3.6), Y(4.12));
+    M.quad(dk, P3(Fp, -1.24, 0.3, Y(3.58)), P3(Fp, 1.24, 0.3, Y(3.58)), P3(Fp, 1.24, 1.27, Y(3.58)), P3(Fp, -1.24, 1.27, Y(3.58)), [0, -1, 0]);
+    segPed(M, trim, Fp, 1.85, -0.05, 1.35, Y(4.12), 1.0, 8);
+    disc(M, blue, P3(Fp, 0, 1.36, Y(4.95)), F.u, F.v, 0.34, 0.02, 10); letters(M, lett, Fp, 0, 1.37, Y(4.2), '1900', 0.045, 0.04, 0.05);
+    M.arch(dk, P3(Fp, 0, 0.02, Y(0.22)), F.u, F.v, 1.7, 3.3, 'round', 0.05); M.arch(gl, P3(Fp, 0, 0.02, Y(0.4)), F.u, F.v, 1.1, 2.6, 'round', 0.09);
+    // lantern cupola on the ridge (brick base, louvres, copper cap, finial) and the two corner chimneys
+    const Fc = frame(F.w(W / 2, -D / 2), F.u);
+    M.box(brick, Fc, -0.85, 0.85, -0.85, 0.85, Y(8.9), Y(9.7), { top: false }); M.box(louv, Fc, -0.6, 0.6, -0.6, 0.6, Y(9.7), Y(10.5), { top: false });
+    M.box(copper, Fc, -0.8, 0.8, -0.8, 0.8, Y(10.5), Y(10.65), { bottom: true });
+    M.pyramid(copper, [Fc.w(-0.75, -0.75), Fc.w(0.75, -0.75), Fc.w(0.75, 0.75), Fc.w(-0.75, 0.75)], Y(10.65), Y(11.6)); M.cylinder(copper, ...Fc.w(0, 0), 0.04, 0.03, Y(11.6), Y(12.3), 5, true);
+    for (const uu of [1.4, W - 1.9]) {
+      const Fh = frame(F.w(uu, -1.6), F.u);
+      M.box(cream, Fh, 0, 0.95, 0, 0.95, Y(6.8), Y(10.2), { top: false }); M.box(brick, Fh, -0.03, 0.98, -0.03, 0.98, Y(9.0), Y(9.35), { top: false }); M.box(trim, Fh, -0.12, 1.07, -0.12, 1.07, Y(10.2), Y(10.5), { bottom: true });
+    }
+    // SE side wall (outward = U): brick ground floor with 4 openings, cream upper floor with 3 windows, low balustrade fence on a brick plinth
+    const Fe = foF(F.w(W, 0), U);
+    winRows(M, Fe, [2.2, 5.2, 8.3, 11.4], [Y(1.0)], 1.1, 2.3, trim, gl, 'flat'); winRows(M, Fe, [3.2, 7.0, 10.8], [Y(4.6)], 1.1, 2.0, trim, gl);
+    { const gy = G(...Fe.w(D / 2, 1.8)) + 0.05; M.box(brick, Fe, 0, D, 1.7, 1.9, gy - 0.5, gy + 0.4); balus(M, trim, Fe, 0.1, D - 0.1, 1.8, gy + 0.4, 0.75, 0.28, 0.07); }
+    // NW side and NE rear (plain rendered walls, regular windows)
+    const Fw = foF(F.w(0, 0), [-U[0], -U[1]]), Fr = foF(F.w(W, -D), [-F.v[0], -F.v[1]]);
+    winRows(M, Fw, [-3.0, -7.2, -11.4], [Y(1.0)], 1.0, 2.1, trim, gl); winRows(M, Fw, [-3.0, -7.2, -11.4], [Y(4.7)], 1.0, 2.0, trim, gl);
+    winRows(M, Fr, [2.3, 6.9, 11.5], [Y(1.0), Y(4.7)], 1.0, 2.0, trim, gl);
+  }
+  return { key: 'naval_offices', name: 'Naval Offices (3 Edward St)', ids, M };
+}
+
+// ---- Spencers Building (F.D.G. Stanley 1889-90, 43-51 Edward St; four storeys, two identical halves). [S] Commons spencers_51 (frontal low-angle from Edward St looking NE): six bays, 3 per half,
+// a central rusticated pier and banded end piers, arched ground openings over a dark maroon plinth, arched windows on floors 1 and 2 (a triangular pediment over the middle window of each half on
+// floor 1), rectangular windows on floor 3 under the parapet, string courses with maroon corbels, two pedimented caps. [I] Merged footprint 18.1 x 21 of lots 49748199 (NW half) + 49748198 (SE
+// half); front outward 228 (Edward St); NW side free, SE side a party wall with R Martin & Co. Heights [I] from the foreshortened photo: ground 4.6, floors 4.0 / 3.7 / 3.3, parapet to 16.5.
+function spencers(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const cream = KEYS.render('#ece6d6'), shade = KEYS.render('#d4cdb8'), mar = KEYS.render('#7a2a2a'), dk = KEYS.dark, gl = KEYS.glass, roofK = KEYS.slate('#9a9894');
+  const A = (byId.get(49748199) || [])[0], Bb = (byId.get(49748198) || [])[0];
+  for (const b of [...(byId.get(49748199) || []), ...(byId.get(49748198) || [])]) ids.add(b.id);
+  if (!A || !Bb || A.ring.length !== 4 || Bb.ring.length !== 4) return { key: 'spencers_building', name: 'Spencers Building', ids, M };
+  const U = norm2([A.ring[1][0] - A.ring[0][0], A.ring[1][1] - A.ring[0][1]]), F = frame(A.ring[0], U);
+  const W = Math.hypot(A.ring[1][0] - A.ring[0][0], A.ring[1][1] - A.ring[0][1]) + Math.hypot(Bb.ring[1][0] - Bb.ring[0][0], Bb.ring[1][1] - Bb.ring[0][1]), D = 21.0;
+  const y0 = G(...F.w(W / 2, 0.8)) + 0.3, Y = (h) => y0 + h, base = Math.min(...[...A.ring, ...Bb.ring].map((q) => G(q[0], q[1]))) - 0.6, nvF = [F.v[0], 0, F.v[1]];
+  const qd = (key, u0, u1, ya, yb, v) => M.quad(key, P3(F, u0, v, Y(ya)), P3(F, u1, v, Y(ya)), P3(F, u1, v, Y(yb)), P3(F, u0, v, Y(yb)), nvF);
+  const YF = [4.6, 8.6, 12.3, 15.6];
+  M.box(cream, F, 0, W, -D, 0, base, Y(15.6), { top: false });
+  M.quad(roofK, P3(F, 0, 0, Y(15.6)), P3(F, W, 0, Y(15.6)), P3(F, W, -D, Y(15.6)), P3(F, 0, -D, Y(15.6)), [0, 1, 0]);
+  M.box(cream, F, 0, W, -0.38, 0.06, Y(15.6), Y(16.5)); M.box(cream, F, 0, W, -D, -D + 0.35, Y(15.6), Y(16.4)); M.box(cream, F, 0, 0.35, -D, 0, Y(15.6), Y(16.4)); M.box(cream, F, W - 0.35, W, -D, 0, Y(15.6), Y(16.4));
+  M.box(shade, F, -0.08, W + 0.08, -D - 0.08, 0.06, base, Y(0.9));
+  M.box(mar, F, -0.1, W + 0.1, -0.05, 0.1, base, Y(0.95), { top: true });
+  const hp = W / 2, cp = 0.5, ep = 0.95, bays = [];
+  for (const [a, c] of [[ep, hp - cp], [hp + cp, W - ep]]) for (let k = 0; k < 3; k++) bays.push([a + (c - a) * (k + 0.5) / 3, (c - a) / 3]);
+  // piers: banded rustication, corbelled maroon caps
+  for (const [a, c] of [[0, ep], [hp - cp, hp + cp], [W - ep, W]]) {
+    M.box(cream, F, a, c, 0, 0.14, Y(0.95), Y(15.2), { top: false });
+    for (let y = 1.4; y < 15; y += 0.85) qd(shade, a + 0.03, c - 0.03, y, y + 0.1, 0.145);
+    for (const yc of YF.slice(0, 3)) M.box(mar, F, a + 0.1, c - 0.1, 0, 0.3, Y(yc - 0.45), Y(yc), { top: false });
+  }
+  for (const yc of YF.slice(0, 3)) M.box(cream, F, -0.1, W + 0.1, -0.1, 0.26, Y(yc), Y(yc + 0.3));
+  M.box(cream, F, -0.1, W + 0.1, -0.1, 0.4, Y(15.2), Y(15.7)); for (const [c] of bays) M.box(mar, F, c - 0.14, c + 0.14, 0, 0.2, Y(14.72), Y(15.2), { top: false });
+  bays.forEach(([c, p], i) => {
+    const mid = i % 3 === 1, ww = Math.min(1.4, p * 0.58), at = (y) => P3(F, c, 0.02, Y(y));
+    // ground: arched shopfront opening (glazed fanlight over a dark shopfront)
+    M.arch(shade, P3(F, c, 0.02, Y(0.9)), F.u, F.v, p * 0.82, 3.55, 'round', 0.02); M.arch(gl, P3(F, c, 0.02, Y(1.0)), F.u, F.v, p * 0.72, 3.3, 'round', 0.07); M.arch(dk, P3(F, c, 0.02, Y(1.0)), F.u, F.v, p * 0.72, 2.2, 'flat', 0.1);
+    // floors 1-2 arched, floor 3 rectangular
+    for (const [yb, h, kind] of [[YF[0] + 0.85, 2.6, 'round'], [YF[1] + 0.8, 2.4, 'round'], [YF[2] + 0.75, 1.9, 'flat']]) { M.arch(cream, at(yb - 0.12), F.u, F.v, ww + 0.34, h + 0.26, kind, 0.015); M.arch(gl, at(yb), F.u, F.v, ww, h, kind, 0.06); }
+    if (mid) triPed(M, cream, F, c - 1.05, c + 1.05, -0.1, 0.24, Y(YF[0] + 3.6), 0.62);
+  });
+  for (const hc of [bays[1][0], bays[4][0]]) triPed(M, cream, F, hc - 1.8, hc + 1.8, -0.38, 0.06, Y(16.5), 1.3);
+  // NW side (free), NE rear: windows in rows; SE is a party wall (plain)
+  const Fw = foF(F.w(0, 0), [-U[0], -U[1]]), Fr = foF(F.w(W, -D), [-F.v[0], -F.v[1]]);
+  winRows(M, Fw, [-2.6, -7.2, -11.8, -16.4], [Y(1.2), Y(5.6), Y(9.2), Y(12.6)], 1.2, 2.2, shade, gl);
+  winRows(M, Fr, [2.0, 5.6, 9.2, 12.8, 16.2], [Y(1.2), Y(5.6), Y(9.2), Y(12.6)], 1.2, 2.2, shade, gl);
+  return { key: 'spencers_building', name: 'Spencers Building (43-51 Edward St)', ids, M };
+}
+
+// ---- Metro Arts (1890, 109-117 Edward St; five storeys, five bays, pilasters, dentil cornice). [S] Commons metroarts (frontal low-angle from Edward St looking NE): A-B-A-B-A bays (A narrow, two
+// windows per storey; B wide, three), bandless pilaster strips, triangular pediments over the A-bay ground entries and over the A-bay windows of the second upper floor, a heavy dark-brown dentil cornice
+// under a flat parapet. [I] bay widths 4.0 / 5.7 from the 23.4 m front, storeys 4.5 + 4 x 3.9, total 21.2 m (the map's 25.2 m is a 6-level guess). Front = ring edge 0 (outward 229, Edward St);
+// the SE side is a party wall with Youngs Building, the rest plain buff render with regular windows.
+function metroArts(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const cream = KEYS.render('#d9c9a0'), cream2 = KEYS.render('#eee2bc'), brown = KEYS.render('#6f4a3a'), gl = KEYS.glass, dk = KEYS.dark, roofK = KEYS.slate('#8f969a');
+  for (const b of byId.get(49748194) || []) {
+    ids.add(b.id);
+    const R = b.ring; if (R.length !== 8) continue;
+    const U = norm2([R[1][0] - R[0][0], R[1][1] - R[0][1]]), F = frame(R[0], U), W = Math.hypot(R[1][0] - R[0][0], R[1][1] - R[0][1]), H = 21.2;
+    const y0 = G(...F.w(W / 2, 0.8)) + 0.3, Y = (h) => y0 + h, base = Math.min(...R.map((q) => G(q[0], q[1]))) - 0.6, nvF = [F.v[0], 0, F.v[1]];
+    const qd = (key, u0, u1, ya, yb, v) => M.quad(key, P3(F, u0, v, Y(ya)), P3(F, u1, v, Y(ya)), P3(F, u1, v, Y(yb)), P3(F, u0, v, Y(yb)), nvF);
+    M.wallRing(cream, R, (x, z) => G(x, z) - 0.6, Y(H)); M.cap(roofK, R, Y(H));
+    windows(M, R, { y0: Y(4.5), fh: 3.9, storeys: 4, glass: gl, surround: cream2, kind: 'flat', w: 1.1, h: 2.0, sill: 0.8, bay: 3.2, minEdge: 3, skip: (e) => e.a === R[0] || e.a === R[1] || e.a === R[2] || e.a === R[7] });
+    // front: ground band, bays, pilasters, cornice
+    const widths = [4.0, 5.7, 4.0, 5.7, 4.0], bay = []; let u = 0; for (let i = 0; i < 5; i++) { bay.push([u + widths[i] / 2, widths[i], i % 2 === 0]); u += widths[i]; }
+    M.box(brown, F, -0.05, W + 0.05, -0.05, 0.3, Y(4.3), Y(4.6)); M.box(cream2, F, -0.05, W + 0.05, 0, 0.1, base, Y(0.6));
+    for (const [c, w, isA] of bay) {
+      if (isA) {
+        // entry recess (dark) with a lit door panel, pediment hood
+        M.arch(brown, P3(F, c, 0, Y(0.55)), F.u, F.v, 2.3, 3.45, 'flat', 0.03); M.arch(dk, P3(F, c, 0, Y(0.6)), F.u, F.v, 1.9, 3.3, 'flat', 0.07); M.arch(gl, P3(F, c, 0, Y(0.65)), F.u, F.v, 1.0, 2.5, 'flat', 0.1);
+        triPed(M, brown, F, c - 1.3, c + 1.3, -0.1, 0.35, Y(3.95), 0.62);
+      } else for (const s of [-1.75, 0, 1.75]) { M.arch(brown, P3(F, c + s, 0, Y(0.85)), F.u, F.v, 1.35, 2.7, 'flat', 0.025); M.arch(gl, P3(F, c + s, 0, Y(0.95)), F.u, F.v, 1.1, 2.5, 'flat', 0.06); }
+      const wins = isA ? [-0.95, 0.95] : [-1.75, 0, 1.75], ww = isA ? 1.1 : 1.05;
+      for (let f = 0; f < 4; f++) {
+        const yb = Y(4.5 + f * 3.9 + 0.9);
+        for (const s of wins) { M.arch(brown, P3(F, c + s, 0, yb - 0.1), F.u, F.v, ww + 0.28, 2.3, 'flat', 0.025); M.arch(gl, P3(F, c + s, 0, yb), F.u, F.v, ww, 2.1, 'flat', 0.06); glBars(M, brown, P3(F, c + s, 0, yb), F.u, F.v, ww, 2.1, 1, 2, 0.085, 0.05); }
+      }
+      if (isA) triPed(M, brown, F, c - 1.3, c + 1.3, -0.1, 0.35, Y(11.65), 0.7);
+      if (isA) M.box(cream2, F, c - 1.45, c + 1.45, -0.1, 0.35, Y(H), Y(H + 0.55));
+      for (const s of isA ? [0] : [-0.875, 0.875]) M.box(cream2, F, c + s - 0.15, c + s + 0.15, 0, 0.12, Y(4.6), Y(19.5), { top: false });
+    }
+    for (const bu of [0, 4.0, 9.7, 13.7, 19.4, W]) { const a = Math.max(0, bu - 0.28), c2 = Math.min(W, bu + 0.28); M.box(cream2, F, a, c2, 0, 0.14, Y(4.6), Y(19.7), { top: false }); }
+    // heavy brown dentil cornice and flat parapet
+    M.box(brown, F, -0.1, W + 0.1, -0.1, 0.62, Y(19.9), Y(20.4)); M.box(brown, F, -0.1, W + 0.1, -0.1, 0.4, Y(20.4), Y(H));
+    for (let k = 0; k < Math.floor(W / 0.5); k++) M.box(brown, F, 0.12 + k * 0.5, 0.12 + k * 0.5 + 0.26, 0, 0.32, Y(19.5), Y(19.9), { top: false });
+  }
+  return { key: 'metro_arts', name: 'Metro Arts (109-117 Edward St)', ids, M };
+}
+
+// ---- The Port Office (Stanley 1879-80, built by John Petrie; 39 Edward St; two storeys, three gabled bays joined by two-level verandahs). [S] QHR/Wikipedia + Commons portoffice_2019 / po_2010 / po_1889:
+// the central bay (9.7 m wide) has a four-column porch with rusticated end piers, "THE PORT OFFICE" in the frieze, three dark arched openings behind (central door), steps, a pale balustraded balcony
+// and a tall pedimented gable with an oculus and three round-headed windows; the two wing bays (7 m, project 1.4 m) are gabled with oculi; slim round ground-floor columns, round-arch infill and dark open loggias
+// (ground and upper, cast-iron balustrade) join them; the NW end wall has arched louvred windows on both floors under a hipped roof with big chimneys. Frame: O = ring corner 0, u along Edward St at bearing 140
+// (NW to SE), +v outward (SW, Edward St); the front faces outward 230 [S+M: the photos show the porch with Stamford Plaza behind, camera facing NE]. Heights [I] from the 4.2 m columns in portoffice_2019:
+// colonnade 4.9, eave 8.5, wing gable apex 10.2, central apex 11.2, chimneys ~12. Footprint is the map ring with the porch/verandah projections (which are not in OSM) added in front.
+function portOffice(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const rend = KEYS.render('#e4c390'), shade = KEYS.render('#c9a46a'), colK = KEYS.render('#dcb982'), barge = KEYS.timber('#6b2b2b'), soffG = KEYS.timber('#7fae8a'), iron = KEYS.iron('#3d6b4f'), roofK = KEYS.iron('#7e8c7c');
+  const dk = KEYS.dark, gl = KEYS.glass, ceil = KEYS.timber('#2a2018'), louv = KEYS.timber('#44503c'), brickK = KEYS.brick('#9a5640'), lett = KEYS.iron('#5a3a2a'), pale = KEYS.render('#eadcb8');
+  for (const b of byId.get(48850870) || []) {
+    ids.add(b.id);
+    const R = b.ring; if (R.length !== 26) continue;
+    const ub = 140 * Math.PI / 180, U = [Math.sin(ub), -Math.cos(ub)], F = frame(R[0], U), W = 57.3;
+    const y0 = G(...F.w(29, 2.5)) + 0.4, Y = (h) => y0 + h, base = Math.min(...R.map((q) => G(q[0], q[1]))) - 0.6, YE = 8.5;
+    const uv = [[0, -0.3], [2.9, -0.3], [2.9, 1.4], [9.8, 1.4], [9.8, -0.55], [48.1, -0.55], [48.1, 1.15], [55.2, 1.15], [55.2, -0.3], [57.3, -0.3], [57.3, -12.1], [48.5, -12.1], [48.5, -14.4], [33.9, -14.3], [33.9, -12.6], [24.6, -12.5], [24.6, -13.9], [8.5, -13.8], [8.5, -11.2], [2.4, -11.2], [2.4, -9.9], [0, -9.9]];
+    const Rm = uv.map(([u, v]) => F.w(u, v));
+    M.wallRing(rend, Rm, (x, z) => G(x, z) - 0.6, Y(YE));
+    M.box(shade, F, -0.1, W + 0.1, -0.7, 0.0, base, Y(0.5), { top: false });   // low plinth (on the recessed run)
+    // ---- hipped main roof and the two small rear hips, solid from below; ridge cresting; chimneys
+    hipSolid(M, roofK, soffG, F, 0, W, -11.6, -0.55, Y(YE), Y(10.3), 0.5);
+    hipSolid(M, roofK, soffG, F, 8.5, 24.6, -13.9, -9.0, Y(YE), Y(9.6), 0.35); hipSolid(M, roofK, soffG, F, 33.9, 48.5, -14.4, -9.0, Y(YE), Y(9.6), 0.35);
+    M.box(iron, F, 5.5, 51.8, -6.15, -6.05, Y(10.3), Y(10.85), { top: false });
+    for (const [cu, cv, cw, cd] of [[13.5, -7.5, 1.0, 0.8], [29.0, -8.6, 1.1, 0.8], [43.5, -7.2, 1.0, 0.8], [3.2, -5.0, 1.0, 1.4], [54.0, -6.0, 1.0, 1.4]]) {
+      M.box(brickK, F, cu - cw / 2, cu + cw / 2, cv - cd / 2, cv + cd / 2, Y(8.6), Y(11.6), { top: false }); M.box(colK, F, cu - cw / 2 - 0.1, cu + cw / 2 + 0.1, cv - cd / 2 - 0.1, cv + cd / 2 + 0.1, Y(11.6), Y(12.0), { bottom: true });
+      M.box(colK, F, cu - cw / 2 - 0.05, cu + cw / 2 + 0.05, cv - cd / 2 - 0.05, cv + cd / 2 + 0.05, Y(10.2), Y(10.35), { top: false });
+    }
+    // ---- gabled bays: ridge runs along v. Fg: u' = v (outward), v' = -u
+    const Fg = frame(F.w(0, 0), F.v), nOut = [F.v[0], 0, F.v[1]];
+    const gable = (ua, ub2, vf, yr, ov) => {
+      const tris = gabSolid(M, roofK, soffG, barge, Fg, -6.5, vf, -ub2, -ua, Y(YE), Y(yr), ov);
+      M.tri(rend, ...tris[1], nOut);
+    };
+    gable(2.9, 9.8, 1.4, 10.2, 0.4); gable(48.1, 55.2, 1.15, 10.2, 0.4); gable(24.2, 33.9, -0.55, 11.2, 0.4);
+    // ---- wing bays: stringcourse, round-arched windows both floors, oculus, keyed corner pilasters
+    for (const [ua, ub2, vf] of [[2.9, 9.8, 1.4], [48.1, 55.2, 1.15]]) {
+      const uc = (ua + ub2) / 2;
+      for (const uu of [ua, ub2 - 0.4]) M.box(colK, F, uu, uu + 0.4, vf - 0.4, vf + 0.1, base, Y(YE), { top: false });
+      M.box(colK, F, ua - 0.05, ub2 + 0.05, vf - 0.3, vf + 0.14, Y(4.6), Y(4.9));
+      for (const s of [-1.55, 1.55]) {
+        M.arch(colK, P3(F, uc + s, vf, Y(0.55)), F.u, F.v, 1.7, 3.6, 'round', 0.02); M.arch(dk, P3(F, uc + s, vf, Y(0.6)), F.u, F.v, 1.35, 3.3, 'round', 0.06); M.arch(gl, P3(F, uc + s, vf, Y(0.9)), F.u, F.v, 1.0, 2.9, 'round', 0.09);
+        M.arch(colK, P3(F, uc + s, vf, Y(5.35)), F.u, F.v, 1.5, 2.85, 'round', 0.02); M.arch(gl, P3(F, uc + s, vf, Y(5.45)), F.u, F.v, 1.15, 2.5, 'round', 0.06);
+      }
+      disc(M, colK, P3(F, uc, vf, Y(9.35)), F.u, F.v, 0.55, 0.02, 12); disc(M, dk, P3(F, uc, vf, Y(9.35)), F.u, F.v, 0.4, 0.05, 12);
+    }
+    // ---- central bay: rusticated end piers, four round columns, entablature + THE PORT OFFICE, dark arched openings and ceiling, steps, balcony, three windows, oculus
+    const uC = 29.05;
+    M.box(colK, F, 24.2, 33.9, -0.55, 2.0, base, Y(0.2));
+    for (const [a, c] of [[24.2, 25.15], [32.95, 33.9]]) { M.box(colK, F, a, c, -0.55, 2.0, Y(0.2), Y(4.0), { top: false }); for (let k = 0; k < 5; k++) M.box(shade, F, a - 0.02, c + 0.02, -0.55, 2.02, Y(0.7 + k * 0.7), Y(0.8 + k * 0.7), { top: false }); }
+    for (const cu of [25.5, 27.8, 30.3, 32.7]) {
+      const [cx, cz] = F.w(cu, 1.55);
+      M.cylinder(colK, cx, cz, 0.4, 0.38, Y(0.2), Y(0.55), 10, false); M.cylinder(colK, cx, cz, 0.3, 0.29, Y(0.55), Y(3.7), 10, false); M.cylinder(colK, cx, cz, 0.38, 0.4, Y(3.7), Y(4.0), 10, false);
+    }
+    for (const [d, y] of [[0.0, -0.2], [0.6, -0.4]]) M.box(colK, F, 25.6, 32.5, 2.0 + d, 2.6 + d, base, Y(y));
+    M.quad(ceil, P3(F, 25.15, -0.55, Y(3.98)), P3(F, 32.95, -0.55, Y(3.98)), P3(F, 32.95, 2.0, Y(3.98)), P3(F, 25.15, 2.0, Y(3.98)), [0, -1, 0]);
+    for (const [s, w, h] of [[0, 2.0, 3.4], [-2.7, 1.5, 3.1], [2.7, 1.5, 3.1]]) {
+      M.arch(shade, P3(F, uC + s, -0.55, Y(0.2)), F.u, F.v, w + 0.4, h + 0.3, 'round', 0.02); M.arch(dk, P3(F, uC + s, -0.55, Y(0.2)), F.u, F.v, w, h, 'round', 0.05);
+      if (s !== 0) M.arch(gl, P3(F, uC + s, -0.55, Y(0.6)), F.u, F.v, w - 0.5, h - 0.7, 'round', 0.08); else M.arch(gl, P3(F, uC, -0.55, Y(0.9)), F.u, F.v, 1.1, 2.0, 'round', 0.08);
+    }
+    M.box(colK, F, 24.2, 33.9, -0.55, 2.05, Y(4.0), Y(4.9)); letters(M, lett, F, uC, 2.06, Y(4.28), 'THE PORT OFFICE', 0.085, 0.085, 0.1);
+    M.box(colK, F, 23.95, 34.15, -0.55, 2.25, Y(4.9), Y(5.2), { bottom: true });
+    balus(M, pale, F, 24.3, 33.8, 2.05, Y(5.2), 1.0, 0.28, 0.07); M.box(pale, F, 24.2, 24.4, -0.55, 2.2, Y(5.2), Y(6.0)); M.box(pale, F, 33.7, 33.9, -0.55, 2.2, Y(5.2), Y(6.0));
+    M.box(colK, F, 24.3, 33.8, -0.7, -0.43, Y(5.55), Y(5.8));
+    for (const s of [-2.9, 0, 2.9]) { M.arch(colK, P3(F, uC + s, -0.55, Y(5.8)), F.u, F.v, 1.6, 2.7, 'round', 0.02); M.arch(gl, P3(F, uC + s, -0.55, Y(5.9)), F.u, F.v, 1.15, 2.3, 'round', 0.07); }
+    disc(M, colK, P3(F, uC, -0.55, Y(9.9)), F.u, F.v, 0.7, 0.02, 12); disc(M, dk, P3(F, uC, -0.55, Y(9.9)), F.u, F.v, 0.5, 0.05, 12);
+    // ---- two-level verandahs (u 9.8-24.2 and 33.9-48.1): ground columns on plinths with round-arch infill over a dark loggia, deck, thin upper posts, iron balustrade, low roof
+    for (const [a, c] of [[9.8, 24.2], [33.9, 48.1]]) {
+      const n = Math.round((c - a) / 3.6), p = (c - a) / n;
+      M.box(shade, F, a, c, -0.55, 1.4, Y(4.6), Y(4.9));
+      M.quad(ceil, P3(F, a, -0.55, Y(4.58)), P3(F, c, -0.55, Y(4.58)), P3(F, c, 1.4, Y(4.58)), P3(F, a, 1.4, Y(4.58)), [0, -1, 0]);
+      for (let k = 0; k < n; k++) {
+        const ua = a + k * p, ub2 = ua + p, cc = (ua + ub2) / 2;
+        archSpan(M, rend, ceil, F, ua + 0.17, ub2 - 0.17, 1.2, Y(4.6 - (p - 0.34) / 2), Y(4.6), 1.75, 5);
+        M.arch(shade, P3(F, cc, -0.55, Y(0.3)), F.u, F.v, 2.4, 3.8, 'round', 0.02); M.arch(dk, P3(F, cc, -0.55, Y(0.3)), F.u, F.v, 2.0, 3.6, 'round', 0.05);
+        if (k % 2 === 0) M.arch(gl, P3(F, cc, -0.55, Y(0.7)), F.u, F.v, 1.2, 2.6, 'round', 0.08);
+        M.arch(shade, P3(F, cc, -0.55, Y(5.35)), F.u, F.v, 2.3, 3.0, 'round', 0.02); M.arch(dk, P3(F, cc, -0.55, Y(5.35)), F.u, F.v, 1.9, 2.8, 'round', 0.05);
+        if (k % 2 === 1) M.arch(gl, P3(F, cc, -0.55, Y(5.7)), F.u, F.v, 1.1, 2.0, 'round', 0.08);
+      }
+      for (let k = 1; k < n; k++) {
+        const uu = a + k * p, [cx, cz] = F.w(uu, 1.2);
+        M.box(shade, F, uu - 0.3, uu + 0.3, 0.9, 1.5, Y(0.0), Y(0.6)); M.cylinder(colK, cx, cz, 0.17, 0.16, Y(0.6), Y(4.6), 8, false);
+        M.box(iron, F, uu - 0.045, uu + 0.045, 1.255, 1.345, Y(4.9), Y(8.15), { top: false });
+      }
+      for (const uu of [a, c]) M.box(iron, F, uu - 0.045 - (uu === c ? 0.1 : -0.1), uu + 0.045 - (uu === c ? 0.1 : -0.1), 1.255, 1.345, Y(4.9), Y(8.15), { top: false });
+      balus(M, iron, F, a + 0.15, c - 0.15, 1.3, Y(4.9), 0.95, 0.2, 0.03);
+      const sl = 0.35 / 2.1, nTop = [F.v[0] * sl, 1, F.v[1] * sl], nBot = [-nTop[0], -1, -nTop[2]];
+      M.quad(roofK, P3(F, a, 1.6, Y(8.15)), P3(F, c, 1.6, Y(8.15)), P3(F, c, -0.55, Y(8.5)), P3(F, a, -0.55, Y(8.5)), nTop);
+      M.quad(ceil, P3(F, a, 1.6, Y(8.07)), P3(F, c, 1.6, Y(8.07)), P3(F, c, -0.55, Y(8.42)), P3(F, a, -0.55, Y(8.42)), nBot);
+      M.box(barge, F, a, c, 1.55, 1.62, Y(8.0), Y(8.2), { top: false });
+    }
+    // ---- NW end wall (outward 320): arched louvred windows on both floors; SE end and rear: plain windows
+    const Fw = foF(F.w(0, 0), [-U[0], -U[1]]), Fs = foF(F.w(W, 0), U);
+    winRows(M, Fw, [-1.8, -4.3, -6.8, -9.1], [Y(0.9), Y(5.3)], 1.1, 2.9, colK, louv, 'round');
+    winRows(M, Fs, [2.6, 5.8, 9.0], [Y(0.9), Y(5.3)], 1.1, 2.7, colK, gl, 'round');
+    windows(M, Rm, { y0: Y(0), fh: 4.6, storeys: 2, glass: gl, surround: colK, kind: 'round', w: 1.1, h: 2.4, sill: 1.0, bay: 3.6, minEdge: 2.5, skip: (e) => e.n[0] * F.v[0] + e.n[1] * F.v[1] > -0.9 });
+  }
+  return { key: 'port_office', name: 'The Port Office (39 Edward St)', ids, M };
 }
 
 // ---- night glow: a realistic subset of heritage windows lit (plain arrays in site.glow = { pos, col }, NOT in M.out so the
@@ -3700,6 +3996,7 @@ const GLOW_PROFILE = {
   masonic_temple: ['church', 0.5], st_johns: ['church', 0.65], albert_st_uniting: ['church', 0.65], baptist_city_tabernacle: ['church', 0.6],
   qld_club: ['office', 0.25], mansions: ['office', 0.42], nab_queen: ['office', 0.3],
   naldham_house: ['office', 0.4], mineral_house: ['office', 0.3], tattersalls: ['office', 0.3],
+  port_office: ['office', 0.35], metro_arts: ['office', 0.4], naval_offices: ['office', 0.4], spencers_building: ['office', 0.35],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -3770,7 +4067,7 @@ function floodPass(s) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
