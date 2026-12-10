@@ -2927,7 +2927,7 @@ function stAndrews(L, byId) {
 // ---- Masonic Temple (Atkinson, Powell & Conrad 1930; QHR 600074): Yangan sandstone, six fluted giant Corinthian columns
 // across the Ann St front on a granite base, deep modillion cornice and cresting parapet; plain flanks, flat roof (27 m [S: OSM tag])
 function masonicTemple(L, byId) {
-  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#dcc08e'), dress = KEYS.stone('#e2cc9c'), gran = KEYS.granite('#8a8782'), roofK = KEYS.iron('#5c5f62'), dk = KEYS.dark, gl = KEYS.glass, bronze = KEYS.iron('#6b5430');
+  const M = meshSet(), ids = new Set(), sand = KEYS.stone('#d2b07c'), dress = KEYS.stone('#dcc392'), gran = KEYS.granite('#8a8782'), roofK = KEYS.iron('#5c5f62'), dk = KEYS.dark, gl = KEYS.glass, bronze = KEYS.iron('#6b5430');
   for (const b of byId.get(49233019) || []) {
     ids.add(b.id);
     const R = b.ring, base = b.base, front = ringEdge(R, 7), E = edgesOf(R), FW = 11.9, fm = [(front.a[0] + front.b[0]) / 2, (front.a[1] + front.b[1]) / 2], y0 = floorAt(b, L.terrainY(fm[0], fm[1]));
@@ -2940,9 +2940,9 @@ function masonicTemple(L, byId) {
     M.box(gran, F, -0.3, 2.6, -FW, FW, base, y0 + 0.6);
     M.quad(sand, wpt(F, 2.6, -FW, y0 + 0.6), wpt(F, 2.6, FW, y0 + 0.6), wpt(F, 2.6, FW, y0 + 19.0), wpt(F, 2.6, -FW, y0 + 19.0), n);
     for (const sg of [-1, 1]) M.box(sand, F, 0, 2.6, sg > 0 ? 10.95 : -FW, sg > 0 ? FW : -10.95, y0 + 0.6, y0 + 19.0, { top: false });
-    M.box(sand, F, -0.1, 2.6, -FW, FW, y0 + 19.0, y0 + 22.4);
+    M.box(sand, F, -0.1, 2.6, -FW, FW, y0 + 19.0, y0 + 22.4, { bottom: true });
     M.box(dress, F, -0.1, 2.6, -FW, FW, y0 + 19.0, y0 + 19.3); M.box(dress, F, -0.14, 2.6, -FW, FW, y0 + 21.0, y0 + 21.25);
-    M.box(dress, F, -1.0, 2.6, -FW - 0.05, FW + 0.05, y0 + 22.4, y0 + 24.4);
+    M.box(dress, F, -1.0, 2.6, -FW - 0.05, FW + 0.05, y0 + 22.4, y0 + 24.4, { bottom: true });
     for (let v = -FW + 0.4; v <= FW - 0.3; v += 0.8) M.box(dress, F, -1.0, -0.8, v - 0.12, v + 0.12, y0 + 22.0, y0 + 22.4);   // modillions
     M.box(sand, F, -0.3, 1.2, -FW, FW, y0 + 24.4, y0 + 27.0);
     M.box(dress, F, -0.4, 1.3, -FW, FW, y0 + 26.7, y0 + 27.0);
