@@ -2968,10 +2968,176 @@ function masonicTemple(L, byId) {
   return { key: 'masonic_temple', name: 'Masonic Temple (Ann St)', ids, M };
 }
 
+// ---- L44: three more landmarks the generic builders drew: Former Queensland National Bank (308 Queen St), Riverside Centre
+// (123 Eagle St, add-on) and the Baptist City Tabernacle (163 Wickham Tce). Edge tables, heights and colours: L44a research
+// ([S] Wikipedia/QHR text or map data, [P] read from a Commons photo +-2 m, [I] inferred).
+
+// ---- Former Queensland National Bank (F.D.G. Stanley 1881-85, QHR 600153): three storeys, rusticated sandstone ground storey,
+// giant Corinthian order of Oamaru limestone from the first-floor balcony. Ring edges 3..7 = QUEEN ST front (bearing 139; centre
+// porch e5 projects 2 m, door at its middle), edge 8 = CREEK ST (bearing 47; recessed colonnade between end pylons); the rest are
+// party walls. [P] heights: ground storey 7.0, giant order 8.1..18.6, entablature to 21.0, parapet 22.3, Queen St attic block 24.3.
+function qnBank(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const sand = KEYS.stone('#cdb48f'), lime = KEYS.stone('#dcd0b4'), gran = KEYS.granite('#8d8a84'), door = KEYS.timber('#2a2018'), irn = KEYS.iron('#1a1a1a'), dk = KEYS.dark, gl = KEYS.glass, roofK = KEYS.concrete;
+  for (const b of byId.get(90942499) || []) {
+    ids.add(b.id);
+    const R = b.ring, eQ = ringEdge(R, 3), eC = ringEdge(R, 8), eD = ringEdge(R, 5);
+    if (!eQ || !eC || !eD || R.length !== 14) continue;
+    // the map's y0/base for this lot disagree with the game terrain (the site falls ~10 m from Queen St to the Creek St end), so the hero
+    // follows L.terrainY: floor datum = the Queen St footpath at the porch plus two steps; the walls start below the lowest ring ground
+    const y0 = G((R[5][0] + R[6][0]) / 2 + eD.n[0] * 1.5, (R[5][1] + R[6][1]) / 2 + eD.n[1] * 1.5) + 0.45, Y = (h) => y0 + h, YE = 18.6;
+    const base = Math.min(b.base, ...R.map((p) => G(p[0], p[1]))) - 1.0, rusc = KEYS.stone('#b9a27c');
+    const U = [R[0], R[1], R[2], R[3], R[8], R[9], R[10], R[11], R[12], R[13]];   // body above the ground storey: the porch step removed
+    // ground storey: granite plinth, rusticated sandstone, round-arched windows, string courses; porch top = first-floor balcony floor
+    M.wallRing(rusc, R, base, Y(-0.3)); M.wallRing(gran, R, Y(-0.3), Y(0.9)); M.wallRing(sand, R, Y(0.9), Y(7.0));
+    band(M, lime, R, Y(0.9), 0.25, 0.1); band(M, lime, R, Y(6.55), 0.45, 0.22); M.cap(sand, R, Y(7.0));
+    const sel = new Set([R[3], R[5], R[7], R[8]]);
+    windows(M, R, { y0: Y(0), fh: 7, storeys: 1, glass: gl, surround: lime, kind: 'round', w: 1.5, h: 4.6, sill: 1.1, bay: 4.2, minEdge: 5, skip: (e) => !sel.has(e.a) });
+    // arched entrance at the middle of the porch: granite steps, rusticated piers, dark cedar leaves, iron fanlight
+    const dm = eP(eD, eD.l / 2, 0, Y(0)), Fd = frame([dm[0], dm[2]], eD.n);
+    M.box(gran, Fd, 0, 0.9, -1.9, 1.9, Y(-1.0), Y(-0.22)); M.box(gran, Fd, 0.9, 1.5, -1.9, 1.9, Y(-1.4), Y(-0.44));
+    M.arch(lime, dm, eD.t, eD.n, 3.4, 5.5, 'round', 0.05); M.arch(door, dm, eD.t, eD.n, 2.6, 4.7, 'round', 0.1);
+    M.arch(irn, [dm[0], Y(3.4), dm[2]], eD.t, eD.n, 2.2, 1.2, 'round', 0.14);
+    // plain party walls up to the cornice and parapet; roof flat
+    const plain = edgesOf(U).filter((e) => e.a !== R[3] && e.a !== R[8]);
+    for (const e of plain) { wallE(M, sand, e, Y(7.0), Y(21.0)); wallE(M, sand, e, Y(21.0), Y(22.3)); }
+    bandE(M, lime, plain, Y(18.8), 2.2, 0.5); M.cap(roofK, U, Y(21.0));
+    // giant-order helpers
+    const col = (x, z, t) => {
+      const Fc = frame([x, z], t);
+      M.cylinder(lime, x, z, 0.55, 0.47, Y(8.1) + 0.35, Y(YE) - 1.2, 12, false);
+      M.box(lime, Fc, -0.75, 0.75, -0.75, 0.75, Y(8.1), Y(8.1) + 0.35);
+      M.cylinder(lime, x, z, 0.47, 0.82, Y(YE) - 1.2, Y(YE) - 0.25, 10, false);
+      M.box(lime, Fc, -0.85, 0.85, -0.85, 0.85, Y(YE) - 0.25, Y(YE));
+    };
+    // QUEEN ST: end pylons, recessed first-floor wall behind seven free columns, balustrade, entablature, parapet, name attic
+    {
+      const FQ = frame(eQ.a, eQ.n), sq = Math.sign(FQ.v[0] * eQ.t[0] + FQ.v[1] * eQ.t[1]) || 1, W = Math.hypot(R[8][0] - R[3][0], R[8][1] - R[3][1]);
+      const bq = (k, u0, u1, s0, s1, ya, yb, o) => M.box(k, FQ, u0, u1, Math.min(s0 * sq, s1 * sq), Math.max(s0 * sq, s1 * sq), ya, yb, o);
+      const qP = (s, u, y) => eP(eQ, s, u, y), n3 = [eQ.n[0], 0, eQ.n[1]], pw = 4.4, ur = -3.2, nC = 7, pc = 3.9, s00 = (W - pc * (nC - 1)) / 2;
+      M.quad(sand, qP(pw, ur, Y(7)), qP(W - pw, ur, Y(7)), qP(W - pw, ur, Y(YE)), qP(pw, ur, Y(YE)), n3);
+      for (const [s0, s1] of [[0, pw], [W - pw, W]]) bq(sand, ur, 0, s0, s1, Y(7), Y(YE), { top: false });
+      bq(lime, -0.4, -0.05, pw, W - pw, Y(7), Y(8.1)); bq(lime, -0.5, 0.05, pw, W - pw, Y(8.0), Y(8.2));
+      bq(lime, 1.6, 2.0, W / 2 - 8.55, W / 2 + 8.55, Y(7), Y(8.1)); bq(lime, 1.5, 2.1, W / 2 - 8.55, W / 2 + 8.55, Y(8.0), Y(8.2));
+      for (let i = 0; i < nC; i++) { const P = qP(s00 + i * pc, -0.6, 0); col(P[0], P[2], eQ.t); }
+      for (let i = 0; i < nC - 1; i++) { const s = s00 + (i + 0.5) * pc; M.arch(lime, qP(s, ur, Y(8.4)), eQ.t, eQ.n, 2.0, 5.9, 'round', 0.04); M.arch(gl, qP(s, ur, Y(8.5)), eQ.t, eQ.n, 1.5, 5.4, 'round', 0.08); }
+      for (const s of [pw / 2, W - pw / 2]) {
+        M.arch(lime, qP(s, 0, Y(9.4)), eQ.t, eQ.n, 1.7, 3.9, 'round', 0.04); M.arch(gl, qP(s, 0, Y(9.5)), eQ.t, eQ.n, 1.2, 3.5, 'round', 0.08);
+        bq(lime, 0, 0.55, s - 1.0, s + 1.0, Y(8.8), Y(9.3)); M.fan(lime, [qP(s - 1.1, 0.06, Y(13.6)), qP(s + 1.1, 0.06, Y(13.6)), qP(s, 0.06, Y(14.5))], n3);
+        for (const ds of [-1, 1]) { const s2 = s + ds * (pw / 2 - 0.45); bq(lime, 0, 0.3, s2 - 0.3, s2 + 0.3, Y(8.1), Y(YE)); bq(lime, 0, 0.4, s2 - 0.4, s2 + 0.4, Y(YE) - 0.6, Y(YE)); }
+      }
+      bq(sand, ur, 0.5, 0, W, Y(YE), Y(21.0)); bq(lime, ur, 0.65, 0, W, Y(20.0), Y(21.0)); bq(lime, ur, 0.55, 0, W, Y(YE), Y(YE) + 0.25);
+      bq(sand, -0.8, 0.2, 0, W, Y(21.0), Y(22.3)); bq(lime, -0.9, 0.3, 0, W, Y(22.1), Y(22.3));
+      bq(sand, -2.9, -0.9, pw, W - pw, Y(22.3), Y(24.3)); bq(lime, -3.0, -0.8, pw, W - pw, Y(24.3), Y(24.55));
+      M.arch(dk, qP(W / 2, -0.9, Y(22.7)), eQ.t, eQ.n, W - 2 * pw - 2, 1.2, 'flat', 0.03);
+    }
+    // CREEK ST: pylons each end, six columns across a colonnade recessed 3.5 m, tall arched windows behind, parapet
+    {
+      const FC = frame(eC.a, eC.n), sc = Math.sign(FC.v[0] * eC.t[0] + FC.v[1] * eC.t[1]) || 1, W = eC.l;
+      const bc = (k, u0, u1, s0, s1, ya, yb, o) => M.box(k, FC, u0, u1, Math.min(s0 * sc, s1 * sc), Math.max(s0 * sc, s1 * sc), ya, yb, o);
+      const cP = (s, u, y) => eP(eC, s, u, y), n8 = [eC.n[0], 0, eC.n[1]], pw = 5.5, ur = -3.5;
+      M.quad(sand, cP(pw, ur, Y(7)), cP(W - pw, ur, Y(7)), cP(W - pw, ur, Y(YE)), cP(pw, ur, Y(YE)), n8);
+      for (const [s0, s1] of [[0, pw], [W - pw, W]]) bc(sand, ur, 0, s0, s1, Y(7), Y(YE), { top: false });
+      bc(lime, -0.4, -0.05, pw, W - pw, Y(7), Y(8.1)); bc(lime, -0.5, 0.05, pw, W - pw, Y(8.0), Y(8.2));
+      for (let i = 0; i < 6; i++) { const P = cP(10.1 + i * 4.6, -0.75, 0); col(P[0], P[2], eC.t); }
+      for (const s of [7.8, 12.4, 17.0, 21.6, 26.2, 30.8, 35.2]) { M.arch(lime, cP(s, ur, Y(8.4)), eC.t, eC.n, 2.0, 5.9, 'round', 0.04); M.arch(gl, cP(s, ur, Y(8.5)), eC.t, eC.n, 1.5, 5.4, 'round', 0.08); }
+      for (const s of [pw / 2, W - pw / 2]) {
+        M.arch(lime, cP(s, 0, Y(9.4)), eC.t, eC.n, 1.7, 3.9, 'round', 0.04); M.arch(gl, cP(s, 0, Y(9.5)), eC.t, eC.n, 1.2, 3.5, 'round', 0.08);
+        bc(lime, 0, 0.55, s - 1.0, s + 1.0, Y(8.8), Y(9.3)); M.fan(lime, [cP(s - 1.1, 0.06, Y(13.6)), cP(s + 1.1, 0.06, Y(13.6)), cP(s, 0.06, Y(14.5))], n8);
+        for (const s2 of [s - 1.9, s + 1.9]) { bc(lime, 0, 0.3, s2 - 0.3, s2 + 0.3, Y(8.1), Y(YE)); bc(lime, 0, 0.4, s2 - 0.4, s2 + 0.4, Y(YE) - 0.6, Y(YE)); }
+      }
+      bc(sand, ur, 0.5, 0, W, Y(YE), Y(21.0)); bc(lime, ur, 0.65, 0, W, Y(20.0), Y(21.0)); bc(lime, ur, 0.55, 0, W, Y(YE), Y(YE) + 0.25);
+      bc(sand, -0.8, 0.2, 0, W, Y(21.0), Y(22.3)); bc(lime, -0.9, 0.3, 0, W, Y(22.1), Y(22.3));
+    }
+  }
+  return { key: 'qld_national_bank', name: 'Former Queensland National Bank (308 Queen St)', ids, M };
+}
+
+// ---- Riverside Centre (Harry Seidler 1986, QHR 602401): add-on over the generic glass shaft (keeps its lit night windows). Pearl
+// granite base, a projecting 'eyelid' ledge every floor on every face, plain crown block with dark notches, glass foyer and canopy
+// on the Eagle St (west) flat face, two recessed sky-terrace notches on the river side. Floor pitch 3.6 m [I]; 142 m roof [S].
+function riverside(L, byId) {
+  const M = meshSet(), ids = new Set(), cream = KEYS.granite('#d8d3c6'), pearl = KEYS.granite('#d2cdc0'), crown = KEYS.granite('#e6e2d8'), dk = KEYS.iron('#2a3036'), steel = KEYS.iron('#8a8e90');
+  for (const b of byId.get(134816031) || []) {
+    const R = b.ring, y0 = b.y0, top = b.top, base = b.base, H = top - y0;
+    if (R.length !== 16) continue;
+    band(M, pearl, R, base, y0 + 15 - base, 0.3);
+    for (let y = y0 + 15.5; y < top - 6; y += 3.6) band(M, cream, R, y, 0.45, 0.9);
+    band(M, crown, R, top - 5, 5.0, 0.5); band(M, crown, R, top, 0.7, 0.4);
+    for (const i of [4, 10, 15]) { const e = ringEdge(R, i); if (!e) continue; for (const f of [0.2, 0.5, 0.8]) wingLine(M, dk, e, e.l * f, top - 4.2, top - 1.2, 3.6, 0.55); }
+    for (const [i, f] of [[7, 0.45], [10, 0.7]]) { const e = ringEdge(R, i); if (e) wingLine(M, dk, e, e.l / 2, y0 + H * f, y0 + H * f + 7.2, Math.min(6, e.l * 0.8), 1.0); }
+    const ef = ringEdge(R, 15);
+    if (ef) {
+      wingLine(M, KEYS.glass, ef, ef.l / 2, y0 + 0.2, y0 + 11, 14, 0.36);
+      wingLine(M, KEYS.glass, ef, ef.l / 2, y0 + 5.0, y0 + 5.25, 8, 5.0);
+      for (const ds of [-3.6, -1.2, 1.2, 3.6]) { const P = eP(ef, ef.l / 2 + ds, 4.6, 0); M.cylinder(steel, P[0], P[2], 0.18, 0.12, y0, y0 + 5.0, 8, false); }
+    }
+  }
+  return { key: 'riverside_centre', name: 'Riverside Centre (123 Eagle St)', ids, M };
+}
+
+// ---- Baptist City Tabernacle (Richard Gailey 1889-90, QHR 600175): cement-rendered Venetian classicism. Front (S, ring edge 7, bearing
+// 163) on Wickham Tce with the rose window, arched door and a triangular pediment; the 4-stage tower with dome stands at the SW corner
+// (ring edges 4-6); E (edge 10, Upper Edward St) and W (edge 2) central pediments; hipped iron roof behind the parapet with a lantern.
+// Heights from the lowest street level (b.base) [P]: parapet 12.5, pediment apex 15.5, belfry cornice 16, dome crown 21.5, finial 23.5.
+function tabernacle(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const rend = KEYS.render('#bfae8e'), rus = KEYS.render('#a8987a'), cream = KEYS.render('#d6c8a6'), domeK = KEYS.slate('#b9bdbd'), iron = KEYS.iron('#8f969a'), door = KEYS.timber('#7a3a2c'), dk = KEYS.dark, gl = KEYS.glass, step = KEYS.stone('#bba98a');
+  for (const b of byId.get(44363539) || []) {
+    ids.add(b.id);
+    const R = b.ring;
+    if (R.length !== 12) continue;
+    const base = Math.min(...R.map((p) => G(p[0], p[1]))) - 0.3;   // the map's y0/base sit ~7 m above the game terrain here: follow L.terrainY (lowest street level at the rear)
+    const e7 = ringEdge(R, 7), e10 = ringEdge(R, 10), e2 = ringEdge(R, 2), e11 = ringEdge(R, 11), e5 = ringEdge(R, 5);
+    const y0 = G((e7.a[0] + e7.b[0]) / 2 + e7.n[0] * 1.5, (e7.a[1] + e7.b[1]) / 2 + e7.n[1] * 1.5) + 0.45, Y = (h) => base + h, topP = Y(12.5), yc = Y(10.9);
+    M.wallRing(rend, R, base, topP); band(M, rus, R, base, y0 - base + 0.1, 0.12);
+    band(M, cream, R, y0 + 1.1, 0.28, 0.12); band(M, cream, R, yc, 1.1, 0.5); band(M, cream, R, topP - 0.3, 0.3, 0.14);
+    M.cap(iron, R, topP);
+    // hipped iron roof behind the parapet and the louvred lantern
+    const tf = e7.t, loc = R.filter((p) => p !== R[5] && p !== R[6]), Fh = frame(centroid(loc), tf), ll = loc.map((p) => Fh.l(p[0], p[1]));
+    const u0 = Math.min(...ll.map((p) => p[0])) + 1.8, u1 = Math.max(...ll.map((p) => p[0])) - 1.8, v0 = Math.min(...ll.map((p) => p[1])) + 1.8, v1 = Math.max(...ll.map((p) => p[1])) - 1.8;
+    M.hip(iron, Fh, u0, u1, v0, v1, topP, topP + 2.8, 0);
+    { const c = Fh.w((u0 + u1) / 2, (v0 + v1) / 2), Fl = frame(c, tf);
+      M.box(cream, Fl, -1.2, 1.2, -1.2, 1.2, topP + 1.5, Y(16.2)); for (const [a, bb] of [[-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2]]) { const q = Fl.w(a, bb), nn = [Math.sign(a) * Fl.u[0] + Math.sign(bb) * Fl.v[0], Math.sign(a) * Fl.u[1] + Math.sign(bb) * Fl.v[1]]; M.arch(dk, [q[0], Y(14.6), q[1]], [-nn[1], nn[0]], nn, 0.9, 1.4, 'round', 0.04); }
+      M.pyramid(iron, [Fl.w(-1.4, -1.4), Fl.w(1.4, -1.4), Fl.w(1.4, 1.4), Fl.w(-1.4, 1.4)], Y(16.2), Y(17.1)); M.cylinder(KEYS.castIron, c[0], c[1], 0.06, 0.02, Y(17.1), Y(18.0), 4, false); }
+    // windows: lower-ground row, tall paired arched first-floor row, pilasters between bays, corner quoins
+    const tp = new Set([R[4], R[5], R[6]]);
+    windows(M, R, { y0: base + 0.5, fh: 3, storeys: 1, glass: gl, surround: cream, kind: 'round', w: 0.85, h: Math.max(0.9, Math.min(1.9, y0 - base - 0.9)), sill: 0.2, bay: 3.4, minEdge: 3.2, skip: (e) => tp.has(e.a) || e.a === R[7] || e.a === R[9] });
+    windows(M, R, { y0: y0 + 1.5, fh: 7, storeys: 1, glass: gl, surround: cream, kind: 'round', pair: true, w: 0.95, h: 5.3, sill: 0, bay: 5.2, minEdge: 3.2, skip: (e) => tp.has(e.a) });
+    for (const i of [0, 2, 7, 9, 10, 11]) {
+      const e = ringEdge(R, i), nb = Math.max(1, Math.floor(e.l / 5.2)), pit = e.l / nb;
+      for (let k = 1; k < nb; k++) wingLine(M, cream, e, k * pit, y0 + 0.2, yc, 0.7, 0.16);
+      for (const s of [0.35, e.l - 0.35]) wingLine(M, cream, e, s, base + 0.2, yc, 0.9, 0.2);
+    }
+    // central pediments (S, E, W) with rose windows; the rear (N) central bay carries a rose too
+    const ped = (e, s, half) => { const c = eP(e, s, 0, 0); pediment(M, cream, rend, cream, frame([c[0], c[2]], [e.n[1], -e.n[0]]), half, -2.4, 0.35, topP, 3.0); };
+    ped(e7, e7.l / 2, 5.8); ped(e10, e10.l / 2, 5.8); ped(e2, e2.l / 2, 4.6);
+    const rose = (e, s, y, r) => { const c = eP(e, s, 0, y); disc(M, cream, c, e.t, e.n, r, 0.04, 16); disc(M, dk, c, e.t, e.n, r * 0.82, 0.08, 16); disc(M, cream, c, e.t, e.n, r * 0.2, 0.11, 8); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; disc(M, cream, [c[0] + e.t[0] * Math.cos(a) * r * 0.5, c[1] + Math.sin(a) * r * 0.5, c[2] + e.t[1] * Math.cos(a) * r * 0.5], e.t, e.n, r * 0.12, 0.1, 6); } };
+    rose(e7, e7.l / 2, y0 + 6.3, 1.55); rose(e10, e10.l / 2, y0 + 6.3, 1.3); rose(e2, e2.l / 2, y0 + 6.3, 1.1); rose(e11, e11.l / 2, y0 + 6.3, 1.3);
+    // front entrance: round-arched red door on the central bay, steps down to Wickham Tce
+    const dm = eP(e7, e7.l / 2, 0, y0);
+    M.arch(cream, dm, e7.t, e7.n, 2.9, 4.6, 'round', 0.05); M.arch(door, dm, e7.t, e7.n, 2.2, 4.1, 'round', 0.09);
+    const Fe = frame([dm[0], dm[2]], e7.n), gy = Math.min(y0 - 0.2, G(dm[0] + e7.n[0] * 4, dm[2] + e7.n[1] * 4)), ns = Math.max(1, Math.min(14, Math.ceil((y0 - gy) / 0.2))), rise = (y0 - gy) / ns;
+    for (let k = 0; k < ns; k++) M.box(step, Fe, 0.45 * k, 0.45 * (k + 1) + (k === 0 ? 0.45 : 0), -2.4, 2.4, gy - 0.3, y0 - rise * k - 0.02);
+    // the SW tower: three stages, belfry cornice, drum, dome, lantern, finial and four corner pinnacles
+    const n5 = e5.n, T = [R[5], R[6], [R[6][0] - n5[0] * 7.1, R[6][1] - n5[1] * 7.1], [R[5][0] - n5[0] * 7.1, R[5][1] - n5[1] * 7.1]], tc = centroid(T);
+    M.wallRing(rend, T, base, Y(16.0)); band(M, rus, T, base, y0 - base + 0.1, 0.12);
+    band(M, cream, T, Y(8.2), 0.35, 0.16); band(M, cream, T, Y(12.4), 0.35, 0.16); band(M, cream, T, Y(15.0), 1.0, 0.45);
+    const tw = { glass: gl, surround: cream, kind: 'round', pair: true, w: 0.9, h: 2.4, sill: 0, bay: 7, minEdge: 3 };
+    windows(M, T, { ...tw, y0: y0 + 1.4, fh: 5, storeys: 1, skip: (e) => e.a === T[1] || e.a === T[2] });
+    windows(M, T, { ...tw, y0: Y(9.0), fh: 5, storeys: 1, skip: (e) => e.a === T[1] || e.a === T[2] });
+    windows(M, T, { ...tw, y0: Y(12.8), fh: 5, storeys: 1, h: 2.0, glass: dk });
+    M.cylinder(rend, tc[0], tc[1], 3.0, 3.0, Y(16.0), Y(17.5), 16, false); M.cylinder(cream, tc[0], tc[1], 3.3, 3.3, Y(17.3), Y(17.5), 16, true);
+    M.dome(domeK, tc[0], tc[1], 3.1, Y(17.5), 4.0, 16, 5); M.cylinder(cream, tc[0], tc[1], 0.4, 0.3, Y(21.4), Y(22.6), 8, true); M.cylinder(KEYS.castIron, tc[0], tc[1], 0.15, 0.02, Y(22.6), Y(23.5), 6, false);
+    for (const p of T) { const q = [p[0] + (tc[0] - p[0]) * 0.1, p[1] + (tc[1] - p[1]) * 0.1]; M.cylinder(cream, q[0], q[1], 0.4, 0.3, Y(16.0), Y(17.2), 8, true); M.dome(domeK, q[0], q[1], 0.4, Y(17.2), 0.6, 8, 3); }
+  }
+  return { key: 'baptist_city_tabernacle', name: 'Baptist City Tabernacle (163 Wickham Tce)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle]) {
     try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
