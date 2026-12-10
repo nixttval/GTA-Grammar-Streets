@@ -51,12 +51,24 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = 
         const ya = yPt(xa, zc), yb = yPt(xb, zc), xm = (xa + xb) / 2, ym = yPt(xm, zc);   // the middle too: a row crossing a diagonal deck end can be equal at both ends and lower between
         if ((Math.abs(ya - yb) > 0.12 || Math.abs(ym - (ya + yb) / 2) > 0.06) && xb - xa > (bl ? 0.5 : 1.2)) { put(xa, xm); put(xm, xb); return; }
         const y = Math.max(ya, yb, ym);
-        col.addBox({ minX: xa, maxX: xb, minZ: zlo, maxZ: zhi, y0: y - 0.5, y1: y, tag }); n++;
+        col.addBox({ minX: xa, maxX: xb, minZ: zlo, maxZ: zhi, y0: y - 0.5, y1: y, tag, deck: true }); n++;
       };
       put(xa0, xb0);
     }
   };
   for (let z = Math.floor(z0); z < z1; z += 1) row(z, z + 1);
+  return n;
+}
+
+// L46: street-furniture pole colliders (furniture.js, ground-level lamps and power poles) that stand in the carriageway band of a deck
+// (|lateral| < band) are removed: a car on the deck would be stopped by a pole that is only really there on the kerb line. Returns the count.
+export function clearDeckPoles(col, at, nearest, TOT, band) {
+  let n = 0;
+  for (const c of col.circles.slice()) {
+    if (c.tag !== 'pole') continue;
+    const d = nearest(c.x, c.z); if (d <= 0 || d >= TOT) continue;
+    const e = at(d); if (Math.abs((c.x - e.x) * -e.uz + (c.z - e.z) * e.ux) < band && Math.hypot(c.x - e.x, c.z - e.z) < band + 1) { col.remove(c); n++; }
+  }
   return n;
 }
 
@@ -115,6 +127,7 @@ export function buildJollyBridge(G, L, group) {
   }
   for (let d = 3; d < TOT; d += 6) { if (Math.min(d, TOT - d) < E) continue; const f = frame(d); member(S, CREAM2, pt(f, -HS + 0.7, -1.25), pt(f, HS - 0.7, -1.25), 0.5, 0.9); }
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: gY } });
+  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5);
 
   // ---- balustrades: cast concrete panels + posts; thin collider walls facing the deck; lamp poles every 24 m ----
   for (const sd of [1, -1]) {

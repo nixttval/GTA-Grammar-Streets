@@ -84,7 +84,7 @@ export function stepVehicle(v, h, sys) {
   // car slows climbing, gathers speed going down and rolls back on a steep street if nothing holds it
   if (sys.slopes) {
     const hs = Math.sin(v.heading), hc = Math.cos(v.heading);
-    const gf = sys.groundY(v.pos.x + hs * p.a, v.pos.z + hc * p.a), gr = sys.groundY(v.pos.x - hs * p.b, v.pos.z - hc * p.b);
+    const gf = sys.supportY(v.pos.x + hs * p.a, v.pos.z + hc * p.a, v.pos.y + 0.5), gr = sys.supportY(v.pos.x - hs * p.b, v.pos.z - hc * p.b, v.pos.y + 0.5);
     const grade = (gf - gr) / L;
     p.grade = grade;
     const fSlope = -p.m * G_ACC * grade / Math.sqrt(1 + grade * grade);
@@ -139,7 +139,7 @@ export function stepVehicle(v, h, sys) {
   for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 3; k++) {
     const off = p.offs[k], cx = v.pos.x + sh * off, cz = v.pos.z + ch * off;
     _q.x = cx; _q.z = cz;
-    const res = col.resolveCircle(_q, p.rad, { y: v.pos.y, height: 1.3 });
+    const res = col.resolveCircle(_q, p.rad, { y: Math.max(v.pos.y, col.deckTop(cx, cz, v.pos.y + 0.5)), height: 1.3 });
     let nx = res.nx, nz = res.nz, hit = res.hit, tag = res.tag;
     const B = sys.bounds;
     if (B) { // the closed-off ends of the streets

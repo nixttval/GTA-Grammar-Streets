@@ -83,11 +83,12 @@ export function makeCollision() {
     return cand;
   }
 
+  let nDeck = 0;   // boxes flagged deck:true (drivable/walkable bridge decks)
   const api = {
     boxes, circles, targets, walls,
     ground: null,   // (x, z) -> terrain height, for a level that is not flat
     // tag: 'building' | 'barrier' | 'prop' | 'pole' | ... ; ref: anything you want back from a hit.
-    addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
+    addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.deck) nDeck++; if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
     // once a frame (src/main.js): the moving boxes are re-filed
     tick() { frameNo++; },
     addCircle(c) { const o = { y0: 0, y1: 4, tag: 'pole', ref: null, ...c, _id: seq++ }; circles.push(o); grid = null; return o; },
@@ -100,7 +101,7 @@ export function makeCollision() {
     addTarget(t) { targets.push(t); return t; },
     removeTarget(t) { const i = targets.indexOf(t); if (i >= 0) targets.splice(i, 1); },
     remove(o) {
-      let i = boxes.indexOf(o); if (i >= 0) boxes.splice(i, 1);
+      let i = boxes.indexOf(o); if (i >= 0) { boxes.splice(i, 1); if (o.deck) nDeck--; }
       i = circles.indexOf(o); if (i >= 0) circles.splice(i, 1);
       i = walls.indexOf(o); if (i >= 0) walls.splice(i, 1);
       i = moving.indexOf(o); if (i >= 0) { moving.splice(i, 1); mFrame = -1; } else grid = null;
@@ -108,6 +109,14 @@ export function makeCollision() {
     // The static solids (and moving boxes) whose footprint may reach within r of (x, z), in the order they were added.
     // The array is reused by the next query: copy it to keep it.
     near(x, z, r) { return gather(x - r, x + r, z - r, z + r); },
+    // The top of the highest deck box (addBox({ deck: true })) under (x, z) that is no higher than `reach`; -Infinity if none.
+    // (Vehicles use it: a bridge deck is a floor for a car that is on it, never one to snap up onto from underneath.)
+    deckTop(x, z, reach, r = 0.05) {
+      if (!nDeck) return -Infinity;
+      const list = gather(x - r, x + r, z - r, z + r, false); let top = -Infinity;
+      for (let i = 0; i < list.length; i++) { const b = list[i]; if (b.deck && b.y1 <= reach && b.y1 > top && x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) top = b.y1; }
+      return top;
+    },
 
     // Push a circle (pos.x, pos.z, radius) out of all static solids that overlap its height span.
     // Mutates pos. Returns { hit, nx, nz, tag, depth } for the deepest contact.
