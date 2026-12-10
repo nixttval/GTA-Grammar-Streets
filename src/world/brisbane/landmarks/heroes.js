@@ -2530,8 +2530,9 @@ function waterfront(L, byId) {
   const M = meshSet(), ids = new Set(), stone = KEYS.render('#c4bcaa'), granite = KEYS.granite('#6a645c'), navy = KEYS.iron('#1e2d4a'),
     louv = KEYS.iron('#3a3d40'), plant = KEYS.iron('#8a867c'), drum = KEYS.render('#b4ae9e');
   const all = byId.get(140804995) || [], out = all.find((b) => !b.part), parts = L.map.buildings.filter((b) => b.part && b.outline === 140804995);
+  ids.add(140804995);   // the outline itself is suppressed (ids.js): its 162 m rim would wrap and hide the part tiers
   const hole = out && out.holes && out.holes[0]; if (!hole || !parts.length) return { key: 'waterfront', name: 'Waterfront Place', ids, M };
-  const y0 = parts[0].y0, flr = 4.0;
+  const y0 = parts[0].y0, yg = parts[0].base, flr = 4.0;
   const topAt = (x, z) => { let t = 0; for (const q of parts) if (q.top > t && inRing(q.ring, x, z)) t = q.top; return t; };
   // turn sign per hole vertex: the sawtooth faces alternate convex/reflex, the smooth curved faces keep one sign
   const n = hole.length, sg = Math.sign(area2(hole)), turn = hole.map((p, k) => { const a = hole[(k + n - 1) % n], c = hole[(k + 1) % n]; return Math.sign(((p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0])) * sg); });
@@ -2547,7 +2548,7 @@ function waterfront(L, byId) {
       const s0 = e.l * q / pieces, s1 = e.l * (q + 1) / pieces, sm = (s0 + s1) / 2, top = topAt(e.a[0] + e.t[0] * sm - e.n[0] * 0.8, e.a[1] + e.t[1] * sm - e.n[1] * 0.8);
       if (!top) continue;
       const H = top - y0;
-      face(granite, e, s0, s1, y0, y0 + 5.5, 0.3);                                       // granite lobby base [S]
+      face(granite, e, s0, s1, yg, y0 + 5.5, 0.3);                                       // granite lobby base [S]
       if (e.saw) {
         // dark navy spandrel strips on every floor (the glass between them keeps the shader's lit windows)
         for (let y = y0 + 5.5; y < top - 1; y += flr) face(navy, e, s0, s1, y + 0.05, Math.min(top - 0.5, y + 2.1), 0.1);
