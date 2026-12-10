@@ -2519,33 +2519,50 @@ function riparian(L, byId) {
   return { key: 'riparian', name: 'Riparian Plaza', ids, M };
 }
 
-// L40: Waterfront Place, 1 Eagle St. Add-on over the generic shader shaft (keeps the lit night windows). Map: the 4.5 m
-// outer rim record (140804995, now the sourced 162 m roof) wraps the 11 building:parts (162/154/146 tiers). The rim IS the
-// visible facade, so the bands hug it. [S] Wikipedia: 162 m, 40 floors, polished granite, sawtooth east/west faces.
-// [P] Commons photos (E, N, W views): stone spandrel per floor, two louvred plant bands on the smooth curved side,
-// dark granite crown. Edge indices follow the ring (smooth: 9..18 east/south, 28..39 west/north).
+// L40c: Waterfront Place, 1 Eagle St. Add-on over the generic shader shaft (keeps its lit night windows). Map: the OSM outline
+// (140804995, 28.5 default, a 4.5 m podium rim) holds ONE hole that the 11 building:parts (162 spine / 154 / 146 tiers, all from
+// the ground) tile exactly, so the tower's real facade is the HOLE ring, not the outline ring (an outline-ring band at the 162 m
+// roof floated 4.5 m proud of the tower and hid its stepped crown). Everything here follows the hole ring, each piece at the
+// roof of the part behind it. [S] Wikipedia: 162 m, 40 floors, polished granite. [P] Commons photo from the east (WP_Nov2019):
+// north half = dark navy faceted sawtooth glass (~#1e2d4a) rising above the rest; south half = smooth curved teal glass with
+// pale stone spandrel bands, two louvred plant bands (~38 % and ~68 %) and a pale louvred crown drum.
 function waterfront(L, byId) {
-  const M = meshSet(), ids = new Set(), stone = KEYS.render('#8a8272'), granite = KEYS.iron('#5c564f'), louv = KEYS.iron('#2a2c30');
-  for (const b of byId.get(140804995) || []) {
-    if (b.part) continue;
-    const R = b.ring, y0 = b.base, roof = b.top, H = roof - y0, Y = (f) => y0 + f * H;
-    // stone spandrel loop on every floor above the lobby, up to the crown
-    for (let y = y0 + 6; y < roof - 12; y += H / 40) band(M, stone, R, y, 0.7, 0.2);
-    // granite lobby base [S] and crown drum [P]
-    band(M, granite, R, y0, 5.5, 0.3);
-    band(M, granite, R, roof - 12, 12, 0.35);
-    band(M, louv, R, roof - 7, 3.2, 0.4);
-    band(M, granite, R, roof, 0.9, 0.5);
-    // two louvred plant bands on the smooth faces at ~38% and ~68% [P]
-    const es = edgesOf(R);
-    es.forEach((e, i) => {
-      if (!((i >= 9 && i <= 18) || (i >= 28 && i <= 39)) || e.l < 5) return;
-      for (const f of [0.38, 0.68]) {
-        band(M, stone, R, Y(f) - 0.3, 0.4, 0.25);
-        const n = Math.floor(e.l / 1.6);
-        for (let q = 0; q < n; q++) wingLine(M, louv, e, (q + 0.5) * e.l / n, Y(f), Y(f) + 10, 0.5, 0.3);
+  const M = meshSet(), ids = new Set(), stone = KEYS.render('#c4bcaa'), granite = KEYS.granite('#6a645c'), navy = KEYS.iron('#1e2d4a'),
+    louv = KEYS.iron('#3a3d40'), plant = KEYS.iron('#8a867c'), drum = KEYS.render('#b4ae9e');
+  const all = byId.get(140804995) || [], out = all.find((b) => !b.part), parts = L.map.buildings.filter((b) => b.part && b.outline === 140804995);
+  const hole = out && out.holes && out.holes[0]; if (!hole || !parts.length) return { key: 'waterfront', name: 'Waterfront Place', ids, M };
+  const y0 = parts[0].y0, flr = 4.0;
+  const topAt = (x, z) => { let t = 0; for (const q of parts) if (q.top > t && inRing(q.ring, x, z)) t = q.top; return t; };
+  // turn sign per hole vertex: the sawtooth faces alternate convex/reflex, the smooth curved faces keep one sign
+  const n = hole.length, sg = Math.sign(area2(hole)), turn = hole.map((p, k) => { const a = hole[(k + n - 1) % n], c = hole[(k + 1) % n]; return Math.sign(((p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0])) * sg); });
+  const E = []; for (let k = 0; k < n; k++) { const a = hole[k], b = hole[(k + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < 0.3) continue; E.push({ a, b, l, t: [dx / l, dz / l], n: [sg * dz / l, -sg * dx / l], saw: turn[k] !== turn[(k + 1) % n] }); }
+  const face = (key, e, s0, s1, ya, yb, d) => {
+    const P = (s, y) => [e.a[0] + e.t[0] * s + e.n[0] * d, y, e.a[1] + e.t[1] * s + e.n[1] * d];
+    M.quad(key, P(s0, ya), P(s1, ya), P(s1, yb), P(s0, yb), [e.n[0], 0, e.n[1]]);
+    M.quad(key, P(s0, yb), P(s1, yb), [P(s1, yb)[0] + e.n[0] * 0.15, yb, P(s1, yb)[2] + e.n[1] * 0.15], [P(s0, yb)[0] + e.n[0] * 0.15, yb, P(s0, yb)[2] + e.n[1] * 0.15], [0, 1, 0]);
+  };
+  for (const e of E) {
+    const pieces = Math.max(1, Math.ceil(e.l / 4));
+    for (let q = 0; q < pieces; q++) {
+      const s0 = e.l * q / pieces, s1 = e.l * (q + 1) / pieces, sm = (s0 + s1) / 2, top = topAt(e.a[0] + e.t[0] * sm - e.n[0] * 0.8, e.a[1] + e.t[1] * sm - e.n[1] * 0.8);
+      if (!top) continue;
+      const H = top - y0;
+      face(granite, e, s0, s1, y0, y0 + 5.5, 0.3);                                       // granite lobby base [S]
+      if (e.saw) {
+        // dark navy spandrel strips on every floor (the glass between them keeps the shader's lit windows)
+        for (let y = y0 + 5.5; y < top - 1; y += flr) face(navy, e, s0, s1, y + 0.05, Math.min(top - 0.5, y + 2.1), 0.1);
+        face(navy, e, s0, s1, top, top + 5, 0.1);                                        // the taller dark crown fins
+        face(louv, e, s0, s1, top + 4.4, top + 5.2, 0.16);
+      } else {
+        for (let y = y0 + 5.5 + flr - 0.7; y < top - 10; y += flr) face(stone, e, s0, s1, y, y + 0.55, 0.22);   // pale stone spandrel bands
+        for (const f of [0.38, 0.68]) {                                                  // louvred plant bands
+          const ya = y0 + f * H; face(plant, e, s0, s1, ya, ya + 7.5, 0.18); face(stone, e, s0, s1, ya - 0.5, ya, 0.28); face(stone, e, s0, s1, ya + 7.5, ya + 8, 0.28);
+        }
+        face(drum, e, s0, s1, top - 10, top, 0.32);                                      // crown drum
+        face(louv, e, s0, s1, top - 4.6, top - 1.6, 0.4);                                // louvre band
+        face(granite, e, s0, s1, top, top + 0.9, 0.4);
       }
-    });
+    }
   }
   return { key: 'waterfront', name: 'Waterfront Place', ids, M };
 }

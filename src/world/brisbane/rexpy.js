@@ -8,8 +8,10 @@
 //   [P] pale concrete box-girder deck, white balustrade, slim oblong column pairs every ~30 m, deck ~6-8 m above the riverwalk.
 //   [D] probed at HEAD (pl.supportY from above along the axis): the Kurilpa deck crosses at chainage ~295 (RL 18-21), the Victoria deck at ~725 (RL 9.2) and the Goodwill Bridge deck at ~1055 (RL 14-16.6), all over the river
 //       (bed -2.5). Ground under the axis: bank 9.9 at the NW end, river bed d 40-1040, land 3.5-8.5 beyond d 1080.
-//   [I] deck RL: ramps from the ground at the NW end to 13.8 (under Kurilpa), climbs 1.2 % to 18.2 to pass OVER the Victoria Bridge (4.5 m over its rails), falls 3 % to 10.5 to pass UNDER the Goodwill Bridge, then
-//       lands on the SE end of the chain; 16 m wide (two carriageways), box girder 2.8 m, piers every 30 m except 90 m free spans at the three crossings; colours.
+//   [I] deck RL: ramps from the ground at the NW end (9.9) to 15.2 (over the bank top) and 13.8 under Kurilpa, climbs 1.2 % to 18.2 to pass OVER the Victoria Bridge (4.5 m over its rails), falls to 10.4 to pass UNDER the
+//       Goodwill Bridge (deck 14-16.6) and ramps down to the ground at chainage 1150; 16 m wide (two carriageways), box girder 2.8 m, piers every 30 m except ~90 m free spans at the three crossings; colours.
+//       The chain is built to chainage 1150 only: a 9.6 m 'building' (365-375, 1268-1282) stands on the axis at 1155-1172, and the rest (to 550,1542) is not drawn.
+//       The axis is shifted up to 2.6 m (+-70 m) away from the Kurilpa bank pier (-191.8,621.1). Drivable like victoria.js: deck colliders, collider walls (open for the last 2 m), pier AABBs.
 // structure  one merged vertex-coloured mesh;  lights  one unlit HDR mesh bound to tod glow.fixtures (off by day).
 import * as THREE from 'three';
 import { Acc, member, obox, makePath, lerpK } from './kpbridge.js';
@@ -41,8 +43,8 @@ export function buildRiversideExpy(G, L, group) {
   const HS = 8, HR = 7.6, HC = 7.1, E = 30, DCUT = 1150;   // half widths; blend zone; the chain is built to chainage 1150 only (a 9.6 m building (365-375, 1268-1282) stands on the axis at 1155-1172: beyond it the OSM chain is not built)
   const base = makePath(chaikin(raw, 2)), TOT0 = Math.min(DCUT, base.TOT), col = G.collision;
   // [D] the Kurilpa bank pier (kurilpa.js: circle r 1.25 at (-191.8,621.1), bed to RL 17.9) stands ~7 m beside the axis: shift the axis away from it over +-70 m so the deck edge clears it
-  const KP = [-191.8, 621.1], dn = base.nearest(KP[0], KP[1]), en = base.at(dn), lat = (KP[0] - en.x) * (-en.uz) + (KP[1] - en.z) * en.ux, need = HS + 0.2 + 1.25 + 0.8;
-  const shift = Math.abs(lat) < need ? -Math.sign(lat || 1) * (need - Math.abs(lat)) : 0, bump = (d) => { const u = Math.abs(d - dn) / 70; return u >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * u)); };
+  const KP = [-191.8, 621.1], dn = base.nearest(KP[0], KP[1]), en = base.at(dn), kpLat = (KP[0] - en.x) * (-en.uz) + (KP[1] - en.z) * en.ux, need = HS + 0.2 + 1.25 + 0.8;
+  const shift = Math.abs(kpLat) < need ? -Math.sign(kpLat || 1) * (need - Math.abs(kpLat)) : 0, bump = (d) => { const u = Math.abs(d - dn) / 70; return u >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * u)); };
   const P2 = [];
   for (let d = 0; d < TOT0 + 1e-6; d += 3) { const e = base.at(Math.min(d, TOT0)), o = shift * bump(d); P2.push([e.x - e.uz * o, e.z + e.ux * o]); }
   { const e = base.at(TOT0), o = shift * bump(TOT0); const q = [e.x - e.uz * o, e.z + e.ux * o], l = P2[P2.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.5) P2.push(q); }
@@ -75,8 +77,8 @@ export function buildRiversideExpy(G, L, group) {
   const prof = [[0, g0 + 0.02], [90, 15.2], [335, 13.8], [690, 18.2], [760, 18.2], [1000, 10.4], [1060, 10.4], [TOT, g1 + 0.02]];   // [I] under Kurilpa, over Victoria, under Goodwill
   const FREE = [[255, 345], [695, 765], [1015, 1090]], inFree = (d) => FREE.some(([a, b]) => d > a && d < b);   // crossings: no piers, no lamps
   const deckY = (d) => lerpK(prof, d);
-  const gB = (d, o) => { const c = gC(d); return Math.max(c - 1.2, Math.min(c + 1.2, gE(d, o))); };   // lateral ground clamped to +-1.2 m of the centreline ground
-  const surf = (d, o) => { const b = deckY(d), w = endW(d, TOT, E); return w ? b + (gB(d, o) + 0.02 - b) * w : b; };
+  const lat = (d, o) => Math.max(-1.2, Math.min(1.2, gE(d, o) - gC(d)));   // lateral ground relative to the centreline ground, clamped to +-1.2 m
+  const surf = (d, o) => { const b = deckY(d), w = endW(d, TOT, E); return w ? b + w * lat(d, o) : b; };   // the centreline follows the profile (ends on the ground); the sides take the lateral ground deviation only, so a cliff-edge bank never drags the deck down
   const frame = (d) => { const e = at(d); return { ...e, d, y: surf(d, 0), nx: -e.uz, nz: e.ux }; };
   const pt = (f, o, dy = 0) => [f.x + f.nx * o, (o ? surf(f.d, o) : f.y) + dy, f.z + f.nz * o];
   const yawOf = (f) => Math.atan2(f.ux, f.uz);
@@ -102,7 +104,7 @@ export function buildRiversideExpy(G, L, group) {
       member(S, RAILW, pt(a, sd * (HS - 0.25), 0.9), pt(b, sd * (HS - 0.25), 0.9), 0.14, 0.12);  // white top rail
     }
   }
-  stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: (x, z) => { const c = gC(nearest(x, z)); return Math.max(c - 1.2, Math.min(c + 1.2, gY(x, z))); } } });
+  stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, target: (x, z, d, b) => b + Math.max(-1.2, Math.min(1.2, gY(x, z) - gC(d))) } });
   for (const sd of [1, -1]) {
     for (let k = 0; k < segs.length; k++) {   // collider walls, none on the last 2 m at each end
       const [d0, d1] = segs[k], w0 = Math.max(d0, 2), w1 = Math.min(d1, TOT - 2);

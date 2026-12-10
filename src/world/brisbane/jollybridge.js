@@ -31,9 +31,9 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = 
   for (let i = frames.length - 1; i >= 0; i--) { const f = frames[i]; poly.push([f.x - f.nx * half, f.z - f.nz * half]); }
   let z0 = 1e9, z1 = -1e9; for (const p of poly) { z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
   const bl = opt.blend, minX = opt.minX ?? -1e9;
-  const yPt = (x, zc) => { const d = nearest(x, zc), b = yAt(d); if (!bl) return b; const w = endW(d, bl.TOT, bl.E); return w ? b + (bl.ground(x, zc) + 0.02 - b) * w : b; };
+  const yPt = (x, zc) => { const d = nearest(x, zc), b = yAt(d); if (!bl) return b; const w = endW(d, bl.TOT, bl.E); return w ? b + ((bl.target ? bl.target(x, zc, d, b) : bl.ground(x, zc) + 0.02) - b) * w : b; };   // blend.target(x,z,d,b) overrides the default ground+0.02 target
   let n = 0;
-  // one row [zlo, zhi) of the deck: scan-convert, split into pieces by deck height; rows inside an end blend zone are halved (0.5 m) so the terrain slope never makes a > 0.25 m step between rows
+  // one row [zlo, zhi) of the deck: scan-convert, split into pieces by deck height; rows inside an end blend zone are halved twice (0.25 m) so the terrain slope never makes a > 0.25 m step between rows
   const row = (zlo, zhi) => {
     const zc = (zlo + zhi) / 2, xs = [];
     for (let i = 0; i < poly.length; i++) {
@@ -44,13 +44,13 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = 
     xs.sort((p, q) => p - q);
     const ivs = [];
     for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] >= 0.05 && xs[i + 1] >= minX) ivs.push([Math.max(xs[i], minX), xs[i + 1]]);
-    if (bl && zhi - zlo > 0.6 && ivs.some(([xa, xb]) => [xa, (xa + xb) / 2, xb].some((x) => endW(nearest(x, zc), bl.TOT, bl.E) > 0))) { const zm = (zlo + zhi) / 2; row(zlo, zm); row(zm, zhi); return; }
+    if (bl && zhi - zlo > 0.3 && ivs.some(([xa, xb]) => [xa, (xa + xb) / 2, xb].some((x) => endW(nearest(x, zc), bl.TOT, bl.E) > 0))) { const zm = (zlo + zhi) / 2; row(zlo, zm); row(zm, zhi); return; }
     for (const [xa0, xb0] of ivs) {
       // a row on a diagonal deck is long: split it until the deck height is within 0.12 m across each piece (0.5 m minimum pieces inside an end blend zone, where terrain varies laterally)
       const put = (xa, xb) => {
-        const ya = yPt(xa, zc), yb = yPt(xb, zc);
-        if (Math.abs(ya - yb) > 0.12 && xb - xa > (bl ? 0.5 : 1.2)) { const xm = (xa + xb) / 2; put(xa, xm); put(xm, xb); return; }
-        const y = Math.max(ya, yb);
+        const ya = yPt(xa, zc), yb = yPt(xb, zc), xm = (xa + xb) / 2, ym = yPt(xm, zc);   // the middle too: a row crossing a diagonal deck end can be equal at both ends and lower between
+        if ((Math.abs(ya - yb) > 0.12 || Math.abs(ym - (ya + yb) / 2) > 0.06) && xb - xa > (bl ? 0.5 : 1.2)) { put(xa, xm); put(xm, xb); return; }
+        const y = Math.max(ya, yb, ym);
         col.addBox({ minX: xa, maxX: xb, minZ: zlo, maxZ: zhi, y0: y - 0.5, y1: y, tag }); n++;
       };
       put(xa0, xb0);

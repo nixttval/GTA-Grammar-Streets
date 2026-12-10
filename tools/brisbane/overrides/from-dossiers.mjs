@@ -124,7 +124,6 @@ const MANUAL = {
   153552187: { height: 262, hNote: 'sourced: Wikipedia Infinity Tower (Brisbane) roof 262 m (OSM 249)' },
   683336940: { height: 274.3, hNote: 'sourced: Wikipedia Brisbane Skytower roof 274.3 m (OSM 269.7)' },
   140808831: { height: 200, hNote: 'sourced: Wikipedia Riparian Plaza roof 200 m (OSM 188 = top floor; 250 m incl. spire)' },
-  140804995: { height: 162, hNote: 'sourced: Wikipedia Waterfront Place roof 162 m / 40 floors (OSM outline had the 28.5 default; the 11 building:parts inside hold the 162/154/146 tiers)' },
   153545818: { height: 150, hNote: 'sourced: Wikipedia Santos Place roof 150 m (OSM 146)' },
   483361173: { height: 224, hNote: 'sourced: roof ~224 m above ground (Brisbane Development "without the spire 224 m"; photos 225-235 m). CTBUH/IFM 259.8 m is the architectural tip incl. spire and Wikipedia 267 m the antenna tip, both above the roof: the mast (to y0+259.8 = abs 270.3) is added by the oneWilliam() hero add-on, not the shaft (OSM 179.1 = top floor)' },
   1568527388: { height: 183.7, hNote: 'sourced: Wikipedia 443 Queen Street height 183.7 m (OSM levels-derived 189.2)' },
