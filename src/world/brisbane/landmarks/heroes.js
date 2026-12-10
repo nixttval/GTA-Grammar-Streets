@@ -3104,7 +3104,7 @@ function riverside(L, byId) {
 // Heights from the lowest street level (b.base) [P]: parapet 12.5, pediment apex 15.5, belfry cornice 16, dome crown 21.5, finial 23.5.
 function tabernacle(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const rend = KEYS.render('#bfae8e'), rus = KEYS.render('#a8987a'), cream = KEYS.render('#d6c8a6'), domeK = KEYS.slate('#b9bdbd'), iron = KEYS.iron('#8f969a'), door = KEYS.timber('#7a3a2c'), dk = KEYS.dark, gl = KEYS.glass, step = KEYS.stone('#bba98a');
+  const rend = KEYS.render('#cbb088'), rus = KEYS.render('#b49c78'), cream = KEYS.render('#dccaa2'), domeK = KEYS.slate('#b9bdbd'), iron = KEYS.iron('#8f969a'), door = KEYS.timber('#7a3a2c'), dk = KEYS.dark, gl = KEYS.glass, step = KEYS.stone('#bba98a');
   for (const b of byId.get(44363539) || []) {
     ids.add(b.id);
     const R = b.ring;
@@ -3156,11 +3156,57 @@ function tabernacle(L, byId) {
   return { key: 'baptist_city_tabernacle', name: 'Baptist City Tabernacle (163 Wickham Tce)', ids, M };
 }
 
+
+// ---- night glow: a realistic subset of heritage windows lit (plain arrays in site.glow = { pos, col }, NOT in M.out so the
+// Unreal exporter ignores it). landmarks/index.js merges every site.glow into one unlit mesh bound to tod glow.fixtures.
+const OFFICE = [[1.0, 0.72, 0.36], [1.0, 0.8, 0.5], [0.95, 0.66, 0.3]];
+const STAINED = [[1.0, 0.62, 0.2], [0.85, 0.2, 0.18], [0.25, 0.4, 0.95], [0.2, 0.7, 0.35], [0.95, 0.8, 0.4]];
+const GLOW_PROFILE = {
+  qld_national_bank: ['office', 0.3], treasury: ['office', 0.22], parliament: ['office', 0.25], customs_house: ['office', 0.25], gpo: ['office', 0.25],
+  lands_admin: ['office', 0.25], old_state_library: ['office', 0.25], printing_office: ['office', 0.25], harris_terrace: ['office', 0.2], commissariat: ['office', 0.25],
+  dpi_building: ['office', 0.25], old_museum: ['office', 0.2], old_gov_house: ['office', 0.2], roma_station: ['office', 0.2],
+  st_stephens: ['church', 0.65], st_stephens_chapel: ['church', 0.65], ann_st_presbyterian: ['church', 0.65], st_andrews: ['church', 0.6],
+  masonic_temple: ['church', 0.5], st_johns: ['church', 0.65], albert_st_uniting: ['church', 0.65], baptist_city_tabernacle: ['church', 0.6],
+};
+const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+function litGlass(s) {
+  const prof = GLOW_PROFILE[s.key]; if (!prof) return;
+  const [kind, p] = prof, pos = [], col = [];
+  for (const [key, b] of s.M.out) {
+    if (!/^glass/.test(key)) continue;
+    const P = b.pos, n = P.length / 9, vk = (i) => P[i * 3].toFixed(2) + ',' + P[i * 3 + 1].toFixed(2) + ',' + P[i * 3 + 2].toFixed(2);
+    let i = 0;
+    while (i < n) {
+      let j = i + 1; const seen = new Set([vk(i * 3), vk(i * 3 + 1), vk(i * 3 + 2)]);
+      while (j < n) { const t = [vk(j * 3), vk(j * 3 + 1), vk(j * 3 + 2)]; if (!t.some((v) => seen.has(v))) break; t.forEach((v) => seen.add(v)); j++; }
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let k = i * 9; k < j * 9; k += 3) { x0 = Math.min(x0, P[k]); x1 = Math.max(x1, P[k]); y0 = Math.min(y0, P[k + 1]); y1 = Math.max(y1, P[k + 1]); z0 = Math.min(z0, P[k + 2]); z1 = Math.max(z1, P[k + 2]); }
+      const w = Math.hypot(x1 - x0, z1 - z0), h = y1 - y0, nm = b.nor, ny = nm[i * 9 + 1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      const ok = Math.abs(ny) < 0.35 && h >= 1.0 && w <= 3.5 && !(key === 'glass_dark' && h < 1.2) && (kind === 'church' || w < 3.5);
+      if (ok) {
+        // offices: whole storeys light together (hash by storey), churches: per window
+        const r = kind === 'office' ? hash01(s.key, Math.floor(y0 / 3.4), 0) * 0.65 + hash01(s.key, cx + cz, y0) * 0.35 : hash01(s.key, cx + cz * 1.7, y0);
+        if (r < p) {
+          const pal = kind === 'church' ? STAINED : OFFICE, c = pal[Math.floor(hash01(s.key + 'c', cx * 1.3 + cz, y0) * pal.length) % pal.length];
+          const g = kind === 'church' ? 1.3 : 1.7, off = 0.05;
+          for (let k = i * 9; k < j * 9; k += 3) {
+            const t = Math.floor(k / 9);
+            pos.push(P[k] + nm[t * 9] * off, P[k + 1] + nm[t * 9 + 1] * off, P[k + 2] + nm[t * 9 + 2] * off);
+            col.push(c[0] * g, c[1] * g, c[2] * g);
+          }
+        }
+      }
+      i = j;
+    }
+  }
+  if (pos.length) s.glow = { pos, col };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
   for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle]) {
-    try { const s = f(L, byId); if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
+    try { const s = f(L, byId); try { litGlass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
   return { sites, ids };
