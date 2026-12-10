@@ -219,6 +219,7 @@ export function makeCollision() {
           pos.x += (dx / d) * pen; pos.z += (dz / d) * pen; hit = true;
           if (pen > depth) { depth = pen; nx = dx / d; nz = dz / d; tag = c.tag; }
         }
+        if (!hit) break;   // nothing moved the circle, so a second pass over the same solids would find the same (nothing)
       }
       return { hit, nx, nz, tag, depth };
     },
