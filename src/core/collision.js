@@ -111,7 +111,7 @@ export function makeCollision() {
     near(x, z, r) { return gather(x - r, x + r, z - r, z + r); },
     // The top of the highest deck box (addBox({ deck: true })) under (x, z) that is no higher than `reach`; -Infinity if none.
     // (Vehicles use it: a bridge deck is a floor for a car that is on it, never one to snap up onto from underneath.)
-    deckTop(x, z, reach, r = 0.05) {
+    deckTop(x, z, reach, r = 0.05) {   // r: also decks within r of the point (a footprint)
       if (!nDeck) return -Infinity;
       const list = gather(x - r, x + r, z - r, z + r, false); let top = -Infinity;
       for (let i = 0; i < list.length; i++) { const b = list[i]; if (b.deck && b.y1 <= reach && b.y1 > top && x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) top = b.y1; }

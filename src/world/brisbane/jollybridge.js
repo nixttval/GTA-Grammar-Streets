@@ -62,12 +62,13 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = 
 
 // L46: street-furniture pole colliders (furniture.js, ground-level lamps and power poles) that stand in the carriageway band of a deck
 // (|lateral| < band) are removed: a car on the deck would be stopped by a pole that is only really there on the kerb line. Returns the count.
-export function clearDeckPoles(col, at, nearest, TOT, band) {
+export function clearDeckPoles(col, at, nearest, TOT, band, reach = 12) {
   let n = 0;
   for (const c of col.circles.slice()) {
     if (c.tag !== 'pole') continue;
-    const d = nearest(c.x, c.z); if (d <= 0 || d >= TOT) continue;
-    const e = at(d); if (Math.abs((c.x - e.x) * -e.uz + (c.z - e.z) * e.ux) < band && Math.hypot(c.x - e.x, c.z - e.z) < band + 1) { col.remove(c); n++; }
+    const d = nearest(c.x, c.z), e = at(d), dx = c.x - e.x, dz = c.z - e.z;
+    const lat = dx * -e.uz + dz * e.ux, along = dx * e.ux + dz * e.uz;   // (beyond an end, nearest clamps to it: `along` is then the distance past the end)
+    if (Math.abs(lat) < band && Math.abs(along) < ((d <= 0 || d >= TOT) ? reach : 0.6)) { col.remove(c); n++; }
   }
   return n;
 }

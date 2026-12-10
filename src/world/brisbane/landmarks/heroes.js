@@ -2981,18 +2981,21 @@ function qnBank(L, byId) {
   const sand = KEYS.stone('#cdb48f'), lime = KEYS.stone('#dcd0b4'), gran = KEYS.granite('#8d8a84'), door = KEYS.timber('#2a2018'), irn = KEYS.iron('#1a1a1a'), dk = KEYS.dark, gl = KEYS.glass, roofK = KEYS.concrete;
   for (const b of byId.get(90942499) || []) {
     ids.add(b.id);
-    const R = b.ring, base = b.base, eQ = ringEdge(R, 3), eC = ringEdge(R, 8), eD = ringEdge(R, 5);
+    const R = b.ring, eQ = ringEdge(R, 3), eC = ringEdge(R, 8), eD = ringEdge(R, 5);
     if (!eQ || !eC || !eD || R.length !== 14) continue;
-    const y0 = floorAt(b, G((R[5][0] + R[6][0]) / 2, (R[5][1] + R[6][1]) / 2)), Y = (h) => y0 + h, YE = 18.6;
+    // the map's y0/base for this lot disagree with the game terrain (the site falls ~10 m from Queen St to the Creek St end), so the hero
+    // follows L.terrainY: floor datum = the Queen St footpath at the porch plus two steps; the walls start below the lowest ring ground
+    const y0 = G((R[5][0] + R[6][0]) / 2 + eD.n[0] * 1.5, (R[5][1] + R[6][1]) / 2 + eD.n[1] * 1.5) + 0.45, Y = (h) => y0 + h, YE = 18.6;
+    const base = Math.min(b.base, ...R.map((p) => G(p[0], p[1]))) - 1.0, rusc = KEYS.stone('#b9a27c');
     const U = [R[0], R[1], R[2], R[3], R[8], R[9], R[10], R[11], R[12], R[13]];   // body above the ground storey: the porch step removed
     // ground storey: granite plinth, rusticated sandstone, round-arched windows, string courses; porch top = first-floor balcony floor
-    M.wallRing(gran, R, base, Y(0.9)); M.wallRing(sand, R, Y(0.9), Y(7.0));
+    M.wallRing(rusc, R, base, Y(-0.3)); M.wallRing(gran, R, Y(-0.3), Y(0.9)); M.wallRing(sand, R, Y(0.9), Y(7.0));
     band(M, lime, R, Y(0.9), 0.25, 0.1); band(M, lime, R, Y(6.55), 0.45, 0.22); M.cap(sand, R, Y(7.0));
     const sel = new Set([R[3], R[5], R[7], R[8]]);
     windows(M, R, { y0: Y(0), fh: 7, storeys: 1, glass: gl, surround: lime, kind: 'round', w: 1.5, h: 4.6, sill: 1.1, bay: 4.2, minEdge: 5, skip: (e) => !sel.has(e.a) });
     // arched entrance at the middle of the porch: granite steps, rusticated piers, dark cedar leaves, iron fanlight
     const dm = eP(eD, eD.l / 2, 0, Y(0)), Fd = frame([dm[0], dm[2]], eD.n);
-    M.box(gran, Fd, 0, 0.9, -1.9, 1.9, Y(-0.8), Y(-0.2)); M.box(gran, Fd, 0.9, 1.5, -1.9, 1.9, Y(-1.2), Y(-0.5));
+    M.box(gran, Fd, 0, 0.9, -1.9, 1.9, Y(-1.0), Y(-0.22)); M.box(gran, Fd, 0.9, 1.5, -1.9, 1.9, Y(-1.4), Y(-0.44));
     M.arch(lime, dm, eD.t, eD.n, 3.4, 5.5, 'round', 0.05); M.arch(door, dm, eD.t, eD.n, 2.6, 4.7, 'round', 0.1);
     M.arch(irn, [dm[0], Y(3.4), dm[2]], eD.t, eD.n, 2.2, 1.2, 'round', 0.14);
     // plain party walls up to the cornice and parapet; roof flat
@@ -3082,10 +3085,11 @@ function tabernacle(L, byId) {
   const rend = KEYS.render('#bfae8e'), rus = KEYS.render('#a8987a'), cream = KEYS.render('#d6c8a6'), domeK = KEYS.slate('#b9bdbd'), iron = KEYS.iron('#8f969a'), door = KEYS.timber('#7a3a2c'), dk = KEYS.dark, gl = KEYS.glass, step = KEYS.stone('#bba98a');
   for (const b of byId.get(44363539) || []) {
     ids.add(b.id);
-    const R = b.ring, base = b.base;
+    const R = b.ring;
     if (R.length !== 12) continue;
+    const base = Math.min(...R.map((p) => G(p[0], p[1]))) - 0.3;   // the map's y0/base sit ~7 m above the game terrain here: follow L.terrainY (lowest street level at the rear)
     const e7 = ringEdge(R, 7), e10 = ringEdge(R, 10), e2 = ringEdge(R, 2), e11 = ringEdge(R, 11), e5 = ringEdge(R, 5);
-    const y0 = floorAt(b, G((e7.a[0] + e7.b[0]) / 2, (e7.a[1] + e7.b[1]) / 2)), Y = (h) => base + h, topP = Y(12.5), yc = Y(10.9);
+    const y0 = G((e7.a[0] + e7.b[0]) / 2 + e7.n[0] * 1.5, (e7.a[1] + e7.b[1]) / 2 + e7.n[1] * 1.5) + 0.45, Y = (h) => base + h, topP = Y(12.5), yc = Y(10.9);
     M.wallRing(rend, R, base, topP); band(M, rus, R, base, y0 - base + 0.1, 0.12);
     band(M, cream, R, y0 + 1.1, 0.28, 0.12); band(M, cream, R, yc, 1.1, 0.5); band(M, cream, R, topP - 0.3, 0.3, 0.14);
     M.cap(iron, R, topP);
@@ -3098,7 +3102,7 @@ function tabernacle(L, byId) {
       M.pyramid(iron, [Fl.w(-1.4, -1.4), Fl.w(1.4, -1.4), Fl.w(1.4, 1.4), Fl.w(-1.4, 1.4)], Y(16.2), Y(17.1)); M.cylinder(KEYS.castIron, c[0], c[1], 0.06, 0.02, Y(17.1), Y(18.0), 4, false); }
     // windows: lower-ground row, tall paired arched first-floor row, pilasters between bays, corner quoins
     const tp = new Set([R[4], R[5], R[6]]);
-    windows(M, R, { y0: base + 0.5, fh: 3, storeys: 1, glass: gl, surround: cream, kind: 'round', w: 0.85, h: 1.9, sill: 0.2, bay: 3.4, minEdge: 3.2, skip: (e) => tp.has(e.a) || e.a === R[7] || e.a === R[9] });
+    windows(M, R, { y0: base + 0.5, fh: 3, storeys: 1, glass: gl, surround: cream, kind: 'round', w: 0.85, h: Math.max(0.9, Math.min(1.9, y0 - base - 0.9)), sill: 0.2, bay: 3.4, minEdge: 3.2, skip: (e) => tp.has(e.a) || e.a === R[7] || e.a === R[9] });
     windows(M, R, { y0: y0 + 1.5, fh: 7, storeys: 1, glass: gl, surround: cream, kind: 'round', pair: true, w: 0.95, h: 5.3, sill: 0, bay: 5.2, minEdge: 3.2, skip: (e) => tp.has(e.a) });
     for (const i of [0, 2, 7, 9, 10, 11]) {
       const e = ringEdge(R, i), nb = Math.max(1, Math.floor(e.l / 5.2)), pit = e.l / nb;
