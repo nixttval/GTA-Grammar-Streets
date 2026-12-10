@@ -38,7 +38,9 @@ export function initPhysics(v) {
 // One fixed step of the driving model.
 export function stepVehicle(v, h, sys) {
   const p = v.ph, c = v.controls;
-  const cl = sys.G.collision; v.deckNear = !!(cl && cl.deckNear && cl.deckNear(v.pos.x, v.pos.z, 5));   // a bridge deck within reach of the car's wheels and circles? (else every deck query below is skipped)
+  const cl = sys.G.collision;
+  if (!(Math.abs(v.pos.x - v._dnx) <= 1 && Math.abs(v.pos.z - v._dnz) <= 1 && v._dnv === (cl && cl.deckVer))) { v._dnx = v.pos.x; v._dnz = v.pos.z; v._dnv = cl && cl.deckVer; v._dnr = !!(cl && cl.deckNear && cl.deckNear(v.pos.x, v.pos.z, 6)); }   // (asked within 6 m of where the car was a metre ago at most: a deck within 5 m of it now is within it)
+  v.deckNear = v._dnr;   // a bridge deck within reach of the car's wheels and circles? (else every deck query below is skipped)
   let thr = clamp(+c.throttle || 0, -1, 1), brk = clamp(+c.brake || 0, 0, 1);
   const steerIn = clamp(+c.steer || 0, -1, 1), hb = !!c.handbrake;
   const sp = Math.abs(p.vx);
@@ -141,7 +143,7 @@ export function stepVehicle(v, h, sys) {
     const off = p.offs[k], cx = v.pos.x + sh * off, cz = v.pos.z + ch * off;
     _q.x = cx; _q.z = cz;
     const dk = v.deckNear ? col.deckTop(cx, cz, v.pos.y + 0.9, p.rad) : -Infinity;   // a circle over (or touching) a bridge deck no higher than a ramp lip (0.9 m: the deck's blended edge rows step by up to that much): the deck's own rows are floor, not wall
-    const res = col.resolveCircle(_q, p.rad, { y: dk > -1e8 ? Math.max(v.pos.y, dk) + 0.1 : v.pos.y, height: 1.3 });
+    const res = col.resolveCircle(_q, p.rad, { y: dk > -1e8 ? Math.max(v.pos.y, dk) + 0.1 : v.pos.y, height: 1.3, deck: v.deckNear });
     let nx = res.nx, nz = res.nz, hit = res.hit, tag = res.tag;
     const B = sys.bounds;
     if (B) { // the closed-off ends of the streets

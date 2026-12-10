@@ -44,6 +44,10 @@ export const HERO_IDS = new Set([
   23892825,    // Naldham House, 193 Mary St (McCredie Bros & Chambers 1888, QHR 600133): full replacement
   48850876,    // Old Mineral House, 2 Edward St (Gailey 1888, QHR 600092): full replacement
   128689093, 140809488,   // Tattersalls Club (Hall & Prentice 1926 / Art Deco 1939, QHR 600093): full replacement of both outline parts
+  48850870,    // The Port Office, 39 Edward St (Stanley 1879-80): full replacement
+  49748194,    // Metro Arts, 109-117 Edward St (1890): full replacement
+  24317203,    // Naval Offices, 3 Edward St (1900-01): full replacement
+  49748198, 49748199,   // Spencers Building, 43-51 Edward St (Stanley 1889-90): full replacement of both halves
   130636821,   // National Australia Bank, 180 Queen St (Henderson 1930): full replacement of the generic glass slab
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);

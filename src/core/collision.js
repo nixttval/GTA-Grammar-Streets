@@ -19,7 +19,7 @@ export function makeCollision() {
   const targets = []; // { tag, ref, shape: () => ({ x, z, r, y0, y1 }) | null }
   const walls = [];   // { ax, az, bx, bz, nx, nz (outward unit normal), y0, y1, tag, ref }
   const moving = [];  // the boxes tagged 'vehicle'
-  let seq = 0, stamp = 0, grid = null;   // grid: Map cell -> [solid], rebuilt after any add or remove
+  let seq = 0, stamp = 0, grid = null, sgrid = null;   // grid: Map cell -> [solid], rebuilt after any add or remove (rays walk it); sgrid: the same without the deck boxes, which rectangle queries take from deckGrid's finer cells instead
   const cand = [];
   // the moving boxes go into a coarser grid of their own, rebuilt once a frame (tick()); a box may have moved a
   // frame's worth since, so their queries are widened by MPAD
@@ -40,26 +40,54 @@ export function makeCollision() {
   }
 
   function build() {
-    grid = new Map();
+    grid = new Map(); sgrid = new Map();
     const put = (o, x0, x1, z0, z1) => {
       for (let ix = Math.floor(x0 / CELL); ix <= Math.floor(x1 / CELL); ix++) for (let iz = Math.floor(z0 / CELL); iz <= Math.floor(z1 / CELL); iz++) {
         const k = key(ix, iz); let a = grid.get(k); if (!a) { a = []; grid.set(k, a); } a.push(o);
+        if (!o.deck) { a = sgrid.get(k); if (!a) { a = []; sgrid.set(k, a); } a.push(o); }
       }
     };
     for (const b of boxes) if (b.tag !== 'vehicle') put(b, b.minX, b.maxX, b.minZ, b.maxZ);
     for (const c of circles) put(c, c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r);
     for (const w of walls) put(w, Math.min(w.ax, w.bx), Math.max(w.ax, w.bx), Math.min(w.az, w.bz), Math.max(w.az, w.bz));
   }
+  // true if a 16 m cell holding deck boxes lies within the rectangle (a flat bitmap over the decks' extent; a superset after remove)
+  function deckAny(x0, x1, z0, z1) {
+    if (!deckBM) {
+      let i0 = Infinity, i1 = -Infinity, j0 = Infinity, j1 = -Infinity; const L = deckCellList;
+      for (let q = 0; q < L.length; q += 2) { if (L[q] < i0) i0 = L[q]; if (L[q] > i1) i1 = L[q]; if (L[q + 1] < j0) j0 = L[q + 1]; if (L[q + 1] > j1) j1 = L[q + 1]; }
+      bmI0 = i0; bmJ0 = j0; bmNI = i1 - i0 + 1; bmNJ = j1 - j0 + 1; deckBM = new Uint8Array(Math.max(1, bmNI * bmNJ));
+      for (let q = 0; q < L.length; q += 2) deckBM[(L[q] - i0) * bmNJ + (L[q + 1] - j0)] = 1;
+    }
+    let ia = Math.floor(x0 / CELL) - bmI0, ib = Math.floor(x1 / CELL) - bmI0, ja = Math.floor(z0 / CELL) - bmJ0, jb = Math.floor(z1 / CELL) - bmJ0;
+    if (ib < 0 || jb < 0 || ia >= bmNI || ja >= bmNJ) return false;
+    if (ia < 0) ia = 0; if (ja < 0) ja = 0; if (ib >= bmNI) ib = bmNI - 1; if (jb >= bmNJ) jb = bmNJ - 1;
+    for (let i = ia; i <= ib; i++) for (let j = ja; j <= jb; j++) if (deckBM[i * bmNJ + j]) return true;
+    return false;
+  }
   // every solid whose footprint may reach the rectangle, each once, in the order it was added
-  function gather(x0, x1, z0, z1, withMoving = true) {
+  // (ylo/yhi: solids that end at or below ylo or begin at or above yhi are left out; resolveCircle skips exactly those)
+  function gather(x0, x1, z0, z1, withMoving = true, ylo = -Infinity, yhi = Infinity, decks = true) {
     if (!grid) build();
     stamp++; cand.length = 0;
-    for (let ix = Math.floor(x0 / CELL); ix <= Math.floor(x1 / CELL); ix++) for (let iz = Math.floor(z0 / CELL); iz <= Math.floor(z1 / CELL); iz++) {
-      const a = grid.get(key(ix, iz)); if (!a) continue;
-      for (let i = 0; i < a.length; i++) { const o = a[i]; if (o._st !== stamp) { o._st = stamp; cand.push(o); } }
+    for (let ix = Math.floor(x0 / CELL), ix1 = Math.floor(x1 / CELL); ix <= ix1; ix++) for (let iz = Math.floor(z0 / CELL), iz1 = Math.floor(z1 / CELL); iz <= iz1; iz++) {
+      const a = sgrid.get(key(ix, iz)); if (!a) continue;
+      for (let i = 0; i < a.length; i++) { const o = a[i]; if (o._st !== stamp) { o._st = stamp; if (!(o.y1 <= ylo || o.y0 >= yhi)) cand.push(o); } }
+    }
+    // the bridge decks: thousands of small boxes, so only those within DM of the rectangle (2 m cells), not a whole 16 m cell of them
+    if (nDeck && decks && deckAny(x0 - DM, x1 + DM, z0 - DM, z1 + DM)) {
+      const X0 = x0 - DM, X1 = x1 + DM, Z0 = z0 - DM, Z1 = z1 + DM;
+      for (let i = Math.floor(X0 / DC), i1 = Math.floor(X1 / DC); i <= i1; i++) for (let j = Math.floor(Z0 / DC), j1 = Math.floor(Z1 / DC); j <= j1; j++) {
+        const a = deckGrid.get(dk(i, j)); if (!a) continue;
+        for (let q = 0; q < a.length; q++) { const o = a[q]; if (o._st !== stamp) { o._st = stamp; if (o.maxX >= X0 && o.minX <= X1 && o.maxZ >= Z0 && o.minZ <= Z1 && !(o.y1 <= ylo || o.y0 >= yhi)) cand.push(o); } }
+      }
     }
     if (withMoving) gatherMoving(x0, x1, z0, z1);
-    if (cand.length > 1) cand.sort((a, b) => a._id - b._id);
+    const n = cand.length;
+    if (n > 1) {
+      if (n > 40) cand.sort((a, b) => a._id - b._id);
+      else for (let i = 1; i < n; i++) { const o = cand[i], id = o._id; let j = i - 1; while (j >= 0 && cand[j]._id > id) { cand[j + 1] = cand[j]; j--; } cand[j + 1] = o; }   // (a short list: insertion sort, same order)
+    }
     return cand;
   }
   // the cells a ray crosses in plan (a 2D walk), gathering their solids
@@ -84,12 +112,13 @@ export function makeCollision() {
   }
 
   let nDeck = 0;   // boxes flagged deck:true (drivable/walkable bridge decks)
-  const DC = 2, deckGrid = new Map(), deckCoarse = new Set(), dk = (i, j) => i * 100003 + j, circleFilters = [];   // deck boxes only, filed in 2 m cells: deckTop never gathers the whole solid grid
+  let DC = 2, DM = 2, deckGrid = new Map(), deckCellList = [], deckBM = null, bmI0 = 0, bmJ0 = 0, bmNI = 0, bmNJ = 0, deckCoarse = new Set(), dk = (i, j) => i * 100003 + j, circleFilters = [];   // deck boxes only, filed in 2 m cells: deckTop never gathers the whole solid grid
   const api = {
     boxes, circles, targets, walls,
     ground: null,   // (x, z) -> terrain height, for a level that is not flat
     // tag: 'building' | 'barrier' | 'prop' | 'pole' | ... ; ref: anything you want back from a hit.
-    addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.deck) { nDeck++; for (let i = Math.floor(o.minX / DC), i1 = Math.floor(o.maxX / DC); i <= i1; i++) for (let j = Math.floor(o.minZ / DC), j1 = Math.floor(o.maxZ / DC); j <= j1; j++) { deckCoarse.add(dk(j >> 1, i >> 1)); const k = dk(i, j); let a = deckGrid.get(k); if (!a) deckGrid.set(k, a = []); a.push(o); } } if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
+    deckVer: 0,   // bumped whenever a deck box is added (a cached deckNear answer is only good for one version)
+    addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.deck) { nDeck++; api.deckVer++; for (let i = Math.floor(o.minX / CELL), i1 = Math.floor(o.maxX / CELL); i <= i1; i++) for (let j = Math.floor(o.minZ / CELL), j1 = Math.floor(o.maxZ / CELL); j <= j1; j++) { deckCellList.push(i, j); deckBM = null; } for (let i = Math.floor(o.minX / DC), i1 = Math.floor(o.maxX / DC); i <= i1; i++) for (let j = Math.floor(o.minZ / DC), j1 = Math.floor(o.maxZ / DC); j <= j1; j++) { deckCoarse.add(dk(j >> 1, i >> 1)); const k = dk(i, j); let a = deckGrid.get(k); if (!a) deckGrid.set(k, a = []); a.push(o); } } if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
     // once a frame (src/main.js): the moving boxes are re-filed
     tick() { frameNo++; },
     addCircle(c) { const o = { y0: 0, y1: 4, tag: 'pole', ref: null, ...c, _id: seq++ }; for (let i = 0; i < circleFilters.length; i++) if (circleFilters[i](o)) return o;   // (refused: never stored)
@@ -145,7 +174,7 @@ export function makeCollision() {
       const y = opts.y ?? 0, h = opts.height ?? 1.8;
       let hit = false, nx = 0, nz = 0, tag = null, depth = 0;
       for (let iter = 0; iter < 2; iter++) {
-        const list = gather(pos.x - radius - 0.5, pos.x + radius + 0.5, pos.z - radius - 0.5, pos.z + radius + 0.5);
+        const list = gather(pos.x - radius - 0.5, pos.x + radius + 0.5, pos.z - radius - 0.5, pos.z + radius + 0.5, true, y + 0.25, y + h, opts.deck !== false);   // opts.deck false: the caller knows no deck box is within reach (vehicles: deckNear)
         for (let k = 0; k < list.length; k++) {
           const b = list[k];
           if (b.y1 <= y + 0.25 || b.y0 >= y + h) continue;
