@@ -37,6 +37,8 @@ export const HERO_IDS = new Set([
   101469384,   // Ann Street Presbyterian Church (1873)
   185028159,   // St Andrew's Uniting Church, Creek St (1905)
   49233019,    // Masonic Temple, Ann St (1930)
+  90942499,    // Former Queensland National Bank, 308 Queen St (Stanley 1885, QHR 600153): full replacement
+  44363539,    // Baptist City Tabernacle, 163 Wickham Tce (Gailey 1890, QHR 600175): full replacement
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 
