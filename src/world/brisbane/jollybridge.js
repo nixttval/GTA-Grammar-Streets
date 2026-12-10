@@ -33,26 +33,30 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = 
   const bl = opt.blend, minX = opt.minX ?? -1e9;
   const yPt = (x, zc) => { const d = nearest(x, zc), b = yAt(d); if (!bl) return b; const w = endW(d, bl.TOT, bl.E); return w ? b + (bl.ground(x, zc) + 0.02 - b) * w : b; };
   let n = 0;
-  for (let z = Math.floor(z0); z < z1; z += 1) {
-    const zc = z + 0.5, xs = [];
+  // one row [zlo, zhi) of the deck: scan-convert, split into pieces by deck height; rows inside an end blend zone are halved (0.5 m) so the terrain slope never makes a > 0.25 m step between rows
+  const row = (zlo, zhi) => {
+    const zc = (zlo + zhi) / 2, xs = [];
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i], b = poly[(i + 1) % poly.length];
       if ((a[1] <= zc) === (b[1] <= zc)) continue;
       xs.push(a[0] + (b[0] - a[0]) * (zc - a[1]) / (b[1] - a[1]));
     }
     xs.sort((p, q) => p - q);
-    for (let i = 0; i + 1 < xs.length; i += 2) {
-      if (xs[i + 1] - xs[i] < 0.05 || xs[i + 1] < minX) continue;
+    const ivs = [];
+    for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] >= 0.05 && xs[i + 1] >= minX) ivs.push([Math.max(xs[i], minX), xs[i + 1]]);
+    if (bl && zhi - zlo > 0.6 && ivs.some(([xa, xb]) => [xa, (xa + xb) / 2, xb].some((x) => endW(nearest(x, zc), bl.TOT, bl.E) > 0))) { const zm = (zlo + zhi) / 2; row(zlo, zm); row(zm, zhi); return; }
+    for (const [xa0, xb0] of ivs) {
       // a row on a diagonal deck is long: split it until the deck height is within 0.12 m across each piece (0.5 m minimum pieces inside an end blend zone, where terrain varies laterally)
       const put = (xa, xb) => {
         const ya = yPt(xa, zc), yb = yPt(xb, zc);
         if (Math.abs(ya - yb) > 0.12 && xb - xa > (bl ? 0.5 : 1.2)) { const xm = (xa + xb) / 2; put(xa, xm); put(xm, xb); return; }
         const y = Math.max(ya, yb);
-        col.addBox({ minX: Math.max(xa, minX), maxX: xb, minZ: z, maxZ: z + 1, y0: y - 0.5, y1: y, tag }); n++;
+        col.addBox({ minX: xa, maxX: xb, minZ: zlo, maxZ: zhi, y0: y - 0.5, y1: y, tag }); n++;
       };
-      put(Math.max(xs[i], minX), xs[i + 1]);
+      put(xa0, xb0);
     }
-  }
+  };
+  for (let z = Math.floor(z0); z < z1; z += 1) row(z, z + 1);
   return n;
 }
 

@@ -38,20 +38,45 @@ export function buildRiversideExpy(G, L, group) {
   let raw = [];
   for (const w of ways) for (const p of w.pts) { const q = raw[raw.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.5) raw.push([p[0], p[1]]); }
   raw.reverse();   // NW -> SE
-  const { TOT, at, nearest } = makePath(chaikin(raw, 2)), col = G.collision;
+  const HS = 8, HR = 7.6, HC = 7.1, E = 30, DCUT = 1150;   // half widths; blend zone; the chain is built to chainage 1150 only (a 9.6 m building (365-375, 1268-1282) stands on the axis at 1155-1172: beyond it the OSM chain is not built)
+  const base = makePath(chaikin(raw, 2)), TOT0 = Math.min(DCUT, base.TOT), col = G.collision;
+  // [D] the Kurilpa bank pier (kurilpa.js: circle r 1.25 at (-191.8,621.1), bed to RL 17.9) stands ~7 m beside the axis: shift the axis away from it over +-70 m so the deck edge clears it
+  const KP = [-191.8, 621.1], dn = base.nearest(KP[0], KP[1]), en = base.at(dn), lat = (KP[0] - en.x) * (-en.uz) + (KP[1] - en.z) * en.ux, need = HS + 0.2 + 1.25 + 0.8;
+  const shift = Math.abs(lat) < need ? -Math.sign(lat || 1) * (need - Math.abs(lat)) : 0, bump = (d) => { const u = Math.abs(d - dn) / 70; return u >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * u)); };
+  const P2 = [];
+  for (let d = 0; d < TOT0 + 1e-6; d += 3) { const e = base.at(Math.min(d, TOT0)), o = shift * bump(d); P2.push([e.x - e.uz * o, e.z + e.ux * o]); }
+  { const e = base.at(TOT0), o = shift * bump(TOT0); const q = [e.x - e.uz * o, e.z + e.ux * o], l = P2[P2.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.5) P2.push(q); }
+  const { TOT, at, nearest: nearestSlow } = makePath(P2);
+  // fast nearest-chainage: a 2 m resample hashed into 8 m cells (the 1.5 km deck makes the exact polyline search the slowest part of the boot), refined on the two neighbouring sub-segments
+  const R = [], CELL = 8, grid = new Map();
+  for (let d = 0; d < TOT + 1e-6; d += 2) { const e = at(Math.min(TOT, d)), k = Math.floor(e.x / CELL) * 100003 + Math.floor(e.z / CELL); R.push([e.x, e.z, Math.min(TOT, d)]); (grid.get(k) || grid.set(k, []).get(k)).push(R.length - 1); }
+  const nearest = (x, z) => {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); let bi = -1, bd = 1e18;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const l = grid.get((cx + i) * 100003 + cz + j); if (!l) continue; for (const q of l) { const dd = (R[q][0] - x) ** 2 + (R[q][1] - z) ** 2; if (dd < bd) { bd = dd; bi = q; } } }
+    if (bi < 0) return nearestSlow(x, z);
+    let best = R[bi][2], bb = bd;
+    for (const [a, b] of [[bi - 1, bi], [bi, bi + 1]]) {
+      if (a < 0 || b >= R.length) continue;
+      const ax = R[a][0], az = R[a][1], dx = R[b][0] - ax, dz = R[b][1] - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), px = ax + dx * t, pz = az + dz * t, dd = (px - x) ** 2 + (pz - z) ** 2;
+      if (dd < bb) { bb = dd; best = R[a][2] + (R[b][2] - R[a][2]) * t; }
+    }
+    return best;
+  };
   const S = Acc(), Lt = Acc();
   const addWallToward = (a, b, ref, y0, y1) => {
     const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; let nx = dz / l, nz = -dx / l;
     if ((ref[0] - a[0]) * nx + (ref[1] - a[1]) * nz < 0) { nx = -nx; nz = -nz; }
     col.addWall({ ax: a[0], az: a[1], bx: b[0], bz: b[1], nx, nz, y0, y1, tag: 'prop' }); stats.walls++;
   };
-  const sp = at(0), ep = at(TOT), HS = 8, HR = 7.6, HC = 7.1, E = 30;
-  const gE = (d, o) => { const e = at(d); return gY(e.x - e.uz * o, e.z + e.ux * o); };
+  const sp = at(0), ep = at(TOT);
+  const gE = (d, o) => { const e = at(d); return gY(e.x - e.uz * o, e.z + e.ux * o); };   // ground at lateral offset o
+  const gC = (d) => gE(d, 0);   // the ends blend to the centreline ground +-1.2 m laterally: the NW end sits on a cliff-edge bank (lateral ground falls 14 m over 18 m), so a fully laterally blended deck would be unwalkable
   const g0 = gY(sp.x, sp.z), g1 = gY(ep.x, ep.z);
-  const prof = [[0, g0 + 0.02], [60, 13.8], [335, 13.8], [690, 18.2], [760, 18.2], [1000, 10.5], [Math.max(1100, TOT - 60), 10.5], [TOT, g1 + 0.02]];   // [I] under Kurilpa, over Victoria, under Goodwill
-  const FREE = [[255, 345], [695, 765], [1015, 1095]], inFree = (d) => FREE.some(([a, b]) => d > a && d < b);   // crossings: no piers, no lamps
+  const prof = [[0, g0 + 0.02], [90, 15.2], [335, 13.8], [690, 18.2], [760, 18.2], [1000, 10.4], [1060, 10.4], [TOT, g1 + 0.02]];   // [I] under Kurilpa, over Victoria, under Goodwill
+  const FREE = [[255, 345], [695, 765], [1015, 1090]], inFree = (d) => FREE.some(([a, b]) => d > a && d < b);   // crossings: no piers, no lamps
   const deckY = (d) => lerpK(prof, d);
-  const surf = (d, o) => { const b = deckY(d), w = endW(d, TOT, E); return w ? b + (gE(d, o) + 0.02 - b) * w : b; };
+  const gB = (d, o) => { const c = gC(d); return Math.max(c - 1.2, Math.min(c + 1.2, gE(d, o))); };   // lateral ground clamped to +-1.2 m of the centreline ground
+  const surf = (d, o) => { const b = deckY(d), w = endW(d, TOT, E); return w ? b + (gB(d, o) + 0.02 - b) * w : b; };
   const frame = (d) => { const e = at(d); return { ...e, d, y: surf(d, 0), nx: -e.uz, nz: e.ux }; };
   const pt = (f, o, dy = 0) => [f.x + f.nx * o, (o ? surf(f.d, o) : f.y) + dy, f.z + f.nz * o];
   const yawOf = (f) => Math.atan2(f.ux, f.uz);
@@ -77,10 +102,12 @@ export function buildRiversideExpy(G, L, group) {
       member(S, RAILW, pt(a, sd * (HS - 0.25), 0.9), pt(b, sd * (HS - 0.25), 0.9), 0.14, 0.12);  // white top rail
     }
   }
-  stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: gY } });
+  stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: (x, z) => { const c = gC(nearest(x, z)); return Math.max(c - 1.2, Math.min(c + 1.2, gY(x, z))); } } });
   for (const sd of [1, -1]) {
-    for (let k = 1; k < segs.length - 1; k++) {   // collider walls; none on the first / last segment so the ends are open
-      const [d0, d1] = segs[k], pa = pt(frame(d0), sd * HR), pb = pt(frame(d1), sd * HR), c = frame((d0 + d1) / 2);
+    for (let k = 0; k < segs.length; k++) {   // collider walls, none on the last 2 m at each end
+      const [d0, d1] = segs[k], w0 = Math.max(d0, 2), w1 = Math.min(d1, TOT - 2);
+      if (w1 - w0 < 0.5) continue;
+      const pa = pt(frame(w0), sd * HR), pb = pt(frame(w1), sd * HR), c = frame((w0 + w1) / 2);
       addWallToward([pa[0], pa[2]], [pb[0], pb[2]], [c.x, c.z], Math.min(pa[1], pb[1]) - 0.3, Math.max(pa[1], pb[1]) + 2.3);
     }
     for (let d = 20 + (sd > 0 ? 0 : 24); d < TOT - 20; d += 48) {   // lamp poles with curved arms over the road
@@ -116,7 +143,7 @@ export function buildRiversideExpy(G, L, group) {
     const lmesh = new THREE.Mesh(lg, lm); lmesh.name = 'rexpy_lights'; lmesh.frustumCulled = false; out.add(lmesh); stats.draws++; stats.tris += Math.round(lg.attributes.position.count / 3);
     if (G.tod) G.tod.bindColor(lm, 'fixtures'); else lm.visible = false;
   }
-  stats.total = Math.round(TOT); stats.g = [+g0.toFixed(1), +g1.toFixed(1)];
+  stats.total = Math.round(TOT); stats.shift = +shift.toFixed(2); stats.axis = Array.from({ length: Math.ceil(TOT / 6) + 1 }, (_, i) => { const e = at(Math.min(TOT, i * 6)); return [+e.x.toFixed(1), +e.z.toFixed(1)]; }); stats.g = [+g0.toFixed(1), +g1.toFixed(1)];
   stats.ms = Math.round(performance.now() - t0);
   return { group: out, stats };
 }
