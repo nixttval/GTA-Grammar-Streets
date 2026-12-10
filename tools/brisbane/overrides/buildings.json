@@ -839,7 +839,10 @@
    "roofColour": "#8b9396",
    "roofMaterial": "metal",
    "material": "reflective glass curtain wall",
-   "source": "https://en.wikipedia.org/wiki/Waterfront_Place%2C_Brisbane https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane"
+   "source": "https://en.wikipedia.org/wiki/Waterfront_Place%2C_Brisbane https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Brisbane",
+   "height": 162,
+   "levels": 40,
+   "hNote": "sourced: Wikipedia Waterfront Place, Brisbane: 162 m, 40 floors; the 11 building:parts tiling the outline hole carry the 162/154/146 m tiers"
   },
   "140806847": {
    "key": "cbd.perry_house",

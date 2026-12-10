@@ -126,6 +126,8 @@ const MANUAL = {
   140808831: { height: 200, hNote: 'sourced: Wikipedia Riparian Plaza roof 200 m (OSM 188 = top floor; 250 m incl. spire)' },
   153545818: { height: 150, hNote: 'sourced: Wikipedia Santos Place roof 150 m (OSM 146)' },
   483361173: { height: 224, hNote: 'sourced: roof ~224 m above ground (Brisbane Development "without the spire 224 m"; photos 225-235 m). CTBUH/IFM 259.8 m is the architectural tip incl. spire and Wikipedia 267 m the antenna tip, both above the roof: the mast (to y0+259.8 = abs 270.3) is added by the oneWilliam() hero add-on, not the shaft (OSM 179.1 = top floor)' },
+  // Waterfront Place (1 Eagle St): 162 m, 40 floors (Wikipedia). The outline's hole is tiled exactly by the 11 building:parts (162 spine / 154 / 146 tiers, from the ground), so the outline carries the whole-building height and does not draw (HERO_IDS; heroes.js waterfront()): at the OSM default 28.5 the parts were hosted on its roof and floated on a stucco podium that is not there
+  140804995: { height: 162, levels: 40, hNote: 'sourced: Wikipedia Waterfront Place, Brisbane: 162 m, 40 floors; the 11 building:parts tiling the outline hole carry the 162/154/146 m tiers' },
   1568527388: { height: 183.7, hNote: 'sourced: Wikipedia 443 Queen Street height 183.7 m (OSM levels-derived 189.2)' },
 };
 for (const [id, e] of Object.entries(MANUAL)) { if (!byId.has(+id)) { report.skipped.push([id, 'manual', 'not in map.json']); continue; } put(id, e); }
