@@ -3415,7 +3415,7 @@ function triPed(M, key, F, u0, u1, v0, v1, y, rise) {
 // windows between paired pilasters, cornice and balustrade. Heights [I] from the photo proportion: floors 4.4 / 4.2 / 4.6, parapet top +14.7, dome apex ~+22.8 (map 17.2 is low).
 function naldham(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const cream = KEYS.render('#efe9dc'), shade = KEYS.render('#d9d2c0'), rec = KEYS.render('#4a4036'), soff = KEYS.render('#3a3228'), floorD = KEYS.slate('#3e3a36'), green = KEYS.copper('#9bb5a2'), dk = KEYS.dark, gl = KEYS.glass, roofK = KEYS.concrete;
+  const cream = KEYS.render('#efe9dc'), shade = KEYS.render('#d9d2c0'), rec = KEYS.render('#2e2820'), soff = KEYS.render('#2a241c'), floorD = KEYS.slate('#3e3a36'), green = KEYS.copper('#9bb5a2'), dk = KEYS.dark, gl = KEYS.glass, roofK = KEYS.concrete;
   for (const b of byId.get(23892825) || []) {
     ids.add(b.id);
     const R = b.ring; if (R.length !== 12) continue;

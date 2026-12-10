@@ -38,7 +38,7 @@ export function initPhysics(v) {
 // One fixed step of the driving model.
 export function stepVehicle(v, h, sys) {
   const p = v.ph, c = v.controls;
-  const cl = sys.G.collision; v.deckNear = !!(cl && cl.deckNear && cl.deckNear(v.pos.x, v.pos.z, 7));   // a bridge deck within reach of the car's wheels and circles? (else every deck query below is skipped)
+  const cl = sys.G.collision; v.deckNear = !!(cl && cl.deckNear && cl.deckNear(v.pos.x, v.pos.z, 5));   // a bridge deck within reach of the car's wheels and circles? (else every deck query below is skipped)
   let thr = clamp(+c.throttle || 0, -1, 1), brk = clamp(+c.brake || 0, 0, 1);
   const steerIn = clamp(+c.steer || 0, -1, 1), hb = !!c.handbrake;
   const sp = Math.abs(p.vx);

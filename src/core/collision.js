@@ -89,7 +89,7 @@ export function makeCollision() {
     boxes, circles, targets, walls,
     ground: null,   // (x, z) -> terrain height, for a level that is not flat
     // tag: 'building' | 'barrier' | 'prop' | 'pole' | ... ; ref: anything you want back from a hit.
-    addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.deck) { nDeck++; for (let i = Math.floor(o.minX / DC), i1 = Math.floor(o.maxX / DC); i <= i1; i++) for (let j = Math.floor(o.minZ / DC), j1 = Math.floor(o.maxZ / DC); j <= j1; j++) { deckCoarse.add(dk(j >> 3, i >> 3)); const k = dk(i, j); let a = deckGrid.get(k); if (!a) deckGrid.set(k, a = []); a.push(o); } } if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
+    addBox(b) { const o = { y0: 0, y1: 100, tag: 'building', ref: null, ...b, _id: seq++, _box: true }; boxes.push(o); if (o.deck) { nDeck++; for (let i = Math.floor(o.minX / DC), i1 = Math.floor(o.maxX / DC); i <= i1; i++) for (let j = Math.floor(o.minZ / DC), j1 = Math.floor(o.maxZ / DC); j <= j1; j++) { deckCoarse.add(dk(j >> 1, i >> 1)); const k = dk(i, j); let a = deckGrid.get(k); if (!a) deckGrid.set(k, a = []); a.push(o); } } if (o.tag === 'vehicle') { moving.push(o); mFrame = -1; } else grid = null; return o; },
     // once a frame (src/main.js): the moving boxes are re-filed
     tick() { frameNo++; },
     addCircle(c) { const o = { y0: 0, y1: 4, tag: 'pole', ref: null, ...c, _id: seq++ }; for (let i = 0; i < circleFilters.length; i++) if (circleFilters[i](o)) return o;   // (refused: never stored)
@@ -115,18 +115,18 @@ export function makeCollision() {
     // (Vehicles use it: a bridge deck is a floor for a car that is on it, never one to snap up onto from underneath.)
     // a predicate every later addCircle is tested against: true = the circle is not added (street furniture built after a bridge module)
     addCircleFilter(fn) { circleFilters.push(fn); },
-    // true if a deck box lies within r (a coarse 16 m test, no false negatives): vehicles ask once a frame and skip the per-wheel deck queries elsewhere
+    // true if a deck box lies within r (a coarse 4 m test, no false negatives): vehicles ask once a frame and skip the per-wheel deck queries elsewhere
     deckNear(x, z, r) {
       if (!nDeck) return false;
-      const i0 = Math.floor((x - r) / 16), i1 = Math.floor((x + r) / 16), j0 = Math.floor((z - r) / 16), j1 = Math.floor((z + r) / 16);
+      const i0 = Math.floor((x - r) / 4), i1 = Math.floor((x + r) / 4), j0 = Math.floor((z - r) / 4), j1 = Math.floor((z + r) / 4);
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (deckCoarse.has(dk(j, i))) return true;
       return false;
     },
     deckTop(x, z, reach, r = 0.05, soft = false) {   // r: also decks within r of the point (a footprint)
       if (!nDeck) return -Infinity;
       let top = -Infinity, up = Infinity;
-      {   // 16 m coarse cells (never unmarked): nothing deck-like within r of the point -> out at once
-        const ci0 = Math.floor((x - r) / 16), ci1 = Math.floor((x + r) / 16), cj0 = Math.floor((z - r) / 16), cj1 = Math.floor((z + r) / 16); let any = false;
+      {   // 4 m coarse cells (never unmarked): nothing deck-like within r of the point -> out at once
+        const ci0 = Math.floor((x - r) / 4), ci1 = Math.floor((x + r) / 4), cj0 = Math.floor((z - r) / 4), cj1 = Math.floor((z + r) / 4); let any = false;
         for (let i = ci0; i <= ci1 && !any; i++) for (let j = cj0; j <= cj1; j++) if (deckCoarse.has(dk(j, i))) { any = true; break; }
         if (!any) return -Infinity;
       }
