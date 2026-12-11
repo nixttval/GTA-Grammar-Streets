@@ -3720,7 +3720,7 @@ function winRows(M, F, us, ys, w, h, trimK, glK, kind = 'flat', v = 0.02) {
 // a square window at the SE end, and a low balustrade fence along the SE side. Ring 24317203 is a plain 13.8 x 14.1 rectangle: front edge 0 = Edward St (outward 229). Heights [I] +-1 m.
 function navalOffices(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#5e3226'), cream = KEYS.render('#dcc78e'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.iron('#6e3028'), soffit = KEYS.render('#e0d2aa');
+  const brick = KEYS.brick('#5e3226'), cream = KEYS.render('#dcc78e'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.brick('#7a2e24'), soffit = KEYS.render('#e0d2aa');
   const dk = KEYS.dark, gl = KEYS.glass, copper = KEYS.copper('#5f9a8a'), louv = KEYS.timber('#3a2a20'), lett = KEYS.iron('#4a3a2c'), blue = KEYS.render('#2f5a9a');
   for (const b of byId.get(24317203) || []) {
     ids.add(b.id);
