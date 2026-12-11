@@ -224,6 +224,46 @@ export function buildCity(G) {
 
   }
 
+  // The city level only: three real silhouettes in the south-east distance (positions from the avenue and street
+  // spacing, heights from the published roof / tip figures). Plain massing, no signage.
+  if (cfg && cfg.avenues) {
+    const setback = (x, z, col, steps, c) => {      // steps: [width, depth, top height]; y runs up from the street
+      let y = 0;
+      steps.forEach(([w, d, top], i) => { box({ ...c, col, x, y, z, sx: w, sy: top - y, sz: d, gH: i ? 0 : 4.6 }); y = top; });
+      return y;
+    };
+    // Empire State Building: 5th Ave, 33rd-34th. Roof 381 m, mast to 443 m.
+    reserve(490, 880, 130, 70);
+    {
+      const c = { style: 0, seed: 8.1, fH: 3.7, bW: 2.4, lit: 0.22, shadowH: 30 }, col = lin(0xa9a79d);
+      const top = setback(490, 880, col, [[128, 68, 22], [100, 52, 80], [82, 40, 232], [64, 32, 258], [46, 24, 296], [32, 18, 328], [22, 14, 381]], c);
+      box({ x: 490, y: top, z: 880, sx: 14, sy: 22, sz: 11, taper: 0.4, style: 4, col });
+      box({ x: 490, y: top + 22, z: 880, sx: 2.2, sy: 40, sz: 2.2, taper: 0.1, col: lin(0x8a8f96) });
+      point({ x: 490, y: top + 62, z: 880, type: 3, size: 3.4 });
+      point({ x: 490, y: top + 12, z: 880, type: 3, size: 2.4, phase: 0.5 });
+    }
+    // Chrysler Building: Lexington Ave and 42nd St. 319 m with its spire; bright steel crown.
+    reserve(965, 165, 50, 50);
+    {
+      const c = { style: 0, seed: 9.4, fH: 3.7, bW: 2.5, lit: 0.26, shadowH: 30 }, col = lin(0x9b9a95), steel = lin(0xbcc3c8);
+      const top = setback(965, 165, col, [[48, 48, 60], [40, 40, 150], [32, 32, 188]], c);
+      let y = top, w = 30;
+      for (const [k, h] of [[0.9, 12], [0.8, 12], [0.68, 11], [0.56, 11], [0.44, 10]]) { box({ x: 965, y, z: 165, sx: w * k, sy: h, sz: w * k, style: 4, col: steel }); y += h; }
+      box({ x: 965, y, z: 165, sx: 5.5, sy: 319 - y, sz: 5.5, taper: 0.06, style: 4, col: steel });
+      point({ x: 965, y: 321, z: 165, type: 3, size: 2.6 });
+    }
+    // One Vanderbilt: Vanderbilt Ave and 42nd St, beside Grand Central. 427 m, glass, tapering spire.
+    reserve(725, 150, 60, 60);
+    {
+      const c = { style: 2, seed: 10.7, fH: 4.0, bW: 1.8, lit: 0.3, shadowH: 30 }, col = lin(0x6f8b99);
+      box({ ...c, col, x: 725, y: 0, z: 150, sx: 62, sy: 70, sz: 62, gH: 4.6 });
+      box({ ...c, col, x: 725, y: 70, z: 150, sx: 44, sy: 250, sz: 44, taper: 0.7 });
+      box({ ...c, col, x: 725, y: 320, z: 150, sx: 31, sy: 85, sz: 31, taper: 0.25 });
+      box({ x: 725, y: 405, z: 150, sx: 2.6, sy: 22, sz: 2.6, taper: 0.1, col: lin(0x8a8f96) });
+      point({ x: 725, y: 428, z: 150, type: 3, size: 3 });
+    }
+  }
+
   // ---- cranes ---------------------------------------------------------------------------------
   function crane(x, z, H, yaw) {
     const steel = lin(0x8a6a1c), dk = lin(0x202226);

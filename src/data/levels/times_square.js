@@ -164,7 +164,11 @@ addLot({ id: 'one_ts', block: 'C6', minX: 15, maxX: 0, minZ: 148, maxZ: zS('C6')
 addLot({ id: 'seven_ts', block: 'C7', minX: 15, maxX: 0, minZ: zN('C7'), maxZ: zS('C7'), diag: { f: 'E', xN: bwayEast(zN('C7')) - 27, xS: bwayEast(zS('C7')) - 27 }, fronts: ['N', 'W', 'E', 'S'], floors: 8, style: 'glass_curtain',
   tower: T(221, 'glass', 3), signs: [{ f: 'N', y0: 6, y1: 42 }, { f: 'W', y0: 5.5, y1: 28, u0: -26, u1: -0.01 }] });
 addLot({ id: 'bush', block: 'C7', minX: 0, maxX: 130, minZ: zN('C7'), maxZ: zS('C7'), diag: { f: 'W', xN: bwayEast(zN('C7')), xS: bwayEast(zS('C7')) }, fronts: ['N', 'W', 'S'], floors: 9, style: 'stone_office',
-  tower: T(150, 'masonry', 6), signs: [{ f: 'N', y0: 6, y1: 34, u0: -40, u1: -0.01 }, { f: 'W', y0: 5.5, y1: 26, u0: 0, u1: 24 }] });
+  tower: T(132, 'masonry', 6), signs: [{ f: 'N', y0: 6, y1: 34, u0: -40, u1: -0.01 }, { f: 'W', y0: 5.5, y1: 26, u0: 0, u1: 24 }] });
+
+// 42nd-43rd at Sixth Ave: One Bryant Park (Bank of America Tower), the tallest tower of the frame. 288 m roof, glass curtain wall.
+addLot({ id: 'one_bryant', block: 'C6', minX: 160, maxX: 259, minZ: zN('C6'), maxZ: zS('C6'), fronts: ['E', 'N', 'S'], floors: 8, style: 'glass_curtain',
+  tower: T(288, 'glass', 4), groundFloor: 'lobby', signs: [] });
 
 // Everything else on the twelve long blocks: two rows of plainer buildings back to back, one facing
 // each cross street, and one deep lot on the far avenue. Tall ones carry a shaft above the modelled floors.
