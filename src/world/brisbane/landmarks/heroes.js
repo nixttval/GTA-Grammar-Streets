@@ -4585,7 +4585,7 @@ function manor(L, byId) {
 // Heights [I] +-1.5 m: podium 6.0, six upper storeys x 3.8, crown to +30.
 function shellHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const stone = KEYS.stone('#d8ccb7'), course = KEYS.stone('#c9bca6'), blush = KEYS.stone('#cdb2a2'), pink = KEYS.stone('#b09a8c'), pinkL = KEYS.stone('#bba698'), trim = KEYS.stone('#e0d6bd'), shade = KEYS.stone('#8f857a'),
+  const stone = KEYS.stone('#cdbb9a'), course = KEYS.stone('#bba98a'), blush = KEYS.stone('#c4a08e'), pink = KEYS.stone('#a68a7a'), pinkL = KEYS.stone('#b39d8c'), trim = KEYS.stone('#d6c8a6'), shade = KEYS.stone('#8f857a'),
     steel = KEYS.iron('#3a3836'), gl = KEYS.glass, dkg = KEYS.dark, awn = KEYS.iron('#22304a'), roofK = KEYS.matte('#6b6560'), mast = KEYS.iron('#b8bcbc');
   for (const b of byId.get(185028090) || []) {
     ids.add(b.id);
