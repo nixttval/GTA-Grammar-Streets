@@ -130,11 +130,11 @@ addLot({ id: 'marquis', block: 'B3', minX: -152, maxX: 0, minZ: zN('B3'), maxZ: 
 // 44th-45th, 43rd-44th, 42nd-43rd, 41st-42nd: square to the avenue
 addLot({ id: 'astor', block: 'B4', minX: -112, maxX: -15, minZ: zN('B4'), maxZ: zS('B4'), fronts: ['E', 'N', 'S'], floors: 9, style: 'glass_curtain', tower: T(227, 'glass', 8),
   signs: [{ f: 'E', y0: 5.5, y1: 36 }, { f: 'N', y0: 6, y1: 26, u0: 0, u1: 22 }, { f: 'S', y0: 6, y1: 26, u0: -22, u1: -0.01 }] });
-addLot({ id: 'paramount', block: 'B5', minX: -78, maxX: -15, minZ: zN('B5'), maxZ: zS('B5'), fronts: ['E', 'N', 'S'], floors: 10, style: 'art_deco', tower: T(131, 'masonry', 9),
+addLot({ id: 'paramount', block: 'B5', minX: -78, maxX: -15, minZ: zN('B5'), maxZ: zS('B5'), fronts: ['E', 'N', 'S'], floors: 10, style: 'art_deco', tower: T(119, 'masonry', 9),
   signs: [{ f: 'E', y0: 5.5, y1: 30 }, { f: 'N', y0: 6, y1: 22, u0: 0, u1: 18 }, { f: 'S', y0: 6, y1: 22, u0: -18, u1: -0.01 }] });
 addLot({ id: 'three_ts', block: 'B6', minX: -65, maxX: -15, minZ: zN('B6'), maxZ: zS('B6'), fronts: ['E', 'S', 'N'], floors: 9, style: 'glass_curtain', tower: T(169, 'glass', 3),
   signs: [{ f: 'E', y0: 5.5, y1: 44 }, { f: 'S', y0: 6, y1: 40, u0: -34, u1: -0.01 }, { f: 'N', y0: 6, y1: 26, u0: 0, u1: 20 }] });
-addLot({ id: 'five_ts', block: 'B7', minX: -70, maxX: -15, minZ: zN('B7'), maxZ: zS('B7'), fronts: ['E', 'N', 'S'], floors: 9, style: 'glass_curtain', tower: T(151, 'glass', 3),
+addLot({ id: 'five_ts', block: 'B7', minX: -70, maxX: -15, minZ: zN('B7'), maxZ: zS('B7'), fronts: ['E', 'N', 'S'], floors: 9, style: 'glass_curtain', tower: T(175, 'glass', 3),
   signs: [{ f: 'E', y0: 5.5, y1: 30 }, { f: 'N', y0: 6, y1: 34, u0: 0, u1: 34 }] });
 // east side, north to south ----------------------------------------------------------------------
 addLot({ id: 'voco', block: 'C1', minX: 15, maxX: 51, minZ: zN('C1'), maxZ: -239, fronts: ['W', 'N'], floors: 7, style: 'stone_office', tower: T(114, 'masonry', 3), signs: [{ f: 'W', y0: 5.5, y1: 24 }] });
@@ -167,26 +167,29 @@ addLot({ id: 'bush', block: 'C7', minX: 0, maxX: 130, minZ: zN('C7'), maxZ: zS('
   tower: T(132, 'masonry', 6), signs: [{ f: 'N', y0: 6, y1: 34, u0: -40, u1: -0.01 }, { f: 'W', y0: 5.5, y1: 26, u0: 0, u1: 24 }] });
 
 // 42nd-43rd at Sixth Ave: One Bryant Park (Bank of America Tower), the tallest tower of the frame. 288 m roof, glass curtain wall.
-addLot({ id: 'one_bryant', block: 'C6', minX: 160, maxX: 259, minZ: zN('C6'), maxZ: zS('C6'), fronts: ['E', 'N', 'S'], floors: 8, style: 'glass_curtain',
+addLot({ id: 'one_bryant', block: 'C6', minX: 160, maxX: 259, minZ: zN('C6'), maxZ: zS('C6'), fronts: ['E', 'N', 'S'], floors: 8, style: 'curtain_blue',
   tower: T(288, 'glass', 4), groundFloor: 'lobby', signs: [] });
 
 // Everything else on the twelve long blocks: two rows of plainer buildings back to back, one facing
 // each cross street, and one deep lot on the far avenue. Tall ones carry a shaft above the modelled floors.
+// Real Midtown block character: mid-block loft/prewar buildings 6-12 storeys, taller only at avenue frontages.
+const mapH = (v, a0, a1, b0, b1) => b0 + (v - a0) / (a1 - a0) * (b1 - b0);
+const capH = (v, cx) => (Math.abs(cx) < 330 ? Math.min(v, 125) : v);
 function fill(id, x0, x1, toward) {       // toward: -1 = the far avenue is to the west, +1 to the east
   const bl = b(id), r = rng.fork('fill' + id + x0), mid = Math.round((bl.minZ + bl.maxZ) / 2);
   const farW = r.range(34, 46), a = toward < 0 ? x0 + farW : x0, c = toward < 0 ? x1 : x1 - farW;
   // the avenue lot
-  addLot({ block: id, minX: toward < 0 ? x0 : c, maxX: toward < 0 ? a : x1, minZ: bl.minZ, maxZ: bl.maxZ, fronts: [toward < 0 ? 'W' : 'E', 'N', 'S'], floors: r.int(4, 6), outer: true, style: nextArch(), arch: true,
-    tower: r.chance(0.7) ? T(r.range(70, 170), r.pick(['glass', 'modern', 'masonry']), r.range(2, 6)) : null });
+  addLot({ block: id, minX: toward < 0 ? x0 : c, maxX: toward < 0 ? a : x1, minZ: bl.minZ, maxZ: bl.maxZ, fronts: [toward < 0 ? 'W' : 'E', 'N', 'S'], floors: 2 * r.int(4, 6), outer: true, style: nextArch(), arch: true,
+    tower: r.chance(0.7) ? T(mapH(r.range(70, 170), 70, 170, 52, 110), r.pick(['glass', 'modern', 'masonry']), r.range(2, 6)) : null });
   let u = a;
   while (u < c - 1) {
     let w = r.range(38, 58); if (c - (u + w) < 30) w = c - u;
     const whole = r.chance(0.28);
     for (const row of whole ? [0] : [1, 2]) {
       const tall = r.chance(whole ? 0.75 : 0.4);
-      addLot({ block: id, minX: u, maxX: u + w, minZ: row === 2 ? mid : bl.minZ, maxZ: row === 1 ? mid : bl.maxZ, fronts: row === 2 ? ['S'] : row === 1 ? ['N'] : ['N', 'S'], floors: r.int(3, 6), outer: true, style: nextArch(row === 2 ? 4 : 0), arch: true,
+      addLot({ block: id, minX: u, maxX: u + w, minZ: row === 2 ? mid : bl.minZ, maxZ: row === 1 ? mid : bl.maxZ, fronts: row === 2 ? ['S'] : row === 1 ? ['N'] : ['N', 'S'], floors: 2 * r.int(3, 6), outer: true, style: nextArch(row === 2 ? 4 : 0), arch: true,
         groundFloor: r.pick(['retail', 'retail', 'lobby', 'retail', 'garage']), marquee: r.chance(0.3),
-        tower: tall ? T(r.range(55, whole ? 190 : 130), r.pick(['glass', 'modern', 'masonry', 'glass']), r.range(2, 7)) : null });
+        tower: tall ? T(whole ? mapH(r.range(55, 190), 55, 190, 45, 95) : mapH(r.range(55, 130), 55, 130, 30, 66), r.pick(['glass', 'modern', 'masonry', 'glass']), r.range(2, 7)) : null });
     }
     u += w;
   }
@@ -206,7 +209,7 @@ for (const bl of blocks) if (bl.outer) {
     let w = r.range(44, 70); if (hi - (u + w) < 34) w = hi - u;
     addLot({ block: bl.id, minX: alongX ? u : bl.minX, maxX: alongX ? u + w : bl.maxX, minZ: alongX ? bl.minZ : u, maxZ: alongX ? bl.maxZ : u + w, fronts: fronts.length ? fronts : ['S'], floors: r.int(3, 4), outer: true,
       groundFloor: r.pick(['retail', 'lobby', 'lobby', 'garage']), style: nextArch(), arch: true,
-      tower: r.chance(0.8) ? T(r.range(60, 200), r.pick(['glass', 'modern', 'masonry', 'glass']), r.range(1, 5)) : null });
+      tower: r.chance(0.8) ? T(capH(r.range(60, 200), alongX ? u + 25 : (bl.minX + bl.maxX) / 2), r.pick(['glass', 'modern', 'masonry', 'glass']), r.range(1, 5)) : null });
     u += w;
   }
 }

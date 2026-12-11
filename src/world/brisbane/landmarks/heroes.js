@@ -4658,7 +4658,7 @@ function shellHouse(L, byId) {
 // Lane) a plain scribed render wall with four Tudor-arched windows a level. Front = ring edge 1 (bearing 49, outward 139, 8.7 m); frame O = its SW end. Heights [I]: parapet +13, battlement +14.2, finials +16.7.
 function colonialMutual(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const cream = KEYS.render('#ddd0b4'), trim = KEYS.render('#e8dcc0'), rear = KEYS.render('#d0c2ab'), shade = KEYS.render('#c4b595'), gl = KEYS.glass, dkI = KEYS.render('#4a4a50'), dkg = KEYS.dark, awn = KEYS.iron('#4a4a50'), roofK = KEYS.matte('#6b6560');
+  const cream = KEYS.render('#e8d9b0'), trim = KEYS.render('#f0e4c4'), rear = KEYS.render('#d0c2ab'), shade = KEYS.render('#c4b595'), gl = KEYS.glass, dkI = KEYS.render('#4a4a50'), dkg = KEYS.dark, awn = KEYS.iron('#4a4a50'), roofK = KEYS.matte('#6b6560');
   for (const b of byId.get(130996364) || []) {
     ids.add(b.id);
     const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, YT = Yd + 13.0, W = 8.7, C = W / 2;
