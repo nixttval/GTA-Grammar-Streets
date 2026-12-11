@@ -55,6 +55,8 @@ export const HERO_IDS = new Set([
   140806847,   // Perry House / Royal Albert Hotel (Chambers 1911-13, QHR 600103): full replacement
   90723941,    // Commonwealth Government Offices, 232 Adelaide St (Murdoch 1933-36): full replacement of the glass-slab placeholder
   141456051, 90723937,   // Queensland Government Offices / Anzac Square Building (two OSM parts, drawn as one block): full replacement
+  185028090,   // Shell House / Rothbury on Ann, 301 Ann St (Hall & Phillips 1933): full replacement
+  130996364,   // Colonial Mutual Chambers, 62 Queen St (Gailey 1883, QHR 600160): full replacement
   93414426,    // The Manor Apartment Hotel (Colonial Mutual Life Building, 1930-31): full replacement
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
