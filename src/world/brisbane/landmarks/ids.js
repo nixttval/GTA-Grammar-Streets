@@ -52,6 +52,10 @@ export const HERO_IDS = new Set([
   24317203,    // Naval Offices, 3 Edward St (1900-01): full replacement
   49748198, 49748199,   // Spencers Building, 43-51 Edward St (Stanley 1889-90): full replacement of both halves
   130636821,   // National Australia Bank, 180 Queen St (Henderson 1930): full replacement of the generic glass slab
+  140806847,   // Perry House / Royal Albert Hotel (Chambers 1911-13, QHR 600103): full replacement
+  90723941,    // Commonwealth Government Offices, 232 Adelaide St (Murdoch 1933-36): full replacement of the glass-slab placeholder
+  141456051, 90723937,   // Queensland Government Offices / Anzac Square Building (two OSM parts, drawn as one block): full replacement
+  93414426,    // The Manor Apartment Hotel (Colonial Mutual Life Building, 1930-31): full replacement
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 
