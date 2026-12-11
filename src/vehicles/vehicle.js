@@ -24,7 +24,7 @@ export class Vehicle {
     this.sys = sys; this.type = s.type; this.spec = s; this.isPolice = !!s.police;
     this.group = new THREE.Group(); this.group.name = 'vehicle_' + s.type;
     this.pos = this.group.position; this.pos.set(o.x || 0, 0, o.z || 0);
-    this.pos.y = sys.groundY(this.pos.x, this.pos.z);
+    this.pos.y = sys.supportY(this.pos.x, this.pos.z, (o.y ?? sys.groundY(this.pos.x, this.pos.z)) + 0.5);
     this.heading = o.heading || 0; this.speed = 0; this.vel = new THREE.Vector3();
     this.dims = { length: s.L, width: s.W, height: s.H, wheelbase: s.wb };
     this.controls = { throttle: 0, brake: 0, steer: 0, handbrake: false };
@@ -295,7 +295,7 @@ export class Vehicle {
     let sum = 0, bump = 0, mean = 0;
     // a kerb is a step under one or two wheels; a hill moves all four together, so each wheel's change is measured
     // against the others' (on flat ground the mean change is zero and this is the plain step test it always was)
-    for (let i = 0; i < 4; i++) { const w = this.wheels[i]; this.toWorld(w.x, 0, w.z, _v); _gy[i] = sys.groundY(_v.x, _v.z); mean += (_gy[i] - this.gy[i]) / 4; }
+    for (let i = 0; i < 4; i++) { const w = this.wheels[i]; this.toWorld(w.x, 0, w.z, _v); _gy[i] = sys.supportY(_v.x, _v.z, this.pos.y + 0.5, this.deckNear !== false); mean += (_gy[i] - this.gy[i]) / 4; }
     for (let i = 0; i < 4; i++) {
       const gy = _gy[i]; if (Math.abs(gy - this.gy[i] - mean) > 0.05 && dt > 0) bump += 1; this.gy[i] = gy; sum += gy;
     }

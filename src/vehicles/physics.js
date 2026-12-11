@@ -38,6 +38,9 @@ export function initPhysics(v) {
 // One fixed step of the driving model.
 export function stepVehicle(v, h, sys) {
   const p = v.ph, c = v.controls;
+  const cl = sys.G.collision;
+  if (!(Math.abs(v.pos.x - v._dnx) <= 1 && Math.abs(v.pos.z - v._dnz) <= 1 && v._dnv === (cl && cl.deckVer))) { v._dnx = v.pos.x; v._dnz = v.pos.z; v._dnv = cl && cl.deckVer; v._dnr = !!(cl && cl.deckNear && cl.deckNear(v.pos.x, v.pos.z, 6)); }   // (asked within 6 m of where the car was a metre ago at most: a deck within 5 m of it now is within it)
+  v.deckNear = v._dnr;   // a bridge deck within reach of the car's wheels and circles? (else every deck query below is skipped)
   let thr = clamp(+c.throttle || 0, -1, 1), brk = clamp(+c.brake || 0, 0, 1);
   const steerIn = clamp(+c.steer || 0, -1, 1), hb = !!c.handbrake;
   const sp = Math.abs(p.vx);
@@ -84,7 +87,7 @@ export function stepVehicle(v, h, sys) {
   // car slows climbing, gathers speed going down and rolls back on a steep street if nothing holds it
   if (sys.slopes) {
     const hs = Math.sin(v.heading), hc = Math.cos(v.heading);
-    const gf = sys.groundY(v.pos.x + hs * p.a, v.pos.z + hc * p.a), gr = sys.groundY(v.pos.x - hs * p.b, v.pos.z - hc * p.b);
+    const gf = sys.supportY(v.pos.x + hs * p.a, v.pos.z + hc * p.a, v.pos.y + 0.5, v.deckNear), gr = sys.supportY(v.pos.x - hs * p.b, v.pos.z - hc * p.b, v.pos.y + 0.5, v.deckNear);
     const grade = (gf - gr) / L;
     p.grade = grade;
     const fSlope = -p.m * G_ACC * grade / Math.sqrt(1 + grade * grade);
@@ -139,7 +142,8 @@ export function stepVehicle(v, h, sys) {
   for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 3; k++) {
     const off = p.offs[k], cx = v.pos.x + sh * off, cz = v.pos.z + ch * off;
     _q.x = cx; _q.z = cz;
-    const res = col.resolveCircle(_q, p.rad, { y: v.pos.y, height: 1.3 });
+    const dk = v.deckNear ? col.deckTop(cx, cz, v.pos.y + 0.9, p.rad) : -Infinity;   // a circle over (or touching) a bridge deck no higher than a ramp lip (0.9 m: the deck's blended edge rows step by up to that much): the deck's own rows are floor, not wall
+    const res = col.resolveCircle(_q, p.rad, { y: dk > -1e8 ? Math.max(v.pos.y, dk) + 0.1 : v.pos.y, height: 1.3, deck: v.deckNear });
     let nx = res.nx, nz = res.nz, hit = res.hit, tag = res.tag;
     const B = sys.bounds;
     if (B) { // the closed-off ends of the streets

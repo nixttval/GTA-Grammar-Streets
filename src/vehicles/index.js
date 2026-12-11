@@ -69,6 +69,9 @@ export async function create(G, opts = {}) {
   const sys = {
     G, mats, list, plateRng: G.rng.fork('veh-plate-pick'), aoGeometry: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     groundY: opts.groundY || ((x, z) => G.groundY(x, z)),
+    // the height a car's wheel stands at: the terrain, or a bridge deck it is already on (no higher than `reach`, so a car
+    // under a deck stays on the ground). Without deck colliders (city level, showcase) this is exactly groundY.
+    supportY(x, z, reach, deck = true) { const g = this.groundY(x, z); if (!deck) return g; const c = G.collision, d = c && c.deckTop ? c.deckTop(x, z, reach, 0.05, true) : -Infinity; return d > g ? d : g; },
     bounds: opts.bounds !== undefined ? opts.bounds : G.level.playable,
     slopes: !!G.level.terrainY,   // (hills: gravity along the slope in physics.js)
     model(type) {

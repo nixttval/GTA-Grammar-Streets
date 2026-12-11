@@ -15,7 +15,7 @@
 // structure  one merged vertex-coloured mesh;  lights  one unlit HDR mesh bound to tod glow.fixtures (off by day).
 import * as THREE from 'three';
 import { Acc, member, obox, makePath, lerpK } from './kpbridge.js';
-import { rasterDeck, endW, deckCell } from './jollybridge.js';
+import { rasterDeck, clearDeckPoles, endW, deckCell } from './jollybridge.js';
 
 const CONC = 0xcdccc4, CONC2 = 0xb9b8b0, GIRD = 0xc3c2ba, ASPH = 0x424345, RAILW = 0xe9eae6, POLE = 0x6d7175, EDGE = 0xd9d8d0;
 const IDS = [245397852, 92214345, 1376954307, 530170062, 530170061, 199150598, 61959500, 8014724, 1241497659];   // SE -> NW, each way runs SE -> NW
@@ -107,6 +107,7 @@ export function buildRiversideExpy(G, L, group) {
     }
   }
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, target: (x, z, d, b) => b + Math.max(-1.2, Math.min(1.2, gY(x, z) - gC(d))) } });
+  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5, deckY);   // L46: no street-furniture pole stands in a lane of the deck (cars drive it)
   for (const sd of [1, -1]) {
     for (let k = 0; k < segs.length; k++) {   // collider walls, none on the last 2 m at each end
       const [d0, d1] = segs[k], w0 = Math.max(d0, 2), w1 = Math.min(d1, TOT - 2);

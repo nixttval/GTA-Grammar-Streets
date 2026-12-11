@@ -8,7 +8,7 @@
 // structure  one merged vertex-coloured mesh;  lights  one unlit HDR mesh bound to tod glow.fixtures (off by day).
 import * as THREE from 'three';
 import { Acc, member, obox, tube, makePath, lerpK, smooth } from './kpbridge.js';
-import { rasterDeck, endW, deckCell } from './jollybridge.js';
+import { rasterDeck, clearDeckPoles, endW, deckCell } from './jollybridge.js';
 
 const CONC = 0xcdccc4, CONC2 = 0xb9b8b0, GIRD = 0xc4c3bb, ASPH = 0x3f4042, BIKE = 0x8e5a50, FOOT = 0xbdbcb4, RAIL = 0xb2b7ba, OCHRE = 0xc79a45, POLE = 0x26282a;
 
@@ -68,6 +68,7 @@ export function buildVictoria(G, L, group) {
     }
   }
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: gY } });
+  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5, deckY);   // L46: no street-furniture pole stands in a lane of the deck (cars drive it)
 
   // ---- balustrade (steel, ochre top rail) + collider walls; black curved-arm lamps every 22 m ----
   for (const sd of [1, -1]) {

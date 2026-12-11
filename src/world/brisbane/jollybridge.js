@@ -51,12 +51,30 @@ export function rasterDeck(col, frames, half, yAt, nearest, tag = 'prop', opt = 
         const ya = yPt(xa, zc), yb = yPt(xb, zc), xm = (xa + xb) / 2, ym = yPt(xm, zc);   // the middle too: a row crossing a diagonal deck end can be equal at both ends and lower between
         if ((Math.abs(ya - yb) > 0.12 || Math.abs(ym - (ya + yb) / 2) > 0.06) && xb - xa > (bl ? 0.5 : 1.2)) { put(xa, xm); put(xm, xb); return; }
         const y = Math.max(ya, yb, ym);
-        col.addBox({ minX: xa, maxX: xb, minZ: zlo, maxZ: zhi, y0: y - 0.5, y1: y, tag }); n++;
+        col.addBox({ minX: xa, maxX: xb, minZ: zlo, maxZ: zhi, y0: y - 0.5, y1: y, tag, deck: true }); n++;
       };
       put(xa0, xb0);
     }
   };
   for (let z = Math.floor(z0); z < z1; z += 1) row(z, z + 1);
+  return n;
+}
+
+// L46: street-furniture pole colliders (furniture.js, ground-level lamps and power poles) that stand in the carriageway band of a deck
+// (|lateral| < band, base within 2 m of the deck surface) are removed, and so are bollard-sized props there: a car on the deck would be stopped by a pole that is only really there on the kerb line. Returns the count.
+export function clearDeckPoles(col, at, nearest, TOT, band, deckY, reach = 12) {
+  let n = 0;
+  const inLane = (c) => {
+    const pole = c.tag === 'pole';
+    // (a bollard-sized prop standing in the end blend zone of the carriageway is as much a pole as a lamp: a car on lane 0 stops dead against it)
+    if (!pole && !(c.tag === 'prop' && c.r <= 0.5 && c.y1 - c.y0 <= 3)) return false;
+    const d = nearest(c.x, c.z), e = at(d), dx = c.x - e.x, dz = c.z - e.z;
+    if (c.y0 < deckY(d) - 2) return false;   // (a lamp on the ground under the deck, or on the river bank, is not on it)
+    const lat = dx * -e.uz + dz * e.ux, along = dx * e.ux + dz * e.uz;   // (beyond an end, nearest clamps to it: `along` is then the distance past the end)
+    return Math.abs(lat) < band && Math.abs(along) < ((d <= 0.5 || d >= TOT - 0.5) ? reach : 0.6);
+  };
+  for (const c of col.circles.slice()) if (inLane(c)) { col.remove(c); n++; }
+  if (col.addCircleFilter) col.addCircleFilter(inLane);   // poles the street furniture adds later (after this module) are refused the same way
   return n;
 }
 
@@ -115,6 +133,7 @@ export function buildJollyBridge(G, L, group) {
   }
   for (let d = 3; d < TOT; d += 6) { if (Math.min(d, TOT - d) < E) continue; const f = frame(d); member(S, CREAM2, pt(f, -HS + 0.7, -1.25), pt(f, HS - 0.7, -1.25), 0.5, 0.9); }
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT, ground: gY } });
+  stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5, deckY);
 
   // ---- balustrades: cast concrete panels + posts; thin collider walls facing the deck; lamp poles every 24 m ----
   for (const sd of [1, -1]) {
