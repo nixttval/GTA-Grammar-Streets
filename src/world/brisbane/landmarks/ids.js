@@ -5,7 +5,10 @@ export const HERO_IDS = new Set([
   // Brisbane Grammar School: Main Building, Administration, War Memorial Library, School House, New Building,
   // S.W. Griffith Building, 1963 west addition, heritage toilet block
   64142489, 64142490, 480017436, 62752010, 62753309, 62752069, 64142488, 62751996, 62753308,   // + the Lilley Centre (2010)
-  243893440,    // Brisbane City Hall clock tower (the hall stays the facade kit's; its dome and portico are added)
+  243893440, 10836280,   // Brisbane City Hall: clock tower and the hall body (full replacement: portico, colonnades, dome)
+  140809008,   // MacArthur Chambers (AMP Building, F. R. Hall 1931-34, QHR 600147): full replacement of the glass-slab placeholder
+  1188913743,  // People's Palace, 308 Edward St (1910-11, QHR 600096): full replacement
+  1357127285,  // Regent Theatre / Regent Building, 167 Queen St (1928-29, QHR 600140): full replacement
   8040447,      // Parliament House
   1384456307,   // The Old Windmill
   482272245,    // Roma Street station (1873 building)
