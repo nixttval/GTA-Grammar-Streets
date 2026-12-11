@@ -26,6 +26,22 @@ const WALLS = {
 // lit signs: red, amber, warm white, cyan, magenta, green, blue, cold white (linear, before the gain)
 const SIGN_COLS = [[1.0, 0.10, 0.06], [1.0, 0.55, 0.14], [1.0, 0.88, 0.68], [0.15, 0.85, 1.0], [1.0, 0.16, 0.62], [0.2, 1.0, 0.4], [0.22, 0.42, 1.0], [0.88, 0.94, 1.0], [1.0, 0.10, 0.06], [1.0, 0.88, 0.68]];
 
+// Times Square far low-rise (fillBlock tier 2): Midtown West walk-ups, tenements, loft blocks (L57). Two draws, same as the Brisbane path.
+const LOWRISE = [
+  [0.30, [0x7a3b2c, 0x8a4634, 0x6e3428, 0x80402f, 0x93503a]], // red brick
+  [0.20, [0x5a352b, 0x4d2f27, 0x62403a, 0x553a30]], // dark brown/maroon brick
+  [0.14, [0xa07a55, 0x8f6e4e, 0x9a8160, 0xb08a5e]], // ochre/buff brick
+  [0.10, [0x6b4a3d, 0x7a5646, 0x5e4439]], // brownstone
+  [0.10, [0x3d3a38, 0x2e2c2b, 0x4a4644]], // dark painted brick
+  [0.12, [0x8d8b85, 0x777570, 0x9a978f]], // grey limestone/concrete
+  [0.04, [0xb8ad96, 0xa89f8c]], // cream (minority)
+];
+function lowRise(u, v) {
+  let a = 0, hs = LOWRISE[LOWRISE.length - 1][1];
+  for (const [w, g] of LOWRISE) { a += w; if (u < a) { hs = g; break; } }
+  return hs[Math.floor(v * hs.length)];
+}
+
 export function buildCity(G) {
   const L = G.level, B = L.bounds;
   const rng = G.rng.fork('backdrop-city');
@@ -102,7 +118,7 @@ export function buildCity(G) {
     if (tier === 2) {
       // far: one low mass for the block and now and then a tower
       const d = district(cx, cz);
-      if (free(x0, x1, z0, z1)) box({ x: cx, y: 0, z: cz, sx: w - 2, sy: d.base * r.range(0.3, 0.75), sz: dp - 2, style: r.chance(0.5) ? 0 : 1, col: lin(r.pick(r.chance(0.5) ? WALLS.brick : WALLS.concrete)), fH: 3.6, bW: 3.2, lit: r.range(0.12, 0.28), gH: 4.6, seed: r() * 97 });
+      if (free(x0, x1, z0, z1)) box({ x: cx, y: 0, z: cz, sx: w - 2, sy: d.base * r.range(0.3, 0.75), sz: dp - 2, style: r.chance(0.5) ? 0 : 1, col: L.towerRoofscape ? lin(lowRise(r(), r())) : lin(r.pick(r.chance(0.5) ? WALLS.brick : WALLS.concrete)), fH: 3.6, bW: 3.2, lit: r.range(0.12, 0.28), gH: 4.6, seed: r() * 97 });
       const n = r.chance(d.tallP * 2.2) ? (r.chance(0.3) ? 2 : 1) : 0;
       for (let i = 0; i < n; i++) {
         const tw = r.range(26, 44), td = r.range(24, 40);
