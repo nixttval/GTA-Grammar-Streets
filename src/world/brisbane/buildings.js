@@ -170,13 +170,17 @@ function buildFlat(G, entries, into) {
     const k = name + '|' + (color ?? ''); if (!mats.has(k)) mats.set(k, G.mats.get(name, color !== undefined ? { color, floors: true } : { floors: true })); return mats.get(k); };
   const buckets = new Map();
   const stats = { buildings: 0, windows: 0, tris: 0 };
+  // night glow for the far stand-ins' windows (the near kit and the tower shafts light their own): one additive unlit
+  // material shared by every far set, black by day (glow.skyline 0, bindColor also hides it), so the day look is unchanged
+  let farLit = null;
+  const farLitMat = () => { if (!farLit) { farLit = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); farLit.name = 'bne_farlit'; G.tod?.bindColor?.(farLit, 'skyline'); } return farLit; };
   for (const e of entries) {
     const b = e.b, ring = b.ring, n = ring.length;
     const sets = [].concat(into(e)), lk = e.look, w0 = stats.windows;
     // (a building is built once into scratch buckets, then appended to each of its sets: the far stand-ins go to both
     // their cell and their block)
     const scratch = new Map();
-    const bucket = (key, m) => { let q = scratch.get(key); if (!q) { q = { mat: m, key, pos: [], nor: [], flo: [] }; scratch.set(key, q); } return q; };
+    const bucket = (key, m) => { let q = scratch.get(key); if (!q) { q = { mat: m, key, pos: [], nor: [], flo: [], col: m.vertexColors ? [] : null }; scratch.set(key, q); } return q; };
     stats.buildings++;
     const base = b.base, raised = !!e.underside, foot = e.foot ?? base, top = e.flatTop ?? e.top, kit = e.mode === 'kit';
     // the floor grid this building's windows and streaks follow
@@ -247,7 +251,29 @@ function buildFlat(G, entries, into) {
         if (len > 2.6 && b.style !== 'metal' && rows.length) {
           const gb = bucket(glassKey, mat(glassKey)), band = glassy, cols = band ? 1 : Math.max(1, Math.floor(len / 3.3)), pitch = len / cols;
           const w = band ? len - 0.2 : Math.min(kit ? e.P.winW || 1.7 : 1.7, pitch * 0.55), ux = (Bp[0] - A[0]) / len, uz = (Bp[1] - A[1]) / len, ox = nx * 0.04, oz = nz * 0.04;
+          // (a kit stand-in's lit windows at night: office floors lit across the face or in part, each building with its own
+          // busyness, a few left dark; deterministic from the building id, independent of the pane layout hashes)
+          const litOn = kit && e.layer === 'far', busy = !litOn ? 0 : glassy ? (hash(b.id, 200) < 0.08 ? 0.04 : 0.22 + 0.34 * hash(b.id, 201)) : 0.14 + 0.2 * hash(b.id, 201);
+          const litQuad = (t0, t1, ya, yb, c) => {
+            const lb = bucket('@bne_farlit', farLitMat()), o2 = 0.06, p0 = [A[0] + ux * t0 + nx * o2, A[1] + uz * t0 + nz * o2], p1 = [A[0] + ux * t1 + nx * o2, A[1] + uz * t1 + nz * o2];
+            quad(lb, [p1[0], ya, p1[1]], [p0[0], ya, p0[1]], [p0[0], yb, p0[1]], [p1[0], yb, p1[1]], N); for (let v = 0; v < 6; v++) lb.col.push(c[0], c[1], c[2]);
+          };
+          let ri = -1;
           for (const [ya, yb, kind] of rows) {
+            ri++;
+            if (litOn && kind !== 'shop' && yb <= top - 0.4) {
+              const fh = hash(b.id, 210 + ri), full = fh < busy * 0.8, part = !full && fh < busy * 1.6;
+              if (full || part) {
+                const nseg = band ? Math.max(1, Math.round(len / 6)) : cols, segW = band ? (len - 0.2) / nseg : pitch;
+                for (let sg = 0; sg < nseg; sg++) {
+                  if (!full && hash(b.id * 31 + k, 400 + ri * 8 + (sg & 7)) >= 0.5) continue;
+                  if (!band && hash(b.id * 17 + k, 500 + ri * 16 + (sg & 15)) < 0.25) continue;   // (a masonry floor: its windows light one by one)
+                  const cc = hash(b.id, 220 + (ri >> 1)) < 0.6 ? [1.0, 0.78, 0.5] : [0.75, 0.88, 1.0], g = 0.9 + 0.5 * hash(b.id * 13 + k, 600 + ri * 8 + (sg & 7));
+                  const c0 = band ? 0.1 + sg * segW : sg * pitch + (pitch - w) / 2, c1 = band ? c0 + segW - 0.4 : c0 + w;
+                  if (c1 - c0 > 0.5) litQuad(c0, c1, ya, yb, [cc[0] * g, cc[1] * g, cc[2] * g]);
+                }
+              }
+            }
             if (yb > top - 0.4) break;
             if (kind === 'shop') { const t0 = 0.4, t1 = len - 0.4; if (t1 - t0 > 1) { const p0 = [A[0] + ux * t0 + ox, A[1] + uz * t0 + oz], p1 = [A[0] + ux * t1 + ox, A[1] + uz * t1 + oz]; quad(gb, [p1[0], ya, p1[1]], [p0[0], ya, p0[1]], [p0[0], yb, p0[1]], [p1[0], yb, p1[1]], N); } continue; }
             for (let q = 0; q < cols; q++) {
@@ -306,12 +332,12 @@ function buildFlat(G, entries, into) {
   // ---- one mesh per bucket set and material
   const out = [];
   for (const q of buckets.values()) {
-    const pos = new Float32Array(q.n), nor = new Float32Array(q.n), flo = new Float32Array(q.n);
-    for (let i = 0, o = 0; i < q.parts.length; o += q.parts[i++].pos.length) { const r = q.parts[i]; pos.set(r.pos, o); nor.set(r.nor, o); flo.set(r.flo, o); }
+    const pos = new Float32Array(q.n), nor = new Float32Array(q.n), flo = new Float32Array(q.n), col = q.mat.vertexColors ? new Float32Array(q.n) : null;
+    for (let i = 0, o = 0; i < q.parts.length; o += q.parts[i++].pos.length) { const r = q.parts[i]; pos.set(r.pos, o); nor.set(r.nor, o); flo.set(r.flo, o); if (col) col.set(r.col, o); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    g.setAttribute('aRfFloor', new THREE.BufferAttribute(flo, 3));
+    g.setAttribute('aRfFloor', new THREE.BufferAttribute(flo, 3)); if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeBoundingSphere(); g.computeBoundingBox();
-    const m = new THREE.Mesh(g, q.mat); m.castShadow = true; m.receiveShadow = true; m.name = 'building'; m.userData.set = q.set;
+    const m = new THREE.Mesh(g, q.mat); m.castShadow = !col; m.receiveShadow = !col; m.name = 'building'; m.userData.set = q.set;
     if (q.set[0] === 'K') stats.farTris = (stats.farTris || 0) + q.n / 9; else stats.tris += q.n / 9;
     out.push(m);
   }
