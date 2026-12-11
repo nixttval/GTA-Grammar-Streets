@@ -71,7 +71,9 @@ export async function create(G, opts = {}) {
     groundY: opts.groundY || ((x, z) => G.groundY(x, z)),
     // the height a car's wheel stands at: the terrain, or a bridge deck it is already on (no higher than `reach`, so a car
     // under a deck stays on the ground). Without deck colliders (city level, showcase) this is exactly groundY.
-    supportY(x, z, reach, deck = true) { const g = this.groundY(x, z); if (!deck) return g; const c = G.collision, d = c && c.deckTop ? c.deckTop(x, z, reach, 0.05, true) : -Infinity; return d > g ? d : g; },
+    // (soft false, a spawn: a deck row just above the reach is no floor to hold a new car up on, only a deck at or below it is)
+    supportY(x, z, reach, deck = true, soft = true) { const g = this.groundY(x, z); if (!deck) return g; const c = G.collision, d = c && c.deckTop ? c.deckTop(x, z, reach, 0.05, soft) : -Infinity;
+       return d > g ? d : g; },
     bounds: opts.bounds !== undefined ? opts.bounds : G.level.playable,
     slopes: !!G.level.terrainY,   // (hills: gravity along the slope in physics.js)
     model(type) {
