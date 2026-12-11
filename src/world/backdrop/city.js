@@ -424,8 +424,11 @@ const VARIED = {
   loft: [0x7b3f2e, 0x8a4a36, 0x6a3a2e, 0x7a4636],
   tan: [0x9a7a5c, 0x8a6a52, 0x6e5646, 0xa08566],
   granite: [0xa8a39a, 0x8f8b84, 0xb3aea4],
-  precast: [0xb5afa3, 0xa39e92, 0xc4bfb3, 0xaaa59a],
-  paint: [0xcfccc4, 0xbab7b0, 0x8a8a86, 0xdad7cf],
+  precast: [0x9fa09c, 0x8d9094, 0xb0b0ab, 0x9a9b97],
+  paint: [0xb9b9b4, 0xa4a6a6, 0x8a8a86, 0xc8c6bf],
+  steelblue: [0x3d5568, 0x4a6275, 0x35506a, 0x56707f],   // blue-grey curtain wall
+  greyglass: [0x6c747c, 0x5c646c, 0x7c848b, 0x4d555d],
+  graphite: [0x4a4640, 0x3e3b37, 0x585650],              // dark granite
   smoked: [0x1c2630, 0x2b2e31, 0x1b2a45, 0x232c33],
   bronze: [0x3a3128, 0x2e2822, 0x45382b],
   teal: [0x1f3a3f, 0x24454a, 0x2c4a52, 0x2a4f5a],
@@ -436,19 +439,19 @@ function variedLook(v, look, H) {
   const { kind } = look;
   if (kind === 'masonry') {
     const t = v.range(0, 1);
-    if (t < 0.40) { look.col = pick('limestone'); look.fH = v.range(3.5, 3.9); look.bW = v.range(2.2, 2.9); }
-    else if (t < 0.68) { look.col = pick('loft'); look.fH = v.range(3.3, 3.7); look.bW = v.range(3.0, 3.9); }
-    else if (t < 0.88) { look.col = pick('tan'); look.fH = v.range(3.3, 3.8); look.bW = v.range(2.4, 3.2); }
+    if (t < 0.30) { look.col = pick('limestone'); look.fH = v.range(3.5, 3.9); look.bW = v.range(2.2, 2.9); }
+    else if (t < 0.58) { look.col = pick('loft'); look.fH = v.range(3.3, 3.7); look.bW = v.range(3.0, 3.9); }
+    else if (t < 0.80) { look.col = pick('tan'); look.fH = v.range(3.3, 3.8); look.bW = v.range(2.4, 3.2); }
     else { look.col = pick('granite'); look.fH = v.range(3.6, 4.0); look.bW = v.range(2.6, 3.4); }
   } else if (kind === 'deco') {
-    look.col = pick(v.chance(0.7) ? 'limestone' : 'granite'); look.fH = v.range(3.6, 4.0); look.bW = v.range(2.2, 2.8);
+    { const t = v.range(0, 1); look.col = pick(t < 0.45 ? 'limestone' : t < 0.70 ? 'granite' : 'graphite'); } look.fH = v.range(3.6, 4.0); look.bW = v.range(2.2, 2.8);
   } else if (kind === 'modern') {
     const t = v.range(0, 1);
-    look.col = pick(t < 0.5 ? 'precast' : 'paint');
+    look.col = pick(t < 0.30 ? 'precast' : t < 0.58 ? 'greyglass' : t < 0.78 ? 'steelblue' : 'paint');
     look.bW = v.chance(0.3) ? v.range(1.7, 2.4) : v.range(3.2, 6.0);      // narrow bays read as vertical fins
   } else {
     const t = v.range(0, 1);
-    look.col = pick(t < 0.30 ? 'smoked' : t < 0.52 ? 'teal' : t < 0.74 ? 'bronze' : t < 0.90 ? 'silver' : 'smoked');
+    look.col = pick(t < 0.28 ? 'smoked' : t < 0.52 ? 'steelblue' : t < 0.70 ? 'teal' : t < 0.84 ? 'greyglass' : t < 0.94 ? 'bronze' : 'silver');
     look.bW = v.chance(0.3) ? v.range(3.0, 4.6) : v.range(1.5, 3.0);
   }
   return look;
