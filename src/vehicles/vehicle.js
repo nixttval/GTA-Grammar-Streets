@@ -24,7 +24,7 @@ export class Vehicle {
     this.sys = sys; this.type = s.type; this.spec = s; this.isPolice = !!s.police;
     this.group = new THREE.Group(); this.group.name = 'vehicle_' + s.type;
     this.pos = this.group.position; this.pos.set(o.x || 0, 0, o.z || 0);
-    this.pos.y = sys.supportY(this.pos.x, this.pos.z, (o.y ?? sys.groundY(this.pos.x, this.pos.z)) + 0.5);
+    this.pos.y = sys.supportY(this.pos.x, this.pos.z, (o.y ?? sys.groundY(this.pos.x, this.pos.z)) + 0.5, true, false);   // (hard: a soft hold would lift a terrain spawn by the 0.5 m reach next to a ramp lip)
     this.heading = o.heading || 0; this.speed = 0; this.vel = new THREE.Vector3();
     this.dims = { length: s.L, width: s.W, height: s.H, wheelbase: s.wb };
     this.controls = { throttle: 0, brake: 0, steer: 0, handbrake: false };

@@ -45,9 +45,11 @@ export function buildRiversideExpy(G, L, group) {
   // [D] the Kurilpa bank pier (kurilpa.js: circle r 1.25 at (-191.8,621.1), bed to RL 17.9) stands ~7 m beside the axis: shift the axis away from it over +-70 m so the deck edge clears it
   const KP = [-191.8, 621.1], dn = base.nearest(KP[0], KP[1]), en = base.at(dn), kpLat = (KP[0] - en.x) * (-en.uz) + (KP[1] - en.z) * en.ux, need = HS + 0.2 + 1.25 + 0.8;
   const shift = Math.abs(kpLat) < need ? -Math.sign(kpLat || 1) * (need - Math.abs(kpLat)) : 0, bump = (d) => { const u = Math.abs(d - dn) / 70; return u >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * u)); };
+  // [D] L60: the NW cliff-top bank (terrain 0.2-2 m above the deck on the left edge at chainage 38-50, a cliff beyond it) rose through lane -5.5, so a car there straddled the bank and the slab: shift the axis 1.8 m riverward over +-20 m of chainage 44
+  const RIV = 1.8, bump2 = (d) => { const u = Math.abs(d - 44) / 20; return u >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * u)); };
   const P2 = [];
-  for (let d = 0; d < TOT0 + 1e-6; d += 3) { const e = base.at(Math.min(d, TOT0)), o = shift * bump(d); P2.push([e.x - e.uz * o, e.z + e.ux * o]); }
-  { const e = base.at(TOT0), o = shift * bump(TOT0); const q = [e.x - e.uz * o, e.z + e.ux * o], l = P2[P2.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.5) P2.push(q); }
+  for (let d = 0; d < TOT0 + 1e-6; d += 3) { const e = base.at(Math.min(d, TOT0)), o = shift * bump(d) + RIV * bump2(d); P2.push([e.x - e.uz * o, e.z + e.ux * o]); }
+  { const e = base.at(TOT0), o = shift * bump(TOT0) + RIV * bump2(TOT0); const q = [e.x - e.uz * o, e.z + e.ux * o], l = P2[P2.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.5) P2.push(q); }
   const { TOT, at, nearest: nearestSlow } = makePath(P2);
   // fast nearest-chainage: a 2 m resample hashed into 8 m cells (the 1.5 km deck makes the exact polyline search the slowest part of the boot), refined on the two neighbouring sub-segments
   const R = [], CELL = 8, grid = new Map();
