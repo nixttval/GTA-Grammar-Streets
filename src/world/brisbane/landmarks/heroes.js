@@ -4308,6 +4308,7 @@ const GLOW_PROFILE = {
   port_office: ['office', 0.35, 0.95, WARM], metro_arts: ['office', 0.4], naval_offices: ['office', 0.4, 0.95, WARM], spencers_building: ['office', 0.35],
   city_hall: ['office', 0.22], macarthur_chambers: ['office', 0.35], peoples_palace: ['office', 0.4, 0.95, WARM], regent_theatre: ['office', 0.4, 0.95, WARM],
   perry_house: ['office', 0.4, 0.95, WARM], commonwealth_offices: ['office', 0.3], anzac_square_building: ['office', 0.3, 0.95, WARM], manor_apartments: ['office', 0.4, 0.95, WARM],
+  shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.3, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -4578,6 +4579,136 @@ function manor(L, byId) {
   return { key: 'manor_apartments', name: 'The Manor Apartment Hotel', ids, M };
 }
 
+// ---- Shell House / Rothbury on Ann (Hall & Phillips 1933, Art Deco; 301 Ann St; BCC heritage 302). [S] Wikipedia + Commons Shell_House_Brisbane_01 / StateLibQld 1933: seven storeys of coursed pink-buff ashlar
+// on a dusty-pink ground storey of shopfronts between reeded piers under a zigzag frieze; five window columns, fluted-pilaster end bays with carved panels and little stone balconies, a three-bay
+// loggia under a balustraded balcony at the top, deep dentilled cornice, flat roof with a mast. Ann St front = ring edge 11 (outward 319); frame O = its NE end, u bearing 229 (17 m), v outward.
+// Heights [I] +-1.5 m: podium 6.0, six upper storeys x 3.8, crown to +30.
+function shellHouse(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const stone = KEYS.stone('#cdbb9a'), course = KEYS.stone('#bba98a'), blush = KEYS.stone('#c4a08e'), pink = KEYS.stone('#a68a7a'), pinkL = KEYS.stone('#b39d8c'), trim = KEYS.stone('#d6c8a6'), shade = KEYS.stone('#8f857a'),
+    steel = KEYS.iron('#3a3836'), gl = KEYS.glass, dkg = KEYS.dark, awn = KEYS.iron('#22304a'), roofK = KEYS.matte('#6b6560'), mast = KEYS.iron('#b8bcbc');
+  for (const b of byId.get(185028090) || []) {
+    ids.add(b.id);
+    const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, top = Yd + 30, W = 17.0;
+    const Fo = frame([674.44, 176.78], dirB(229)), nF = [Fo.v[0], Fo.v[1]], YP = Yd + 6.0, FH = 3.8, rowY = (k) => YP + FH * k;
+    M.wallRing(pink, ring, base, YP);
+    M.wallRing(stone, ring, YP, top + 0.5);
+    M.cap(roofK, ring, top - 0.2, true); twoSided(M, roofK);
+    band(M, trim, ring, top - 1.7, 0.2, 0.18); band(M, trim, ring, top - 0.6, 0.6, 0.3);
+    band(M, trim, ring, YP, 0.3, 0.14);
+    // ashlar coursing and a few pink-flushed blocks on the Ann St face
+    for (let y = YP + 0.9; y < top - 1.8; y += 0.9) panel(M, course, Fo, 0, W, 0.012, y, y + 0.05);
+    for (let r = 0, y = YP + 0.4; y < top - 2.4; r++, y += 0.9) for (let s = (r % 2) * 0.45; s < W - 0.9; s += 0.9) if (hash01('shell', s, y) < 0.22) panel(M, blush, Fo, s + 0.04, s + 0.86, 0.016, y + 0.05, y + 0.85);
+    // ground storey: five shop bays between reeded piers
+    const w = 2.52, pw = [0.8, 0.7, 0.7, 0.7, 0.7, 0.8]; let s0 = 0;
+    for (let k = 0; k <= 5; k++) {
+      const a = s0, c = a + pw[k]; M.box(pinkL, Fo, a, c, 0, 0.28, base + 0.5, YP - 0.55);
+      for (let f = 1; f < 4; f++) panel(M, pink, Fo, a + (c - a) * f / 4 - 0.03, a + (c - a) * f / 4 + 0.03, 0.3, base + 0.9, YP - 0.9);
+      M.box(trim, Fo, a - 0.04, c + 0.04, -0.02, 0.32, YP - 0.55, YP - 0.3);
+      s0 = c;
+      if (k < 5) {
+        const mid = c + w / 2; panel(M, dkg, Fo, c + 0.05, c + w - 0.05, 0.03, Yd + 0.5, Yd + 4.3); M.box(steel, Fo, c, c + w, 0, 0.1, Yd + 4.3, Yd + 4.5); M.box(steel, Fo, mid - 0.04, mid + 0.04, 0.03, 0.1, Yd + 0.5, Yd + 4.3);
+        panel(M, blush, Fo, c + 0.1, c + w - 0.1, 0.03, Yd + 4.55, YP - 0.6);
+        s0 = c + w;
+      }
+    }
+    M.box(awn, Fo, 0.1, 2.3, 0, 1.3, Yd + 3.4, Yd + 3.75, { bottom: true });   // entrance canopy (unlettered)
+    for (let s = 0.2; s < W - 0.2; s += 0.5) { const z = (a, y) => P3(Fo, a, 0.05, y); M.tri(trim, z(s, YP - 0.28), z(s + 0.5, YP - 0.28), z(s + 0.25, YP - 0.12), nOf(Fo)); }   // zigzag frieze
+    for (const s of [0.4, 4.1, 8.5, 12.9, 16.6]) M.box(shade, Fo, s - 0.12, s + 0.12, 0.3, 0.42, YP + 0.05, YP + 0.3);   // patera bosses
+    // upper storeys: five window columns, end bays framed by fluted pilasters
+    const C = W / 2, cols = [C - 6.4, C - 2.5, C, C + 2.5, C + 6.4];
+    for (let k = 0; k < 6; k++) {
+      const y = rowY(k) + 1.0;
+      for (let c = 0; c < 5; c++) {
+        const s = cols[c], end = c === 0 || c === 4, loggia = k === 5 && !end, ww = loggia ? 1.5 : 1.2, hh = loggia ? 2.0 : 1.7, yy = loggia ? y + 0.1 : y;
+        win(M, Fo, s, 0.02, yy, ww, hh, 'flat', gl, trim, 0.06);
+        glBars(M, steel, P3(Fo, s, 0.02, yy), Fo.u, Fo.v, ww, hh, 3, 2, 0.1, 0.045);
+        if (!loggia) M.box(trim, Fo, s - ww / 2 - 0.18, s + ww / 2 + 0.18, 0, 0.12, yy - 0.14, yy - 0.04);
+      }
+    }
+    for (const sg of [-1, 1]) {
+      const sc = C + sg * 6.4, yA = rowY(1) + 0.5, yB = rowY(5) + 1.9;
+      for (const o of [-0.95, 0.95]) for (let f = 0; f < 6; f++) M.box(trim, Fo, sc + o - 0.14, sc + o + 0.14, 0, 0.2, yA + (yB - yA) * f / 6, yA + (yB - yA) * (f + 1) / 6 - 0.06);
+      for (let k = 1; k < 5; k++) { panel(M, blush, Fo, sc - 0.7, sc + 0.7, 0.03, rowY(k) + 2.7, rowY(k) + 3.4); M.box(shade, Fo, sc - 0.3, sc + 0.3, 0.03, 0.08, rowY(k) + 2.85, rowY(k) + 3.25); }
+      M.box(trim, Fo, sc - 0.95, sc + 0.95, 0, 0.7, rowY(1) + 0.55, rowY(1) + 0.8, { bottom: true });
+      for (const o of [-0.7, 0, 0.7]) M.box(trim, Fo, sc + o - 0.1, sc + o + 0.1, 0, 0.45, rowY(1) + 0.1, rowY(1) + 0.55);
+      balus(M, shade, Fo, sc - 0.85, sc + 0.85, 0.62, rowY(1) + 0.8, 0.8, 0.3, 0.06);
+      M.box(trim, Fo, sc - 1.0, sc + 1.0, 0, 0.5, yB, yB + 0.25, { bottom: true });
+    }
+    // loggia pilasters and the top balcony
+    for (let i = 0; i < 6; i++) { const s = C - 3.9 + i * 1.56; M.box(trim, Fo, s - 0.2, s + 0.2, 0, 0.25, rowY(5) + 0.45, rowY(5) + 3.3); M.box(shade, Fo, s - 0.26, s + 0.26, 0, 0.3, rowY(5) + 3.3, rowY(5) + 3.55); }
+    for (let i = 0; i < 3; i++) panel(M, blush, Fo, C - 3.5 + i * 2.6, C - 2.3 + i * 2.6, 0.03, rowY(5) + 2.95, rowY(5) + 3.25);
+    M.box(trim, Fo, C - 3.8, C + 3.8, 0, 0.8, rowY(5) + 0.1, rowY(5) + 0.4, { bottom: true });
+    for (const o of [-3.2, -1.1, 1.1, 3.2]) M.box(trim, Fo, C + o - 0.12, C + o + 0.12, 0, 0.55, rowY(5) - 0.5, rowY(5) + 0.1);
+    balus(M, shade, Fo, C - 3.7, C + 3.7, 0.72, rowY(5) + 0.4, 0.8, 0.3, 0.06);
+    // crown: dentil band and cornice
+    for (let s = 0.1; s < W; s += 0.7) M.box(trim, Fo, s, s + 0.35, 0, 0.28, top - 1.65, top - 1.15);
+    M.box(trim, Fo, -0.3, W + 0.3, 0, 0.55, top - 0.7, top - 0.2, { bottom: true });
+    // sides and rear: plain stone with paired narrow windows / single rear windows
+    const wopt = { y0: YP, fh: FH, storeys: 6, sill: 1.1, h: 1.4, minEdge: 4, glass: gl, kind: 'flat' };
+    windows(M, ring, { ...wopt, bay: 2.3, w: 0.42, pair: true, skip: (e) => Math.abs(e.n[0] * nF[0] + e.n[1] * nF[1]) > 0.3 });
+    windows(M, ring, { ...wopt, bay: 3.2, w: 1.1, skip: (e) => e.n[0] * nF[0] + e.n[1] * nF[1] > -0.9 });
+    const mc = Fo.w(5, -9); M.cylinder(mast, mc[0], mc[1], 0.09, 0.05, top + 0.5, top + 6.5, 6, false);
+  }
+  return { key: 'shell_house', name: 'Shell House (Rothbury on Ann)', ids, M };
+}
+
+// ---- Colonial Mutual Chambers (Richard Gailey 1883, QHR 600160; 62 Queen St Mall). [S] Wikipedia + Commons cmc_mall: a narrow three-storey Gothic Revival front in cream render: central oriel on a floral
+// corbel course over a shopfront, two storeys of arched lights in 24 panes, ogee niches either side, turret buttresses with crocketed finials, castellated parapet with a central crest; rear (Burnett
+// Lane) a plain scribed render wall with four Tudor-arched windows a level. Front = ring edge 1 (bearing 49, outward 139, 8.7 m); frame O = its SW end. Heights [I]: parapet +13, battlement +14.2, finials +16.7.
+function colonialMutual(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const cream = KEYS.render('#e8d9b0'), trim = KEYS.render('#f0e4c4'), rear = KEYS.render('#d0c2ab'), shade = KEYS.render('#c4b595'), gl = KEYS.glass, dkI = KEYS.render('#4a4a50'), dkg = KEYS.dark, awn = KEYS.iron('#4a4a50'), roofK = KEYS.matte('#6b6560');
+  for (const b of byId.get(130996364) || []) {
+    ids.add(b.id);
+    const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, YT = Yd + 13.0, W = 8.7, C = W / 2;
+    const Fo = foF([285.61, 782.68], dirB(139));
+    M.wallRing(cream, ring, base, YT);
+    M.cap(roofK, ring, YT - 0.1, true); twoSided(M, roofK);
+    band(M, trim, ring, YT - 0.4, 0.4, 0.12);
+    // ground floor: dark shopfront under a flat awning, corbel course
+    panel(M, dkg, Fo, 0.9, W - 0.9, 0.03, Yd + 0.4, Yd + 3.6); M.box(dkI, Fo, 0.9, W - 0.9, 0, 0.08, Yd + 3.6, Yd + 4.0);
+    M.box(awn, Fo, 0.4, W - 0.4, 0, 1.8, Yd + 3.7, Yd + 3.9, { bottom: true });
+    M.box(trim, Fo, 0, W, 0, 0.3, Yd + 4.0, Yd + 4.4, { bottom: true });
+    // oriel: floral corbels, 4 x 3 lights a storey, badge band, ogee niches
+    const o0 = C - 2.25, o1 = C + 2.25;
+    for (let i = 0; i < 6; i++) M.box(shade, Fo, o0 + 0.2 + i * 0.77, o0 + 0.5 + i * 0.77, 0.3, 0.55, Yd + 4.4, Yd + 4.9);
+    M.box(cream, Fo, o0, o1, 0, 0.6, Yd + 4.4, Yd + 12.2);
+    for (const y0 of [Yd + 4.9, Yd + 8.7]) for (let c = 0; c < 4; c++) {
+      const s = o0 + 0.5 + c * 1.1;
+      win(M, Fo, s, 0.6, y0, 0.85, 1.0, 'flat', gl, null, 0.02); win(M, Fo, s, 0.6, y0 + 1.15, 0.85, 1.0, 'flat', gl, null, 0.02); win(M, Fo, s, 0.6, y0 + 2.3, 0.85, 1.3, 'pointed', gl, null, 0.02);
+    }
+    for (const y of [Yd + 8.2, Yd + 12.0]) M.box(trim, Fo, o0 - 0.1, o1 + 0.1, 0, 0.72, y, y + 0.35, { bottom: true });
+    for (let i = 0; i < 6; i++) M.box(shade, Fo, o0 + 0.25 + i * 0.75, o0 + 0.6 + i * 0.75, 0.72, 0.78, Yd + 8.3, Yd + 8.55);
+    for (const sg of [-1, 1]) {
+      const sc = C + sg * 3.05;
+      for (const y of [Yd + 4.9, Yd + 8.9]) { M.arch(dkI, P3(Fo, sc, 0.02, y), Fo.u, Fo.v, 0.6, 2.0, 'pointed', 0.02); M.box(trim, Fo, sc - 0.22, sc + 0.22, 0, 0.15, y + 2.0, y + 2.25); }
+      M.box(trim, Fo, sc - 0.6, sc + 0.6, 0, 0.12, Yd + 8.2, Yd + 8.5);
+      // turret buttress at each end: panelled, crocketed finial above the parapet
+      const bu = C + sg * (C - 0.45), pt = (a, c) => Fo.w(a, c);
+      M.box(cream, Fo, bu - 0.4, bu + 0.4, 0, 0.35, Yd + 4.4, YT + 1.2);
+      for (let i = 0; i < 3; i++) panel(M, shade, Fo, bu - 0.28, bu + 0.28, 0.37, Yd + 5.2 + i * 2.6, Yd + 7.4 + i * 2.6);
+      M.box(trim, Fo, bu - 0.46, bu + 0.46, -0.02, 0.4, YT - 0.1, YT + 0.1);
+      M.box(cream, Fo, bu - 0.28, bu + 0.28, 0.03, 0.31, YT + 1.2, YT + 3.0);
+      M.pyramid(trim, [pt(bu - 0.34, -0.01), pt(bu + 0.34, -0.01), pt(bu + 0.34, 0.37), pt(bu - 0.34, 0.37)], YT + 3.0, YT + 3.9);
+    }
+    // castellated parapet and central crest
+    M.box(trim, Fo, 0.85, W - 0.85, 0, 0.35, YT - 0.1, YT + 0.2, { bottom: true });
+    for (let s = 1.0; s < W - 1.1; s += 0.9) M.box(cream, Fo, s, s + 0.5, 0, 0.3, YT + 0.2, YT + 1.2);
+    M.box(cream, Fo, C - 0.5, C + 0.5, 0, 0.3, YT + 0.2, YT + 2.0); M.box(trim, Fo, C - 0.6, C + 0.6, -0.02, 0.34, YT + 2.0, YT + 2.2);
+    M.arch(shade, P3(Fo, C, 0.31, YT + 0.5), Fo.u, Fo.v, 0.5, 1.2, 'pointed', 0.0);
+    // rear (Burnett Lane): scribed render, four Tudor-arched windows a level under a hood mould
+    const Fr = foF([264.62, 745.92], dirB(319)), RW = 7.7;
+    panel(M, rear, Fr, 0, RW, 0.02, base, YT);
+    for (let f = 0; f < 3; f++) {
+      const y = Yd + 4.4 * f + 1.0;
+      for (let k = 0; k < 4; k++) win(M, Fr, (k + 0.5) * RW / 4, 0.03, y, 0.9, 2.0, 'pointed', gl, trim, 0.06);
+      M.box(trim, Fr, 0.2, RW - 0.2, 0, 0.1, y + 2.3, y + 2.42);
+    }
+  }
+  return { key: 'colonial_mutual', name: 'Colonial Mutual Chambers (62 Queen St)', ids, M };
+}
+
 // [L52] Customs House at night: a floodlit cream facade and lit dome. [I] from the building's known floodlighting; no night photo was found. Copies of the facade / trim / dome
 // triangles, nudged 0.04-0.06 m along their normals (under the window glass at 0.05), go into site.glow with a warm cream gradient (brightest low, fading to the parapet).
 function floodPass(s) {
@@ -4612,7 +4743,7 @@ function floodPass(s) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
