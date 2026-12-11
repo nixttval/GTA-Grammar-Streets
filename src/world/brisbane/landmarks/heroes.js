@@ -642,7 +642,7 @@ function cityHall(L, byId) {
   for (const b of byId.get(10836280) || []) {
     // the hall body is built in full (hallBody); the dome over the circular auditorium stands at the hall's centre
     ids.add(b.id);
-    hallBody(M, b, L, { sand, dress, gran, rust: KEYS.stone('#c9b78f'), col: KEYS.stone('#dcc4a2'), gl: KEYS.glass, dkg: KEYS.dark, dkb: KEYS.brick('#2a211c'), bronze: KEYS.iron('#6b5435') });
+    hallBody(M, b, L, { sand, dress, gran, rust: KEYS.stone('#c9b78f'), col: KEYS.stone('#dcc4a2'), gl: KEYS.glass, dkg: KEYS.dark, dkb: KEYS.brick('#2a211c'), bronze: KEYS.iron('#6b5435'), awn: KEYS.timber('#2b231b') });
     const F = obbFrame(b.ring), c = F.c, roof = b.top;
     M.cylinder(sand, c[0], c[1], 15, 15, roof - 1, roof + 3.5, 32, true);
     band(M, dress, Array.from({ length: 32 }, (_, i) => [c[0] + Math.cos(i / 32 * Math.PI * 2) * 15, c[1] + Math.sin(i / 32 * Math.PI * 2) * 15]), roof + 3.5, 0.5, 0.3);
@@ -3720,7 +3720,7 @@ function winRows(M, F, us, ys, w, h, trimK, glK, kind = 'flat', v = 0.02) {
 // a square window at the SE end, and a low balustrade fence along the SE side. Ring 24317203 is a plain 13.8 x 14.1 rectangle: front edge 0 = Edward St (outward 229). Heights [I] +-1 m.
 function navalOffices(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#5e3226'), cream = KEYS.render('#dcc78e'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.tile('#4a1e18'), soffit = KEYS.render('#e0d2aa');
+  const brick = KEYS.brick('#5e3226'), cream = KEYS.render('#dcc78e'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.iron('#6e3028'), soffit = KEYS.render('#e0d2aa');
   const dk = KEYS.dark, gl = KEYS.glass, copper = KEYS.copper('#5f9a8a'), louv = KEYS.timber('#3a2a20'), lett = KEYS.iron('#4a3a2c'), blue = KEYS.render('#2f5a9a');
   for (const b of byId.get(24317203) || []) {
     ids.add(b.id);
@@ -4071,10 +4071,11 @@ function hallBody(M, b, L, k) {
     for (let q = 0; q < 4; q++) column(M, k.col, k.dress, Fg, sx * (1.3 + q * 2.55), dc, yb, yc, 0.58, 1.0);
   }
   for (const sx of [-6.4, 0, 6.4]) {
-    M.arch(k.bronze, P3(Fg, sx, 0.05, yb + 0.05), Fg.u, Fg.v, 3.0, 5.4, 'flat', 0.05); M.arch(k.dkg, P3(Fg, sx, 0.05, yb + 0.1), Fg.u, Fg.v, 2.5, 5.2, 'flat', 0.1);
+    M.arch(k.bronze, P3(Fg, sx, 0.05, yb + 0.05), Fg.u, Fg.v, 3.0, 3.9, 'flat', 0.05); M.arch(k.dkg, P3(Fg, sx, 0.05, yb + 0.1), Fg.u, Fg.v, 2.5, 3.7, 'flat', 0.1);
     M.arch(k.bronze, P3(Fg, sx, 0.05, yb + 7.3), Fg.u, Fg.v, 2.5, 5.6, 'flat', 0.05); M.arch(k.gl, P3(Fg, sx, 0.05, yb + 7.4), Fg.u, Fg.v, 2.1, 5.3, 'flat', 0.1);
   }
-  M.box(k.bronze, Fg, -10.4, 10.4, 0, 2.2, Yd + 6.1, Yd + 6.4);   // the bronze awning
+  // the bronze awning (ch1 photo): a flat dark slab projecting over the doors low in the recess (clear of the string course and entablature), with a deeper front fascia and a thin pale soffit line
+  M.box(k.awn, Fg, -11.0, 11.0, 0, 2.7, Yd + 5.0, Yd + 5.3); M.box(k.awn, Fg, -11.1, 11.1, 2.55, 2.8, Yd + 4.6, Yd + 5.3);
   M.box(k.dress, Fg, -11.4, 11.4, 0, 3.15, yc, yc + 1.7);   // entablature (architrave, frieze) with the cornice stepped above
   M.box(k.dress, Fg, -11.7, 11.7, 0, 3.55, yc + 1.2, yc + 1.7);
   const yp = yc + 1.7, rise = 3.7, hw = 11.6;
@@ -4091,7 +4092,7 @@ function hallBody(M, b, L, k) {
 // u bearing 49 along Queen St (NE), v bearing 139 along Edward St (SE, into the building). [M] ring 28.9 x 38.4 m. Heights [I].
 function macarthur(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const sand = KEYS.stone('#d9c39a'), rust = KEYS.stone('#c8b283'), dress = KEYS.stone('#e3d3ac'), gran = KEYS.granite('#8d8a86'), roofK = KEYS.slate('#7d776c'), dkb = KEYS.brick('#2a211c'), gl = KEYS.glass, dkg = KEYS.dark, bronze = KEYS.iron('#5a4630');
+  const sand = KEYS.stone('#cfaa7c'), rust = KEYS.stone('#b08658'), dress = KEYS.stone('#dcc197'), gran = KEYS.granite('#8d8a86'), roofK = KEYS.slate('#7d776c'), dkb = KEYS.brick('#2a211c'), gl = KEYS.glass, dkg = KEYS.dark, bronze = KEYS.iron('#5a4630');
   for (const b of byId.get(140809008) || []) {
     ids.add(b.id);
     const F = frame([607.5, 538.5], dirB(49)), W = 28.9, D = 38.4, Yd = Math.max(G(...F.w(0, 0)), G(...F.w(W, 0))), base = minG(G, F, W, D) - 0.6, RT = Yd + 46;
@@ -4102,7 +4103,7 @@ function macarthur(L, byId) {
     S.forEach((sd, i) => {
       const { Fo, len } = sd, street = i === 0 || i === 3, nb = street ? Math.round((len - 2 * PB) / 3.2) : Math.round(len / 3.6), x0 = street ? PB : 0, pitch = (len - 2 * x0) / nb;
       const sc = (q) => x0 + (q + 0.5) * pitch;
-      if (street) for (const [a, c] of [[0, PB], [len - PB, len]]) { M.box(rust, Fo, a - (a === 0 ? 0.1 : 0), c + (a === 0 ? 0 : 0.1), 0, 0.16, Yd + 1.2, RT); for (let j = 0; j < 6; j++) M.box(dress, Fo, a, c, 0.16, 0.24, Yd + 1.9 + j * 0.85, Yd + 2.1 + j * 0.85); }
+      if (street) for (const [a, c] of [[0, PB], [len - PB, len]]) { M.box(rust, Fo, a - (a === 0 ? 0.1 : 0), c + (a === 0 ? 0 : 0.1), 0, 0.3, Yd + 1.2, RT); for (let j = 0; j < 28; j++) M.box(dress, Fo, a, c, 0.3, 0.4, Yd + 1.9 + j * 1.5, Yd + 2.15 + j * 1.5); }
       M.box(dress, Fo, -0.2, len + 0.2, 0, 0.55, Yd + 10.5, Yd + 11.2);   // cornice over the two-storey base
       M.box(dress, Fo, -0.2, len + 0.2, 0, 0.3, Yd + 5.9, Yd + 6.2);
       M.box(dress, Fo, -0.3, len + 0.3, 0, 0.5, Yd + 43.0, Yd + 43.4); M.box(dress, Fo, -0.4, len + 0.4, 0, 0.95, Yd + 43.4, Yd + 44.6);   // heavy dentilled cornice
@@ -4154,7 +4155,7 @@ function macarthur(L, byId) {
 // v into the block (SE). [M] ring 41.6 x 22.5 m. Heights [I]. The verandahs sit inside the footprint (the brick wall is recessed 2.2 m behind them).
 function peoplesPalace(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#9a5640'), brickD = KEYS.brick('#7c4332'), cream = KEYS.render('#e3dac6'), white = KEYS.render('#f1ece2'), iron = KEYS.castIron, roofK = KEYS.tile('#7a4a3c'), roofT = KEYS.tile('#6a4034'), bell = KEYS.slate('#6d7378'), gl = KEYS.glass, dkg = KEYS.dark, gran = KEYS.granite('#8d8a86'), dkb = KEYS.brick('#2a211c'), timber = KEYS.timber('#3a2418');
+  const brick = KEYS.brick('#9a5640'), brickD = KEYS.brick('#7c4332'), cream = KEYS.render('#e3dac6'), white = KEYS.render('#f1ece2'), iron = KEYS.castIron, roofK = KEYS.slate('#6c7076'), roofT = KEYS.slate('#585c62'), bell = KEYS.slate('#7a8086'), liftB = KEYS.brick('#b98350'), liftD = KEYS.brick('#9a6238'), gl = KEYS.glass, dkg = KEYS.dark, gran = KEYS.granite('#8d8a86'), dkb = KEYS.brick('#2a211c'), timber = KEYS.timber('#3a2418');
   for (const b of byId.get(1188913743) || []) {
     ids.add(b.id);
     const F = frame([407.9, 408.4], dirB(49)), W = 41.6, D = 22.5, Yd = 29.2, base = minG(G, F, W, D) - 0.6, T = [4.4, 8.2, 12.0, 15.8], yE = Yd + 18.8;
@@ -4219,7 +4220,7 @@ function peoplesPalace(L, byId) {
       // dormer-like caps on the bell
       const q = [c[0] + nx * (r + 0.3 - 1.0), 0, c[1] + nz * (r + 0.3 - 1.0)]; M.box(cream, frame(q, [nx, nz]), -0.1, 0.55, -0.3, 0.3, yT + 0.7, yT + 1.7);
     }
-    { const Fl = frame(F.w(29.6, 0), F.u); M.box(brick, Fl, 0, 4.8, -0.1, 5.2, Yd + 4.4, Yd + 27); M.box(cream, Fl, -0.15, 4.95, -0.25, 5.35, Yd + 27, Yd + 27.5); M.box(cream, Fl, -0.1, 4.9, -0.2, 5.3, Yd + 15.8, Yd + 16.3);
+    { const Fl = frame(F.w(29.6, 0), F.u); M.box(liftB, Fl, 0, 4.8, -0.1, 5.2, Yd + 4.4, Yd + 27); for (const yb of [9, 13, 17.5, 21.5, 25]) M.box(liftD, Fl, -0.04, 4.84, -0.14, 5.24, Yd + yb, Yd + yb + 0.35); M.box(cream, Fl, -0.15, 4.95, -0.25, 5.35, Yd + 27, Yd + 27.5); M.box(cream, Fl, -0.1, 4.9, -0.2, 5.3, Yd + 15.8, Yd + 16.3);
       for (const y of [10, 14, 19, 23]) M.arch(dkg, P3(Fl, 2.4, -0.1, Yd + y), F.u, [-F.v[0], -F.v[1]], 0.8, 1.8, 'round', 0.03); }
     twoSided(M, roofK); twoSided(M, roofT);
   }
@@ -4232,7 +4233,7 @@ function peoplesPalace(L, byId) {
 // Frame: O = (484.7, 639.0) the front centre, u bearing 49, v into the building (SE). [M] ring 12.6 x 47 m; the auditorium behind is plain brick [I]. Heights [I].
 function regent(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const rend = KEYS.render('#e6dcc2'), trim = KEYS.render('#efe6d2'), marble = KEYS.stone('#b9aea0'), brick = KEYS.brick('#b86a45'), tile = KEYS.tile('#a8553a'), awn = KEYS.render('#f2f2ee'), frm = KEYS.timber('#8a6a3a'), medal = KEYS.render('#d4c7a6'), gl = KEYS.glass, dkg = KEYS.dark, roofK = KEYS.slate('#7d776c'), door = KEYS.timber('#4a2f1c');
+  const rend = KEYS.render('#e6dcc2'), trim = KEYS.render('#efe6d2'), marble = KEYS.stone('#b9aea0'), brick = KEYS.brick('#b86a45'), tile = KEYS.tile('#a8553a'), awn = KEYS.render('#e4e4e0'), awnD = KEYS.render('#4a4c50'), mDk = KEYS.stone('#8a8278'), mLt = KEYS.stone('#cfc6b8'), bz = KEYS.timber('#2e2820'), frm = KEYS.timber('#5a4a2e'), medal = KEYS.render('#d4c7a6'), gl = KEYS.glass, dkg = KEYS.dark, roofK = KEYS.slate('#7d776c'), door = KEYS.timber('#4a2f1c');
   for (const b of byId.get(1357127285) || []) {
     ids.add(b.id);
     const F = frame(F2o(), dirB(49)), W = 12.6, D = 47, Yd = Math.max(G(...F.w(0.1, 0)), G(...F.w(W - 0.1, 0))) + 0.05, base = minG(G, F, W, D) - 0.6, YT = Yd + 21.3;
@@ -4241,9 +4242,15 @@ function regent(L, byId) {
     const S = rectSides(F, W, D), Fo = S[0].Fo, len = W;   // front: s 0 = NE (Wintergarden side) .. s 12.6 = SW (the viewer's right)
     // ground storey: marble, shop glass (left), entrance hall (right), awning
     panel(M, marble, Fo, 0, len, 0.02, base, Yd + 5.5);
-    M.arch(frm, P3(Fo, 3.3, 0.05, Yd + 0.55), Fo.u, Fo.v, 5.2, 3.5, 'flat', 0.04); M.arch(gl, P3(Fo, 3.3, 0.05, Yd + 0.7), Fo.u, Fo.v, 4.8, 3.3, 'flat', 0.08);
-    M.arch(frm, P3(Fo, 9.2, 0.05, Yd + 0.05), Fo.u, Fo.v, 4.1, 4.2, 'flat', 0.04); M.arch(door, P3(Fo, 9.2, 0.05, Yd + 0.1), Fo.u, Fo.v, 3.7, 4.0, 'flat', 0.08); M.arch(gl, P3(Fo, 9.2, 0.05, Yd + 0.7), Fo.u, Fo.v, 3.3, 2.9, 'flat', 0.12);
-    M.box(awn, Fo, -1.5, len + 1.5, 0, 3.0, Yd + 5.0, Yd + 5.3); M.box(frm, Fo, -1.5, len + 1.5, 2.9, 3.05, Yd + 4.6, Yd + 5.0);
+    M.arch(bz, P3(Fo, 3.3, 0.05, Yd + 0.55), Fo.u, Fo.v, 5.2, 3.5, 'flat', 0.04); M.arch(gl, P3(Fo, 3.3, 0.05, Yd + 0.7), Fo.u, Fo.v, 4.8, 3.3, 'flat', 0.08);
+    M.arch(bz, P3(Fo, 9.2, 0.05, Yd + 0.05), Fo.u, Fo.v, 4.1, 4.2, 'flat', 0.04); M.arch(door, P3(Fo, 9.2, 0.05, Yd + 0.1), Fo.u, Fo.v, 3.7, 4.0, 'flat', 0.08); M.arch(gl, P3(Fo, 9.2, 0.05, Yd + 0.7), Fo.u, Fo.v, 3.3, 2.9, 'flat', 0.12);
+    M.box(awnD, Fo, -1.5, len + 1.5, 0, 3.0, Yd + 4.95, Yd + 5.1); M.box(awn, Fo, -1.5, len + 1.5, 0, 3.0, Yd + 5.1, Yd + 5.3); M.box(awn, Fo, -1.5, len + 1.5, 2.9, 3.05, Yd + 4.65, Yd + 5.3);   // neutral white awning (photo): pale fascia, grey soffit
+    // shopfront: polished marble stall risers, mullions and a transom bar, marble pilasters and a dark marble entrance surround
+    M.box(mDk, Fo, 0.7, 5.9, 0, 0.14, Yd + 0.0, Yd + 0.75); M.box(mLt, Fo, 0.55, 6.05, 0, 0.18, Yd + 4.2, Yd + 4.55);
+    for (const s of [0.55, 1.75, 3.3, 4.85, 6.05]) M.box(bz, Fo, s - 0.05, s + 0.05, 0, 0.12, Yd + 0.75, Yd + 4.2);
+    M.box(bz, Fo, 0.7, 5.9, 0, 0.12, Yd + 3.2, Yd + 3.28);
+    for (const s of [0.28, 6.45, 12.3]) M.box(mLt, Fo, s - 0.3, s + 0.3, 0, 0.16, Yd + 0.0, Yd + 5.0);
+    M.box(mDk, Fo, 7.0, 11.4, 0, 0.14, Yd + 4.25, Yd + 4.55); for (const s of [7.0, 11.4]) M.box(mDk, Fo, s - 0.12, s + 0.12, 0, 0.14, Yd + 0.0, Yd + 4.55);
     // first floor: rusticated, three round-arched windows with keystones
     panel(M, rend, Fo, 0, len, 0.03, Yd + 5.5, Yd + 10.3);
     for (let j = 0; j < 7; j++) panel(M, trim, Fo, 0, len, 0.05, Yd + 5.7 + j * 0.62, Yd + 5.77 + j * 0.62);
@@ -4254,7 +4261,7 @@ function regent(L, byId) {
     panel(M, rend, Fo, 0, len, 0.03, Yd + 10.4, Yd + 19.2);
     for (const s of [0.45, 1.35, 4.4, 8.2, 11.25, 12.15]) { M.box(trim, Fo, s - 0.34, s + 0.34, 0, 0.3, Yd + 10.4, Yd + 18.6); M.box(trim, Fo, s - 0.5, s + 0.5, 0, 0.42, Yd + 18.6, Yd + 19.3); M.box(trim, Fo, s - 0.45, s + 0.45, 0, 0.36, Yd + 10.4, Yd + 10.8); }
     for (const s of bays) for (const [y, f] of [[Yd + 11.5, 0], [Yd + 15.5, 1]]) {
-      win(M, Fo, s, 0.03, y, 1.9, 2.5, 'flat', gl, frm, 0.08); balus(M, trim, Fo, s - 1.15, s + 1.15, 0.2, y - 0.62, 0.55, 0.36, 0.06);
+      win(M, Fo, s, 0.03, y - 0.15, 1.8, 3.0, 'flat', gl, frm, 0.08); balus(M, trim, Fo, s - 1.15, s + 1.15, 0.2, y - 0.62, 0.55, 0.36, 0.06);
       if (f) M.box(medal, Fo, s - 0.35, s + 0.35, 0, 0.1, y - 1.35, y - 0.75);
     }
     for (const s of bays) M.box(medal, Fo, s - 0.9, s + 0.9, 0, 0.08, Yd + 18.3, Yd + 18.6);   // festoon panel under the cornice
