@@ -3672,7 +3672,7 @@ function tattersalls(L, byId) {
 const GLY = {
   A: '010101111101101', B: '110101110101110', C: '011100100100011', E: '111100110100111', F: '111100110100100', H: '101101111101101', I: '111010010010111',
   L: '100100100100111', N: '101111111101101', O: '111101101101111', P: '110101110100100', R: '110101110101101', S: '011100010001110', T: '111010010010010',
-  V: '101101101101010', 1: '010110010010111', 9: '111101111001111', 0: '111101101101111',
+  V: '101101101101010', Y: '101101010010010', U: '101101101101111', 1: '010110010010111', 9: '111101111001111', 0: '111101101101111',
 };
 // text centred on u = uc of frame F, at plane offset v, base height y; cw x ch = one glyph cell (a glyph is 3 x 5 cells), gap between glyphs. Thin flat quads (runs of cells merged).
 function letters(M, key, F, uc, v, y, text, cw, ch, gap) {
@@ -4301,6 +4301,7 @@ const GLOW_PROFILE = {
   naldham_house: ['office', 0.4], mineral_house: ['office', 0.3], tattersalls: ['office', 0.3],
   port_office: ['office', 0.35, 0.95, WARM], metro_arts: ['office', 0.4], naval_offices: ['office', 0.4, 0.95, WARM], spencers_building: ['office', 0.35],
   city_hall: ['office', 0.22], macarthur_chambers: ['office', 0.35], peoples_palace: ['office', 0.4, 0.95, WARM], regent_theatre: ['office', 0.4, 0.95, WARM],
+  perry_house: ['office', 0.4, 0.95, WARM], commonwealth_offices: ['office', 0.3], anzac_square_building: ['office', 0.3, 0.95, WARM], manor_apartments: ['office', 0.4, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -4337,6 +4338,224 @@ function litGlass(s) {
   if (pos.length) s.glow = { pos, col };
 }
 
+// ---- L61 helpers ----------------------------------------------------------------------------------------------------
+// a face of a rectangular plan in frame F: plane axis ('u' | 'v') = c, running a..b along the other axis, outward = sgn x that axis. Returns the outward frame Fo
+// (v out, s along the face), its length and a mapper from the run coordinate to s.
+function faceFrame(F, axis, c, a, b, sgn) {
+  const nr = axis === 'u' ? F.u : F.v, run = axis === 'u' ? F.v : F.u, n = [nr[0] * sgn, nr[1] * sgn], uo = [n[1], -n[0]];
+  const along = uo[0] * run[0] + uo[1] * run[1] > 0, r0 = along ? a : b, p = axis === 'u' ? F.w(c, r0) : F.w(r0, c);
+  return { Fo: foF(p, n), len: b - a, s: (x) => (along ? x - a : b - x) };
+}
+// a row of n evenly pitched windows between s0 and s1 on a face
+function winRow(M, Fo, s0, s1, y, h, pitch, w, kind, gl, sur, d = 0.03, off = 0.06) {
+  const n = Math.max(1, Math.round((s1 - s0) / pitch)), p = (s1 - s0) / n;
+  for (let q = 0; q < n; q++) win(M, Fo, s0 + (q + 0.5) * p, d, y, w, h, kind, gl, sur, off);
+}
+
+// ---- Perry House / Royal Albert Hotel (C. W. Chambers 1911-13, +1 storey 1923; QHR 600103; Albert / Elizabeth St). [S] QHR/Wikipedia + Commons perry_corner / perry_2015 / perry_top: dark red brick
+// piers (corner piers rise as block turrets with a cream fan arch and stepped stripes) between recessed cream render bands with tall narrow windows, a two-storey cream podium of round arches
+// (dark mesh infill) under a dark-green coping and a green awning fascia, striped top storey, brick parapet lettered PERRY HOUSE, low grey roof. Frame: O = (507.5, 767.9) the Albert/Elizabeth
+// corner, u bearing 49 along Elizabeth St (40.6 m, NW face = side 0), v bearing 139 along Albert St (22.8 m, SW face = side 3). Heights [I] +-2 m: podium 8.6, piers 32.4, parapet 34, turrets 36.
+function perryHouse(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#6b2e27'), brickP = KEYS.brick('#5e2822'), cream = KEYS.render('#e8dfc9'), green = KEYS.iron('#2f4a3a'), dkI = KEYS.render('#1c1b19'), roofK = KEYS.iron('#8f969a'), gl = KEYS.glass, dkg = KEYS.dark;
+  for (const b of byId.get(140806847) || []) {
+    ids.add(b.id);
+    const F = frame([507.5, 767.9], dirB(49)), W = 40.6, D = 22.8, Yd = b.y0, base = minG(G, F, W, D) - 0.6, YP = Yd + 34, S = rectSides(F, W, D);
+    const R = [F.w(0, 0), F.w(W, 0), F.w(W, D), F.w(0, D)];
+    M.wallRing(brick, R, base, YP); M.wallRing(brick, R, YP - 0.45, YP, true); M.cap(roofK, R, YP - 0.45, true); band(M, cream, R, YP - 0.12, 0.12, 0.2);
+    M.box(brick, F, 19.3, 34.1, D - 0.1, 25.3, base, Yd + 31);   // rear stair / lift core
+    M.box(cream, F, -0.06, W + 0.06, -0.06, D + 0.06, base, Yd + 8.6);   // the cream podium
+    M.box(green, F, -0.3, W + 0.3, -0.3, D + 0.3, Yd + 8.6, Yd + 9.0, { bottom: true });   // dark-green coping
+    // corner turrets
+    for (const cu of [-0.12, W - 2.28]) for (const cv of [-0.12, D - 2.28]) {
+      M.box(brickP, F, cu, cu + 2.4, cv, cv + 2.4, Yd + 8.6, Yd + 36);
+      for (const [y0, y1] of [[Yd + 34.3, Yd + 34.7], [Yd + 35.0, Yd + 35.4]]) M.box(cream, F, cu - 0.06, cu + 2.46, cv - 0.06, cv + 2.46, y0, y1);
+      M.box(cream, F, cu - 0.2, cu + 2.6, cv - 0.2, cv + 2.6, Yd + 36, Yd + 36.35, { bottom: true });
+    }
+    S.forEach((sd, i) => {
+      const { Fo, len } = sd, prim = i === 0 || i === 3, nb = Math.max(1, Math.round((len - 4.8) / 4.4)), pb = (len - 4.8) / nb;
+      // recessed cream bands between the turrets, brick piers on the bay lines
+      panel(M, cream, Fo, 2.3, len - 2.3, 0.04, Yd + 8.6, Yd + 32.4);
+      for (let k = 1; k < nb; k++) { const s = 2.4 + k * pb; M.box(brickP, Fo, s - 0.8, s + 0.8, -0.02, 0.28, Yd + 8.6, Yd + 32.4); }
+      for (let k = 0; k < nb; k++) { const s = 2.4 + (k + 0.5) * pb; for (let f = 0; f < 7; f++) win(M, Fo, s, 0.05, Yd + 9.2 + f * 3.4, 1.9, 2.3, 'flat', gl, null, 0.05); }
+      // 1923 top storey: stripes, parapet
+      for (let j = 0; j < 4; j++) panel(M, j % 2 ? cream : brickP, Fo, 2.3, len - 2.3, 0.1, Yd + 32.4 + j * 0.4, Yd + 32.8 + j * 0.4);
+      panel(M, brickP, Fo, 2.3, len - 2.3, 0.1, Yd + 34.0 - 0.0, Yd + 34.0);
+      M.box(brickP, Fo, 2.3, len - 2.3, 0, 0.2, Yd + 33.9, Yd + 34.0);
+      if (i === 0 || i === 3) letters(M, cream, Fo, len / 2, 0.21, Yd + 33.0, 'PERRY HOUSE', 0.16, 0.16, 0.2);
+      // podium: green awning + shopfronts (primary faces), arches
+      const na = Math.max(1, Math.round(len / 4.5)), pa = len / na;
+      if (prim) {
+        M.box(green, Fo, 0, len, 0, 2.6, Yd + 4.4, Yd + 4.8, { bottom: true });
+        for (let k = 0; k < na; k++) win(M, Fo, (k + 0.5) * pa, 0.04, Yd + 0.4, pa - 0.7, 3.5, 'flat', dkg, green, 0.05);
+        for (let k = 0; k < na; k++) { const s = (k + 0.5) * pa; win(M, Fo, s, 0.05, Yd + 4.95, 3.0, 3.6, 'round', dkI, null, 0.05); M.box(cream, Fo, s - 0.25, s + 0.25, 0, 0.1, Yd + 8.1, Yd + 8.5); }
+      } else {
+        for (let k = 0; k < na; k++) { const s = (k + 0.5) * pa; win(M, Fo, s, 0.04, Yd + 0.8, 1.4, 2.4, 'flat', dkg, null, 0.05); win(M, Fo, s, 0.04, Yd + 5.0, 1.4, 2.4, 'flat', gl, null, 0.05); }
+      }
+      // fan arches on the turret faces
+      for (const s of [1.2, len - 1.2]) { M.arch(cream, P3(Fo, s, 0.14, Yd + 31.2), Fo.u, Fo.v, 1.9, 2.4, 'round', 0.0); M.arch(dkI, P3(Fo, s, 0.15, Yd + 31.6), Fo.u, Fo.v, 0.7, 0.9, 'round', 0.0); }
+    });
+    twoSided(M, roofK);
+  }
+  return { key: 'perry_house', name: 'Perry House / Royal Albert Hotel', ids, M };
+}
+
+// ---- Commonwealth Government Offices, 232 Adelaide St (J. S. Murdoch 1933-36, QHR; two of the seven-storey design's wings built). [S] QHR/Wikipedia + Commons cw_adel (Adelaide face front-on) /
+// asb_sq (Anzac Square face, attributed [I]): granite plinth, two rusticated sandstone storeys with large steel windows between two arched entries, a band course, four rendered storeys with
+// giant pilasters, a top storey behind a balustrade, projecting dentilled cornice; the Anzac Square face is two wings round a recess (open from level 3, arched opening, lift tower behind). The
+// map says glass h69 (wrong). Frame: u bearing 318 from the Adelaide corner of the square face (O = ring[0] + 52 along bearing 138), v bearing 48 into the building; faces: Anzac Sq (outward 228, 52 m)
+// and Adelaide St (outward 138, 25.3 m). Heights [I]: levels 4.2 / 3.9, cornice 29.4, lift tower +4.6. Recess 21.5-30.5 along the square face, 7 m deep [I].
+function commonwealth(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const sand = KEYS.stone('#cfae85'), sand2 = KEYS.stone('#bf9f78'), gran = KEYS.granite('#7d8884'), rend = KEYS.render('#e3d2ae'), corn = KEYS.render('#e6d6b2'), spand = KEYS.render('#d6c4a0'), steel = KEYS.iron('#26332f'), bz = KEYS.timber('#6a5535'), dkI = KEYS.render('#2a2622'), roofK = KEYS.concrete, gl = KEYS.glass, dkg = KEYS.dark;
+  for (const b of byId.get(90723941) || []) {
+    ids.add(b.id);
+    const O = [577.2 + 52 * dirB(138)[0], 305.9 + 52 * dirB(138)[1]], F = frame(O, dirB(318)), W = 52, D = 25.3, Yd = b.y0, base = Math.min(...b.ring.map((p) => G(p[0], p[1]))) - 0.6, YB = Yd + 8.4, YT = Yd + 29.4;
+    M.wallRing(sand, b.ring, base, YB); M.cap(roofK, b.ring, YB, true);   // the base walls follow the true ring (rear notch included)
+    for (const [a, c, v0, v1] of [[0, 21.5, 0, D], [21.5, 30.5, 7, D], [30.5, W, 0, 6.7], [30.5, 38.5, 6.7, D]]) { M.box(rend, F, a, c, v0, v1, YB, YT); M.cap(roofK, [F.w(a, v0), F.w(c, v0), F.w(c, v1), F.w(a, v1)], YT + 0.03, true); }
+    // lift tower behind the recess, with its keyed arch
+    { const lt = faceFrame(F, 'v', 7, 22.8, 29.2, -1); M.box(rend, F, 22.8, 29.2, 7, 11.2, YT, YT + 4.6); M.arch(dkI, P3(lt.Fo, 3.2, 0.04, YT + 0.8), lt.Fo.u, lt.Fo.v, 2.4, 3.2, 'round', 0.0); M.box(corn, F, 22.6, 29.4, 6.9, 11.4, YT + 4.6, YT + 4.9, { bottom: true }); }
+    const base2 = (fr, ends) => {
+      const { Fo, len } = fr;
+      panel(M, gran, Fo, 0, len, 0.05, base, Yd + 1.5);
+      for (let j = 0; j < 6; j++) panel(M, sand2, Fo, 0, len, 0.03, Yd + 1.7 + j * 1.0, Yd + 1.82 + j * 1.0);
+      const e0 = ends ? 4.4 : 0, e1 = ends ? len - 4.4 : len;
+      for (const y of [Yd + 1.9, Yd + 5.2]) winRow(M, Fo, e0 + 0.4, e1 - 0.4, y, 2.9, 4.2, 2.3, 'flat', gl, sand2, 0.05, 0.08);
+      if (ends) for (const s of [2.2, len - 2.2]) {
+        M.arch(sand2, P3(Fo, s, 0.04, Yd + 0.6), Fo.u, Fo.v, 3.8, 5.4, 'round', 0.02); M.arch(dkI, P3(Fo, s, 0.04, Yd + 0.6), Fo.u, Fo.v, 3.0, 4.9, 'round', 0.1); M.arch(bz, P3(Fo, s, 0.04, Yd + 0.6), Fo.u, Fo.v, 2.4, 3.0, 'flat', 0.14);
+        for (let t = 0; t < 3; t++) M.box(gran, Fo, s - 1.4, s + 1.4, 0, 0.3 * (3 - t), Yd - 0.3 * (t + 1), Yd - 0.3 * t);
+        win(M, Fo, s, 0.04, Yd + 5.4, 1.6, 2.7, 'flat', gl, sand2, 0.08);
+      }
+      M.box(corn, Fo, -0.05, len + 0.05, 0, 0.35, Yd + 8.1, Yd + 8.5, { bottom: true });   // band course
+    };
+    const upper = (fr) => {
+      const { Fo, len } = fr, nb = Math.max(2, Math.round(len / 4.2)), pb = len / nb;
+      for (let k = 0; k <= nb; k++) { const s = k * pb; M.box(corn, Fo, Math.max(-0.05, s - 0.55), Math.min(len + 0.05, s + 0.55), 0, 0.32, YB + 0.1, Yd + 24.0); }
+      for (let k = 0; k < nb; k++) {
+        const s = (k + 0.5) * pb;
+        for (let f = 0; f < 4; f++) { const y = YB + 0.9 + f * 3.9, q = P3(Fo, s, 0, y); win(M, Fo, s, 0.04, y, 1.8, 2.4, 'flat', gl, steel, 0.07); glBars(M, steel, q, Fo.u, Fo.v, 1.8, 2.4, 2, 2, 0.1); if (f < 3) M.box(spand, Fo, s - 0.9, s + 0.9, 0, 0.1, y + 2.8, y + 3.5); }
+        win(M, Fo, s, 0.04, Yd + 25.2, 1.8, 2.5, 'flat', dkg, steel, 0.07);
+      }
+      balus(M, corn, Fo, 0.2, len - 0.2, 0.3, Yd + 24.2, 0.9, 0.5, 0.07);
+      M.box(corn, Fo, -0.1, len + 0.1, 0, 0.5, Yd + 23.9, Yd + 24.2, { bottom: true });
+      M.box(corn, Fo, -0.25, len + 0.25, 0, 1.5, Yd + 28.6, Yd + 29.4, { bottom: true });
+      for (let s = 0.3; s < len - 0.3; s += 0.9) M.box(corn, Fo, s, s + 0.4, 0.4, 1.55, Yd + 28.3, Yd + 28.6, { top: false });
+    };
+    const adel = faceFrame(F, 'u', 0, 0, D, -1), sq = faceFrame(F, 'v', 0, 0, W, -1);
+    base2(adel, true); upper(adel);
+    base2(sq, false);
+    upper(faceFrame(F, 'v', 0, 0, 21.5, -1)); upper(faceFrame(F, 'v', 0, 30.5, W, -1));
+    { const r = faceFrame(F, 'v', 7, 21.5, 30.5, -1);   // the recess back wall: two storeys of windows and the arched opening above the base
+      winRow(M, r.Fo, 0.6, 8.4, YB + 0.9, 2.4, 3.0, 1.8, 'flat', gl, steel, 0.05, 0.07); winRow(M, r.Fo, 0.6, 8.4, YB + 4.8, 2.4, 3.0, 1.8, 'flat', gl, steel, 0.05, 0.07);
+      M.arch(dkI, P3(r.Fo, 4.5, 0.03, YB + 8.6), r.Fo.u, r.Fo.v, 3.2, 4.4, 'round', 0.0); }
+    twoSided(M, roofK);
+  }
+  return { key: 'commonwealth_offices', name: 'Commonwealth Government Offices', ids, M };
+}
+
+// ---- Queensland Government Offices / Anzac Square Building (Murdoch, Leven 1931-60, QHR; Adelaide / Edward / Ann St and Anzac Square). [S] QHR text + Commons asb_adel / asb_sq2: seven storeys round
+// courtyards, a two-storey Helidon sandstone podium on granite, five upper storeys in banded cream render with red-brown windows and ochre spandrels, separated by recessed light courts with towers
+// behind, copper awning on Adelaide St and part of Edward St, classical balustrade and cornice. Two OSM ids (A 141456051 and B 90723937 'Hotel Adina') drawn as one 65 x 82 m block. Frame:
+// O = Edward/Ann corner (456.6, 370.7), u bearing 49 along Ann St (65.2 m), v bearing 139 along Edward St (81.9 m). Faces: side 0 Ann (outward 319), 1 Anzac Sq (49), 2 Adelaide (139), 3 Edward
+// (229). Light courts [I]: Edward and Square faces at v 24-30 and 52-58, 8 m deep; Adelaide at u 29-35. Heights [I]: podium 8.6, upper 3.5 x 5, parapet RL 57.3 (+28.5), towers +3.5.
+function anzacSquareBuilding(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const sand = KEYS.stone('#bf9f74'), gran = KEYS.granite('#7f7b78'), cream = KEYS.render('#e8dcae'), ochre = KEYS.render('#cdb15f'), corn = KEYS.render('#eadfb8'), frm = KEYS.iron('#7a3b32'), cop = KEYS.copper('#7a9484'), roofK = KEYS.concrete, gl = KEYS.glass, dkI = KEYS.render('#2a2622');
+  const bs = [...(byId.get(141456051) || []), ...(byId.get(90723937) || [])]; if (!bs.length) return { key: 'anzac_square_building', name: 'Anzac Square Building', ids, M };
+  for (const b of bs) ids.add(b.id);
+  const F = frame([456.6, 370.7], dirB(49)), W = 65.2, D = 81.9, Yd = 28.8, base = Math.min(...bs.flatMap((b) => b.ring.map((p) => G(p[0], p[1])))) - 0.6, YB = Yd + 8.6, YP = Yd + 28.5, YC = Yd + 26.4;
+  const NV = [[24, 30], [52, 58]], NA = [29, 35], dep = 8;
+  M.box(gran, F, -0.1, W + 0.1, -0.1, D + 0.1, base, Yd + 1.4);
+  M.box(sand, F, 0, W, 0, D, Yd + 1.4, YB, { bottom: false });
+  M.cap(roofK, [F.w(0, 0), F.w(W, 0), F.w(W, D), F.w(0, D)], YB + 0.02, true);
+  // the upper mass as strips along v, minus the light courts
+  const strips = [[0, NV[0][0], 0, W], [NV[0][0], NV[0][1], dep, W - dep], [NV[0][1], NV[1][0], 0, W], [NV[1][0], NV[1][1], dep, W - dep], [NV[1][1], D - dep, 0, W]];
+  for (const [v0, v1, u0, u1] of strips) { M.box(cream, F, u0, u1, v0, v1, YB, YP); M.cap(roofK, [F.w(u0, v0), F.w(u1, v0), F.w(u1, v1), F.w(u0, v1)], YP + 0.02, true); }
+  for (const [u0, u1] of [[0, NA[0]], [NA[1], W]]) { M.box(cream, F, u0, u1, D - dep, D, YB, YP); M.cap(roofK, [F.w(u0, D - dep), F.w(u1, D - dep), F.w(u1, D), F.w(u0, D)], YP + 0.02, true); }
+  M.box(cream, F, NA[0], NA[1], D - dep - 0.01, D - dep + 0.01, YB, YP);
+  // towers behind the light courts
+  for (const [u0, u1, v0, v1] of [[dep, dep + 5, NV[0][0] + 0.5, NV[0][1] - 0.5], [dep, dep + 5, NV[1][0] + 0.5, NV[1][1] - 0.5], [W - dep - 5, W - dep, NV[0][0] + 0.5, NV[0][1] - 0.5], [W - dep - 5, W - dep, NV[1][0] + 0.5, NV[1][1] - 0.5], [NA[0] + 0.5, NA[1] - 0.5, D - dep - 5, D - dep]]) { M.box(cream, F, u0, u1, v0, v1, YP, YP + 3.5); M.box(corn, F, u0 - 0.15, u1 + 0.15, v0 - 0.15, v1 + 0.15, YP + 3.5, YP + 3.8, { bottom: true }); }
+  const podium = (fr, awn) => {
+    const { Fo, len } = fr;
+    // the site falls away from Ann St: the podium rows follow the street level of each face (granite plinth from the footing up)
+    const q = Fo.w(len / 2, 1.5), Gf = Math.min(Yd, Math.max(G(q[0], q[1]), Yd - 6)) + 0.2, y0 = Gf + 1.6;
+    panel(M, gran, Fo, 0, len, 0.12, base, Gf + 1.4);
+    for (let j = 0; j < 7; j++) if (Gf + 2.0 + j * 1.1 < Yd + 7.5) panel(M, corn, Fo, 0, len, 0.03, Gf + 2.0 + j * 1.1, Gf + 2.1 + j * 1.1);
+    for (let y = y0; y + 2.6 < Yd + 7.4; y += 3.4) winRow(M, Fo, 0.5, len - 0.5, y, 2.6, 4.2, 1.9, 'flat', gl, frm, 0.05, 0.07);
+    M.box(corn, Fo, -0.05, len + 0.05, 0, 0.5, Yd + 7.7, Yd + 8.1); M.box(corn, Fo, -0.1, len + 0.1, 0, 0.8, Yd + 8.1, YB, { bottom: true });
+    if (awn) M.box(cop, Fo, awn[0], awn[1], 0, 2.4, Gf + 4.3, Gf + 4.6, { bottom: true });
+  };
+  const upper = (fr) => {
+    const { Fo, len } = fr, nb = Math.max(1, Math.round(len / 3.6)), pb = len / nb;
+    panel(M, ochre, Fo, 0, len, 0.03, YB + 0.2, YC - 0.4);
+    for (let k = 0; k <= nb; k++) { const s = k * pb; M.box(cream, Fo, Math.max(-0.05, s - 0.55), Math.min(len + 0.05, s + 0.55), 0, 0.3, YB + 0.1, YC); }
+    for (let k = 0; k < nb; k++) for (let f = 0; f < 5; f++) win(M, Fo, (k + 0.5) * pb, 0.04, YB + 0.7 + f * 3.5, 1.3, 2.2, 'flat', gl, frm, 0.06);
+    M.box(corn, Fo, -0.25, len + 0.25, 0, 1.3, YC, YC + 1.0, { bottom: true });
+    M.box(cream, Fo, -0.1, len + 0.1, 0, 0.4, YC + 1.0, YP);
+    for (let s = 0.4; s < len - 0.4; s += 2.4) M.box(corn, Fo, s, s + 0.7, -0.05, 0.5, YC + 1.0, YP);
+  };
+  // exposed runs of each side: outer runs between the light courts, the light-court back walls
+  const runs = [];
+  const cut = (lo, hi, gaps) => { const o = []; let c = lo; for (const [a, d2] of gaps) { o.push([c, a]); c = d2; } o.push([c, hi]); return o; };
+  for (const [a, c] of cut(0, D, NV)) { runs.push(faceFrame(F, 'u', 0, a, c, -1)); runs.push(faceFrame(F, 'u', W, a, c, 1)); }
+  for (const [a, c] of NV) { runs.push(faceFrame(F, 'u', dep, a, c, -1)); runs.push(faceFrame(F, 'u', W - dep, a, c, 1)); }
+  for (const [a, c] of cut(0, W, [NA])) runs.push(faceFrame(F, 'v', D, a, c, 1));
+  runs.push(faceFrame(F, 'v', D - dep, NA[0], NA[1], 1)); runs.push(faceFrame(F, 'v', 0, 0, W, -1));
+  for (const fr of runs) if (fr.len > 2.5) upper(fr);
+  // podium faces over the whole sides; copper awnings: Adelaide full length, Edward two thirds (the A part)
+  podium(faceFrame(F, 'v', 0, 0, W, -1), null); podium(faceFrame(F, 'u', W, 0, D, 1), null);
+  podium(faceFrame(F, 'v', D, 0, W, 1), [0, W]); { const e = faceFrame(F, 'u', 0, 0, D, -1); podium(e, [0, e.len * 0.62]); }
+  twoSided(M, roofK);
+  return { key: 'anzac_square_building', name: 'Queensland Government Offices (Anzac Square Building)', ids, M };
+}
+
+// ---- The Manor Apartment Hotel (Colonial Mutual Life Building / Newspaper House, Hennessey Hennessey 1930-31, QHR; 289 Queen St). [S] QHR/Wikipedia + Commons manor1 / manor2: ten storeys of
+// Benedict stone in pink / green / buff bands, Art Deco with Norman touches: three double-height round arches over the Queen St frontage (and at each end of the long side), paired arched windows
+// above, three paired window bays per floor, balconied double-height bays near the top, lions and eagle gargoyles on brackets, raised parapet blocks, steep terracotta roofs over the lift room and
+// flat, two masts. The front facade is repeated at the rear (Edison Lane); the SW side is a party wall. Frame: O = N corner (707.9, 445.1), u bearing 228 along Queen St (10 m), v bearing 138
+// along the long NE side (41.8 m). Sides: 0 Queen (outward 318), 3 NE (48), 2 rear (138), 1 SW party wall (228). Heights [M/I]: parapet +40, roofs +4.5, masts +10.
+function manor(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const pink = KEYS.stone('#cdaa95'), green = KEYS.stone('#b9bea0'), buff = KEYS.stone('#dcc3a2'), trim = KEYS.stone('#c8ad96'), tile = KEYS.tile('#b9552b'), awn = KEYS.iron('#2a2d2c'), dkI = KEYS.render('#241f1c'), win0 = KEYS.timber('#7a4a2c'), mast = KEYS.iron('#b8bcbc'), gl = KEYS.glass;
+  for (const b of byId.get(93414426) || []) {
+    ids.add(b.id);
+    const F = frame([707.9, 445.1], dirB(228)), W = 10.0, D = 41.8, Yd = b.y0, base = minG(G, F, W, D) - 0.6, YP = Yd + 40, S = rectSides(F, W, D);
+    M.box(pink, F, 0, W, 0, D, base, YP);
+    M.box(trim, F, -0.15, W + 0.15, -0.15, D + 0.15, YP - 0.5, YP + 0.6, { bottom: true });
+    // steep tile roofs over the lift room and caretaker flat, masts
+    { const Fr = frame(F.w(2.2, 2.2), F.u); hipSolid(M, tile, tile, Fr, 0, W - 4.4, 0, 8.5, YP + 0.6, YP + 5.0, 0.3); M.box(buff, Fr, 0.1, W - 4.5, 0.1, 8.4, YP + 0.6, YP + 1.4);
+      const Fq = frame(F.w(2.2, D - 10.7), F.u); hipSolid(M, tile, tile, Fq, 0, W - 4.4, 0, 8.5, YP + 0.6, YP + 4.2, 0.3); M.box(buff, Fq, 0.1, W - 4.5, 0.1, 8.4, YP + 0.6, YP + 1.4); }
+    for (const [u, v] of [[2.6, 3.4], [7.4, 4.4]]) { const c = F.w(u, v); M.cylinder(mast, c[0], c[1], 0.07, 0.04, YP + 0.6, YP + 10.6, 6, false); }
+    S.forEach((sd, i) => {
+      const { Fo, len } = sd; if (i === 1) return;
+      const front = i === 0 || i === 2, nb = 3, pb = len / 3;
+      // banding: green and buff strips between floors
+      for (let f = 0; f < 10; f++) { const y = Yd + 4.0 * f + 3.2; panel(M, f % 2 ? green : buff, Fo, 0, len, 0.03, y, y + 0.7); }
+      M.box(trim, Fo, -0.1, len + 0.1, 0, 0.5, Yd + 7.8, Yd + 8.3, { bottom: true }); M.box(trim, Fo, -0.1, len + 0.1, 0, 0.45, YP - 1.0, YP - 0.5, { bottom: true });
+      const seg = front ? [[0, len]] : [[0, 10], [len - 10, len]];
+      for (const [a, c] of seg) {
+        const w = (c - a) / 3;
+        for (let k = 0; k < 3; k++) {
+          const s = a + (k + 0.5) * w;
+          M.arch(trim, P3(Fo, s, 0.04, Yd + 0.4), Fo.u, Fo.v, w - 0.5, 7.4, 'round', 0.02); M.arch(dkI, P3(Fo, s, 0.04, Yd + 0.4), Fo.u, Fo.v, w - 1.0, 7.0, 'round', 0.12);
+          M.box(pink, Fo, s - (w - 1.0) / 2 - 0.2, s - (w - 1.0) / 2, 0, 0.35, Yd + 0.4, Yd + 4.0); M.box(pink, Fo, s + (w - 1.0) / 2, s + (w - 1.0) / 2 + 0.2, 0, 0.35, Yd + 0.4, Yd + 4.0);
+          for (const o of [-0.5, 0.5]) win(M, Fo, s + o, 0.04, Yd + 8.6, 0.8, 2.2, 'round', gl, win0, 0.06);
+          for (let f = 3; f < 9; f++) for (const o of [-0.65, 0.65]) win(M, Fo, s + o, 0.04, Yd + 4.0 * f - 0.2 + 0.4, 0.8, 1.9, f >= 7 ? 'round' : 'flat', gl, win0, 0.06);
+          for (const y of [Yd + 30.2, Yd + 34.2]) balus(M, trim, Fo, s - w / 2 + 0.4, s + w / 2 - 0.4, 0.45, y, 0.8, 0.4, 0.07);
+          M.box(trim, Fo, s - 0.3, s + 0.3, 0, 0.7, Yd + 8.3, Yd + 8.9);
+          M.box(buff, Fo, s - 0.28, s + 0.28, 0, 0.6, YP - 0.5, YP + 1.1);   // raised parapet block + gargoyle
+          M.box(trim, Fo, s - 0.1, s + 0.1, 0.5, 1.4, YP - 0.4, YP - 0.1);
+        }
+      }
+      if (!front) for (let s = 12.2; s < len - 11.5; s += 3.4) { for (let f = 2; f < 10; f++) win(M, Fo, s, 0.03, Yd + 4.0 * f + 0.4, 1.0, 1.9, 'flat', gl, win0, 0.05); win(M, Fo, s, 0.03, Yd + 2.0, 1.2, 2.2, 'flat', gl, win0, 0.05); }
+      if (i === 0) M.box(awn, Fo, 0, len, 0, 2.4, Yd + 4.3, Yd + 4.6, { bottom: true });
+    });
+    twoSided(M, tile);
+  }
+  return { key: 'manor_apartments', name: 'The Manor Apartment Hotel', ids, M };
+}
+
 // [L52] Customs House at night: a floodlit cream facade and lit dome. [I] from the building's known floodlighting; no night photo was found. Copies of the facade / trim / dome
 // triangles, nudged 0.04-0.06 m along their normals (under the window glass at 0.05), go into site.glow with a warm cream gradient (brightest low, fading to the parapet).
 function floodPass(s) {
@@ -4371,7 +4590,7 @@ function floodPass(s) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
