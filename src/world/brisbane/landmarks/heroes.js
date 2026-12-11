@@ -17,6 +17,8 @@ export const KEYS = {
   slate: (hex) => 'stone_granite|' + snap(hex), tile: (hex) => 'terracotta|' + snap(hex), iron: (hex) => 'metal_painted_red|' + snap(hex),
   copper: (hex) => 'metal_painted_green|' + snap(hex), timber: (hex) => 'wood_painted|' + snap(hex), glass: 'glass_window', dark: 'glass_dark', castIron: 'cast_iron',
   granite: (hex) => 'stone_granite|' + snap(hex), concrete: 'concrete_panel',
+  // [L62] rough (plaster-like, arm.g ~0.92) key for dark saturated pitched roofs: brick/terracotta are ~0.5 rough so the sun's GGX glint (neutral F0 4%) washes a dark red slope pale
+  matte: (hex) => 'stucco|' + snap(hex),
 };
 const roofKey = (mat, hex) => (mat === 'slate' ? KEYS.slate(hex) : mat === 'tile' ? KEYS.tile(hex) : mat === 'copper' ? KEYS.copper(hex) : KEYS.iron(hex));
 
@@ -3720,7 +3722,7 @@ function winRows(M, F, us, ys, w, h, trimK, glK, kind = 'flat', v = 0.02) {
 // a square window at the SE end, and a low balustrade fence along the SE side. Ring 24317203 is a plain 13.8 x 14.1 rectangle: front edge 0 = Edward St (outward 229). Heights [I] +-1 m.
 function navalOffices(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#5e3226'), cream = KEYS.render('#dcc78e'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.brick('#7a2e24'), soffit = KEYS.render('#e0d2aa');
+  const brick = KEYS.brick('#5e3226'), cream = KEYS.render('#dcc78e'), trim = KEYS.render('#eadcb0'), shade = KEYS.render('#c9b682'), roofK = KEYS.matte('#6a261e'), soffit = KEYS.render('#e0d2aa');
   const dk = KEYS.dark, gl = KEYS.glass, copper = KEYS.copper('#5f9a8a'), louv = KEYS.timber('#3a2a20'), lett = KEYS.iron('#4a3a2c'), blue = KEYS.render('#2f5a9a');
   for (const b of byId.get(24317203) || []) {
     ids.add(b.id);
@@ -4461,7 +4463,7 @@ function commonwealth(L, byId) {
 // (229). Light courts [I]: Edward and Square faces at v 24-30 and 52-58, 8 m deep; Adelaide at u 29-35. Heights [I]: podium 8.6, upper 3.5 x 5, parapet RL 57.3 (+28.5), towers +3.5.
 function anzacSquareBuilding(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const sand = KEYS.stone('#bf9f74'), gran = KEYS.granite('#7f7b78'), cream = KEYS.render('#e8dcae'), ochre = KEYS.render('#cdb15f'), corn = KEYS.render('#eadfb8'), frm = KEYS.iron('#7a3b32'), cop = KEYS.copper('#7a9484'), roofK = KEYS.concrete, gl = KEYS.glass, dkI = KEYS.render('#2a2622');
+  const sand = KEYS.stone('#c0985f'), gran = KEYS.granite('#7a7266'), cream = KEYS.render('#e6dcbc'), ochre = KEYS.render('#c4ab68'), corn = KEYS.render('#e8dfc4'), frm = KEYS.iron('#6c3f36'), cop = KEYS.copper('#7a9484'), roofK = KEYS.concrete, gl = KEYS.glass, dkI = KEYS.render('#2a2622');
   const bs = [...(byId.get(141456051) || []), ...(byId.get(90723937) || [])]; if (!bs.length) return { key: 'anzac_square_building', name: 'Anzac Square Building', ids, M };
   for (const b of bs) ids.add(b.id);
   const F = frame([456.6, 370.7], dirB(49)), W = 65.2, D = 81.9, Yd = 28.8, base = Math.min(...bs.flatMap((b) => b.ring.map((p) => G(p[0], p[1])))) - 0.6, YB = Yd + 8.6, YP = Yd + 28.5, YC = Yd + 26.4;
@@ -4517,15 +4519,15 @@ function anzacSquareBuilding(L, byId) {
 // along the long NE side (41.8 m). Sides: 0 Queen (outward 318), 3 NE (48), 2 rear (138), 1 SW party wall (228). Heights [M/I]: parapet +40, roofs +4.5, masts +10.
 function manor(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const pink = KEYS.stone('#cdaa95'), green = KEYS.stone('#b9bea0'), buff = KEYS.stone('#dcc3a2'), trim = KEYS.stone('#c8ad96'), tile = KEYS.tile('#b9552b'), awn = KEYS.iron('#2a2d2c'), dkI = KEYS.render('#241f1c'), win0 = KEYS.timber('#7a4a2c'), mast = KEYS.iron('#b8bcbc'), gl = KEYS.glass;
+  const pink = KEYS.stone('#cdaa95'), green = KEYS.stone('#b9bea0'), buff = KEYS.stone('#dcc3a2'), trim = KEYS.stone('#c8ad96'), tile = KEYS.matte('#a84e26'), awn = KEYS.iron('#2a2d2c'), dkI = KEYS.render('#241f1c'), win0 = KEYS.timber('#7a4a2c'), mast = KEYS.iron('#b8bcbc'), gl = KEYS.glass;
   for (const b of byId.get(93414426) || []) {
     ids.add(b.id);
     const F = frame([707.9, 445.1], dirB(228)), W = 10.0, D = 41.8, Yd = b.y0, base = minG(G, F, W, D) - 0.6, YP = Yd + 40, S = rectSides(F, W, D);
     M.box(pink, F, 0, W, 0, D, base, YP);
     M.box(trim, F, -0.15, W + 0.15, -0.15, D + 0.15, YP - 0.5, YP + 0.6, { bottom: true });
     // steep tile roofs over the lift room and caretaker flat, masts
-    { const Fr = frame(F.w(2.2, 2.2), F.u); hipSolid(M, tile, tile, Fr, 0, W - 4.4, 0, 8.5, YP + 0.6, YP + 5.0, 0.3); M.box(buff, Fr, 0.1, W - 4.5, 0.1, 8.4, YP + 0.6, YP + 1.4);
-      const Fq = frame(F.w(2.2, D - 10.7), F.u); hipSolid(M, tile, tile, Fq, 0, W - 4.4, 0, 8.5, YP + 0.6, YP + 4.2, 0.3); M.box(buff, Fq, 0.1, W - 4.5, 0.1, 8.4, YP + 0.6, YP + 1.4); }
+    { const Fr = frame(F.w(2.2, 2.2), F.u); hipSolid(M, tile, tile, Fr, 0, W - 4.4, 0, 8.5, YP + 0.6, YP + 7.5, 0.3); M.box(buff, Fr, 0.1, W - 4.5, 0.1, 8.4, YP + 0.6, YP + 1.4);
+      const Fq = frame(F.w(2.2, D - 10.7), F.u); hipSolid(M, tile, tile, Fq, 0, W - 4.4, 0, 8.5, YP + 0.6, YP + 6.5, 0.3); M.box(buff, Fq, 0.1, W - 4.5, 0.1, 8.4, YP + 0.6, YP + 1.4); }
     for (const [u, v] of [[2.6, 3.4], [7.4, 4.4]]) { const c = F.w(u, v); M.cylinder(mast, c[0], c[1], 0.07, 0.04, YP + 0.6, YP + 10.6, 6, false); }
     S.forEach((sd, i) => {
       const { Fo, len } = sd; if (i === 1) return;
@@ -4550,6 +4552,22 @@ function manor(L, byId) {
       }
       if (!front) for (let s = 12.2; s < len - 11.5; s += 3.4) { for (let f = 2; f < 10; f++) win(M, Fo, s, 0.03, Yd + 4.0 * f + 0.4, 1.0, 1.9, 'flat', gl, win0, 0.05); win(M, Fo, s, 0.03, Yd + 2.0, 1.2, 2.2, 'flat', gl, win0, 0.05); }
       if (i === 0) M.box(awn, Fo, 0, len, 0, 2.4, Yd + 4.3, Yd + 4.6, { bottom: true });
+      // [L62] vertical Benedict-stone piers up the full height, pinnacled buttresses above the parapet, stepped central gable (front and rear)
+      { const pw = len / 3, ps = front ? [0, pw, 2 * pw, len] : [0, 3.33, 6.67, 10, 13.9, 17.3, 20.7, 24.1, 27.5, 31.8, len - 6.67, len - 3.33, len];
+        for (const s of ps) { M.box(buff, Fo, s - 0.35, s + 0.35, 0, 0.3, Yd + 8.9, YP - 0.5); M.box(trim, Fo, s - 0.42, s + 0.42, 0, 0.36, YP - 0.5, YP - 0.1); }
+        const pin = (s, hh, cap) => { const v = -0.3, c = (a, b) => Fo.w(a, b);
+          M.box(buff, Fo, s - 0.25, s + 0.25, v - 0.25, v + 0.25, YP + 0.6, YP + hh); M.box(trim, Fo, s - 0.31, s + 0.31, v - 0.31, v + 0.31, YP + hh, YP + hh + 0.15);
+          M.pyramid(trim, [c(s - 0.3, v - 0.3), c(s + 0.3, v - 0.3), c(s + 0.3, v + 0.3), c(s - 0.3, v + 0.3)], YP + hh + 0.15, YP + hh + cap); };
+        const pp = front ? [0.3, pw, 2 * pw, len - 0.3] : ps.slice(1, -1);
+        for (const s of pp) { const cor = front && (s < 0.5 || s > len - 0.5); pin(s, cor ? 2.4 : 1.8, cor ? 1.4 : 1.0); } }
+      if (front) {
+        const c = len / 2;
+        M.box(buff, Fo, c - 2.8, c + 2.8, 0, 0.45, YP + 0.6, YP + 1.6); M.box(buff, Fo, c - 2.0, c + 2.0, 0, 0.45, YP + 1.6, YP + 2.6);
+        M.box(trim, Fo, c - 1.2, c + 1.2, 0, 0.45, YP + 2.6, YP + 3.6); M.box(pink, Fo, c - 1.0, c + 1.0, 0.45, 0.95, YP + 3.6, YP + 4.4);
+        M.arch(dkI, P3(Fo, c, 0.47, YP + 1.75), Fo.u, Fo.v, 0.9, 0.7, 'pointed', 0);
+        M.box(green, Fo, c - 1.8, c + 1.8, 0, 0.5, YP - 2.4, YP - 1.0);   // chevron-panel / tablet field under the gable
+        for (const o of [-1.3, -0.65, 0, 0.65, 1.3]) M.box(trim, Fo, c + o - 0.07, c + o + 0.07, 0.5, 0.56, YP - 2.3, YP - 1.1);
+      }
     });
     twoSided(M, tile);
   }
