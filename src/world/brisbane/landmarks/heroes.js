@@ -19,6 +19,10 @@ export const KEYS = {
   granite: (hex) => 'stone_granite|' + snap(hex), concrete: 'concrete_panel',
   // [L62] rough (plaster-like, arm.g ~0.92) key for dark saturated pitched roofs: brick/terracotta are ~0.5 rough so the sun's GGX glint (neutral F0 4%) washes a dark red slope pale
   matte: (hex) => 'stucco|' + snap(hex),
+  // [L65] rough painted sheet (metal_dark: rough 0.9*arm.g, metal 0.85, tinted by the override colour) for dark saturated pitched roofs that the sun's GGX glint washed pale. roofM = painted-metal roofs (export slot Roof_Metal via ^metal_dark).
+  // roofT = tile/slate roofs: same material but blue-channel LSB forced odd (1/255, invisible) so tools/unreal/export-meshes.mjs keeps them in Roof_Tile.
+  roofM: (hex) => 'metal_dark|' + snap(hex),
+  roofT: (hex) => 'metal_dark|0x' + (parseInt(snap(hex), 16) | 1).toString(16).padStart(6, '0'),
 };
 const roofKey = (mat, hex) => (mat === 'slate' ? KEYS.slate(hex) : mat === 'tile' ? KEYS.tile(hex) : mat === 'copper' ? KEYS.copper(hex) : KEYS.iron(hex));
 
@@ -196,7 +200,7 @@ function block(M, b, cfg) {
 // dozen material keys on purpose (the site is one mesh per key): brick (Main), brick2 (Library, School House, Griffith),
 // cream render, stone (porch, Library dressings), slate + slate band, tile, grey iron, cast iron, copper.
 const BRICK = () => KEYS.brick('#7e4c3e'), BRICK2 = () => KEYS.brick('#a4503a'), CREAM = () => KEYS.render('#ecdfc0'), STONE = () => KEYS.stone('#cdbf98');
-const SLATE = () => KEYS.slate('#c3b6b2'), SLATE_BAND = () => KEYS.slate('#a29692'), TILE = () => KEYS.tile('#904a3a'), IRON = () => KEYS.iron('#808888');
+const SLATE = () => KEYS.slate('#c3b6b2'), SLATE_BAND = () => KEYS.slate('#a29692'), TILE = () => KEYS.roofT('#904a3a'), IRON = () => KEYS.iron('#808888');
 // a gabled entry portico on a wall edge e at distance s along it: plinth, returns, a front wall with a dark arched opening
 // (o.kind) under a stone surround, optional pilasters with rustication grooves, voussoirs and dentils, a cornice and a gable
 // cap. o: { W, D, ph, gy, aw, ah, kind, rise, wall, stone, roof, groove, pw, dent, vouss, cope }
@@ -430,13 +434,13 @@ function bgs(L, byId) {
     // red corrugated-iron hipped roof, and the south entry portico (rusticated brick pilasters, a sandstone arch with toothed
     // voussoirs, a brick gable end with a dentilled sandstone cornice) on the College Road front
     const blue = KEYS.brick('#5b6a73'), stoneG = STONE();
-    block(M, b, { wall: BRICK2(), trim: stoneG, plinth: blue, roof: KEYS.iron('#8e3b2e'), eaveH: 8, storeys: 2, pitch: 30, maxRise: () => 3.5, form: () => 'hip', win: { kind: 'flat', w: 1.1, h: 2.2, sill: 0.9, bay: 3.0 } });
+    block(M, b, { wall: BRICK2(), trim: stoneG, plinth: blue, roof: KEYS.roofM('#8e3b2e'), eaveH: 8, storeys: 2, pitch: 30, maxRise: () => 3.5, form: () => 'hip', win: { kind: 'flat', w: 1.1, h: 2.2, sill: 0.9, bay: 3.0 } });
     band(M, blue, b.ring, b.y0 + 0.6, 0.3, 0.04);
     for (const dy of [0.85, 3.1, 4.85, 7.1]) band(M, stoneG, b.ring, b.y0 + dy, 0.14, 0.05);
     const sf = edgesOf(b.ring).filter((e) => e.n[1] > 0.9 && e.l > 12 && e.l < 16 && e.a[0] < -505 && e.a[0] > -530)[0];
     if (sf) {
       const m = sf.l / 2, gy = L.terrainY(sf.a[0] + sf.t[0] * m + sf.n[0] * 1.3, sf.a[1] + sf.t[1] * m + sf.n[1] * 1.3);
-      portico(M, sf, m, { W: 6.0, D: 2.6, ph: 4.7, gy, aw: 3.0, ah: 3.4, kind: 'round', rise: 1.25, wall: BRICK2(), stone: stoneG, roof: KEYS.iron('#8e3b2e'), groove: BRICK(), pw: 1.3, dent: true, vouss: 9 });
+      portico(M, sf, m, { W: 6.0, D: 2.6, ph: 4.7, gy, aw: 3.0, ah: 3.4, kind: 'round', rise: 1.25, wall: BRICK2(), stone: stoneG, roof: KEYS.roofM('#8e3b2e'), groove: BRICK(), pw: 1.3, dent: true, vouss: 9 });
     }
   }
   // the 1963 west addition and the heritage toilet block: brick under pitched roofs
@@ -1216,7 +1220,7 @@ function gpo(L, byId) {
 // ---- 5. Old Museum (1891, Addison): red-brick Indo-Saracenic / Federation Romanesque, cream polychrome bands, an
 // arched portico with a terracotta frieze to Gregory Terrace, corner towers with domed caps, tiled gables
 function oldMuseum(L, byId) {
-  const M = meshSet(), ids = new Set(), brick = KEYS.brick('#a0503a'), trim = KEYS.render('#e3d3b3'), tile = KEYS.tile('#c0603f'), roofK = KEYS.tile('#7b4a3a'), gran = KEYS.stone('#8f7f70');
+  const M = meshSet(), ids = new Set(), brick = KEYS.brick('#a0503a'), trim = KEYS.render('#e3d3b3'), tile = KEYS.tile('#c0603f'), roofK = KEYS.roofT('#a87a46'), gran = KEYS.stone('#8f7f70');
   for (const b of byId.get(27150587) || []) {
     ids.add(b.id);
     const F = obbFrame(b.ring), E = edgesOf(b.ring), y0 = b.y0, ye = y0 + 11;
@@ -2840,7 +2844,7 @@ function stStephensChapel(L, byId) {
 // the Ann St gable has the 3 m wheel window, two lancets, a projecting double-door porch and stepped corner buttresses [S/I photo]
 function annStPresbyterian(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const cream = KEYS.render('#eee5c8'), trim = KEYS.render('#d8c698'), roofK = KEYS.iron('#7a4034'), brown = KEYS.timber('#6a3f2c'), stoneK = KEYS.stone('#bfb49a'), dk = KEYS.dark, gl = KEYS.glass, ironK = KEYS.castIron;
+  const cream = KEYS.render('#eee5c8'), trim = KEYS.render('#d8c698'), roofK = KEYS.roofM('#848280'), brown = KEYS.timber('#6a3f2c'), stoneK = KEYS.stone('#bfb49a'), dk = KEYS.dark, gl = KEYS.glass, ironK = KEYS.castIron;
   for (const b of byId.get(101469384) || []) {
     ids.add(b.id);
     const R = b.ring, base = b.base, mid = [(R[7][0] + R[0][0]) / 2, (R[7][1] + R[0][1]) / 2], F = frame(mid, norm2([R[1][0] - R[0][0], R[1][1] - R[0][1]])), y0 = floorAt(b, G(mid[0], mid[1]));
@@ -2875,7 +2879,7 @@ function annStPresbyterian(L, byId) {
 
 // ---- St Andrew's Uniting Church (Payne 1905; QHR 600086): Romanesque Revival red brick, Creek St gable, 45-degree corner tower
 function stAndrews(L, byId) {
-  const M = meshSet(), ids = new Set(), brick = KEYS.brick('#a4503a'), brick2 = KEYS.brick('#bb6040'), trim = KEYS.stone('#d4bd94'), tile = KEYS.tile('#a8553a'), dk = KEYS.dark, gl = KEYS.glass, iron = KEYS.castIron;
+  const M = meshSet(), ids = new Set(), brick = KEYS.brick('#a4503a'), brick2 = KEYS.brick('#bb6040'), trim = KEYS.stone('#d4bd94'), tile = KEYS.roofT('#5e4a40'), dk = KEYS.dark, gl = KEYS.glass, iron = KEYS.castIron;
   for (const b of byId.get(185028159) || []) {
     ids.add(b.id);
     const R = b.ring, base = b.base, mid = [(R[0][0] + R[1][0]) / 2, (R[0][1] + R[1][1]) / 2], d = norm2([R[1][0] - R[0][0], R[1][1] - R[0][1]]), F = frame(mid, [d[1], -d[0]]), y0 = floorAt(b, L.terrainY(mid[0], mid[1]));
@@ -3268,7 +3272,7 @@ function qldClub(L, byId) {
 // windows, rust-red corrugated hip roofs with chimneys; the bigger corner house at the Margaret St (NW) end has a pyramid roof. Margaret St face = ring edge 15-0 (door side).
 function mansions(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#a4553f'), brick2 = KEYS.brick('#94493a'), lime = KEYS.stone('#e3d3ac'), roofK = KEYS.iron('#a85a46'), iron = KEYS.castIron, gl = KEYS.glass, dk = KEYS.dark, door = KEYS.timber('#3a2418'), brickD = KEYS.brick('#341912'), floorD = KEYS.slate('#3a3531');
+  const brick = KEYS.brick('#a4553f'), brick2 = KEYS.brick('#94493a'), lime = KEYS.stone('#e3d3ac'), roofK = KEYS.roofM('#8c5a52'), iron = KEYS.castIron, gl = KEYS.glass, dk = KEYS.dark, door = KEYS.timber('#3a2418'), brickD = KEYS.brick('#341912'), floorD = KEYS.slate('#3a3531');
   for (const b of byId.get(140792955) || []) {
     ids.add(b.id);
     const R = b.ring; if (R.length !== 16) continue;
@@ -4519,7 +4523,7 @@ function anzacSquareBuilding(L, byId) {
 // along the long NE side (41.8 m). Sides: 0 Queen (outward 318), 3 NE (48), 2 rear (138), 1 SW party wall (228). Heights [M/I]: parapet +40, roofs +4.5, masts +10.
 function manor(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const pink = KEYS.stone('#cdaa95'), green = KEYS.stone('#b9bea0'), buff = KEYS.stone('#dcc3a2'), trim = KEYS.stone('#c8ad96'), tile = KEYS.matte('#a84e26'), awn = KEYS.iron('#2a2d2c'), dkI = KEYS.render('#241f1c'), win0 = KEYS.timber('#7a4a2c'), mast = KEYS.iron('#b8bcbc'), gl = KEYS.glass;
+  const pink = KEYS.stone('#cdaa95'), green = KEYS.stone('#b9bea0'), buff = KEYS.stone('#dcc3a2'), trim = KEYS.stone('#c8ad96'), tile = KEYS.roofT('#984622'), awn = KEYS.iron('#2a2d2c'), dkI = KEYS.render('#241f1c'), win0 = KEYS.timber('#7a4a2c'), mast = KEYS.iron('#b8bcbc'), gl = KEYS.glass;
   for (const b of byId.get(93414426) || []) {
     ids.add(b.id);
     const F = frame([707.9, 445.1], dirB(228)), W = 10.0, D = 41.8, Yd = b.y0, base = minG(G, F, W, D) - 0.6, YP = Yd + 40, S = rectSides(F, W, D);

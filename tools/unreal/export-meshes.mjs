@@ -621,7 +621,7 @@ if (want('Bldg')) {
       const [ix, iz] = cellIx(bcx, bcz), mb = Object.assign(new MeshBuf(`SM_Landmark_${site.key}`, MESH_OPTS.Landmark), { layer: 'Landmark', ix, iz, corner: cornerOf(ix, iz) });
       for (const [key, bb] of site.M.out) {
         const [name, col] = key.split('|'), hex = col ? Number(col) : null;
-        const roofy = /^(stone_granite|terracotta)$/.test(name) ? 'Roof_Tile' : /^metal_painted|^metal_dark/.test(name) ? 'Roof_Metal' : null;
+        const roofy = /^(stone_granite|terracotta)$/.test(name) || (name === 'metal_dark' && hex !== null && (hex & 1)) ? 'Roof_Tile'  /* [L65] hero tile roofs use metal_dark + odd blue LSB (heroes.js KEYS.roofT) */ : /^metal_painted|^metal_dark/.test(name) ? 'Roof_Metal' : null;
         const vegSlot = name === 'bark' ? 'Veg_Bark' : name === 'leaves' ? 'Veg_Foliage' : null;
         const wallSlot = vegSlot ? vegSlot : /^glass/.test(name) ? 'Bldg_Curtain_Glass' : /^brick/.test(name) ? 'Bldg_Brick_Wall' : /^stone_limestone|^stone_granite/.test(name) ? 'Bldg_Sandstone_Wall' : /^stucco/.test(name) ? 'Bldg_Render_Wall'
           : /^wood/.test(name) ? 'Bldg_Timber_Wall' : /^concrete/.test(name) ? 'Bldg_Concrete_Wall' : /^(metal|cast_iron)/.test(name) ? 'Bldg_Metal_Wall' : 'Bldg_Render_Wall';
