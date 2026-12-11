@@ -187,6 +187,12 @@ if (F_DSM) {
     }
   }
 }
+// L64: the public toilet block on the Riverside Expressway's axis (OSM 1339440385, amenity=toilets, height defaulted to 9 m by build-map) is really a one-storey
+// block of about 3.5 m: the expressway viaduct (rexpy.js) passes over it. Lowered here, after the ground repairs (y0 final); cls 'small' draws it as a flat box.
+{
+  const tb = map.buildings.find((b) => b.id === 1339440385);
+  if (tb && tb.hSrc === 'default') { tb.height = 3.5; tb.top = +(tb.y0 + 3.5).toFixed(2); tb.levels = 1; tb.cls = 'small'; }
+}
 // Ponds (build-map: drawn at their own level, their bed dug 1.5 m under it) follow their banks: the median change of
 // the ground 3 m outside the ring moves the level, and the bed is dug again under the new level (12 of 25 ponds moved,
 // 0.3-3.7 m; unmoved, the water stood over its lowered banks).
