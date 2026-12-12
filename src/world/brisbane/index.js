@@ -300,6 +300,10 @@ export async function create(G) {
   const propsGroup = new THREE.Group(); propsGroup.name = 'bne_props'; group.add(propsGroup);
   G.props = { group: propsGroup, steamVents: [] };
 
+  // Riverside Expressway viaduct (drivable): rexpy.js. Built before the trees so they can keep clear of its decks (rexpy.stats.keepOut)
+  let rexpy = null;
+  try { rexpy = buildRiversideExpy(G, L, group); } catch (err) { console.warn('[bne rexpy] ' + (err && err.stack || err)); }
+  timed('rexpy');
   // ---- trees: the repo's street tree, grown green (Brisbane's are evergreen), instanced over the map ---------------
   {
     const foliage = makeFoliage(G, rng.fork('foliage'), 'summer');
@@ -320,6 +324,7 @@ export async function create(G) {
       if (inShrine(x, z)) continue;   // the Shrine of Remembrance's terrace (landmarks/heroes.js)
       const k = Math.floor(rng() * variants.length), s = h > 3 ? Math.min(2.6, Math.max(0.8, h / 8)) : rng.range(1.0, 1.9);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * Math.PI * 2); sv.set(s, s * rng.range(0.9, 1.15), s); pv.set(x, Ty(x, z) - 0.1, z);
+      if (rexpy?.stats.keepOut?.(x, z, 5.2 * s, Ty(x, z) + 2 * s, Ty(x, z) + 9.8 * s)) { (rexpy.stats.treesCut ||= []).push([x, z]); continue; }   // L76: a crown through a Rex / ramp deck (after all the rng draws, so no other tree changes)
       lists[k].push(tm.compose(pv, q, sv).clone());
       G.collision.addCircle({ x, z, r: 0.28 * s, y0: Ty(x, z) - 1, y1: Ty(x, z) + 4 * s, tag: 'tree' });
     }
@@ -403,9 +408,7 @@ export async function create(G) {
   try { victoria = buildVictoria(G, L, group); } catch (err) { console.warn('[bne victoria] ' + (err && err.stack || err)); }
   timed('victoria');
   // Riverside Expressway viaduct (drivable) and Go Between Bridge (partial: playable south half): rexpy.js, gobetween.js
-  let rexpy = null, gobetween = null;
-  try { rexpy = buildRiversideExpy(G, L, group); } catch (err) { console.warn('[bne rexpy] ' + (err && err.stack || err)); }
-  timed('rexpy');
+  let gobetween = null;   // (rexpy is built before the trees: L76 deck keep-out)
   try { gobetween = buildGoBetween(G, L, group); } catch (err) { console.warn('[bne gobetween] ' + (err && err.stack || err)); }
   timed('gobetween');
   // Queen's Wharf Brisbane: Sky Deck, T2/T3 curved towers, leisure deck + terrace, T1 crown (qwharf.js)

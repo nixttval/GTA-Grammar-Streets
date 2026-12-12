@@ -114,8 +114,8 @@ export function buildRiversideExpy(G, L, group) {
   const RAMP_DEFS = [
     { name: 'Margaret', ways: [42748001, 1241497662], push: [45, 200, 235] },
     { name: 'William', ways: [157480212, 483669181, 953305906], push: [45, 200, 235], bumps: [{ s: 1050, w: 32, lat: 22.4 }], follow: 125, cross: true },
-    { name: 'Herschel', ways: [1241497660, 157480213, 1049194874, 1299582216, 8081552], push: [45, 200, 235], bumps: [{ s: 297, w: 35, lat: 17.4 }], trim: 194 },
-    { name: 'Turbot', ways: [42747899, 1241497661, 61959262, 1414195162], push: [45, 200, 235], trim: 300 },
+    { name: 'Herschel', ways: [1241497660, 157480213, 1049194874, 1299582216, 8081552], push: [45, 200, 235], bumps: [{ s: 297, w: 35, lat: 17.4 }], trim: 194, endBend: { back: 12, k0: 14, k1: 10 } },
+    { name: 'Turbot', ways: [42747899, 1241497661, 61959262, 1414195162], push: [45, 200, 235], trim: 300, taper: 25 },
   ];
   const ramps = [], openings = [];
   for (const def of RAMP_DEFS) {
@@ -138,6 +138,15 @@ export function buildRiversideExpy(G, L, group) {
         for (const b of def.bumps || []) { const u = Math.abs(s - b.s) / b.w; if (u < 1) tgt = sgn * Math.max(Math.abs(tgt), LATMIN + (b.lat - LATMIN) * 0.5 * (1 + Math.cos(Math.PI * u))); }
         const latP = Math.abs(lat) > Math.abs(tgt) && Math.sign(lat) === sgn ? lat : tgt, w = mm <= def.push[1] ? 1 : 1 - ssm((mm - def.push[1]) / (def.push[2] - def.push[1])); l2 = lat + (latP - lat) * w; }
       Q.push([e.x - e.uz * l2, e.z + e.ux * l2]); lcs.push(sgn * l2);
+    }
+    if (def.endBend) {   // L76: the OSM hairpin at the sea wall (heading turns 110 deg in ~14 m, radius ~5 m) stalled the outer lanes: the last `back` samples become a cubic Bezier from the same start tangent to the same end point and tangent (min radius ~7.6 m)
+      const { back, k0, k1 } = def.endBend, n = Q.length, i0 = n - 1 - back;
+      if (i0 >= 1) {
+        const P0 = Q[i0], P3 = Q[n - 1], Pm = Q[i0 - 1], Pe = Q[n - 2], un = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+        const t0 = un(Pm, P0), t1 = un(Pe, P3), C1 = [P0[0] + t0[0] * k0, P0[1] + t0[1] * k0], C2 = [P3[0] - t1[0] * k1, P3[1] - t1[1] * k1];
+        Q.length = i0 + 1;
+        for (let i = 1; i <= 25; i++) { const t = i / 25, u = 1 - t; Q.push([u * u * u * P0[0] + 3 * u * u * t * C1[0] + 3 * u * t * t * C2[0] + t * t * t * P3[0], u * u * u * P0[1] + 3 * u * u * t * C1[1] + 3 * u * t * t * C2[1] + t * t * t * P3[1]]); }
+      }
     }
     const RP = makePath(Q), Lr = RP.TOT, rat = RP.at, rnear = RP.nearest;
     const N = Math.ceil(Lr / 2) + 1, ys = new Float32Array(N), gEnd = gY(rat(Lr).x, rat(Lr).z) + 0.02;
@@ -272,11 +281,24 @@ export function buildRiversideExpy(G, L, group) {
   stats.ramps = 0;
   for (const R of ramps) {
     const { Lr, rat, rnear, yR, rf, outer, mA, mB, mEB } = R, rpt = (f, o, dy = 0) => [f.x + f.nx * o, f.y + dy, f.z + f.nz * o];
+    const TP = R.def.taper || 0, tE = Lr - TP, TLAT = 1.2;
+    const tpt = (f, o) => { const w = endW(Lr - f.d, 1e9, TP), g0 = gY(f.x, f.z), y = f.y + (o && w ? w * Math.max(-TLAT, Math.min(TLAT, gY(f.x + f.nx * o, f.z + f.nz * o) - g0)) : 0) - 0.03; return [f.x + f.nx * o, y, f.z + f.nz * o]; };
     for (let d0 = 0; d0 < Lr - 1e-6; d0 += STEP) {
       const d1 = Math.min(Lr, d0 + STEP), a = rf(d0), b = rf(d1);
       member(S, GIRD, rpt(a, 0, -1.9), rpt(b, 0, -1.9), 5.1, 2.8);
-      member(S, CONC, rpt(a, 0, -0.25), rpt(b, 0, -0.25), 2 * HSr, 0.5);
-      member(S, ASPH, rpt(a, 0, -0.01), rpt(b, 0, -0.01), 2 * HCr, 0.04);
+      const dm = TP ? Math.min(d1, Math.max(d0, tE)) : d1;   // L76: past tE (taper option) the deck surface is laid as lateral strips that follow the ground to meet it at every offset
+      if (dm > d0 + 1e-6) {
+        const ma = rf(d0), mb = rf(dm);
+        member(S, CONC, rpt(ma, 0, -0.25), rpt(mb, 0, -0.25), 2 * HSr, 0.5);
+        member(S, ASPH, rpt(ma, 0, -0.01), rpt(mb, 0, -0.01), 2 * HCr, 0.04);
+      }
+      if (dm < d1 - 1e-6) {
+        const NS = 8, sw = 2 * HSr / NS, sub = Math.max(1, Math.ceil((d1 - dm) / 3));
+        for (let q = 0; q < sub; q++) {
+          const qa = rf(dm + (d1 - dm) * q / sub), qb = rf(dm + (d1 - dm) * (q + 1) / sub);
+          for (let k = 0; k < NS; k++) { const c0 = -HSr + k * sw, c1 = c0 + sw, cm = (c0 + c1) / 2; deckCell(S, Math.abs(cm) < HCr ? ASPH : CONC, tpt(qa, c0), tpt(qb, c0), tpt(qb, c1), tpt(qa, c1)); }
+        }
+      }
       for (const sd of [outer, -outer]) {
         const from = sd === outer ? mA : mB, p0 = Math.max(d0, from), p1 = Math.min(d1, mEB);
         if (p1 - p0 < 0.3) continue;
@@ -299,7 +321,9 @@ export function buildRiversideExpy(G, L, group) {
       member(S, RAILW, rpt(fe, -HSr + 0.25, 1.4), rpt(fe, HSr - 0.25, 1.4), 0.2, 0.14);
     }
     const frames = Array.from({ length: Math.ceil(Lr / 2) + 1 }, (_, i) => rf(Math.min(Lr, i * 2)));
-    stats.colliders += rasterDeck(col, frames, HSr, yR, rnear, 'prop');
+    stats.colliders += TP
+      ? rasterDeck(col, frames, HSr, (d) => yR(Lr - d), (x, z) => Lr - rnear(x, z), 'prop', { blend: { E: TP, TOT: 1e9, target: (x, z, d, b) => { const e = rat(Lr - d); return b + Math.max(-TLAT, Math.min(TLAT, gY(x, z) - gY(e.x, e.z))); } } })   // (the chainage reversed, so the blend acts on the far end only)
+      : rasterDeck(col, frames, HSr, yR, rnear, 'prop');
     stats.polesCleared += clearDeckPoles(col, rat, rnear, Lr, HCr + 0.5, (m) => yR(m) - 6.5, 4);   // (L73: a pole on the ground within 8.5 m under a low ramp deck pierces it: cleared, as on the Rex)
     for (let m0 = 60; m0 < Lr - 10; m0 += 30) {   // single column under the centreline, shifted along the ramp off at-grade roads
       let m = m0, ok = false;
@@ -326,6 +350,18 @@ export function buildRiversideExpy(G, L, group) {
     if (G.tod) G.tod.bindColor(lm, 'fixtures'); else lm.visible = false;
   }
   stats.total = Math.round(TOT); stats.shift = +shift.toFixed(2); stats.axis = Array.from({ length: Math.ceil(TOT / 6) + 1 }, (_, i) => { const e = at(Math.min(TOT, i * 6)); return [+e.x.toFixed(1), +e.z.toFixed(1)]; }); stats.g = [+g0.toFixed(1), +g1.toFixed(1)];
+  // L76: deck keep-out for the tree placer (index.js): a tree whose crown (radius rc, heights y0..y1) would poke through / into the Rex or a ramp deck (slab top +-, soffit 3.3 m below) is reported
+  const KC = 16, kgrid = new Map(), kadd = (x, z, y, hw) => { const k = Math.floor(x / KC) * 100003 + Math.floor(z / KC); (kgrid.get(k) || kgrid.set(k, []).get(k)).push([x, z, y, hw]); };
+  for (let d = 0; d <= TOT; d += 2) { const e = at(d); kadd(e.x, e.z, deckY(d), HS); }
+  for (const R of ramps) for (let m = 0; m <= R.Lr; m += 2) { const e = R.rat(m); kadd(e.x, e.z, R.yR(m), HSr); }
+  stats.keepOut = (x, z, rc, y0, y1) => {
+    const cx = Math.floor(x / KC), cz = Math.floor(z / KC);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const l = kgrid.get((cx + i) * 100003 + cz + j); if (!l) continue;
+      for (const q of l) { const r = q[3] + 0.8 * rc; if ((q[0] - x) ** 2 + (q[1] - z) ** 2 < r * r && y1 > q[2] - 3.3 && y0 < q[2] + 1.3) return true; }
+    }
+    return false;
+  };
   stats.ms = Math.round(performance.now() - t0);
   return { group: out, stats };
 }
