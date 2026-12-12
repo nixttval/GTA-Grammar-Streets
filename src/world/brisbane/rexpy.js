@@ -114,7 +114,7 @@ export function buildRiversideExpy(G, L, group) {
   const RAMP_DEFS = [
     { name: 'Margaret', ways: [42748001, 1241497662], push: [45, 200, 235] },
     { name: 'William', ways: [157480212, 483669181, 953305906], push: [45, 200, 235], bumps: [{ s: 1050, w: 32, lat: 22.4 }], follow: 125, cross: true },
-    { name: 'Herschel', ways: [1241497660, 157480213, 1049194874, 1299582216, 8081552], push: [45, 200, 235], bumps: [{ s: 297, w: 35, lat: 17.4 }], trim: 165, closed: true },
+    { name: 'Herschel', ways: [1241497660, 157480213, 1049194874, 1299582216, 8081552], push: [45, 200, 235], bumps: [{ s: 297, w: 35, lat: 17.4 }], trim: 194 },
     { name: 'Turbot', ways: [42747899, 1241497661, 61959262, 1414195162], push: [45, 200, 235], trim: 300 },
   ];
   const ramps = [], openings = [];
