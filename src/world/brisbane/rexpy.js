@@ -12,7 +12,7 @@
 //       Goodwill Bridge (deck 14-16.6) and ramps down to the ground at chainage 1150; 16 m wide (two carriageways), box girder 2.8 m, piers every 30 m except ~90 m free spans at the three crossings; colours.
 //   [D] L64: the deck continues past chainage 1150 (OSM 92214345, 245397852, 61960051 reversed) OVER the toilet block (OSM 1339440385, lowered to 3.5 m at load in data/brisbane/index.js), the shore strip and the
 //       Gardens Point ridge to the playable edge (z 1594.8, chainage ~1550), where a closed cross wall + jersey barrier end it (as gobetween.js); RL 12.0 at 1150 -> 17.4 at the edge, never under the highest ground across
-//       its width + 0.3 m. Piers shift off at-grade roads / cycleways / the toilet. Ramps to the OSM link roads are not drawn. The ground blend applies at the NW end only.
+//       its width + 0.3 m. Piers shift off at-grade roads / cycleways / the toilet. L70: ramp A (Margaret St link, OSM 42748001 + 1241497662) is built as a drivable ramp deck beside the main deck; the other motorway_link chains are not drawn. The ground blend applies at the NW end only.
 //       The axis is shifted up to 2.6 m (+-70 m) away from the Kurilpa bank pier (-191.8,621.1). Drivable like victoria.js: deck colliders, collider walls (open for the last 2 m), pier AABBs.
 // structure  one merged vertex-coloured mesh;  lights  one unlit HDR mesh bound to tod glow.fixtures (off by day).
 import * as THREE from 'three';
@@ -93,8 +93,58 @@ export function buildRiversideExpy(G, L, group) {
   const frame = (d) => { const e = at(d); return { ...e, d, y: surf(d, 0), nx: -e.uz, nz: e.ux }; };
   const pt = (f, o, dy = 0) => [f.x + f.nx * o, (o ? surf(f.d, o) : f.y) + dy, f.z + f.nz * o];
   const yawOf = (f) => Math.atan2(f.ux, f.uz);
+  const gE2 = (f, o) => gY(f.x + f.nx * o, f.z + f.nz * o);
   const STEP = 12, segs = [];
   for (let d = 0; d < TOT - 1e-6;) { const e = Math.min(TOT, d + STEP); segs.push([d, e]); d = e; }
+
+  // ---- L70 ramps: OSM motorway_link chains leaving the deck (decks of their own, drivable like the Rex deck) ----
+  // [D] chain A: 42748001 (L2, w7.2) + 1241497662 (L1, w7.2) leave the deck at chainage ~1485 (lat 0.2) and run beside it (lat 11-12) down to the at-grade link 785480295 at (400,1328), OSM bridge:true so nothing drew them.
+  //     The other chains (B Alice, C, D Elizabeth, R1-R4) join the undrawn opposite carriageway, or cross over the Rex / the Kurilpa and Victoria bridges and the bank, and are NOT built here.
+  // [I] the ramp starts on the deck axis, peels off at ~10 deg and runs flush beside the slab (lateral 12.8 = slab 8 + half ramp 4.4 + 0.4), the slab edge parapet opens over the merge; the deck follows the
+  //     Rex deck for the first 45 m then descends linearly to the ground at the at-grade link (4.5 % grade). Same deck construction as the Rex (box girder, slab, asphalt, parapets, piers, same collider mechanism).
+  const HSr = 4.4, HRr = 4.0, HCr = 3.6, LATMIN = 12.8, RAMP_Y_GAP = 0.06, RAMP_MERGE = 45, RAMP_GRADE = 0.07;
+  const ssm = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const rexLat = (x, z, s) => { const e = at(s); return (x - e.x) * -e.uz + (z - e.z) * e.ux; };
+  const RAMP_DEFS = [{ name: 'Margaret', ways: [42748001, 1241497662], push: [45, 200, 235] }];
+  const ramps = [], openings = [];
+  for (const def of RAMP_DEFS) {
+    const wr = def.ways.map((id) => roads.find((r) => r.id === id)); if (wr.some((w) => !w)) continue;
+    const rp = []; for (const w of wr) for (const p of w.pts) { const q = rp[rp.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.3) rp.push([p[0], p[1]]); }
+    const pre = makePath(chaikin(rp, 2)), Q = [], lcs = [];
+    const e45 = pre.at(Math.min(pre.TOT, 45)), sgn = Math.sign(rexLat(e45.x, e45.z, nearest(e45.x, e45.z))) || 1;
+    for (let m = 0; m < pre.TOT + 1e-6; m += 3) {
+      const mm = Math.min(m, pre.TOT), e0 = pre.at(mm), s = nearest(e0.x, e0.z), e = at(s), lat = rexLat(e0.x, e0.z, s);
+      let l2 = lat;
+      if (mm < def.push[2]) { const tgt = sgn * LATMIN * ssm(mm / def.push[0]), latP = Math.abs(lat) > Math.abs(tgt) && Math.sign(lat) === sgn ? lat : tgt, w = mm <= def.push[1] ? 1 : 1 - ssm((mm - def.push[1]) / (def.push[2] - def.push[1])); l2 = lat + (latP - lat) * w; }
+      Q.push([e.x - e.uz * l2, e.z + e.ux * l2]); lcs.push(sgn * l2);
+    }
+    const RP = makePath(Q), Lr = RP.TOT, rat = RP.at, rnear = RP.nearest;
+    const N = Math.ceil(Lr / 2) + 1, ys = new Float32Array(N), gEnd = gY(rat(Lr).x, rat(Lr).z) + 0.02;
+    const rxs = (m) => { const e = rat(Math.min(m, Lr)); return nearest(e.x, e.z); };
+    const yM = deckY(rxs(RAMP_MERGE)) - RAMP_Y_GAP;
+    for (let i = 0; i < N; i++) {
+      const m = Math.min(Lr, i * 2);
+      ys[i] = m <= RAMP_MERGE ? deckY(rxs(m)) - RAMP_Y_GAP : yM + (gEnd - yM) * (m - RAMP_MERGE) / (Lr - RAMP_MERGE);
+      if (m <= Lr - 25) { const e = rat(m); let mg = -1e9; for (const o of [-HSr, 0, HSr]) mg = Math.max(mg, gY(e.x - e.uz * o, e.z + e.ux * o)); ys[i] = Math.max(ys[i], mg + 0.3); }
+    }
+    for (let i = 1; i < N; i++) ys[i] = Math.max(ys[i], ys[i - 1] - RAMP_GRADE * 2);
+    for (let i = N - 2; i >= 0; i--) ys[i] = Math.max(ys[i], ys[i + 1] - RAMP_GRADE * 2);
+    const yR = (m) => { const u = Math.max(0, Math.min(N - 1.001, m / 2)), i = Math.floor(u); return ys[i] + (ys[i + 1] - ys[i]) * (u - i); };
+    const rf = (m) => { const e = rat(m); return { ...e, d: m, y: yR(m), nx: -e.uz, nz: e.ux }; };
+    // which ramp side faces away from the Rex: outer parapet starts where its line meets the slab parapet line (lateral 7.75); inner parapet where the ramp inner face clears the slab (lateral >= 8.1)
+    const m100 = Math.min(100, Lr / 2), f100 = rf(m100), s100 = nearest(f100.x, f100.z), outer = Math.sign((rexLat(f100.x + f100.nx, f100.z + f100.nz, s100) - rexLat(f100.x, f100.z, s100)) * sgn) || 1;
+    let mA = Lr, mB = Lr;
+    for (let i = 0; i < lcs.length; i++) { const m = Math.min(Lr, i * 3); if (mA === Lr && lcs[i] >= 3.6) mA = m; if (lcs[i] >= HS + 0.1 + HSr - 0.05) { mB = m; break; } }
+    let mEB = 0; for (let m = 0; m <= Lr; m += 2) { const e = rat(m); let mg = 1e9; for (const o of [-HSr, 0, HSr]) mg = Math.min(mg, gY(e.x - e.uz * o, e.z + e.ux * o)); if (yR(m) - mg >= 0.8) mEB = m; }
+    const eA = rat(mA), eB = rat(mB), sA = nearest(eA.x, eA.z), sB = nearest(eB.x, eB.z);
+    openings.push({ sd: sgn, a: Math.min(sA, sB), b: Math.max(sA, sB) });
+    ramps.push({ def, RP, Lr, rat, rnear, yR, rf, outer, mA, mB, mEB, sgn, sA, sB });
+  }
+  const cutPieces = (d0, d1, sd) => {   // [d0,d1] minus the slab-edge openings on side sd
+    let P = [[d0, d1]];
+    for (const o of openings) { if (o.sd !== sd) continue; const Q2 = []; for (const [a, b] of P) { if (b <= o.a || a >= o.b) { Q2.push([a, b]); continue; } if (a < o.a) Q2.push([a, o.a]); if (b > o.b) Q2.push([o.b, b]); } P = Q2; }
+    return P.filter(([a, b]) => b - a > 0.05);
+  };
 
   // ---- deck: slab + box girder + asphalt + median + parapets ----
   for (const [d0, d1] of segs) {
@@ -110,7 +160,8 @@ export function buildRiversideExpy(G, L, group) {
       member(S, CONC, pt(a, 0, -0.25), pt(b, 0, -0.25), 2 * HS, 0.5);
       member(S, ASPH, pt(a, 0, -0.01), pt(b, 0, -0.01), 2 * HC, 0.04);
     }
-    for (const sd of [1, -1]) {
+    for (const sd of [1, -1]) for (const [pa0, pb0] of cutPieces(d0, d1, sd)) {   // (L70: the slab-edge parapet opens where a ramp leaves the deck)
+      const a = pa0 === d0 ? frame(d0) : frame(pa0), b = pb0 === d1 ? frame(d1) : frame(pb0);
       member(S, CONC2, pt(a, sd * (HS - 0.25), 0.3), pt(b, sd * (HS - 0.25), 0.3), 0.5, 0.9);   // parapet base
       member(S, RAILW, pt(a, sd * (HS - 0.25), 0.9), pt(b, sd * (HS - 0.25), 0.9), 0.14, 0.12);  // white top rail
       member(Lt, 0x4fd6ff, pt(a, sd * (HS + 0.03), 0.62), pt(b, sd * (HS + 0.03), 0.62), 0.16, 0.22);   // [I] continuous cyan edge line on the parapet outer face (as kurilpa.js edge lines): reads from road, riverbank and below
@@ -120,8 +171,7 @@ export function buildRiversideExpy(G, L, group) {
   stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT: ENDN, target: (x, z, d, b) => b + Math.max(-1.2, Math.min(1.2, gY(x, z) - gC(d))) } });
   stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5, deckY);   // L46: no street-furniture pole stands in a lane of the deck (cars drive it)
   for (const sd of [1, -1]) {
-    for (let k = 0; k < segs.length; k++) {   // collider walls, none on the first 2 m of the NW end (the SE end is closed)
-      const [d0, d1] = segs[k], w0 = Math.max(d0, 2), w1 = d1;
+    for (let k = 0; k < segs.length; k++) for (const [w0, w1] of cutPieces(Math.max(segs[k][0], 2), segs[k][1], sd)) {   // collider walls, none on the first 2 m of the NW end (the SE end is closed); L70: open over a ramp merge
       if (w1 - w0 < 0.5) continue;
       const pa = pt(frame(w0), sd * HR), pb = pt(frame(w1), sd * HR), c = frame((w0 + w1) / 2);
       addWallToward([pa[0], pa[2]], [pb[0], pb[2]], [c.x, c.z], Math.min(pa[1], pb[1]) - 0.3, Math.max(pa[1], pb[1]) + 2.3);
@@ -150,35 +200,83 @@ export function buildRiversideExpy(G, L, group) {
   const toil = (L.map.buildings || []).find((b) => b.id === 1339440385), toilRing = toil ? [...toil.ring, toil.ring[0]] : null;
   const dseg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
   const dpoly = (x, z, P) => { let m = 1e9; for (let i = 0; i + 1 < P.length; i++) m = Math.min(m, dseg(x, z, P[i], P[i + 1])); return m; };
-  const colClear = (d, lt) => {
-    const f = frame(d);
-    for (const sd of [1, -1]) {
-      const c = pt(f, sd * lt), x = c[0], z = c[2];
-      if (toilRing && dpoly(x, z, toilRing) < 2.8) return false;
-      for (const r of grd) if (dpoly(x, z, r.pts) - (r.width || 4) / 2 < 1.9) return false;
-      for (const p of cyc) if (dpoly(x, z, p.pts) - (p.width || 2) / 2 < 1.6) return false;
-    }
+  const ptClear = (x, z, grdThr = 1.9) => {
+    if (toilRing && dpoly(x, z, toilRing) < 2.8) return false;
+    for (const r of grd) if (dpoly(x, z, r.pts) - (r.width || 4) / 2 < grdThr) return false;
+    for (const p of cyc) if (dpoly(x, z, p.pts) - (p.width || 2) / 2 < 1.6) return false;
     return true;
   };
+  const colClear = (d, lt, grdThr = 1.9) => {
+    const f = frame(d);
+    for (const sd of [1, -1]) { const c = pt(f, sd * lt); if (!ptClear(c[0], c[2], grdThr)) return false; }
+    return true;
+  };
+  const sideClear = (d, sdn, lt, grdThr) => { const c = pt(frame(d), sdn * lt); return ptClear(c[0], c[2], grdThr); };
   for (let d0 = 15; d0 < TOT - 6; d0 += 30) {
     if (inFree(d0)) continue;
-    let d = d0, LC = 3.6;
+    let d = d0, LCp = 3.6, LCn = 3.6;
     if (d0 >= 1150) {
       let ok = false;
       for (const sh of [0, -4, 4, -8, 8, -12, 12]) if (d0 + sh < TOT - 6 && colClear(d0 + sh, 3.6)) { d = d0 + sh; ok = true; break; }
-      if (!ok) for (const sh of [0, -4, 4]) if (d0 + sh < TOT - 6 && colClear(d0 + sh, 2.0)) { d = d0 + sh; LC = 2.0; ok = true; break; }
+      if (!ok) for (const sh of [0, -4, 4]) if (d0 + sh < TOT - 6 && colClear(d0 + sh, 2.0)) { d = d0 + sh; LCp = LCn = 2.0; ok = true; break; }
+      // L70: the service road OSM 785480299 runs parallel to the deck at lateral -5.2..-5.7 (carriageway edge 3.3-3.8 m off the axis), so no shift along the deck clears it: slide only the offending column
+      // inboard (3.0 -> 1.4 m; AABB +-1.2 m, so 0.1+ m clear of the carriageway), keep the other at 3.6, the cross-head spans both
+      if (!ok) for (const sh of [0, -4, 4, -8, 8]) {
+        if (d0 + sh >= TOT - 6) continue;
+        const pick = (sdn) => [3.6, 3.0, 2.4, 1.8, 1.4].find((lt) => sideClear(d0 + sh, sdn, lt, 1.35));
+        const a = pick(1), b = pick(-1);
+        if (a && b) { d = d0 + sh; LCp = a; LCn = b; ok = true; break; }
+      }
     }
     const f = frame(d), yaw = yawOf(f), yT = f.y - 3.3, g = Math.min(gY(f.x, f.z), gE(d, 4.4), gE(d, -4.4));
     if (yT - g < 1.2) continue;
-    const yB = g - 0.8;
-    obox(S, GIRD, f.x, yT - 0.4, f.z, 2 * LC + 4.2, 0.8, 2.6, yaw);                              // cross-head
-    for (const sd of [1, -1]) {
+    const ch = pt(f, (LCp - LCn) / 2);
+    obox(S, GIRD, ch[0], yT - 0.4, ch[2], LCp + LCn + 4.2, 0.8, 2.6, yaw);                              // cross-head
+    for (const [sd, LC] of [[1, LCp], [-1, LCn]]) {
       const c = pt(f, sd * LC), gc = gE(d, sd * LC), yb = gc - 0.8;
       obox(S, CONC, c[0], (yb + yT - 0.8) / 2, c[2], 1.5, yT - 0.8 - yb, 2.4, yaw);
       if (gc < WY + 1) obox(S, CONC2, c[0], (yb + WY + 1.0) / 2, c[2], 2.1, WY + 1.0 - yb, 3.0, yaw);   // wet footing collar
       col.addBox({ minX: c[0] - 1.2, maxX: c[0] + 1.2, minZ: c[2] - 1.2, maxZ: c[2] + 1.2, y0: yb, y1: yT - 0.8, tag: 'prop' }); stats.colliders++;
     }
     stats.piers++;
+  }
+
+  // ---- L70 ramp decks: same construction as the Rex deck (box girder, slab, asphalt, parapets, collider walls, piers) on their own path; the deck boxes are deck:true, so cars sample them like the Rex ----
+  stats.ramps = 0;
+  for (const R of ramps) {
+    const { Lr, rat, rnear, yR, rf, outer, mA, mB, mEB } = R, rpt = (f, o, dy = 0) => [f.x + f.nx * o, f.y + dy, f.z + f.nz * o];
+    for (let d0 = 0; d0 < Lr - 1e-6; d0 += STEP) {
+      const d1 = Math.min(Lr, d0 + STEP), a = rf(d0), b = rf(d1);
+      member(S, GIRD, rpt(a, 0, -1.9), rpt(b, 0, -1.9), 5.1, 2.8);
+      member(S, CONC, rpt(a, 0, -0.25), rpt(b, 0, -0.25), 2 * HSr, 0.5);
+      member(S, ASPH, rpt(a, 0, -0.01), rpt(b, 0, -0.01), 2 * HCr, 0.04);
+      for (const sd of [outer, -outer]) {
+        const from = sd === outer ? mA : mB, p0 = Math.max(d0, from), p1 = Math.min(d1, mEB);
+        if (p1 - p0 < 0.3) continue;
+        const pa = rf(p0), pb = rf(p1), o = sd * (HSr - 0.25);
+        member(S, CONC2, rpt(pa, o, 0.3), rpt(pb, o, 0.3), 0.5, 0.9);
+        member(S, RAILW, rpt(pa, o, 0.9), rpt(pb, o, 0.9), 0.14, 0.12);
+        member(Lt, 0x4fd6ff, rpt(pa, sd * (HSr + 0.03), 0.62), rpt(pb, sd * (HSr + 0.03), 0.62), 0.16, 0.22);
+        member(Lt, 0xfff0d0, rpt(pa, o, 1.02), rpt(pb, o, 1.02), 0.16, 0.08);
+        const wa = rpt(rf(p0), sd * HRr), wb = rpt(rf(p1), sd * HRr), c = rf((p0 + p1) / 2);
+        addWallToward([wa[0], wa[2]], [wb[0], wb[2]], [c.x, c.z], Math.min(wa[1], wb[1]) - 0.3, Math.max(wa[1], wb[1]) + 2.3);
+      }
+    }
+    const frames = Array.from({ length: Math.ceil(Lr / 2) + 1 }, (_, i) => rf(Math.min(Lr, i * 2)));
+    stats.colliders += rasterDeck(col, frames, HSr, yR, rnear, 'prop');
+    stats.polesCleared += clearDeckPoles(col, rat, rnear, Lr, HCr + 0.5, yR, 4);
+    for (let m0 = 60; m0 < Lr - 10; m0 += 30) {   // single column under the centreline, shifted along the ramp off at-grade roads
+      let m = m0, ok = false;
+      for (const sh of [0, -4, 4, -8, 8, -12, 12]) { const q = rat(m0 + sh); if (m0 + sh < Lr - 10 && ptClear(q.x, q.z, 3.0)) { m = m0 + sh; ok = true; break; } }
+      if (!ok) continue;
+      const f = rf(m), yT = f.y - 3.3, g = Math.min(gY(f.x, f.z), gE2(f, 3.2), gE2(f, -3.2));
+      if (yT - g < 1.2) continue;
+      const yaw = Math.atan2(f.ux, f.uz), yb = gY(f.x, f.z) - 0.8;
+      obox(S, GIRD, f.x, yT - 0.4, f.z, 2 * HSr - 1.0, 0.8, 2.2, yaw);
+      obox(S, CONC, f.x, (yb + yT - 0.8) / 2, f.z, 2.6, yT - 0.8 - yb, 2.0, yaw);
+      col.addBox({ minX: f.x - 1.4, maxX: f.x + 1.4, minZ: f.z - 1.4, maxZ: f.z + 1.4, y0: yb, y1: yT - 0.8, tag: 'prop' }); stats.colliders++; stats.piers++;
+    }
+    stats.ramps++; (stats.rampInfo ||= []).push({ name: R.def.name, len: Math.round(Lr), y0: +yR(0).toFixed(2), yM: +yR(RAMP_MERGE).toFixed(2), yEnd: +yR(Lr).toFixed(2), mA: Math.round(mA), mB: Math.round(mB), mEB: Math.round(mEB), axis: Array.from({ length: Math.ceil(Lr / 4) + 1 }, (_, i) => { const e = rat(Math.min(Lr, i * 4)); return [+e.x.toFixed(1), +e.z.toFixed(1)]; }), sA: Math.round(R.sA), sB: Math.round(R.sB), start: [+rat(0).x.toFixed(1), +rat(0).z.toFixed(1)], end: [+rat(Lr).x.toFixed(1), +rat(Lr).z.toFixed(1)] });
   }
 
   // ---- assemble ----
