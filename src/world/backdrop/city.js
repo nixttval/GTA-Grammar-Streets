@@ -236,9 +236,9 @@ export function buildCity(G) {
     reserve(490, 880, 130, 70);
     {
       const c = { style: 0, seed: 8.1, fH: 3.7, bW: 2.4, lit: 0.22, shadowH: 30 }, col = lin(0xa9a79d);
-      const top = setback(490, 880, col, [[128, 68, 22], [100, 52, 80], [82, 40, 232], [64, 32, 258], [46, 24, 296], [32, 18, 328], [22, 14, 381]], c);
-      box({ x: 490, y: top, z: 880, sx: 14, sy: 22, sz: 11, taper: 0.4, style: 4, col });
-      box({ x: 490, y: top + 22, z: 880, sx: 2.2, sy: 40, sz: 2.2, taper: 0.1, col: lin(0x8a8f96) });
+      const top = setback(490, 880, col, [[129, 57, 22], [93, 39, 82], [70, 33, 98], [52, 27, 232], [42, 22, 300], [32, 18, 322], [20, 14, 354], [12, 10, 381]], c);
+      box({ x: 490, y: top, z: 880, sx: 8, sy: 18, sz: 7, taper: 0.4, style: 4, col });
+      box({ x: 490, y: top + 18, z: 880, sx: 2.0, sy: 44, sz: 2.2, taper: 0.1, col: lin(0x8a8f96) });
       point({ x: 490, y: top + 62, z: 880, type: 3, size: 3.4 });
       point({ x: 490, y: top + 12, z: 880, type: 3, size: 2.4, phase: 0.5 });
     }
