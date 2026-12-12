@@ -132,8 +132,8 @@ addLot({ id: 'astor', block: 'B4', minX: -112, maxX: -15, minZ: zN('B4'), maxZ: 
   signs: [{ f: 'E', y0: 5.5, y1: 36 }, { f: 'N', y0: 6, y1: 26, u0: 0, u1: 22 }, { f: 'S', y0: 6, y1: 26, u0: -22, u1: -0.01 }] });
 addLot({ id: 'paramount', block: 'B5', minX: -78, maxX: -15, minZ: zN('B5'), maxZ: zS('B5'), fronts: ['E', 'N', 'S'], floors: 10, style: 'art_deco', tower: T(119, 'masonry', 9),
   signs: [{ f: 'E', y0: 5.5, y1: 30 }, { f: 'N', y0: 6, y1: 22, u0: 0, u1: 18 }, { f: 'S', y0: 6, y1: 22, u0: -18, u1: -0.01 }] });
-addLot({ id: 'three_ts', block: 'B6', minX: -65, maxX: -15, minZ: zN('B6'), maxZ: zS('B6'), fronts: ['E', 'S', 'N'], floors: 9, style: 'glass_curtain', tower: T(169, 'glass', 3),
-  signs: [{ f: 'E', y0: 5.5, y1: 44 }, { f: 'S', y0: 6, y1: 40, u0: -34, u1: -0.01 }, { f: 'N', y0: 6, y1: 26, u0: 0, u1: 20 }] });
+addLot({ id: 'three_ts', block: 'B6', minX: -65, maxX: -15, minZ: zN('B6'), maxZ: 180, fronts: ['E', 'S', 'N'], floors: 9, style: 'glass_curtain', tower: T(169, 'glass', 3),
+  signs: [{ f: 'E', y0: 5.5, y1: 44 }, { f: 'N', y0: 6, y1: 26, u0: 0, u1: 20 }] });
 addLot({ id: 'five_ts', block: 'B7', minX: -70, maxX: -15, minZ: zN('B7'), maxZ: zS('B7'), fronts: ['E', 'N', 'S'], floors: 9, style: 'glass_curtain', tower: T(175, 'glass', 3),
   signs: [{ f: 'E', y0: 5.5, y1: 30 }, { f: 'N', y0: 6, y1: 34, u0: 0, u1: 34 }] });
 // east side, north to south ----------------------------------------------------------------------
@@ -155,8 +155,8 @@ addLot({ id: 'bowtie_s', block: 'C4', minX: 15, maxX: 96, minZ: -5, maxZ: zS('C4
   signs: [{ f: 'W', y0: 5.5, y1: 36 }, { f: 'S', y0: 6, y1: 30, u0: 0, u1: 30 }] });
 addLot({ id: 'fifteen_hundred', block: 'C5', minX: 0, maxX: 79, minZ: zN('C5'), maxZ: zS('C5'), diag: { f: 'W', xN: bwayEast(zN('C5')), xS: bwayEast(zS('C5')) }, fronts: ['W', 'N', 'S'], floors: 9, style: 'concrete_modern',
   tower: T(119, 'modern', 5), signs: [{ f: 'W', y0: 5.5, y1: 40 }, { f: 'N', y0: 6, y1: 30, u0: -28, u1: -0.01 }, { f: 'S', y0: 6, y1: 30, u0: 0, u1: 28 }] });
-addLot({ id: 'four_ts', block: 'C6', minX: 0, maxX: 125, minZ: zN('C6'), maxZ: zS('C6'), diag: { f: 'W', xN: bwayEast(zN('C6')), xS: bwayEast(zS('C6')) }, fronts: ['W', 'S', 'N'], floors: 10, style: 'glass_curtain',
-  tower: T(247, 'glass', 5), groundFloor: 'lobby', signs: [{ f: 'W', y0: 5.5, y1: 44 }, { f: 'S', y0: 6, y1: 40, u0: 0, u1: 36 }, { f: 'N', y0: 6, y1: 30, u0: -28, u1: -0.01 }] });
+addLot({ id: 'four_ts', block: 'C6', minX: 0, maxX: 125, minZ: 138, maxZ: zS('C6'), diag: { f: 'W', xN: bwayEast(138), xS: bwayEast(zS('C6')) }, fronts: ['W', 'S', 'N'], floors: 10, style: 'glass_curtain',
+  tower: T(247, 'glass', 5), groundFloor: 'lobby', signs: [{ f: 'W', y0: 5.5, y1: 44 }, { f: 'S', y0: 6, y1: 40, u0: 0, u1: 36 }] });
 // the island at the south end: the narrow tower with the stacked screens (built by src/world/landmarks)
 addLot({ id: 'one_ts', block: 'C6', minX: 15, maxX: 0, minZ: 148, maxZ: zS('C6'), diag: { f: 'E', xN: 15 + 6.1, xS: 15 + 17.7 }, fronts: ['N', 'S', 'W', 'E'], floors: 3, style: 'stone_office', custom: 'one_ts', groundFloor: 'custom', towerH: 111,
   signs: [{ f: 'N', y0: 8, y1: 106, stack: true, nowrap: true, proud: 1.2, over: 1.6 }, { f: 'E', y0: 7, y1: 78, nowrap: true }, { f: 'W', y0: 7, y1: 78, nowrap: true }, { f: 'S', y0: 6, y1: 104, stack: true, nowrap: true, proud: 0.9 }] });
@@ -213,6 +213,11 @@ for (const bl of blocks) if (bl.outer) {
     u += w;
   }
 }
+// Round 4: the two round corner drums (4 Times Square's 8-storey cylinder at Broadway/43rd, 3 Times Square's 7-storey
+// rotunda at 7th Ave/42nd). The corner square is carved out of the podium lot; src/world/landmarks builds the drum.
+// Added before the lot82 splice so that no existing lot id (or rng draw) shifts.
+addLot({ id: 'four_ts_n', block: 'C6', minX: 59.07, maxX: 125, minZ: 128, maxZ: 138, fronts: ['N'], floors: 10, style: 'glass_curtain', signs: [{ f: 'N', y0: 6, y1: 30, u0: -28, u1: -0.01 }], drum: { x: 59.07, z: 138, r: 10, floors: 8, kind: 'four' } });
+addLot({ id: 'three_ts_s', block: 'B6', minX: -65, maxX: -25, minZ: 180, maxZ: 190, fronts: ['S'], floors: 9, style: 'glass_curtain', signs: [{ f: 'S', y0: 6, y1: 40, u0: -34, u1: -0.01 }], drum: { x: -25, z: 180, r: 10, floors: 7, kind: 'three' } });
 // Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.
 { const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
 // Round 3: the theatre rows between 7th and 8th Aves keep their real 5-6 storey fronts (Shubert/Booth, Broadhurst/Majestic).
@@ -228,7 +233,7 @@ for (const bl of blocks) if (bl.outer) {
   const nyt = lots.find((o) => o.id === 'lot118');
   if (nyt) { nyt.floors = 4; nyt.height = 4.6 + 3 * 3.5 + 1.1; nyt.tower = T(228, 'glass', 0); }
   // 1 Bryant Park-adjacent Candler-style tower on 42nd, south side
-  const cd = lots.find((o) => o.id === 'lot88'); if (cd) cd.tower = T(100, 'masonry', 3);
+  const cd = lots.find((o) => o.id === 'lot88'); if (cd) { cd.tower = T(107, 'masonry', 3); cd.style = 'limestone_block'; }
 }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };

@@ -97,6 +97,21 @@ export async function createLandmarks(G) {
     out.tower = { x: bx, z: (ots.minZ + ots.maxZ) / 2, top, northWidth: dg.xN - ots.minX, southWidth: dg.xS - ots.minX };
   }
 
+  // =============================== round corner drums (4 and 3 Times Square) =========================
+  for (const l of level.lots) if (l.drum) {
+    const d = l.drum, hD = 4.6 + (d.floors - 1) * 3.5 + 1.1, four = d.kind === 'four';
+    put('stone_granite', new THREE.CylinderGeometry(d.r + 0.2, d.r + 0.2, 0.9, 24).translate(d.x, 0.45, d.z));
+    put(four ? 'glass_dark' : 'stone_limestone', new THREE.CylinderGeometry(d.r, d.r, hD - 0.9, 24).translate(d.x, 0.9 + (hD - 0.9) / 2, d.z));
+    if (!four) put('glass_storefront', new THREE.CylinderGeometry(d.r + 0.08, d.r + 0.08, 4.2, 24).translate(d.x, 0.9 + 2.3, d.z));
+    if (four) put('@drumled', new THREE.CylinderGeometry(d.r + 0.15, d.r + 0.15, 0.55 * hD, 24).translate(d.x, 4.5 + 0.275 * hD, d.z));
+    else put('metal_dark', new THREE.CylinderGeometry(d.r + 0.15, d.r + 0.15, 1.6, 24).translate(d.x, 6.2, d.z));
+    put('stone_granite', new THREE.CylinderGeometry(d.r + 0.3, d.r + 0.3, 0.6, 24).translate(d.x, hD + 0.3, d.z));
+    for (let i = 0; i < 7; i++) {   // seven strips inscribed in the circle
+      const w = 2 * d.r / 7, xa = d.x - d.r + i * w, off = Math.max(Math.abs(xa - d.x), Math.abs(xa + w - d.x)), hz = Math.sqrt(Math.max(0, d.r * d.r - off * off));
+      G.collision.addBox({ minX: xa, maxX: xa + w, minZ: d.z - hz, maxZ: d.z + hz, y0: 0, y1: hD, tag: 'building', ref: l });
+    }
+  }
+
   // =============================== the red steps ===================================================
   const RS = level.redSteps;
   if (RS) {
@@ -229,6 +244,7 @@ export async function createLandmarks(G) {
 
   // ---- materials and meshes ---------------------------------------------------------------------
   const lit = (hex, k, o = {}) => new THREE.MeshStandardMaterial({ color: o.color ?? hex, emissive: hex, emissiveIntensity: k, roughness: o.rough ?? 0.5, metalness: 0 });
+  custom.set('@drumled', lit(0x4a8cff, 1.4, { color: 0x1a2a4a }));
   custom.set('@redglass', lit(0xff1a10, 1.5, { color: 0x8a0a08, rough: 0.2 }));
   custom.set('@shopglow', lit(0xffe0b4, 1.1, { color: 0xb4aea2 }));
   custom.set('@shopdark', new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.8 }));
