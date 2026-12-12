@@ -167,7 +167,7 @@ addLot({ id: 'bush', block: 'C7', minX: 0, maxX: 130, minZ: zN('C7'), maxZ: zS('
   tower: T(132, 'masonry', 6), signs: [{ f: 'N', y0: 6, y1: 34, u0: -40, u1: -0.01 }, { f: 'W', y0: 5.5, y1: 26, u0: 0, u1: 24 }] });
 
 // 42nd-43rd at Sixth Ave: One Bryant Park (Bank of America Tower), the tallest tower of the frame. 288 m roof, glass curtain wall.
-addLot({ id: 'one_bryant', block: 'C6', minX: 160, maxX: 259, minZ: zN('C6'), maxZ: zS('C6'), fronts: ['E', 'N', 'S'], floors: 8, style: 'curtain_blue',
+addLot({ id: 'one_bryant', block: 'C6', minX: 126, maxX: 259, minZ: zN('C6'), maxZ: zS('C6'), fronts: ['E', 'N', 'S'], floors: 8, style: 'curtain_blue',
   tower: T(288, 'glass', 4), groundFloor: 'lobby', signs: [] });
 
 // Everything else on the twelve long blocks: two rows of plainer buildings back to back, one facing
@@ -212,6 +212,23 @@ for (const bl of blocks) if (bl.outer) {
       tower: r.chance(0.8) ? T(capH(r.range(60, 200), alongX ? u + 25 : (bl.minX + bl.maxX) / 2), r.pick(['glass', 'modern', 'masonry', 'glass']), r.range(1, 5)) : null });
     u += w;
   }
+}
+// Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.
+{ const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
+// Round 3: the theatre rows between 7th and 8th Aves keep their real 5-6 storey fronts (Shubert/Booth, Broadhurst/Majestic).
+{
+  const low = (id, floors, extra) => {
+    const l = lots.find((o) => o.id === id); if (!l) return;
+    l.floors = floors; l.height = 4.6 + (floors - 1) * 3.5 + 1.1; delete l.tower; Object.assign(l, extra);
+  };
+  low('lot57', 5, { style: 'limestone_block' }); low('lot58', 6, { style: 'limestone_block', marquee: true });
+  low('lot55', 5, { style: 'brick_commercial' }); low('lot56', 5, { style: 'brick_commercial', marquee: true });
+  low('lot79', 5, {}); low('lot81', 5, {});
+  // 620 Eighth Avenue: the cruciform glass tower (228 m roof) with its 4-storey podium
+  const nyt = lots.find((o) => o.id === 'lot118');
+  if (nyt) { nyt.floors = 4; nyt.height = 4.6 + 3 * 3.5 + 1.1; nyt.tower = T(228, 'glass', 0); }
+  // 1 Bryant Park-adjacent Candler-style tower on 42nd, south side
+  const cd = lots.find((o) => o.id === 'lot88'); if (cd) cd.tower = T(100, 'masonry', 3);
 }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
