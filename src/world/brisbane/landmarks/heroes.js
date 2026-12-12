@@ -5001,7 +5001,7 @@ function craigston(L, byId) {
 // rear) and the SW wing A (-4.3..5.1, set back). Heights [I] (photo has no scale): eave 7.0, ridges 12-13.3, low eave 4.2, porch 4.4. No signage.
 function webberHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const stoneK = KEYS.stone('#b4a088'), stoneL = KEYS.stone('#c8b99f'), brick = KEYS.brick('#b07850'), tileA = KEYS.roofT('#6a5058'), tileB = KEYS.roofT('#a47a6e'), tileC = KEYS.roofT('#8a6256'),
+  const stoneK = KEYS.stone('#b4a088'), stoneL = KEYS.stone('#c8b99f'), brick = KEYS.brick('#9a5030'), tileA = KEYS.roofT('#6a5058'), tileB = KEYS.roofT('#a47a6e'), tileC = KEYS.roofT('#8a6256'),
     sheet = KEYS.roofM('#8fa2b8'), gl = KEYS.glass, door = KEYS.timber('#4a3424'), dkg = KEYS.dark;
   for (const b of byId.get(186247884) || []) {
     ids.add(b.id);
@@ -5142,7 +5142,7 @@ function floodPass(s) {
 // NOT the map's four-storey box. Front = NW edge (bearing 320 outward), frame Fo at ring vertex 3 (NE end), u runs SW (left to right from the street), v outward. Heights [I]: plinth 0.6, eaves 7.5, ridge 11.3.
 function churchHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#9d4a37'), stone = KEYS.stone('#c9a672'), tileK = KEYS.roofT('#5e2c26'), green = KEYS.timber('#2f6b4a'), conc = KEYS.concrete, iron = KEYS.iron('#2f6b4a'), gl = KEYS.glass, dkg = KEYS.dark;
+  const brick = KEYS.brick('#783826'), stone = KEYS.stone('#c9a672'), tileK = KEYS.roofT('#5e2c26'), green = KEYS.timber('#2f6b4a'), conc = KEYS.concrete, iron = KEYS.iron('#2f6b4a'), gl = KEYS.glass, dkg = KEYS.dark;
   for (const b of byId.get(106225768) || []) {
     ids.add(b.id);
     const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, nF = dirB(320), Fo = foF(ring[3], nF), W = 19.4, D = 12.4, YE = Yd + 7.5, YR = Yd + 11.3;
@@ -5157,7 +5157,17 @@ function churchHouse(L, byId) {
     for (const s0 of [0, W]) for (let k = 0; k < 9; k++) { const w = k % 2 ? 0.5 : 0.8, a = s0 === 0 ? 0 : W - w; M.box(stone, Fo, a, a + w, 0, 0.06, Yd + 0.8 + k * 0.7, Yd + 1.4 + k * 0.7); }
     // ground floor: left doorway, lancets, the great pointed entry
     M.arch(stone, P3(Fo, 2.1, 0, Yd + 0.6), Fo.u, Fo.v, 1.7, 3.0, 'round', 0.05); M.arch(dkg, P3(Fo, 2.1, 0, Yd + 0.6), Fo.u, Fo.v, 1.2, 2.4, 'round', 0.07);
-    for (const f of [0.23, 0.33, 0.45, 0.70, 0.81, 0.92]) win(M, Fo, f * W, 0, Yd + 0.9, 0.7, 1.9, 'pointed', gl, stone, 0.06);
+    // lancets: buff pointed head (hood), shadowed reveal, green frame with a mullion and transoms, dark glass, projecting sill
+    const reveal = KEYS.matte('#2a2622'), lanG = KEYS.timber('#1f4a34');
+    for (const f of [0.23, 0.33, 0.45, 0.70, 0.81, 0.92]) {
+      const sx = f * W, y = Yd + 0.9;
+      M.arch(stone, P3(Fo, sx, 0, y - 0.05), Fo.u, Fo.v, 1.0, 2.75, 'pointed', 0.05);
+      M.arch(reveal, P3(Fo, sx, 0, y + 0.03), Fo.u, Fo.v, 0.78, 2.5, 'pointed', 0.075);
+      M.arch(lanG, P3(Fo, sx, 0, y + 0.1), Fo.u, Fo.v, 0.56, 2.3, 'pointed', 0.1);
+      M.arch(dkg, P3(Fo, sx, 0, y + 0.16), Fo.u, Fo.v, 0.46, 2.12, 'pointed', 0.115);
+      glBars(M, lanG, P3(Fo, sx, 0, y + 0.16), Fo.u, Fo.v, 0.46, 1.6, 1, 3, 0.125, 0.035);
+      M.box(stone, Fo, sx - 0.5, sx + 0.5, 0, 0.16, y - 0.12, y + 0.04);
+    }
     { const s = 0.57 * W, P = (y) => P3(Fo, s, 0, y);
       M.arch(stone, P(Yd + 0.6), Fo.u, Fo.v, 3.8, 5.6, 'pointed', 0.03); M.arch(stone, P(Yd + 0.6), Fo.u, Fo.v, 3.2, 4.9, 'pointed', 0.05);
       M.arch(green, P(Yd + 0.6), Fo.u, Fo.v, 2.6, 4.4, 'pointed', 0.08); M.arch(dkg, P(Yd + 0.6), Fo.u, Fo.v, 2.2, 4.1, 'pointed', 0.1);
@@ -5183,7 +5193,7 @@ function churchHouse(L, byId) {
 // attic under a low tile gable. Front = the 10.8 m south end (ring edge 3 -> 4, outward bearing ~174), frame Fo at ring vertex 3 (west end), u runs east. Heights [I]: ground 4.2, brick to 14.1, cornice 15.6, parapet 17.0, ridge 18.6. No signage.
 function inchcolm(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#a35a40'), rend = KEYS.render('#dedad0'), white = KEYS.render('#f0ede4'), joint = KEYS.render('#b8b4a6'), tileK = KEYS.roofT('#a8573a'), dark = KEYS.matte('#26262a'), hedge = KEYS.matte('#3a5a30'), canopyK = KEYS.matte('#2f4a3c'), balK = KEYS.matte('#4a2a26'), flatK = KEYS.matte('#85817a'), gl = KEYS.glass, dkg = KEYS.dark;
+  const brick = KEYS.brick('#a35a40'), rend = KEYS.render('#dedad0'), white = KEYS.render('#f0ede4'), joint = KEYS.render('#b8b4a6'), tileK = KEYS.roofT('#a8573a'), dark = KEYS.matte('#26262a'), hedge = KEYS.matte('#3a5a30'), canopyK = KEYS.matte('#18181c'), balK = KEYS.matte('#4a2a26'), flatK = KEYS.matte('#85817a'), gl = KEYS.glass, dkg = KEYS.dark;
   for (const b of byId.get(186079887) || []) {
     ids.add(b.id);
     const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, a = ring[3], bb = ring[4], WF = Math.hypot(bb[0] - a[0], bb[1] - a[1]), tF = [(bb[0] - a[0]) / WF, (bb[1] - a[1]) / WF];
@@ -5209,7 +5219,7 @@ function inchcolm(L, byId) {
     gableEnds(M, dark, white, M.gable(tileK, Fr, -d0, -d1, -a1, -a0, Yd + 17.6, Yd + 18.7, 0.35), Fr, true); twoSided(M, tileK);
     // front: ashlar joints, quoin strips, strings
     for (let y = 0.5; y < 4.1; y += 0.5) M.box(joint, Fo, 0, WF, 0, 0.025, Yd + y, Yd + y + 0.03, { top: false });
-    for (const s of [0.25, WF - 0.25]) M.box(white, Fo, s - 0.25, s + 0.25, 0, 0.08, Yd + 4.2, Yd + 14.1);
+    for (let k = 0; Yd + 4.35 + k * 0.62 + 0.55 <= Yd + 14.1; k++) { const w = k % 2 ? 0.28 : 0.42, y = Yd + 4.35 + k * 0.62; M.box(white, Fo, 0, w, 0, 0.045, y, y + 0.55); M.box(white, Fo, WF - w, WF, 0, 0.045, y, y + 0.55); }   // [L79] alternating quoin blocks, not a solid strip
     M.box(white, Fo, 0, WF, 0, 0.07, Yd + 11.1, Yd + 11.4);
     // ground: two arched windows, the portico, canopy and balcony
     for (const s of [cS - 2.9, cS + 2.9]) { win(M, Fo, s, 0, Yd + 0.5, 1.4, 2.6, 'round', gl, white, 0.06); glBars(M, white, P3(Fo, s, 0, Yd + 0.5), Fo.u, Fo.v, 1.4, 2.6, 3, 2, 0.085, 0.04, 1.9); }
