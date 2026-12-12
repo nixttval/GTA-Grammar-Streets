@@ -57,6 +57,8 @@ export const HERO_IDS = new Set([
   141456051, 90723937,   // Queensland Government Offices / Anzac Square Building (two OSM parts, drawn as one block): full replacement
   185028090,   // Shell House / Rothbury on Ann, 301 Ann St (Hall & Phillips 1933): full replacement
   130996364,   // Colonial Mutual Chambers, 62 Queen St (Gailey 1883, QHR 600160): full replacement
+  106225768,   // Church House, Ann St (QHR 600077): full replacement of the 4-storey placeholder
+  186079887,   // Inchcolm, 73 Wickham Tce (J I Green & Son 1930, QHR 600170): full replacement
   49748178,    // Brisbane Synagogue, 98 Margaret St (Morry 1885-86, QHR 600127): full replacement of the glass-slab placeholder
   141001956,   // Bank of New South Wales, 33 Queen St (Hall & Devereux 1928-30, QHR 600154): full replacement of the glass-tower placeholder
   44362503,    // Craigston, 217 Wickham Tce (Atkinson & Conrad 1927, QHR 600165): full replacement of the brick-override box
