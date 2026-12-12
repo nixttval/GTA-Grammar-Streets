@@ -11,7 +11,9 @@ const bronze = linear(0x383b40),
   brick = linear(0x967354);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88'].includes(id)) return false;
+  if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
+  if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
     d = z1 - z0,
     x = (x0 + x1) / 2,
@@ -23,6 +25,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: glass, style: 2, seed: 81, fH: 3.9, bW: 2.0, lit: 0.22 }
       : id === 'four_ts' || id === 'three_ts'
         ? { col: indigo, style: 2, seed: id === 'four_ts' ? 44 : 33, fH: 3.9, bW: 2.1, lit: 0.22 }
+      : id === 'lot88'
+        ? { col: limestone, style: 0, seed: 88, fH: 3.9, bW: 2.4, lit: 0.18 }
       : id === 'lot118'
         ? { col: silver, style: 2, seed: 62, fH: 4.0, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -66,7 +70,16 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     const roof = Math.max(10, height - 21);
     part(x, 0, z, w, roof, d);
     trim(x, roof - 0.5, z, w + 0.5, 1, d + 0.5, silver);
-    trim(x - w * 0.1, roof, z, w * 0.7, height - roof, d * 0.8, indigo, { taper: 0.25 });
+    trim(x + w * 0.1, roof, z + d * 0.1, w * 0.7, height - roof, d * 0.8, indigo, { taper: 0.25 });
+  } else if (id === 'lot88') {
+    // Candler Building: 24x27 m tower flush with the 42nd St line, setbacks at the corners above storey 20,
+    // cross-hip roof of green tiles and a flagpole (107 m to the roof tip).
+    const cx = -97.5, cz = z0 - 3 + 13.5, green = linear(0x5d8a78);
+    part(cx, 0, cz, 24, height - 25, 27);
+    part(cx, height - 25, cz, 19, 16, 27);
+    part(cx, height - 25, cz, 24, 16, 22);
+    trim(cx, height - 9, cz, 16, 9, 19, green, { taper: 0.08 });
+    trim(cx, height, cz, 0.25, 11, 0.25, silver);
   } else if (id === 'lot118') {
     // 620 Eighth Avenue: cruciform curtain-wall tower on the avenue side of its lot, rod-screen crown, mast to 319 m.
     const nx = x0 + 24, nz = z;
