@@ -59,6 +59,8 @@ export const HERO_IDS = new Set([
   130996364,   // Colonial Mutual Chambers, 62 Queen St (Gailey 1883, QHR 600160): full replacement
   49748178,    // Brisbane Synagogue, 98 Margaret St (Morry 1885-86, QHR 600127): full replacement of the glass-slab placeholder
   141001956,   // Bank of New South Wales, 33 Queen St (Hall & Devereux 1928-30, QHR 600154): full replacement of the glass-tower placeholder
+  44362503,    // Craigston, 217 Wickham Tce (Atkinson & Conrad 1927, QHR 600165): full replacement of the brick-override box
+  186247884,   // Webber House, 439 Ann St (1904, QHR 600079): full replacement of the six-level placeholder
   93414426,    // The Manor Apartment Hotel (Colonial Mutual Life Building, 1930-31): full replacement
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
