@@ -4731,7 +4731,7 @@ function colonialMutual(L, byId) {
 // Front = ring edge 1->2 (14.7 m, outward bearing ~140 toward Margaret St); frame O = its SW end (u runs NE), v outward. Heights [I]: aisle eave 7.5, nave eave 11, ridge 13.5, tower cornice 13, caps to 17.6, finials to 18.5.
 function synagogue(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const cream = KEYS.render('#d8cdb0'), trim = KEYS.render('#e4dcc4'), shade = KEYS.render('#c1beb2'), plinthK = KEYS.render('#b5ae9a'), roofK = KEYS.roofM('#8a4a42'),
+  const cream = KEYS.render('#e8dcbc'), trim = KEYS.render('#f0e6cc'), shade = KEYS.render('#d2c6a6'), plinthK = KEYS.render('#c0b498'), roofK = KEYS.roofM('#8e4038'),
     gl = KEYS.glass, dkg = KEYS.dark, iron = KEYS.iron('#33342f'), door = KEYS.timber('#4a3a2c');
   const disc = (Fo, key, s, d, y, r, n = 12) => { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push(P3(Fo, s + Math.cos(a) * r, d, y + Math.sin(a) * r)); } M.fan(key, pts, nOf(Fo)); };
   const lanc = (Fo, s, y, w, h, off) => { M.arch(trim, P3(Fo, s, 0, y - 0.05), Fo.u, Fo.v, w + 0.22, h + 0.14, 'round', off - 0.03); M.arch(gl, P3(Fo, s, 0, y), Fo.u, Fo.v, w, h, 'round', off); };
@@ -4785,9 +4785,10 @@ function synagogue(L, byId) {
       const Ft = foF(Fo.w(side < 0 ? u0 : u1, 0), [side * Fo.u[0], side * Fo.u[1]]);
       for (const k of [-1, 0, 1]) M.arch(dkg, P3(Ft, side * 1.15 + k * 0.78, 0, Yd + 10.1), Ft.u, Ft.v, 0.5, 1.7, 'round', 0.02);
       M.arch(dkg, P3(Ft, side * 1.15, 0, Yd + 5.4), Ft.u, Ft.v, 0.28, 1.7, 'round', 0.02);
-      const cx = Fo.w(cu, -1.15), prof = [[13.0, 1.45], [13.45, 1.62], [14.8, 1.3], [16.0, 0.8], [17.0, 0.35], [17.6, 0.1]];
+      const cx = Fo.w(cu, -1.15), prof = [[13.0, 1.5], [13.35, 1.62], [14.2, 1.35], [15.4, 0.85], [16.8, 0.5], [18.2, 0.25], [19.6, 0.08]];
       for (let i = 0; i + 1 < prof.length; i++) M.cylinder(roofK, cx[0], cx[1], prof[i][1], prof[i + 1][1], Yd + prof[i][0], Yd + prof[i + 1][0], 12, false);
-      M.cylinder(iron, cx[0], cx[1], 0.09, 0.03, Yd + 17.6, Yd + 18.6, 6, true);
+      M.cylinder(iron, cx[0], cx[1], 0.09, 0.03, Yd + 19.6, Yd + 20.8, 6, true);
+      M.cylinder(trim, cx[0], cx[1], 1.68, 1.68, Yd + 13.0, Yd + 13.15, 12, false);
     }
     // aisle wings: paired lancets over a round window
     for (const sc of [0.875, W - 0.875]) {
@@ -4816,8 +4817,8 @@ function synagogue(L, byId) {
 // Seven window bays a floor on the side faces. Queen St (mall) front = ring edge 3->0 (25.6 m, outward bearing ~320, onto the pedestrian Queen St 13 m off, Members Equity Bank building behind to the SE); frame O = its NE end, u runs SW toward George St (right of the viewer); ring depth 26.4 m. Heights [I]: parapet 27.7, roundel 29.
 function bankNSW(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const sand = KEYS.stone('#c2a67d'), sandL = KEYS.stone('#cdb892'), joint = KEYS.stone('#a8916c'), colK = KEYS.stone('#cfc5b0'), flute = KEYS.stone('#a89f8c'), gran = KEYS.granite('#8e9395'), granL = KEYS.granite('#a3a9ab'),
-    granR = KEYS.granite('#7a4a3a'), bronze = KEYS.iron('#5a4a2a'), grille = KEYS.iron('#6f5a2a'), dkI = KEYS.iron('#3a3226'), gl = KEYS.glass, dkg = KEYS.dark, roofK = KEYS.matte('#8a8478'), shade = KEYS.stone('#b3a07e');
+  const sand = KEYS.stone('#c4b8a3'), sandL = KEYS.stone('#d2c8b4'), joint = KEYS.stone('#aa9f8b'), colK = KEYS.stone('#cfc5b0'), flute = KEYS.stone('#a9a190'), gran = KEYS.granite('#8e9395'), granL = KEYS.granite('#a3a9ab'),
+    granR = KEYS.granite('#7a4a3a'), bronze = KEYS.iron('#5a4a2a'), grille = KEYS.iron('#6f5a2a'), dkI = KEYS.iron('#3a3226'), gl = KEYS.glass, dkg = KEYS.dark, roofK = KEYS.matte('#8a8478'), shade = KEYS.stone('#b4a995'), deep = KEYS.stone('#7d7464'), backK = KEYS.stone('#aa9f8c');
   const disc = (Fo, key, s, d, y, r, n = 10) => { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push(P3(Fo, s + Math.cos(a) * r, d, y + Math.sin(a) * r)); } M.fan(key, pts, nOf(Fo)); };
   for (const b of byId.get(141001956) || []) {
     ids.add(b.id);
@@ -4885,12 +4886,17 @@ function bankNSW(L, byId) {
       M.box(sandL, Fc, -0.9, 0.9, -0.62, 0.62, Ye - 0.4, Ye);
     }
     // loggia back wall: three bays of windows over three floors, swag panels between, wreath roundels
+    M.quad(backK, P3(Fo, PW, -LD + 0.012, Yp), P3(Fo, W - PW, -LD + 0.012, Yp), P3(Fo, W - PW, -LD + 0.012, Ye), P3(Fo, PW, -LD + 0.012, Ye), nOf(Fo));
     for (const s of [C - 4.3, C, C + 4.3]) for (let f = 0; f < 3; f++) {
-      const y = Yp + f * FH + 0.95;
-      win(M, Fo, s, -LD, y, 1.5, 1.7, 'flat', gl, sandL, 0.05); glBars(M, dkI, P3(Fo, s, -LD, y), Fo.u, Fo.v, 1.5, 1.7, 3, 2, 0.09, 0.05);
+      const y = Yp + f * FH + 0.95, d0 = -LD + 0.02;
+      panel(M, deep, Fo, s - 1.0, s + 1.0, d0, y - 0.2, y + 1.95);
+      M.box(sandL, Fo, s - 1.05, s + 1.05, d0, d0 + 0.14, y - 0.3, y - 0.12);
+      M.box(sandL, Fo, s - 1.05, s + 1.05, d0, d0 + 0.14, y + 1.85, y + 2.0);
+      for (const sg of [-1, 1]) M.box(sandL, Fo, s + sg * 0.88 - 0.1, s + sg * 0.88 + 0.1, d0, d0 + 0.12, y - 0.12, y + 1.85);
+      win(M, Fo, s, -LD + 0.04, y, 1.5, 1.7, 'flat', gl, null, 0.05); glBars(M, dkI, P3(Fo, s, -LD + 0.04, y), Fo.u, Fo.v, 1.5, 1.7, 3, 2, 0.09, 0.05);
       if (f < 2) { panel(M, shade, Fo, s - 0.9, s + 0.9, -LD + 0.03, y + 2.0, y + 3.0); disc(Fo, sandL, s, -LD + 0.05, y + 2.5, 0.27, 10); }
     }
-    for (const s of [C - 4.3, C, C + 4.3]) { win(M, Fo, s, -LD, Yp + 0.1, 1.5, 0.4, 'flat', gl, null, 0.05); }
+    for (const s of [C - 4.3, C, C + 4.3]) { panel(M, deep, Fo, s - 0.85, s + 0.85, -LD + 0.02, Yp + 0.1, Yp + 1.1); M.box(sandL, Fo, s - 0.95, s + 0.95, -LD + 0.02, -LD + 0.16, Yp, Yp + 0.12); win(M, Fo, s, -LD + 0.04, Yp + 0.2, 1.5, 0.8, 'flat', gl, null, 0.05); glBars(M, dkI, P3(Fo, s, -LD + 0.04, Yp + 0.2), Fo.u, Fo.v, 1.5, 0.8, 3, 1, 0.09, 0.04); }
     // corner piers: a window a floor, shallow pilaster strips, floor belts
     for (const s of [PW / 2, W - PW / 2]) for (let f = 0; f < 3; f++) { const y = Yp + f * FH + 1.0; win(M, Fo, s, 0, y, 1.1, 1.5, 'flat', gl, sandL, 0.05); glBars(M, dkI, P3(Fo, s, 0, y), Fo.u, Fo.v, 1.1, 1.5, 2, 2, 0.09, 0.045); }
     for (const [a, c] of [[PW - 0.6, PW], [W - PW, W - PW + 0.6]]) M.box(sandL, Fo, a, c, 0, 0.16, Yp, Ye);
@@ -4921,7 +4927,7 @@ function bankNSW(L, byId) {
 // Heights [I] +-1 m: ground storey 4.0, floors 3.6, parapet 29.6, tile hips to 31.9, gable peak 33.2 (the map's 33.2 m). No numerals or plaques.
 function craigston(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const wall = KEYS.render('#d8d4c6'), trim = KEYS.render('#ece6d6'), frameK = KEYS.render('#b8806c'), hoodK = KEYS.render('#a8553a'), granite = KEYS.stone('#9a8f86'), tileK = KEYS.roofT('#8a4a38'),
+  const wall = KEYS.render('#d8d4c6'), trim = KEYS.render('#ece6d6'), sashK = KEYS.render('#f4f0e4'), hoodK = KEYS.render('#9a4a3e'), granite = KEYS.stone('#9a8f86'), tileK = KEYS.roofT('#8a4a38'),
     flatK = KEYS.matte('#85817a'), door = KEYS.timber('#5a3a22'), iron = KEYS.iron('#33342f'), gl = KEYS.glass, dkg = KEYS.dark;
   const dsc = (Fo, key, s, d, y, r, n = 14) => { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push(P3(Fo, s + Math.cos(a) * r, d, y + Math.sin(a) * r)); } M.fan(key, pts, nOf(Fo)); };
   for (const b of byId.get(44362503) || []) {
@@ -4943,6 +4949,8 @@ function craigston(L, byId) {
           const a0 = i / NS * Math.PI, a1 = (i + 1) / NS * Math.PI, am = (a0 + a1) / 2;
           M.quad(wall, bp(R, a0, yb + 0.15), bp(R, a1, yb + 0.15), bp(R, a1, yb + 3.0), bp(R, a0, yb + 3.0), bn(am));
           M.quad(gl, bp(R + 0.03, a0 + 0.1, yb + 0.75), bp(R + 0.03, a1 - 0.1, yb + 0.75), bp(R + 0.03, a1 - 0.1, yb + 2.65), bp(R + 0.03, a0 + 0.1, yb + 2.65), bn(am));
+          M.quad(sashK, bp(R + 0.04, a0 - 0.02, yb + 0.75), bp(R + 0.04, a0 + 0.02, yb + 0.75), bp(R + 0.04, a0 + 0.02, yb + 2.65), bp(R + 0.04, a0 - 0.02, yb + 2.65), bn(a0));
+          M.quad(sashK, bp(R + 0.04, a0, yb + 1.68), bp(R + 0.04, a1, yb + 1.68), bp(R + 0.04, a1, yb + 1.74), bp(R + 0.04, a0, yb + 1.74), bn(am));
           M.quad(trim, bp(R + 0.2, a0, yb + 3.0), bp(R + 0.2, a1, yb + 3.0), bp(R + 0.2, a1, yb + 3.18), bp(R + 0.2, a0, yb + 3.18), bn(am));
         }
         const pts = [bp(0, 0, yb + 3.18)]; for (let i = 0; i <= NS; i++) pts.push(bp(R + 0.2, i / NS * Math.PI, yb + 3.18)); M.fan(trim, pts, [0, 1, 0]);
@@ -4952,7 +4960,7 @@ function craigston(L, byId) {
     }
     // centre bay: three window columns, arched red-hooded top row, balconettes, shaped gable with oculus
     for (const s of [6.2, 8.3, 10.4]) {
-      for (let k = 0; k < 6; k++) win(M, Fo, s, 0, G0 + k * FH + 0.9, 0.95, 1.7, 'flat', gl, frameK, 0.06);
+      for (let k = 0; k < 6; k++) { const yw = G0 + k * FH + 0.9; win(M, Fo, s, 0, yw, 0.95, 1.7, 'flat', gl, sashK, 0.06); glBars(M, sashK, P3(Fo, s, 0, yw), Fo.u, Fo.v, 0.95, 1.7, 3, 1, 0.075, 0.08); }
       win(M, Fo, s, 0, G0 + 6 * FH + 0.9, 0.9, 1.6, 'round', gl, hoodK, 0.06);
     }
     for (const s of [6.2, 10.4]) { const yb = G0 + 3 * FH; M.box(trim, Fo, s - 0.75, s + 0.75, 0, 0.6, yb + 0.1, yb + 0.28); balus(M, iron, Fo, s - 0.7, s + 0.7, 0.56, yb + 0.28, 0.95, 0.3, 0.04); }
@@ -4970,7 +4978,7 @@ function craigston(L, byId) {
     for (const s of [1.2, 3.4, 5.2, 11.5, 13.0, 15.9]) win(M, Fo, s, 0, Yd + 1.0, 0.5, 1.8, 'flat', gl, trim, 0.06);
     // right bay: wide multi-light casements, small arched top pair, projecting tile eave
     for (let k = 0; k < 6; k++) {
-      const yb = G0 + k * FH + 0.9; win(M, Fo, 14.6, 0, yb, 3.0, 1.7, 'flat', gl, trim, 0.06); glBars(M, trim, P3(Fo, 14.6, 0, yb), Fo.u, Fo.v, 3.0, 1.7, 5, 1, 0.075, 0.05);
+      const yb = G0 + k * FH + 0.9; win(M, Fo, 14.6, 0, yb, 3.0, 1.7, 'flat', gl, trim, 0.06); glBars(M, trim, P3(Fo, 14.6, 0, yb), Fo.u, Fo.v, 3.0, 1.7, 6, 2, 0.075, 0.06);
       M.box(trim, Fo, 12.8, 16.4, 0, 0.14, yb - 0.14, yb);
     }
     for (const s of [13.5, 15.7]) win(M, Fo, s, 0, G0 + 6 * FH + 0.9, 0.8, 1.4, 'round', gl, trim, 0.06);
@@ -4978,9 +4986,9 @@ function craigston(L, byId) {
     M.hip(tileK, Fo, 11.6, 16.85, -21.6, -12.5, YT, YT + 2.0, 0.8);
     twoSided(M, tileK);
     // side faces: ground slits, east ribbon casements with louvres, single windows west and rear
-    windows(M, ring, { y0: Yd, fh: 1, storeys: 1, sill: 1.0, h: 1.7, w: 0.9, bay: 3.0, kind: 'flat', glass: gl, surround: trim, minEdge: 3, skip: front });
+    windows(M, ring, { y0: Yd, fh: 1, storeys: 1, sill: 1.0, h: 1.7, w: 0.7, bay: 3.0, kind: 'flat', glass: gl, surround: trim, bars: trim, minEdge: 3, skip: front });
     windows(M, ring, { y0: G0, fh: FH, storeys: 7, sill: 0.9, h: 1.7, w: 2.1, bay: 3.0, kind: 'flat', glass: gl, surround: trim, bars: trim, minEdge: 3, skip: (e) => !east(e) });
-    windows(M, ring, { y0: G0, fh: FH, storeys: 7, sill: 0.9, h: 1.6, w: 0.95, bay: 3.0, kind: 'flat', glass: gl, surround: trim, minEdge: 3, skip: (e) => front(e) || east(e) });
+    windows(M, ring, { y0: G0, fh: FH, storeys: 7, sill: 0.9, h: 1.6, w: 0.95, bay: 3.0, kind: 'flat', glass: gl, surround: trim, bars: trim, minEdge: 3, skip: (e) => front(e) || east(e) });
   }
   return { key: 'craigston', name: 'Craigston (217 Wickham Tce)', ids, M };
 }
@@ -4992,7 +5000,7 @@ function craigston(L, byId) {
 // rear) and the SW wing A (-4.3..5.1, set back). Heights [I] (photo has no scale): eave 7.0, ridges 12-13.3, low eave 4.2, porch 4.4. No signage.
 function webberHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const stoneK = KEYS.stone('#b4a088'), stoneL = KEYS.stone('#c8b99f'), brick = KEYS.brick('#b8683c'), tileA = KEYS.roofT('#6a5058'), tileB = KEYS.roofT('#a47a6e'), tileC = KEYS.roofT('#8a6256'),
+  const stoneK = KEYS.stone('#b4a088'), stoneL = KEYS.stone('#c8b99f'), brick = KEYS.brick('#b07850'), tileA = KEYS.roofT('#6a5058'), tileB = KEYS.roofT('#a47a6e'), tileC = KEYS.roofT('#8a6256'),
     sheet = KEYS.roofM('#8fa2b8'), gl = KEYS.glass, door = KEYS.timber('#4a3424'), dkg = KEYS.dark;
   for (const b of byId.get(186247884) || []) {
     ids.add(b.id);
