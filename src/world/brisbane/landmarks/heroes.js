@@ -4817,8 +4817,8 @@ function synagogue(L, byId) {
 // Seven window bays a floor on the side faces. Queen St (mall) front = ring edge 3->0 (25.6 m, outward bearing ~320, onto the pedestrian Queen St 13 m off, Members Equity Bank building behind to the SE); frame O = its NE end, u runs SW toward George St (right of the viewer); ring depth 26.4 m. Heights [I]: parapet 27.7, roundel 29.
 function bankNSW(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const sand = KEYS.stone('#c4b8a3'), sandL = KEYS.stone('#d2c8b4'), joint = KEYS.stone('#aa9f8b'), colK = KEYS.stone('#cfc5b0'), flute = KEYS.stone('#a9a190'), gran = KEYS.granite('#8e9395'), granL = KEYS.granite('#a3a9ab'),
-    granR = KEYS.granite('#7a4a3a'), bronze = KEYS.iron('#5a4a2a'), grille = KEYS.iron('#6f5a2a'), dkI = KEYS.iron('#3a3226'), gl = KEYS.glass, dkg = KEYS.dark, roofK = KEYS.matte('#8a8478'), shade = KEYS.stone('#b4a995'), deep = KEYS.stone('#7d7464'), backK = KEYS.stone('#aa9f8c');
+  const sand = KEYS.stone('#c8b894'), sandL = KEYS.stone('#d6c9ac'), joint = KEYS.stone('#ae9f84'), colK = KEYS.stone('#cfc5b0'), flute = KEYS.stone('#ada088'), gran = KEYS.granite('#8e9395'), granL = KEYS.granite('#a3a9ab'),
+    granR = KEYS.granite('#7a4a3a'), bronze = KEYS.iron('#5a4a2a'), grille = KEYS.iron('#6f5a2a'), dkI = KEYS.iron('#3a3226'), gl = KEYS.glass, dkg = KEYS.dark, roofK = KEYS.matte('#8a8478'), shade = KEYS.stone('#b8aa8c'), deep = KEYS.stone('#7d7464'), backK = KEYS.stone('#b0a186');
   const disc = (Fo, key, s, d, y, r, n = 10) => { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; pts.push(P3(Fo, s + Math.cos(a) * r, d, y + Math.sin(a) * r)); } M.fan(key, pts, nOf(Fo)); };
   for (const b of byId.get(141001956) || []) {
     ids.add(b.id);
