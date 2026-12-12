@@ -3272,7 +3272,7 @@ function qldClub(L, byId) {
 // windows, rust-red corrugated hip roofs with chimneys; the bigger corner house at the Margaret St (NW) end has a pyramid roof. Margaret St face = ring edge 15-0 (door side).
 function mansions(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#a4553f'), brick2 = KEYS.brick('#94493a'), lime = KEYS.stone('#e3d3ac'), roofK = KEYS.roofM('#8c5a52'), iron = KEYS.castIron, gl = KEYS.glass, dk = KEYS.dark, door = KEYS.timber('#3a2418'), brickD = KEYS.brick('#341912'), floorD = KEYS.slate('#3a3531');
+  const brick = KEYS.brick('#a4553f'), brick2 = KEYS.brick('#94493a'), lime = KEYS.stone('#e3d3ac'), roofK = KEYS.roofM('#845a54'), iron = KEYS.castIron, gl = KEYS.glass, dk = KEYS.dark, door = KEYS.timber('#3a2418'), brickD = KEYS.brick('#341912'), floorD = KEYS.slate('#3a3531');
   for (const b of byId.get(140792955) || []) {
     ids.add(b.id);
     const R = b.ring; if (R.length !== 16) continue;
@@ -4308,7 +4308,7 @@ const GLOW_PROFILE = {
   port_office: ['office', 0.35, 0.95, WARM], metro_arts: ['office', 0.4], naval_offices: ['office', 0.4, 0.95, WARM], spencers_building: ['office', 0.35],
   city_hall: ['office', 0.22], macarthur_chambers: ['office', 0.35], peoples_palace: ['office', 0.4, 0.95, WARM], regent_theatre: ['office', 0.4, 0.95, WARM],
   perry_house: ['office', 0.4, 0.95, WARM], commonwealth_offices: ['office', 0.3], anzac_square_building: ['office', 0.3, 0.95, WARM], manor_apartments: ['office', 0.4, 0.95, WARM],
-  shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.3, 0.95, WARM],
+  shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.6, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -4468,7 +4468,7 @@ function commonwealth(L, byId) {
 // (229). Light courts [I]: Edward and Square faces at v 24-30 and 52-58, 8 m deep; Adelaide at u 29-35. Heights [I]: podium 8.6, upper 3.5 x 5, parapet RL 57.3 (+28.5), towers +3.5.
 function anzacSquareBuilding(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const sand = KEYS.stone('#c0985f'), gran = KEYS.granite('#7a7266'), cream = KEYS.render('#e6dcbc'), ochre = KEYS.render('#c4ab68'), corn = KEYS.render('#e8dfc4'), frm = KEYS.iron('#6c3f36'), cop = KEYS.copper('#7a9484'), roofK = KEYS.concrete, gl = KEYS.glass, dkI = KEYS.render('#2a2622');
+  const sand = KEYS.stone('#c0985f'), gran = KEYS.granite('#7a7266'), cream = KEYS.render('#e6dcbc'), ochre = KEYS.render('#b9a872'), corn = KEYS.render('#e8dfc4'), frm = KEYS.iron('#6c3f36'), cop = KEYS.copper('#7a9484'), roofK = KEYS.concrete, gl = KEYS.glass, dkI = KEYS.render('#2a2622');
   const bs = [...(byId.get(141456051) || []), ...(byId.get(90723937) || [])]; if (!bs.length) return { key: 'anzac_square_building', name: 'Anzac Square Building', ids, M };
   for (const b of bs) ids.add(b.id);
   const F = frame([456.6, 370.7], dirB(49)), W = 65.2, D = 81.9, Yd = 28.8, base = Math.min(...bs.flatMap((b) => b.ring.map((p) => G(p[0], p[1])))) - 0.6, YB = Yd + 8.6, YP = Yd + 28.5, YC = Yd + 26.4;
@@ -4586,7 +4586,9 @@ function manor(L, byId) {
 function shellHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const stone = KEYS.stone('#cdbb9a'), course = KEYS.stone('#bba98a'), blush = KEYS.stone('#c4a08e'), pink = KEYS.stone('#a68a7a'), pinkL = KEYS.stone('#b39d8c'), trim = KEYS.stone('#d6c8a6'), shade = KEYS.stone('#8f857a'),
-    steel = KEYS.iron('#3a3836'), gl = KEYS.glass, dkg = KEYS.dark, awn = KEYS.iron('#22304a'), roofK = KEYS.matte('#6b6560'), mast = KEYS.iron('#b8bcbc');
+    steel = KEYS.iron('#3a3836'), gl = KEYS.glass, dkg = KEYS.dark, awn = KEYS.iron('#22304a'), roofK = KEYS.matte('#6b6560'), mast = KEYS.iron('#b8bcbc'),
+    // [L69] shopfront glass: near-black neutral green like the photo (tinted dark glass over a matte stall riser) and deeper-shaded flutes / carved panels
+    gdk = 'glass_dark|0x0a0f0d', blk = KEYS.matte('#131716'), pinkD = KEYS.stone('#6f5b50'), grooveK = KEYS.stone('#6e6054'), backK = KEYS.stone('#9a8574'), carvK = KEYS.stone('#8a786b');
   for (const b of byId.get(185028090) || []) {
     ids.add(b.id);
     const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, top = Yd + 30, W = 17.0;
@@ -4603,11 +4605,15 @@ function shellHouse(L, byId) {
     const w = 2.52, pw = [0.8, 0.7, 0.7, 0.7, 0.7, 0.8]; let s0 = 0;
     for (let k = 0; k <= 5; k++) {
       const a = s0, c = a + pw[k]; M.box(pinkL, Fo, a, c, 0, 0.28, base + 0.5, YP - 0.55);
-      for (let f = 1; f < 4; f++) panel(M, pink, Fo, a + (c - a) * f / 4 - 0.03, a + (c - a) * f / 4 + 0.03, 0.3, base + 0.9, YP - 0.9);
+      for (let f = 1; f < 4; f++) panel(M, pinkD, Fo, a + (c - a) * f / 4 - 0.04, a + (c - a) * f / 4 + 0.04, 0.3, base + 0.9, YP - 0.9);
       M.box(trim, Fo, a - 0.04, c + 0.04, -0.02, 0.32, YP - 0.55, YP - 0.3);
       s0 = c;
       if (k < 5) {
-        const mid = c + w / 2; panel(M, dkg, Fo, c + 0.05, c + w - 0.05, 0.03, Yd + 0.5, Yd + 4.3); M.box(steel, Fo, c, c + w, 0, 0.1, Yd + 4.3, Yd + 4.5); M.box(steel, Fo, mid - 0.04, mid + 0.04, 0.03, 0.1, Yd + 0.5, Yd + 4.3);
+        const mid = c + w / 2, gK = gdk;
+        panel(M, blk, Fo, c + 0.05, c + w - 0.05, 0.03, Yd + 0.5, Yd + 1.0);   // stall riser
+        panel(M, blk, Fo, c + 0.05, c + w - 0.05, 0.03, Yd + 1.0, Yd + 3.2); panel(M, gK, Fo, c + 0.05, c + w - 0.05, 0.03, Yd + 3.35, Yd + 4.3);   // (sky reflection washes tinted glass grey at street level, so the lower lights are matte near-black, the transom lights stay glass)
+        M.box(steel, Fo, c, c + w, 0, 0.1, Yd + 4.3, Yd + 4.5); M.box(steel, Fo, c + 0.05, c + w - 0.05, 0.02, 0.12, Yd + 3.2, Yd + 3.35);
+        for (const mm of [c + w / 3, c + 2 * w / 3]) M.box(steel, Fo, mm - 0.04, mm + 0.04, 0.03, 0.12, Yd + 0.5, Yd + 4.3);
         panel(M, blush, Fo, c + 0.1, c + w - 0.1, 0.03, Yd + 4.55, YP - 0.6);
         s0 = c + w;
       }
@@ -4628,8 +4634,14 @@ function shellHouse(L, byId) {
     }
     for (const sg of [-1, 1]) {
       const sc = C + sg * 6.4, yA = rowY(1) + 0.5, yB = rowY(5) + 1.9;
-      for (const o of [-0.95, 0.95]) for (let f = 0; f < 6; f++) M.box(trim, Fo, sc + o - 0.14, sc + o + 0.14, 0, 0.2, yA + (yB - yA) * f / 6, yA + (yB - yA) * (f + 1) / 6 - 0.06);
-      for (let k = 1; k < 5; k++) { panel(M, blush, Fo, sc - 0.7, sc + 0.7, 0.03, rowY(k) + 2.7, rowY(k) + 3.4); M.box(shade, Fo, sc - 0.3, sc + 0.3, 0.03, 0.08, rowY(k) + 2.85, rowY(k) + 3.25); }
+      // [L69] fluted pilasters: a dark shadow strip behind each, a deeper shaft, two dark flutes cut down its face, a capital block
+      for (const o of [-0.95, 0.95]) {
+        panel(M, backK, Fo, sc + o - 0.19, sc + o + 0.19, 0.015, yA, yB);
+        for (let f = 0; f < 6; f++) M.box(trim, Fo, sc + o - 0.15, sc + o + 0.15, 0, 0.34, yA + (yB - yA) * f / 6, yA + (yB - yA) * (f + 1) / 6 - 0.06);
+        for (const g of [-0.05, 0.05]) M.box(grooveK, Fo, sc + o + g - 0.014, sc + o + g + 0.014, 0.3, 0.36, yA + 0.05, yB - 0.1);
+        M.box(trim, Fo, sc + o - 0.22, sc + o + 0.22, 0, 0.4, yB - 0.1, yB);
+      }
+      for (let k = 1; k < 5; k++) { M.box(carvK, Fo, sc - 0.7, sc + 0.7, 0, 0.07, rowY(k) + 2.7, rowY(k) + 3.4); M.box(shade, Fo, sc - 0.3, sc + 0.3, 0.07, 0.13, rowY(k) + 2.85, rowY(k) + 3.25); }
       M.box(trim, Fo, sc - 0.95, sc + 0.95, 0, 0.7, rowY(1) + 0.55, rowY(1) + 0.8, { bottom: true });
       for (const o of [-0.7, 0, 0.7]) M.box(trim, Fo, sc + o - 0.1, sc + o + 0.1, 0, 0.45, rowY(1) + 0.1, rowY(1) + 0.55);
       balus(M, shade, Fo, sc - 0.85, sc + 0.85, 0.62, rowY(1) + 0.8, 0.8, 0.3, 0.06);
@@ -4676,7 +4688,9 @@ function colonialMutual(L, byId) {
     M.box(cream, Fo, o0, o1, 0, 0.6, Yd + 4.4, Yd + 12.2);
     for (const y0 of [Yd + 4.9, Yd + 8.7]) for (let c = 0; c < 4; c++) {
       const s = o0 + 0.5 + c * 1.1;
-      win(M, Fo, s, 0.6, y0, 0.85, 1.0, 'flat', gl, null, 0.02); win(M, Fo, s, 0.6, y0 + 1.15, 0.85, 1.0, 'flat', gl, null, 0.02); win(M, Fo, s, 0.6, y0 + 2.3, 0.85, 1.3, 'pointed', gl, null, 0.02);
+      // [L69] two rows of lancet lights with pointed heads (stone hood each, a lancet bar, a transom between the rows)
+      for (const yy of [y0, y0 + 1.9]) { win(M, Fo, s, 0.6, yy, 0.85, 1.7, 'pointed', gl, trim, 0.06); M.box(trim, Fo, s - 0.025, s + 0.025, 0.6, 0.7, yy + 0.05, yy + 1.15); }
+      M.box(trim, Fo, s - 0.5, s + 0.5, 0.58, 0.7, y0 + 1.72, y0 + 1.88);
     }
     for (const y of [Yd + 8.2, Yd + 12.0]) M.box(trim, Fo, o0 - 0.1, o1 + 0.1, 0, 0.72, y, y + 0.35, { bottom: true });
     for (let i = 0; i < 6; i++) M.box(shade, Fo, o0 + 0.25 + i * 0.75, o0 + 0.6 + i * 0.75, 0.72, 0.78, Yd + 8.3, Yd + 8.55);
