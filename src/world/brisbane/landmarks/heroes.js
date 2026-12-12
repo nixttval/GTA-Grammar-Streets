@@ -5030,6 +5030,18 @@ function webberHouse(L, byId) {
     const rA = rise(9.4, 47), rB = Math.min(rise(12.2, 46), 6.3), rC = rise(9.9, 46), rP = rise(5.8, 43);
     gab(tileC, -4.3, 5.1, 5.9, 20.5, EA, rA); gab(tileB, 5.1, 17.3, 0, 15.3, EA, rB); gab(tileA, 17.3, 27.2, 5.7, 15.2, EA, rC); gab(sheet, 17.3, 27.2, 15.2, 21.2, 6.0, 3.7); gab(tileB, 17.3, 23.1, 0, 5.7, 4.4, rP);
     M.hip(tileC, F, 0, 5.1, 0, 5.9, Yd + 4.2, Yd + 6.0, 0.3);
+    // patchwork tiles: lighter and darker squares laid 0.03 m proud of the slopes (ridge along v)
+    const patch = (u0, u1, v0, v1, ye, rs, kLo, kHi) => {
+      const um = (u0 + u1) / 2, nr = 4, nc = Math.max(2, Math.round((v1 - v0) / 1.3)), cw = (v1 - v0) / nc;
+      for (let sd = 0; sd < 2; sd++) for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
+        const h = (i * 7 + j * 13 + sd * 5 + Math.round(u0 + v0)) % 11; if (h > 4) continue;
+        const ua = sd ? u1 + (um - u1) * i / nr : u0 + (um - u0) * i / nr, ub = sd ? u1 + (um - u1) * (i + 1) / nr : u0 + (um - u0) * (i + 1) / nr, ya = Yd + ye + rs * i / nr, yb = Yd + ye + rs * (i + 1) / nr, va = v0 + j * cw + 0.12, vb = v0 + (j + 1) * cw - 0.12;
+        const dy = 0.04 + (sd ? 0 : 0); M.quad(h % 2 ? kLo : kHi, P(ua, va, ya + dy), P(ua, vb, ya + dy), P(ub, vb, yb + dy), P(ub, va, yb + dy), [0, 1, 0]);
+      }
+    };
+    const pLo = KEYS.roofT('#7a5a56'), pHi = KEYS.roofT('#c8a89c');
+    patch(5.1, 17.3, 0, 15.3, EA, rB, pLo, pHi); patch(17.3, 23.1, 0, 5.7, 4.4, rP, pLo, pHi); patch(-4.3, 5.1, 5.9, 20.5, EA, rA, pLo, pHi);
+    twoSided(M, pLo); twoSided(M, pHi);
     for (const k of [tileA, tileB, tileC, sheet]) twoSided(M, k);
     // gable ends: brick triangle, stone coping, two string courses, and a window or quatrefoil
     const gE = (u0, u1, v, sg, ye, rs, fn) => {
