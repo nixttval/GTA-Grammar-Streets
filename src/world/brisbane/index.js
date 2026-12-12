@@ -40,7 +40,7 @@ import { buildKPBridge } from './kpbridge.js';
 import { buildGoodwill } from './goodwill.js';
 import { buildJollyBridge } from './jollybridge.js';
 import { buildVictoria } from './victoria.js';
-import { buildRiversideExpy } from './rexpy.js';
+import { buildRiversideExpy, rampEndZones } from './rexpy.js';
 import { buildGoBetween } from './gobetween.js';
 import { buildQWharf } from './qwharf.js';
 import { buildRomaSt } from './romast.js';
@@ -286,6 +286,7 @@ export async function create(G) {
     L.peds = layout; crowdPool = makeCrowdPool(G, layout); crowdPool.layout = layout.stats; updaters.push(() => crowdPool.update());
   }
   timed('crowd');
+  try { L.rampZones = rampEndZones(L); } catch (err) { L.rampZones = []; }   // L80: ramp touchdown keep-clear for the street furniture
   const street = buildBrisbaneStreet(G, L, SD);   // (lights inside lightState.with('signal' | 'street'), grid)
   for (const g of street.groups) { group.add(g); followSun(G, g); }   // (already LOD-tracked: not split again)
   G.street = street.publish;

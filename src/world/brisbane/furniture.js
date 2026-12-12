@@ -301,6 +301,8 @@ export function buildBrisbaneStreet(G, L, SD, opts = {}) {
   const sp = L.spawn || {};
   const keepClear = [sp.player, sp.police, sp.release].filter((p) => p && Number.isFinite(p.x));
   ctx.clearOfSpawn = (x, z) => keepClear.every((p) => Math.hypot(p.x - x, p.z - z) > 3.5);
+  // L80: the touchdown of a deck ramp (L.rampZones from rexpy.rampEndZones): no furniture within 2 m behind to 17 m beyond the ramp end, inside its half width, so the drivable route past the end is not blocked by a pole
+  ctx.inRampZone = (x, z) => (L.rampZones || []).some((e) => { const dx = x - e.x, dz = z - e.z, a = dx * e.tx + dz * e.tz, t = dx * -e.tz + dz * e.tx; return a > -2 && a < 17 && Math.abs(t) < e.half; });
   // a spot on a kerb run for an item of radius r: tries s, then nudges along the kerb; null if nothing fits
   ctx.spot = (run, s, inset, r, o = {}) => {
     const lo = o.lo ?? (run.startCorner >= 0 ? 3 : 0.5), hi = o.hi ?? run.len - (run.endCorner >= 0 ? 3 : 0.5);
@@ -308,6 +310,7 @@ export function buildBrisbaneStreet(G, L, SD, opts = {}) {
       const v = s + ds; if (v < lo || v > hi) continue;
       const p = run.at(v, inset);
       if (!inArea(p.x, p.z) || !ctx.onWalk(p.x, p.z) || !ctx.clearOfSpawn(p.x, p.z)) continue;
+      if (ctx.inRampZone(p.x, p.z)) continue;
       if (!taken.free(p.x, p.z, r, o.pad ?? 0.5)) continue;
       if (o.trees !== false && trees.near(p.x, p.z, r + (o.treePad ?? 1.2))) continue;
       if (o.crossing !== false && ctx.nearCrossing(p.x, p.z, o.crossPad ?? 1.0)) continue;
