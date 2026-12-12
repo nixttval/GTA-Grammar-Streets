@@ -11,7 +11,7 @@ const bronze = linear(0x383b40),
   brick = linear(0x967354);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118'].includes(id)) return false;
   const w = x1 - x0,
     d = z1 - z0,
     x = (x0 + x1) / 2,
@@ -19,6 +19,12 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   const facade =
     id === 'bertelsmann'
       ? { col: glass, style: 2, seed: 24, fH: 3.96, bW: 2.25, lit: 0.26 }
+      : id === 'one_bryant'
+        ? { col: glass, style: 2, seed: 81, fH: 3.9, bW: 2.0, lit: 0.22 }
+      : id === 'four_ts' || id === 'three_ts'
+        ? { col: indigo, style: 2, seed: id === 'four_ts' ? 44 : 33, fH: 3.9, bW: 2.1, lit: 0.22 }
+      : id === 'lot118'
+        ? { col: silver, style: 2, seed: 62, fH: 4.0, bW: 1.9, lit: 0.2 }
       : id === 'astor'
         ? { col: bronze, style: 2, seed: 48, fH: 3.85, bW: 1.75, lit: 0.19 }
         : { col: brick, style: 0, seed: 73, fH: 3.45, bW: 2.35, lit: 0.19 };
@@ -31,7 +37,45 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     for (let offset = -width / 2 + spacing; offset < width / 2 - 0.8; offset += spacing)
       for (const side of [-1, 1]) trim(cx + offset, 0, cz + (side * depth) / 2, 0.44, top, 0.75, color);
   }
-  if (id === 'bertelsmann') {
+  if (id === 'one_bryant') {
+    // Bank of America Tower: the shaft stands on the east ~50 m of the lot (the rest is the podium and theatre);
+    // 288 m at the south end stepping to 258 m at the north, faceted corner, 366 m spire.
+    const tw = Math.min(50, w), tx = x1 - tw / 2, zm = (z0 + z1) / 2;
+    part(tx, 0, (zm + z1) / 2, tw, height, z1 - zm);
+    part(tx, 0, (z0 + zm) / 2, tw, height - 30, zm - z0);
+    trim(tx, height - 30.6, (z0 + zm) / 2, tw + 0.5, 0.8, zm - z0 + 0.5, silver);
+    trim(x1 - 6, height - 18, z1 - 7, 14, 18, 14, silver, { taper: 0.55 });
+    trim(tx - 6, height - 10, z0 + 8, tw * 0.55, 10, d * 0.4, silver, { taper: 0.6 });
+    trim(x1 - 7, height, z1 - 9, 1.6, 78, 1.6, silver, { taper: 0.12 });
+    trim(x1 - 7, height + 70, z1 - 9, 0.6, 8, 0.6, silver);
+  } else if (id === 'four_ts') {
+    // Condé Nast tower: 214 m roof, glass faces W and N, setback, four roof signs and the mast to 341 m.
+    const roof = Math.min(height - 33, height), lower = roof * 0.68;
+    part(x, 0, z, w, lower, d);
+    part(x + w * 0.04, lower, z + d * 0.04, w * 0.86, roof - lower, d * 0.86);
+    trim(x + w * 0.04, lower - 0.4, z + d * 0.04, w * 0.88, 0.8, d * 0.88, silver);
+    const sx0 = x + w * 0.04, sz0 = z + d * 0.04, sw = w * 0.86, sd = d * 0.86;
+    for (const sg of [-1, 1]) {
+      trim(sx0 + sg * (sw / 2 - 1), roof, sz0 - sd / 4, 1.4, 18, 16, silver);
+      trim(sx0 - sw / 4, roof, sz0 + sg * (sd / 2 - 1), 16, 18, 1.4, silver);
+    }
+    trim(sx0, roof, sz0, sw * 0.5, height - roof, sd * 0.5, silver, { taper: 0.5 });
+    trim(sx0, height - 4, sz0, 2.4, 98, 2.4, silver, { taper: 0.25 });
+  } else if (id === 'three_ts') {
+    // 3 Times Square: 148 m roof, then a blue wedge crown to 169 m.
+    const roof = Math.max(10, height - 21);
+    part(x, 0, z, w, roof, d);
+    trim(x, roof - 0.5, z, w + 0.5, 1, d + 0.5, silver);
+    trim(x - w * 0.1, roof, z, w * 0.7, height - roof, d * 0.8, indigo, { taper: 0.25 });
+  } else if (id === 'lot118') {
+    // 620 Eighth Avenue: cruciform curtain-wall tower on the avenue side of its lot, rod-screen crown, mast to 319 m.
+    const nx = x0 + 24, nz = z;
+    const roof = height, cw = 48;
+    part(nx, 0, nz, cw, roof, d > 60 ? 60 : d);
+    part(nx, roof * 0.55, nz, cw + 6, roof * 0.45, d > 60 ? 54 : d - 8);
+    trim(nx, roof, nz, cw * 0.9, 28, (d > 60 ? 60 : d) * 0.9, silver, { taper: 0.9 });
+    trim(nx, roof + 24, nz, 1.6, 66, 1.6, silver, { taper: 0.15 });
+  } else if (id === 'bertelsmann') {
     // Overlapping glass blades rise toward the open metal spine at the Broadway corner.
     const roof = height - 35,
       spineX = x0 + w * 0.16,
