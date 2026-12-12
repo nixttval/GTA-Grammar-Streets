@@ -4311,6 +4311,7 @@ const GLOW_PROFILE = {
   shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.6, 0.95, WARM],
   brisbane_synagogue: ['church', 0.65], bank_nsw: ['office', 0.35, 0.95, WARM],
   craigston: ['office', 0.5, 0.95, WARM], webber_house: ['office', 0.55, 0.95, WARM],
+  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -5136,10 +5137,107 @@ function floodPass(s) {
   if (pos.length) s.glow = { pos: [...(s.glow ? s.glow.pos : []), ...pos], col: [...(s.glow ? s.glow.col : []), ...col] };
 }
 
+// ---- Church House (QHR 600077; Ann St beside St John's Cathedral). [S] Wikipedia/QHR + Commons ch_2009 (full Ann St elevation): two-storey red brick with sandstone bands, a steep tiled gable roof (ridge along Ann St)
+// with green gutter and fascia, a broad pointed-arch entry with stone hood, pointed lancets on the ground floor, square-headed upper openings, three cantilevered concrete balconies with green iron rails and a brick oriel.
+// NOT the map's four-storey box. Front = NW edge (bearing 320 outward), frame Fo at ring vertex 3 (NE end), u runs SW (left to right from the street), v outward. Heights [I]: plinth 0.6, eaves 7.5, ridge 11.3.
+function churchHouse(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#9d4a37'), stone = KEYS.stone('#c9a672'), tileK = KEYS.roofT('#5e2c26'), green = KEYS.timber('#2f6b4a'), conc = KEYS.concrete, iron = KEYS.iron('#2f6b4a'), gl = KEYS.glass, dkg = KEYS.dark;
+  for (const b of byId.get(106225768) || []) {
+    ids.add(b.id);
+    const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, nF = dirB(320), Fo = foF(ring[3], nF), W = 19.4, D = 12.4, YE = Yd + 7.5, YR = Yd + 11.3;
+    const front = (e) => e.a === ring[3];
+    M.wallRing(stone, ring, base, Yd + 0.6); M.wallRing(brick, ring, Yd + 0.6, YE);
+    for (const [y, h] of [[0.55, 0.2], [2.65, 0.2], [4.0, 0.25], [6.0, 0.25]]) band(M, stone, ring, Yd + y, h, 0.05);
+    // roof: gable, ridge along Ann St; raking brick gable ends with stone copes
+    const tris = M.gable(tileK, Fo, 0, W, -D, 0, YE, YR, 0.7); twoSided(M, tileK);
+    gableEnds(M, brick, stone, tris, Fo, true);
+    M.box(green, Fo, -0.7, W + 0.7, 0.64, 0.72, YE - 0.45, YE - 0.1, { top: false });   // gutter / fascia
+    // quoins at the front corners
+    for (const s0 of [0, W]) for (let k = 0; k < 9; k++) { const w = k % 2 ? 0.5 : 0.8, a = s0 === 0 ? 0 : W - w; M.box(stone, Fo, a, a + w, 0, 0.06, Yd + 0.8 + k * 0.7, Yd + 1.4 + k * 0.7); }
+    // ground floor: left doorway, lancets, the great pointed entry
+    M.arch(stone, P3(Fo, 2.1, 0, Yd + 0.6), Fo.u, Fo.v, 1.7, 3.0, 'round', 0.05); M.arch(dkg, P3(Fo, 2.1, 0, Yd + 0.6), Fo.u, Fo.v, 1.2, 2.4, 'round', 0.07);
+    for (const f of [0.23, 0.33, 0.45, 0.70, 0.81, 0.92]) win(M, Fo, f * W, 0, Yd + 0.9, 0.7, 1.9, 'pointed', gl, stone, 0.06);
+    { const s = 0.57 * W, P = (y) => P3(Fo, s, 0, y);
+      M.arch(stone, P(Yd + 0.6), Fo.u, Fo.v, 3.8, 5.6, 'pointed', 0.03); M.arch(stone, P(Yd + 0.6), Fo.u, Fo.v, 3.2, 4.9, 'pointed', 0.05);
+      M.arch(green, P(Yd + 0.6), Fo.u, Fo.v, 2.6, 4.4, 'pointed', 0.08); M.arch(dkg, P(Yd + 0.6), Fo.u, Fo.v, 2.2, 4.1, 'pointed', 0.1);
+      panel(M, green, Fo, s - 1.1, s - 0.04, 0.12, Yd + 0.6, Yd + 3.3); panel(M, green, Fo, s + 0.04, s + 1.1, 0.12, Yd + 0.6, Yd + 3.3); }
+    // upper floor: square-headed windows, oriel, three balconies
+    const bal = (s, w, d) => { M.box(conc, Fo, s - w / 2, s + w / 2, 0, d, Yd + 4.0, Yd + 4.3); balus(M, iron, Fo, s - w / 2 + 0.05, s + w / 2 - 0.05, d - 0.08, Yd + 4.3, 1.0, 0.16, 0.03); };
+    win(M, Fo, 0.57 * W, 0, Yd + 4.3, 1.2, 2.4, 'flat', gl, green, 0.06); bal(0.57 * W, 2.3, 0.8);
+    win(M, Fo, 0.34 * W, 0, Yd + 4.6, 0.9, 1.9, 'flat', gl, stone, 0.06); bal(0.34 * W, 1.3, 0.5);
+    for (const s of [14.4, 15.5]) win(M, Fo, s, 0, Yd + 4.6, 0.85, 1.9, 'flat', gl, stone, 0.06);
+    win(M, Fo, 16.7, 0, Yd + 4.3, 0.95, 2.2, 'flat', gl, green, 0.06); bal(16.7, 1.5, 0.5);
+    { const c = 2.9; M.box(brick, Fo, c - 1.05, c + 1.05, 0, 0.6, Yd + 4.1, Yd + 6.7); M.box(stone, Fo, c - 1.15, c + 1.15, -0.02, 0.66, Yd + 3.8, Yd + 4.1); M.box(stone, Fo, c - 1.15, c + 1.15, -0.02, 0.66, Yd + 6.7, Yd + 6.85);
+      for (const o of [-0.62, 0, 0.62]) win(M, Fo, c + o, 0.6, Yd + 4.7, 0.5, 1.6, 'flat', gl, green, 0.05); }
+    // side and rear walls
+    const skipF = (e) => front(e);
+    windows(M, ring, { y0: Yd, fh: 1, storeys: 1, sill: 0.9, h: 1.8, w: 0.7, bay: 3.2, kind: 'pointed', glass: gl, surround: stone, minEdge: 3, skip: skipF });
+    windows(M, ring, { y0: Yd, fh: 1, storeys: 1, sill: 4.6, h: 1.8, w: 0.85, bay: 3.2, kind: 'flat', glass: gl, surround: stone, minEdge: 3, skip: skipF });
+  }
+  return { key: 'church_house', name: 'Church House (Ann St)', ids, M };
+}
+
+// ---- Inchcolm (J I Green & Son 1930, QHR 600170; 73 Wickham Tce). [S] Wikipedia/QHR + Commons inch_2020/2015: four storeys to the parapet (NOT the map's six), English-bond red brick over a rendered ground storey scored as
+// ashlar, Georgian front: three bays of white-surrounded 12-pane sashes, a dark arched portico with a canopy and a balcony over it, window boxes, a modillion cornice, a white balustraded parapet and a set-back
+// attic under a low tile gable. Front = the 10.8 m south end (ring edge 3 -> 4, outward bearing ~174), frame Fo at ring vertex 3 (west end), u runs east. Heights [I]: ground 4.2, brick to 14.1, cornice 15.6, parapet 17.0, ridge 18.6. No signage.
+function inchcolm(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#a35a40'), rend = KEYS.render('#dedad0'), white = KEYS.render('#f0ede4'), joint = KEYS.render('#b8b4a6'), tileK = KEYS.roofT('#a8573a'), dark = KEYS.matte('#26262a'), hedge = KEYS.matte('#3a5a30'), canopyK = KEYS.matte('#2f4a3c'), balK = KEYS.matte('#4a2a26'), flatK = KEYS.matte('#85817a'), gl = KEYS.glass, dkg = KEYS.dark;
+  for (const b of byId.get(186079887) || []) {
+    ids.add(b.id);
+    const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, a = ring[3], bb = ring[4], WF = Math.hypot(bb[0] - a[0], bb[1] - a[1]), tF = [(bb[0] - a[0]) / WF, (bb[1] - a[1]) / WF];
+    const Fo = foF(a, [-tF[1], tF[0]]), front = (e) => e.a === ring[3], cS = WF / 2, YP = Yd + 15.6, YT = Yd + 17.0;
+    M.wallRing(rend, ring, base, Yd + 4.2); M.wallRing(brick, ring, Yd + 4.2, Yd + 15.0);
+    band(M, white, ring, Yd + 4.2, 0.18, 0.08); band(M, white, ring, Yd + 14.1, 0.9, 0.1); band(M, white, ring, Yd + 15.0, 0.6, 0.5);
+    M.cap(flatK, ring, YP, true); twoSided(M, flatK);
+    // parapet: solid on the flanks, a balustrade over the front
+    for (const e of edgesOf(ring)) {
+      if (front(e)) continue;
+      const n3 = [e.n[0], 0, e.n[1]], A = [e.a[0], 0, e.a[1]], B = [e.b[0], 0, e.b[1]];
+      M.quad(white, [A[0], YP, A[2]], [B[0], YP, B[2]], [B[0], YT, B[2]], [A[0], YT, A[2]], n3); M.quad(white, [A[0], YP, A[2]], [B[0], YP, B[2]], [B[0], YT, B[2]], [A[0], YT, A[2]], [-n3[0], 0, -n3[2]]);
+    }
+    band(M, white, ring, YT - 0.1, 0.1, 0.15);
+    M.box(white, Fo, 0, WF, 0, 0.3, YP, YP + 0.55); balus(M, dark, Fo, 0.4, WF - 0.4, 0.15, YP + 0.55, 0.8, 0.28, 0.07);
+    for (const s of [0.1, cS - 3.0, cS + 3.0, WF - 0.1]) M.box(white, Fo, s - 0.3, s + 0.3, -0.05, 0.35, YP, YT);
+    for (const s of [cS - 1.5, cS + 1.5]) M.box(white, Fo, s - 0.2, s + 0.2, 0, 0.3, YP + 0.55, YT - 0.05);
+    // dentils under the cornice
+    for (let s = 0.3; s < WF - 0.2; s += 0.34) M.box(white, Fo, s, s + 0.18, 0, 0.16, Yd + 14.9, Yd + 15.0, { top: false });
+    // set-back attic under a low tile gable, dark pediment end
+    const Fr = frame(Fo.c, Fo.v), a0 = 1.5, a1 = WF - 1.5, d1 = 2.3, d0 = 20;
+    M.box(dark, Fo, a0, a1, -d0, -d1, YP, Yd + 17.6, { top: false });
+    gableEnds(M, dark, white, M.gable(tileK, Fr, -d0, -d1, -a1, -a0, Yd + 17.6, Yd + 18.7, 0.35), Fr, true); twoSided(M, tileK);
+    // front: ashlar joints, quoin strips, strings
+    for (let y = 0.5; y < 4.1; y += 0.5) M.box(joint, Fo, 0, WF, 0, 0.025, Yd + y, Yd + y + 0.03, { top: false });
+    for (const s of [0.25, WF - 0.25]) M.box(white, Fo, s - 0.25, s + 0.25, 0, 0.08, Yd + 4.2, Yd + 14.1);
+    M.box(white, Fo, 0, WF, 0, 0.07, Yd + 11.1, Yd + 11.4);
+    // ground: two arched windows, the portico, canopy and balcony
+    for (const s of [cS - 2.9, cS + 2.9]) { win(M, Fo, s, 0, Yd + 0.5, 1.4, 2.6, 'round', gl, white, 0.06); glBars(M, white, P3(Fo, s, 0, Yd + 0.5), Fo.u, Fo.v, 1.4, 2.6, 3, 2, 0.085, 0.04, 1.9); }
+    M.box(dark, Fo, cS - 1.8, cS + 1.8, 0, 0.55, Yd, Yd + 4.2);
+    M.arch(dkg, P3(Fo, cS, 0, Yd + 0.3), Fo.u, Fo.v, 2.2, 3.1, 'round', 0.58); panel(M, KEYS.timber('#3a2a20'), Fo, cS - 0.95, cS + 0.95, 0.6, Yd + 0.3, Yd + 2.4);
+    M.box(canopyK, Fo, cS - 2.0, cS + 2.0, 0, 1.3, Yd + 3.15, Yd + 3.3);
+    M.box(white, Fo, cS - 1.9, cS + 1.9, -0.05, 1.0, Yd + 4.2, Yd + 4.5); balus(M, white, Fo, cS - 1.8, cS + 1.8, 0.92, Yd + 4.5, 0.95, 0.2, 0.06);
+    for (const s of [cS - 1.8, cS + 1.8]) M.box(white, Fo, s - 0.2, s + 0.2, 0.75, 1.0, Yd + 4.5, Yd + 5.5);
+    // upper windows: floors 2-4, white surrounds and 12-pane sashes; planters under floors 2 and 3
+    const rows = [[4.9, 2.5, true], [8.4, 2.3, true], [11.5, 2.2, false]];
+    for (const [sill, h, pl] of rows) for (const o of [-2.9, 0, 2.9]) {
+      const s = cS + o, mid = o === 0 && sill < 5;
+      const sl = mid ? 4.7 : sill, hh = mid ? 2.7 : h;
+      win(M, Fo, s, 0, Yd + sl, 1.3, hh, 'flat', gl, white, 0.06); glBars(M, white, P3(Fo, s, 0, Yd + sl), Fo.u, Fo.v, 1.3, hh, 2, 3, 0.085, 0.04);
+      if (mid) { M.tri(white, P3(Fo, s - 1.0, 0.06, Yd + sl + hh + 0.2), P3(Fo, s + 1.0, 0.06, Yd + sl + hh + 0.2), P3(Fo, s, 0.06, Yd + sl + hh + 0.8), nOf(Fo)); }
+      if (pl && o !== 0) { M.box(dark, Fo, s - 0.8, s + 0.8, 0, 0.35, Yd + sill - 0.6, Yd + sill - 0.12); M.box(hedge, Fo, s - 0.75, s + 0.75, 0.03, 0.32, Yd + sill - 0.12, Yd + sill + 0.12); }
+    }
+    // flank windows
+    windows(M, ring, { y0: Yd, fh: 1, storeys: 1, sill: 0.9, h: 1.9, w: 1.0, bay: 3.2, kind: 'flat', glass: gl, minEdge: 3, skip: front });
+    windows(M, ring, { y0: Yd + 4.2, fh: 3.3, storeys: 3, sill: 0.9, h: 2.0, w: 1.1, bay: 3.2, kind: 'flat', glass: gl, minEdge: 3, skip: front });
+  }
+  return { key: 'inchcolm', name: 'Inchcolm (73 Wickham Tce)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
