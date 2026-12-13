@@ -8,7 +8,7 @@ const glass = linear(0x426778),
   silver = linear(0xa6b4ba);
 const bronze = linear(0x383b40),
   limestone = linear(0xb6ac98),
-  brick = linear(0xa58f6c);
+  brick = linear(0x967354);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush'].includes(id)) return false;
