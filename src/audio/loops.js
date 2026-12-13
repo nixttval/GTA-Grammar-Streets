@@ -262,7 +262,7 @@ function buildRain(E) {
   const lp = mk.biq(E, 'lowpass', 9000, 0.5), roof = mk.gain(E, 0);
   const recording = E.privateMix?.take('rainStreet');
   if (recording) {
-    // Downtown Los Santos street patter in stereo, recorded in GTA V on PS4.
+    // Downtown Los Santos street patter in stereo, recorded by the original author.
     // This track already contains drops on pavement and their reflections.
     mk.chain(mk.src(E, recording, nodes), mk.gain(E, .82), lp);
   } else {

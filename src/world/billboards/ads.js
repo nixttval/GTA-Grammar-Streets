@@ -284,8 +284,8 @@ export function drawTicker(ctx, x, y, w, h, r) {
 }
 
 // ---- the electronics store (an invented shop: VOLTEX; internal key stays 'voltex' for the lot/screens) ------
-// Emblem and wordmark are original: a lime hexagon with a bolt through it, and six heavy wide letters.
-export const VX_GREEN = '#8ad400';
+// Emblem and wordmark are original: an amber hexagon with a bolt through it, and six heavy wide letters.
+export const VX_GREEN = '#ffb21a';   // (the accent: amber; the name is kept from when it was lime)
 export const STORE_NAME = 'VOLTEX';
 export function drawEmblem(ctx, x, y, h, fg = VX_GREEN, bg = '#000000') {
   const w = h * 1.5, cx = x + w / 2, cy = y + h / 2, R = h * 0.46;
@@ -322,7 +322,7 @@ export function drawVoltex(ctx, x, y, w, h, frame) {
   if (h > w * 1.5) {
     // a tall blade: the emblem over the letters, one above another; green on black, then black on green, then the emblem alone
     // (no slide is a full lime field: lime is the accent on black, as in the store's own windows, so the wet road under it stays dark)
-    const inv = frame !== 0, bgc = inv ? '#0b1602' : '#000000', fg = VX_GREEN, eh = w * 0.56;
+    const inv = frame !== 0, bgc = inv ? '#180f02' : '#000000', fg = VX_GREEN, eh = w * 0.56;
     ctx.fillStyle = bgc; ctx.fillRect(x, y, w, h);
     // a lime frame round the blade and a rule between every letter: lines, not a field, so it reads from far up the avenue
     { const t = w * 0.12; ctx.fillStyle = VX_GREEN; ctx.fillRect(x, y, w, t); ctx.fillRect(x, y + h - t, w, t); ctx.fillRect(x, y, t, h); ctx.fillRect(x + w - t, y, t, h); }
@@ -333,7 +333,7 @@ export function drawVoltex(ctx, x, y, w, h, frame) {
       ctx.font = '900 ' + Math.round(Math.min(ch * 1.05, w * 0.86)) + 'px ' + HEAVY; [...STORE_NAME].forEach((q, i) => ctx.fillText(q, x + w / 2, top + (i + 0.5) * ch));
       ctx.fillStyle = VX_GREEN; for (let i = 1; i < 6; i++) ctx.fillRect(x + w * 0.2, top + i * ch - w * 0.015, w * 0.6, w * 0.03);
     }
-    ctx.restore(); return { kind: 'voltex', brand: STORE_NAME, rgb: [0.46, 0.73, 0.0] };
+    ctx.restore(); return { kind: 'voltex', brand: STORE_NAME, rgb: [1.0, 0.70, 0.10] };
   }
   if (frame === 0) { ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, h); drawVxLogo(ctx, x, y, w, h, VX_GREEN, '#000000', '#ffffff'); }
   else if (frame === 1) {
@@ -346,19 +346,19 @@ export function drawVoltex(ctx, x, y, w, h, frame) {
     ctx.fillStyle = '#ffffff'; fit(ctx, 'FLAGSHIP STORE', '900', HEAVY, w * 0.42, h * 0.24); ctx.fillText('FLAGSHIP STORE', x + w * 0.53, y + h * 0.4);
     ctx.fillStyle = VX_GREEN; fit(ctx, '46TH ST & 7TH AVE  ·  OPEN LATE', '700', SANS, w * 0.42, h * 0.11); ctx.fillText('46TH ST & 7TH AVE  ·  OPEN LATE', x + w * 0.53, y + h * 0.64);
   } else {
-    // the offer: a graphics card in profile over the green lattice, the line in white and lime
-    ctx.fillStyle = '#030803'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(118,185,0,.62)'; ctx.lineWidth = Math.max(2, h * 0.009);
+    // the offer: a tablet in profile over the amber lattice, the line in white and amber
+    ctx.fillStyle = '#080602'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255,170,30,.5)'; ctx.lineWidth = Math.max(2, h * 0.009);
     const step = h * 0.09; for (let u = -h; u < w + h; u += step) { ctx.beginPath(); ctx.moveTo(x + u, y); ctx.lineTo(x + u + h, y + h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + u + h, y); ctx.lineTo(x + u, y + h); ctx.stroke(); }
     const cw = w * 0.3, chh = h * 0.42, cx0 = x + w * 0.06, cy0 = y + h * 0.29;
     ctx.fillStyle = '#16191b'; ctx.fillRect(cx0, cy0, cw, chh); ctx.fillStyle = VX_GREEN; ctx.fillRect(cx0, cy0 + chh - h * 0.03, cw, h * 0.03); ctx.fillRect(cx0 + cw * 0.08, cy0 + chh, cw * 0.55, h * 0.04);
-    for (const f of [0.28, 0.72]) { ctx.beginPath(); ctx.arc(cx0 + cw * f, cy0 + chh * 0.48, chh * 0.36, 0, 6.3); ctx.fillStyle = '#0a0c0d'; ctx.fill(); ctx.lineWidth = h * 0.012; ctx.strokeStyle = VX_GREEN; ctx.stroke(); }
+    { const ix = cx0 + cw * 0.08, iy = cy0 + chh * 0.1, iw = cw * 0.84, ih = chh * 0.8; ctx.fillStyle = '#0a0c0d'; ctx.fillRect(ix, iy, iw, ih); ctx.lineWidth = h * 0.012; ctx.strokeStyle = VX_GREEN; ctx.strokeRect(ix, iy, iw, ih); ctx.fillStyle = VX_GREEN; ctx.fillRect(ix + iw * 0.12, iy + ih * 0.2, iw * 0.5, ih * 0.1); ctx.fillRect(ix + iw * 0.12, iy + ih * 0.45, iw * 0.7, ih * 0.1); ctx.fillRect(ix + iw * 0.12, iy + ih * 0.7, iw * 0.35, ih * 0.1); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff'; fit(ctx, 'THE MORE YOU BUY,', 'italic 900', SANS, w * 0.52, h * 0.22); ctx.fillText('THE MORE YOU BUY,', x + w * 0.68, y + h * 0.36);
-    ctx.fillStyle = VX_GREEN; fit(ctx, 'THE MORE YOU SAVE', 'italic 900', SANS, w * 0.52, h * 0.22); ctx.fillText('THE MORE YOU SAVE', x + w * 0.68, y + h * 0.62);
+    ctx.fillStyle = '#fff'; fit(ctx, 'MORE POWER EVERY DAY,', 'italic 900', SANS, w * 0.52, h * 0.22); ctx.fillText('MORE POWER EVERY DAY,', x + w * 0.68, y + h * 0.36);
+    ctx.fillStyle = VX_GREEN; fit(ctx, 'MORE FUN EVERY NIGHT', 'italic 900', SANS, w * 0.52, h * 0.22); ctx.fillText('MORE FUN EVERY NIGHT', x + w * 0.68, y + h * 0.62);
   }
   ctx.restore();
-  return { kind: 'voltex', brand: STORE_NAME, rgb: [0.46, 0.73, 0.0] };
+  return { kind: 'voltex', brand: STORE_NAME, rgb: [1.0, 0.70, 0.10] };
 }
 
 // ---- things the shader animates ------------------------------------------------------------------

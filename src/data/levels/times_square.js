@@ -87,9 +87,9 @@ const SHAFT = { prewar_brick: 'masonry', brick_commercial: 'masonry', limestone_
   curtain_blue: 'glass', curtain_bronze: 'glass', curtain_green: 'glass', glass_curtain: 'glass' };
 let archI = 0;
 const nextArch = (skip = 0) => ARCH[(archI += 1 + skip) % ARCH.length];
-const SHOP_NAMES = ['HALCYON PAWN', 'ORBIT LAUNDRY', 'NOODLE BAR 88', 'PEARL ST RECORDS', 'DUSK DINER', 'KIM’S TAILORING', 'CORONA BARBER', 'IRONWOOD GYM',
+const SHOP_NAMES = ['HALCYON PAWN', 'ORBIT LAUNDRY', 'NOODLE BAR 88', 'PEARL ST RECORDS', 'DUSK DINER', 'KIM’S TAILORING', 'CORONET BARBER', 'IRONWOOD GYM',
   'BLUE HERON BOOKS', 'VOLT ELECTRONICS', 'SALT & RYE', 'TIDEWATER BANK', 'LANTERN PHARMACY', 'OLD HARBOR TATTOO', 'MERIDIAN HOTEL', 'ALDER CAFE',
-  'NIGHT OWL PIZZA', 'PARAGON THEATRE', 'GOTHAM GIFTS', 'SQUARE SLICE', 'BOWTIE BAGELS', 'CROSSTOWN CAMERA', 'MIDTOWN LUGGAGE', 'STAGE DOOR DELI', 'UPTOWN SOUVENIRS'];
+  'NIGHT OWL PIZZA', 'PARAGON THEATRE', 'HARBOR GIFTS', 'SQUARE SLICE', 'BOWTIE BAGELS', 'CROSSTOWN CAMERA', 'MIDTOWN LUGGAGE', 'STAGE DOOR DELI', 'UPTOWN SOUVENIRS'];
 let shopI = 0;
 function addLot(l) {
   const r = rng.fork('lot' + lots.length);
@@ -435,7 +435,7 @@ const shots = {
 
 export const level = {
   id: 'times_square', name: 'Times Square', seed: SEED, curbH: CURB_H,
-  brand: { name: 'GTA Times Square', logo: '/assets/ui/times-square-title.webp' },
+  brand: { name: 'Times Square', logo: '/assets/ui/times-square-title.webp' },
   // true north on the ground, [x, z]: Manhattan's avenues run 29 degrees east of north (uptown is -Z, west is -X), so
   // true north lies 29 degrees to the west of uptown (the map's N marker: src/game/hud.js)
   trueNorth: [-Math.sin(29 * Math.PI / 180), -Math.cos(29 * Math.PI / 180)],
