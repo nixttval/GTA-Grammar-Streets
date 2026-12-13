@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { Acc, member, obox, makePath, lerpK } from './kpbridge.js';
 import { rasterDeck, clearDeckPoles, endW, deckCell } from './jollybridge.js';
 
-const CONC = 0xcdccc4, CONC2 = 0xb9b8b0, GIRD = 0xc3c2ba, ASPH = 0x424345, RAILW = 0xe9eae6, POLE = 0x6d7175, EDGE = 0xd9d8d0;
+const CONC = 0xcdccc4, CONC2 = 0xb9b8b0, GIRD = 0xc3c2ba, ASPH = 0x424345, ASPHF = 0x1c1d20, RAILW = 0xe9eae6, POLE = 0x6d7175, EDGE = 0xd9d8d0;
 const IDS = [61960051, 245397852, 92214345, 1376954307, 530170062, 530170061, 199150598, 61959500, 8014724, 1241497659];   // SE -> NW, each way runs SE -> NW
 
 const chaikin = (P, n) => {
@@ -92,6 +92,7 @@ export function buildRiversideExpy(G, L, group) {
     return best;
   };
   const S = Acc(), Lt = Acc();
+  const Fa = { pos: [], nor: [] };   // L86: flare deck tops, built in the ground road's own material (colour/texture/shadow match the street)
   const addWallToward = (a, b, ref, y0, y1) => {
     const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; let nx = dz / l, nz = -dx / l;
     if ((ref[0] - a[0]) * nx + (ref[1] - a[1]) * nz < 0) { nx = -nx; nz = -nz; }
@@ -291,7 +292,16 @@ export function buildRiversideExpy(G, L, group) {
     const TP = R.def.taper || 0, tE = Lr - TP, TLAT = 1.2, FL = R.def.flare, ssm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
     // L80: flare - over the last FL.len m the deck fans out (smoothstep) from +-HSr to [-HSr-left, +HSr+right] so it merges into the ground road beside it instead of a plain taper
     const hwOf = (d) => { const u = FL ? ssm((d - (Lr - FL.len)) / FL.len) : 0; return FL ? [HSr + FL.left * u, HSr + FL.right * u] : [HSr, HSr]; };
+    // L86: visual-only rounded nose (the collider keeps hwOf): the fan closes in an ellipse over the last NR m instead of a straight cut
+    const NR = 8, nose = (d) => FL && d > Lr - NR ? Math.sqrt(Math.max(0, 1 - ((d - (Lr - NR)) / NR) ** 2)) : 1, hwVis = (d) => { const h = hwOf(d), m = nose(d); return [h[0] * m, h[1] * m]; };
     const tpt = (f, o) => { const w = endW(Lr - f.d, 1e9, TP), g0 = gY(f.x, f.z), y = f.y + (o && w ? w * Math.max(-TLAT, Math.min(TLAT, gY(f.x + f.nx * o, f.z + f.nz * o) - g0)) : 0) - 0.03 - (FL ? 0.1 * ssm((f.d - (Lr - 4)) / 4) : 0); return [f.x + f.nx * o, y, f.z + f.nz * o]; };   // (the tip sinks 0.13 m so it is buried under the ground, never coplanar)
+    const flareCell = (p00, p01, p11, p10, th = 0.5) => {   // L86: up-facing top into Fa (road material), underside into S (so nothing shows through)
+      const put = (a, b, c, up) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+        if ((ny >= 0) !== up) { [b, c] = [c, b]; nx = -nx; ny = -ny; nz = -nz; } Fa.pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) Fa.nor.push(nx, ny, nz); };
+      put(p00, p01, p11, true); put(p00, p11, p10, true);
+      const dn = (p) => [p[0], p[1] - th, p[2]], dd = (a, b, c, up) => { const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); if ((ny >= 0) === up) S.tri(a, b, c, GIRD); else S.tri(a, c, b, GIRD); };
+      dd(dn(p00), dn(p01), dn(p11), false); dd(dn(p00), dn(p11), dn(p10), false);
+    };
     for (let d0 = 0; d0 < Lr - 1e-6; d0 += STEP) {
       const d1 = Math.min(Lr, d0 + STEP), a = rf(d0), b = rf(d1);
       member(S, GIRD, rpt(a, 0, -1.9), rpt(b, 0, -1.9), 5.1, 2.8);
@@ -299,16 +309,20 @@ export function buildRiversideExpy(G, L, group) {
       if (dm > d0 + 1e-6) {
         const ma = rf(d0), mb = rf(dm);
         member(S, CONC, rpt(ma, 0, -0.25), rpt(mb, 0, -0.25), 2 * HSr, 0.5);
-        member(S, ASPH, rpt(ma, 0, -0.01), rpt(mb, 0, -0.01), 2 * HCr, 0.04);
+        if (FL && G.mats) {   // L86: fade the deck asphalt toward the (darker, textured) ground road tone over the 40 m before the flare
+          for (let q0 = ma.d; q0 < mb.d - 1e-6; q0 += 4) { const q1 = Math.min(mb.d, q0 + 4), qa = rf(q0), qb = rf(q1), t = ssm(((q0 + q1) / 2 - (tE - 40)) / 40);
+            member(S, new THREE.Color(ASPH).lerp(new THREE.Color(ASPHF), t).getHex(), rpt(qa, 0, -0.01), rpt(qb, 0, -0.01), 2 * HCr, 0.04); }
+        } else member(S, ASPH, rpt(ma, 0, -0.01), rpt(mb, 0, -0.01), 2 * HCr, 0.04);
       }
       if (dm < d1 - 1e-6) {
         const NS = FL ? 10 : 8, sub = Math.max(1, Math.ceil((d1 - dm) / 3));
         for (let q = 0; q < sub; q++) {
-          const qa = rf(dm + (d1 - dm) * q / sub), qb = rf(dm + (d1 - dm) * (q + 1) / sub), ha = hwOf(qa.d), hb = hwOf(qb.d);
+          const qa = rf(dm + (d1 - dm) * q / sub), qb = rf(dm + (d1 - dm) * (q + 1) / sub), ha = hwVis(qa.d), hb = hwVis(qb.d);
           for (let k = 0; k < NS; k++) {
             const a0 = -ha[0] + k * (ha[0] + ha[1]) / NS, a1 = -ha[0] + (k + 1) * (ha[0] + ha[1]) / NS, b0 = -hb[0] + k * (hb[0] + hb[1]) / NS, b1 = -hb[0] + (k + 1) * (hb[0] + hb[1]) / NS, cm = (a0 + a1 + b0 + b1) / 4;
-            const asph = FL ? (cm > -(hb[0] - 0.8) && cm < hb[1] - 0.8) : Math.abs(cm) < HCr;
-            deckCell(S, asph ? ASPH : CONC, tpt(qa, a0), tpt(qb, b0), tpt(qb, b1), tpt(qa, a1));
+            const asph = FL ? true : Math.abs(cm) < HCr;   // L86: the whole flare is road (no cream edge cells)
+            if (FL && G.mats) flareCell(tpt(qa, a0), tpt(qb, b0), tpt(qb, b1), tpt(qa, a1));
+            else deckCell(S, asph ? ASPH : CONC, tpt(qa, a0), tpt(qb, b0), tpt(qb, b1), tpt(qa, a1));
           }
         }
       }
@@ -357,6 +371,11 @@ export function buildRiversideExpy(G, L, group) {
   const out = new THREE.Group(); out.name = 'bne_rexpy'; group.add(out);
   const geo = S.geo(), mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.03 }));
   mesh.name = 'rexpy_structure'; out.add(mesh); stats.draws++; stats.tris = Math.round(geo.attributes.position.count / 3);
+  if (Fa.pos.length && G.mats) {   // L86: the flare's road surface: the ground road's material (planar world-XZ texture), a step stronger polygon offset so it wins where it is buried
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Fa.pos), 3)); fg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(Fa.nor), 3)); fg.computeBoundingSphere(); fg.computeBoundingBox();
+    const rm = G.mats.get('asphalt_sun').clone(); Object.assign(rm, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const fm = new THREE.Mesh(fg, rm); fm.name = 'rexpy_flare_road'; fm.receiveShadow = true; fm.renderOrder = -1; out.add(fm); stats.draws++; stats.tris += Fa.pos.length / 9;
+  }
   if (Lt.tris()) {
     const lg = Lt.geo(), lm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }); lm.color.setRGB(3, 3, 3);
     const lmesh = new THREE.Mesh(lg, lm); lmesh.name = 'rexpy_lights'; lmesh.frustumCulled = false; out.add(lmesh); stats.draws++; stats.tris += Math.round(lg.attributes.position.count / 3);
