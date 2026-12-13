@@ -5160,13 +5160,13 @@ function churchHouse(L, byId) {
     // lancets: buff pointed head (hood), shadowed reveal, green frame with a mullion and transoms, dark glass, projecting sill
     const reveal = KEYS.matte('#2a2622'), lanG = KEYS.timber('#1f4a34');
     for (const f of [0.23, 0.33, 0.45, 0.70, 0.81, 0.92]) {
-      const sx = f * W, y = Yd + 0.9;
-      M.arch(stone, P3(Fo, sx, 0, y - 0.05), Fo.u, Fo.v, 1.0, 2.75, 'pointed', 0.05);
-      M.arch(reveal, P3(Fo, sx, 0, y + 0.03), Fo.u, Fo.v, 0.78, 2.5, 'pointed', 0.075);
-      M.arch(lanG, P3(Fo, sx, 0, y + 0.1), Fo.u, Fo.v, 0.56, 2.3, 'pointed', 0.1);
-      M.arch(dkg, P3(Fo, sx, 0, y + 0.16), Fo.u, Fo.v, 0.46, 2.12, 'pointed', 0.115);
-      glBars(M, lanG, P3(Fo, sx, 0, y + 0.16), Fo.u, Fo.v, 0.46, 1.6, 1, 3, 0.125, 0.035);
-      M.box(stone, Fo, sx - 0.5, sx + 0.5, 0, 0.16, y - 0.12, y + 0.04);
+      const sx = f * W, y = Yd + 0.9, o = sx * 0.0093 + 0.02;   // the ring edge is skewed ~0.5 deg off the frame: push every layer out with the wall
+      M.arch(stone, P3(Fo, sx, o, y - 0.05), Fo.u, Fo.v, 1.0, 2.75, 'pointed', 0.05);
+      M.arch(reveal, P3(Fo, sx, o, y + 0.03), Fo.u, Fo.v, 0.78, 2.5, 'pointed', 0.075);
+      M.arch(lanG, P3(Fo, sx, o, y + 0.1), Fo.u, Fo.v, 0.56, 2.3, 'pointed', 0.1);
+      M.arch(dkg, P3(Fo, sx, o, y + 0.16), Fo.u, Fo.v, 0.46, 2.12, 'pointed', 0.115);
+      glBars(M, lanG, P3(Fo, sx, o, y + 0.16), Fo.u, Fo.v, 0.46, 1.6, 1, 3, 0.125, 0.035);
+      M.box(stone, Fo, sx - 0.5, sx + 0.5, o, o + 0.16, y - 0.12, y + 0.04);
     }
     { const s = 0.57 * W, P = (y) => P3(Fo, s, 0, y);
       M.arch(stone, P(Yd + 0.6), Fo.u, Fo.v, 3.8, 5.6, 'pointed', 0.03); M.arch(stone, P(Yd + 0.6), Fo.u, Fo.v, 3.2, 4.9, 'pointed', 0.05);
