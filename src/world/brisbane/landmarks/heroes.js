@@ -4311,7 +4311,7 @@ const GLOW_PROFILE = {
   shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.6, 0.95, WARM],
   brisbane_synagogue: ['church', 0.65], bank_nsw: ['office', 0.35, 0.95, WARM],
   craigston: ['office', 0.5, 0.95, WARM], webber_house: ['office', 0.55, 0.95, WARM],
-  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM],
+  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -5352,10 +5352,120 @@ function unitedService(L, byId) {
   return { key: 'united_service_club', name: 'United Service Club Premises (183 Wickham Tce)', ids, M };
 }
 
+// ---- Wickham House (F. R. Hall 1923-24, QHR 601180; 155-157 Wickham Tce at Upper Edward St). [S] Wikipedia + Commons (Kerry Raymond): Georgian-style render-over-brick, five levels: rusticated ground storey under a dark
+// fascia canopy, four sash floors (three-light splayed oriels on floors 1-3 at the ends of both fronts, curved balcony over a centre bay, scroll-shaped parapets over the oriels), a dentil cornice and a 1960s
+// attic of continuous dark windows between thin cream piers. The 6-vertex ring: edge 0 = Upper Edward St (29.7 m, 7 bays), edge 1 = Wickham Tce (11.1 m, 3 bays); the east flank abuts a tower and the
+// rear is plain. Heights [I]: ground 5.0, floors 3.3, cornice at 18.2, attic to 21.0. No lettering.
+function wickhamHouse(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const wall = KEYS.render('#c6bc9c'), rust = KEYS.render('#9a8e6c'), joint = KEYS.render('#74694c'), trim = KEYS.render('#d2c9aa'), frameK = KEYS.matte('#1f2a24'), canopy = KEYS.matte('#26382e'),
+    roofK = KEYS.matte('#8f8c86'), stepK = KEYS.stone('#b8b0a0'), gl = KEYS.glass, dkg = KEYS.dark;
+  for (const b of byId.get(187141249) || []) {
+    ids.add(b.id);
+    const ring = b.ring; if (ring.length !== 6) continue;
+    const E = edgesOf(ring), eE = E.find((e) => e.l > 20 && e.n[0] < -0.8), eT = E.find((e) => e.l > 9 && e.n[1] > 0.9); if (!eE || !eT) continue;
+    const sideF = (e) => { const u = [e.n[1], -e.n[0]]; return foF(u[0] * e.t[0] + u[1] * e.t[1] > 0 ? e.a : e.b, e.n); };
+    const FE = sideF(eE), FT = sideF(eT), Yd = b.y0, YT = Yd + 21, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6;
+    const Y0 = Yd + 5.0, FH = 3.3, CORN = Yd + 18.2;
+    const gAt = (Fo, s) => { const q = Fo.w(s, 0); return G(q[0], q[1]); };
+    // body: rusticated ground storey, render above, flat double-sided roof, cornice, coping
+    M.wallRing(rust, ring, base, Y0); M.wallRing(wall, ring, Y0, YT);
+    M.cap(roofK, ring, YT - 0.05, true); twoSided(M, roofK);
+    band(M, trim, ring, Y0 - 0.1, 0.3, 0.12); band(M, trim, ring, CORN, 0.4, 0.55); band(M, trim, ring, YT - 0.25, 0.3, 0.2);
+    // rustication joints and string courses on both fronts
+    for (const [Fo, len] of [[FE, eE.l], [FT, eT.l]]) {
+      const n = Math.ceil(len / 2.2);
+      for (let i = 0; i < n; i++) {
+        const s0 = len * i / n, s1 = len * (i + 1) / n, g = Math.min(gAt(Fo, s0), gAt(Fo, s1));
+        for (let y = Y0 - 0.65; y > g + 0.25; y -= 0.65) panel(M, joint, Fo, s0, s1, 0.012, y, y + 0.05);
+      }
+      for (let k = 1; k <= 4; k++) M.box(trim, Fo, 0, len, 0, 0.07, Y0 + (k - 1) * FH + 0.55, Y0 + (k - 1) * FH + 0.7);
+      // dentils
+      const nd = Math.floor(len / 0.5);
+      for (let i = 0; i < nd; i++) { const s = (i + 0.5) * len / nd; M.box(trim, Fo, s - 0.1, s + 0.1, 0, 0.33, CORN - 0.3, CORN, { top: false }); }
+    }
+    // sash window: cream architrave, dark-green frame, glass, glazing bars, sill
+    const sash = (Fo, s, d, yb, w, h) => {
+      win(M, Fo, s, d, yb, w, h, 'flat', gl, trim, 0.05);
+      glBars(M, frameK, P3(Fo, s, d, yb), Fo.u, Fo.v, w, h, 1, 1, 0.075, 0.07, h);
+      M.box(trim, Fo, s - w / 2 - 0.2, s + w / 2 + 0.2, d, d + 0.13, yb - 0.18, yb - 0.04);
+    };
+    // canted three-light oriel on floors 1-3: back width wb, front wf, projecting pr
+    const oriel = (Fo, s, wb, wf, pr) => {
+      const pts = [[s - wb / 2, 0], [s - wf / 2, pr], [s + wf / 2, pr], [s + wb / 2, 0]], y0 = Y0 + 0.25, y1 = Y0 + 2 * FH + 3.0 - 0.1 + 0.1;
+      for (let i = 0; i < 3; i++) {
+        const [p, q] = [pts[i], pts[i + 1]], du = q[0] - p[0], dv = q[1] - p[1], l = Math.hypot(du, dv), nu = -dv / l, nv = du / l;
+        const nw = [Fo.u[0] * nu + Fo.v[0] * nv, Fo.u[1] * nu + Fo.v[1] * nv], tw = [Fo.u[0] * du / l + Fo.v[0] * dv / l, Fo.u[1] * du / l + Fo.v[1] * dv / l];
+        M.quad(wall, P3(Fo, p[0], p[1], y0), P3(Fo, q[0], q[1], y0), P3(Fo, q[0], q[1], y1), P3(Fo, p[0], p[1], y1), [nw[0], 0, nw[1]]);
+        for (let k = 0; k < 3; k++) {
+          const yb = Y0 + k * FH + 0.8, w = i === 1 ? 1.15 : 0.5, h = i === 1 ? 1.9 : 1.7, c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], P = P3(Fo, c[0], c[1], yb);
+          M.arch(trim, [P[0] - nw[0] * 0 , yb - 0.1, P[2]], tw, nw, w + 0.3, h + 0.22, 'flat', 0.015);
+          M.arch(gl, P, tw, nw, w, h, 'flat', 0.035);
+          glBars(M, frameK, P, tw, nw, w, h, 1, 1, 0.06, 0.06, h);
+        }
+      }
+      for (const [yy, up] of [[y0, false], [y1, true]]) M.fan(up ? trim : wall, pts.map(([u, v]) => P3(Fo, u, v, yy)), [0, up ? 1 : -1, 0]);
+      M.box(trim, Fo, s - wb / 2 - 0.25, s + wb / 2 + 0.25, 0, pr + 0.4, y1, y1 + 0.3);                 // moulded hood
+      M.box(trim, Fo, s - wb / 2 - 0.15, s + wb / 2 + 0.15, 0, 0.2, y1 + 0.3, y1 + 1.0);                 // shaped parapet block
+      M.tri(trim, P3(Fo, s - 1.0, 0.2, y1 + 1.0), P3(Fo, s + 1.0, 0.2, y1 + 1.0), P3(Fo, s, 0.2, y1 + 1.55), nOf(Fo));
+      M.box(trim, Fo, s - wb / 2 - 0.2, s + wb / 2 + 0.2, 0, pr * 0.6, y0 - 0.3, y0);                    // corbel course
+    };
+    const balcony = (Fo, s, yb) => { M.box(trim, Fo, s - 1.2, s + 1.2, 0, 0.6, yb, yb + 0.16); balus(M, trim, Fo, s - 1.15, s + 1.15, 0.55, yb + 0.16, 0.8, 0.22, 0.07);
+      for (const k of [-0.9, 0.9]) M.box(trim, Fo, s + k - 0.1, s + k + 0.1, 0, 0.35, yb - 0.45, yb); };
+    const cart = (Fo, s, y) => { M.box(trim, Fo, s - 0.35, s + 0.35, 0, 0.06, y, y + 0.55); M.box(trim, Fo, s - 0.6, s + 0.6, 0, 0.14, y - 0.12, y - 0.04); };
+    // attic: continuous dark windows between thin cream piers
+    const attic = (Fo, len) => {
+      const n = Math.max(1, Math.round(len / 3.7)), pitch = len / n, y = CORN + 0.8;
+      for (let i = 0; i < n; i++) {
+        const s = (i + 0.5) * pitch, w = pitch - 0.5, P = P3(Fo, s, 0, y);
+        M.arch(gl, P, Fo.u, Fo.v, w, 1.4, 'flat', 0.03); glBars(M, frameK, P, Fo.u, Fo.v, w, 1.4, Math.max(2, Math.round(w / 0.9)), 1, 0.06, 0.06, 1.4);
+        M.box(trim, Fo, s - w / 2 - 0.1, s + w / 2 + 0.1, 0, 0.1, y - 0.1, y - 0.04);
+      }
+    };
+    // ---- Wickham Tce front (3 bays): oriels at both ends, centre windows, balcony over the middle
+    { const Fo = FT, len = eT.l, mid = len / 2;
+      oriel(Fo, 1.95, 3.2, 1.9, 0.75); oriel(Fo, len - 1.95, 3.2, 1.9, 0.75);
+      for (let k = 0; k < 4; k++) { if (k === 2) continue; sash(Fo, mid, 0, Y0 + k * FH + 0.8, 1.05, 1.9); }
+      sash(Fo, mid, 0, Y0 + 2 * FH + 0.9, 1.05, 1.8); balcony(Fo, mid, Y0 + 2 * FH + 0.45); cart(Fo, mid, Y0 + FH + 0.1 - 0.6);
+      for (const s of [0.95, 1.95, 2.95, len - 2.95, len - 1.95, len - 0.95]) sash(Fo, s, 0, Y0 + 3 * FH + 1.0, 0.7, 1.7);
+      attic(Fo, len);
+      // canopy, piers, shopfronts
+      M.box(canopy, Fo, -0.3, len + 0.3, 0, 1.6, Yd + 3.7, Yd + 4.55); M.box(canopy, Fo, -0.3, len + 0.3, 0.0, 1.6, Yd + 3.6, Yd + 3.7);
+      for (const s of [0.15, 4.5, 6.6, len - 0.45]) M.box(rust, Fo, s, s + 0.45, 0, 0.3, Yd, Yd + 3.6);
+      for (const [a, c] of [[0.8, 4.4], [7.1, len - 0.6]]) { M.arch(gl, P3(Fo, (a + c) / 2, 0.06, Yd + 0.4), Fo.u, Fo.v, c - a, 2.9, 'flat', 0.0); glBars(M, frameK, P3(Fo, (a + c) / 2, 0.06, Yd + 0.4), Fo.u, Fo.v, c - a, 2.9, 3, 1, 0.07, 0.06, 2.9); }
+      M.arch(dkg, P3(Fo, mid, 0.06, Yd + 0.1), Fo.u, Fo.v, 1.9, 3.3, 'flat', 0.0);
+    }
+    // ---- Upper Edward St front (7 bays): oriels at both ends, round-arched entry in the middle bay
+    { const Fo = FE, len = eE.l, n = 7, pitch = len / n, c = (i) => (i + 0.5) * pitch;
+      oriel(Fo, c(0), 3.2, 1.9, 0.75); oriel(Fo, c(6), 3.2, 1.9, 0.75);
+      for (const i of [1, 2, 4, 5]) for (let k = 0; k < 4; k++) sash(Fo, c(i), 0, Y0 + k * FH + 0.8, 1.05, 1.9);
+      for (const sg of [-1, 1]) for (let k = 0; k < 4; k++) { if (k === 2) continue; sash(Fo, c(3) + sg * 0.85, 0, Y0 + k * FH + 0.8, 0.9, 1.9); }
+      for (const sg of [-1, 1]) sash(Fo, c(3) + sg * 0.85, 0, Y0 + 2 * FH + 0.9, 0.9, 1.8);
+      balcony(Fo, c(3), Y0 + 2 * FH + 0.45); cart(Fo, c(3), Y0 + FH + 0.35);
+      for (const i of [0, 6]) for (const sg of [-1, 0, 1]) sash(Fo, c(i) + sg * 0.95, 0, Y0 + 3 * FH + 1.0, 0.7, 1.7);
+      attic(Fo, len);
+      // ground storey: barred windows with keystones, basement slots, canopy return near the corner
+      const gc = gAt(Fo, c(3)), yD = gc + 1.2, dh = Math.min(2.7, Y0 - 0.4 - yD - 0.9);
+      for (let i = 0; i < n; i++) {
+        if (i === 3) continue;
+        const gl0 = gAt(Fo, c(i)), yb = Math.max(Yd + 0.9, gl0 + 1.0);
+        if (yb + 2.2 < Y0 - 0.2) { win(M, Fo, c(i), 0, yb, 1.0, 2.2, 'flat', gl, trim, 0.04); glBars(M, frameK, P3(Fo, c(i), 0, yb), Fo.u, Fo.v, 1.0, 2.2, 3, 2, 0.06, 0.06, 2.2); M.box(trim, Fo, c(i) - 0.2, c(i) + 0.2, 0, 0.1, yb + 2.3, yb + 2.65); }
+        if (gl0 + 1.6 < yb - 0.3) win(M, Fo, c(i), 0, gl0 + 0.5, 0.9, 0.7, 'flat', dkg, trim, 0.04);
+      }
+      for (let i = 0; i < 4; i++) M.box(stepK, Fo, c(3) - 1.3, c(3) + 1.3, 0, 0.35 * (i + 1), Math.min(gc, yD - (i + 1) * 0.3) - 0.5, yD - i * 0.3, { bottom: false });
+      M.arch(trim, P3(Fo, c(3), 0, yD), Fo.u, Fo.v, 2.5, dh + 1.2, 'round', 0.06); M.arch(dkg, P3(Fo, c(3), 0, yD), Fo.u, Fo.v, 1.6, dh + 0.5, 'round', 0.1);
+      for (const sg of [-1, 1]) M.box(trim, Fo, c(3) + sg * 1.45 - 0.15, c(3) + sg * 1.45 + 0.15, 0, 0.3, yD, yD + dh);
+      M.box(trim, Fo, c(3) - 1.5, c(3) + 1.5, 0, 0.5, yD + dh + 0.2, yD + dh + 0.4);
+      M.box(canopy, Fo, len - 11, len + 0.3, 0, 1.6, Yd + 3.7, Yd + 4.55);
+    }
+  }
+  return { key: 'wickham_house', name: 'Wickham House (155-157 Wickham Tce)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
