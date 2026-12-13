@@ -171,17 +171,3 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   return true;
 }
 
-// 7 Times Square: exterior diagonal super-bracing (a zigzag of dark steel bars, one chevron per 8 floors) on the
-// north and south faces of the glass shaft. Called with the same footprint the generic shaft was built with.
-export function buildTimesSquareExtras(id, box, x0, x1, z0, z1, H) {
-  if (id !== 'seven_ts') return;
-  const brace = linear(0x2b3238), w = x1 - x0, M = 31.2, xm = (x0 + x1) / 2;
-  const n = Math.floor((H - 8) / M);
-  for (let k = 0; k < n; k++) {
-    const dir = k % 2 ? -1 : 1, len = Math.hypot(w, M);
-    for (const zc of [z0, z1]) {
-      box({ x: dir > 0 ? x0 : x1, y: k * M, z: zc, sx: 0.7, sy: len, sz: 0.9, style: 3, col: brace, leanX: (dir * w) / M });
-    }
-    for (const zc of [z0, z1]) box({ x: xm, y: k * M, z: zc, sx: w + 0.4, sy: 0.8, sz: 1.0, style: 3, col: brace });
-  }
-}
