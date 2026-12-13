@@ -86,7 +86,7 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     const buff = linear(0xb59f79), copper = linear(0x5d8a78);
     trim(97, 0, 250, 34, 15.2, 54, copper, { taper: 0.78 });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) trim(97 + sx * 16, 0, 250 + sz * 26, 1.2, 2.5, 1.2, limestone);
-    const bx = x1 - 7.4, bz = z0 + 13.5, fb = { col: buff, style: 0, seed: 130, fH: 3.6, bW: 2.3, lit: 0.18 };
+    const bx = x1 - 7.4, bz = z0 + 13.5, fb = { col: buff, style: 0, seed: 130, fH: 3.6, bW: 2.3, lit: 0.30 };
     const bp = (cx, y, cz, sx, sy, sz) => box({ ...fb, x: cx, y, z: cz, sx, sy, sz });
     bp(bx, 0, bz, 14.8, height - 28, 27);
     bp(bx, height - 28, bz, 12.8, 9, 23);
@@ -170,3 +170,4 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   }
   return true;
 }
+
