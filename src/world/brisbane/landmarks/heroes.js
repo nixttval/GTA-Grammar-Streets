@@ -5469,7 +5469,7 @@ function wickhamHouse(L, byId) {
 function theosophical(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const wall = KEYS.render('#a38f62'), cream = KEYS.timber('#aa9d70'), green = KEYS.timber('#21402f'), frameK = KEYS.matte('#18302a'), roofK = KEYS.roofM('#4e1f1a'), boardK = KEYS.render('#85734a'),
-    stoneK = KEYS.stone('#8a8372'), plinthK = KEYS.render('#8c7a52'), gl = KEYS.glass, dkg = KEYS.dark, chim = KEYS.render('#a08556');
+    stoneK = KEYS.stone('#8a8372'), plinthK = KEYS.render('#a38f62'), gl = KEYS.glass, dkg = KEYS.dark, chim = KEYS.render('#a08556');
   for (const b of byId.get(646139850) || []) {
     ids.add(b.id);
     const ring = b.ring; if (ring.length !== 15) continue;
