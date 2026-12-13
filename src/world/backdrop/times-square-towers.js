@@ -11,7 +11,7 @@ const bronze = linear(0x383b40),
   brick = linear(0x967354);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -79,7 +79,21 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     part(cx, height - 25, cz, 19, 16, 27);
     part(cx, height - 25, cz, 24, 16, 22);
     trim(cx, height - 9, cz, 16, 9, 19, green, { taper: 0.08 });
-    trim(cx, height, cz, 0.25, 11, 0.25, silver);
+    trim(cx, height, cz, 0.4, 11, 0.4, silver);
+  } else if (id === 'bush') {
+    // Knickerbocker Hotel (copper mansard on the modelled brick shaft, urns) beside the Bush Tower:
+    // a 15x27 m buff-brick shaft with octagon-ish setbacks, copper pavilion and finial, 132 m.
+    const buff = linear(0xb59f79), copper = linear(0x5d8a78);
+    trim(97, 0, 250, 34, 15.2, 54, copper, { taper: 0.78 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) trim(97 + sx * 16, 0, 250 + sz * 26, 1.2, 2.5, 1.2, limestone);
+    const bx = x1 - 7.4, bz = z0 + 13.5, fb = { col: buff, style: 0, seed: 130, fH: 3.6, bW: 2.3, lit: 0.18 };
+    const bp = (cx, y, cz, sx, sy, sz) => box({ ...fb, x: cx, y, z: cz, sx, sy, sz });
+    bp(bx, 0, bz, 14.8, height - 28, 27);
+    bp(bx, height - 28, bz, 12.8, 9, 23);
+    bp(bx, height - 19, bz, 10.8, 9, 19);
+    bp(bx, height - 10, bz, 8.8, 6, 15);
+    trim(bx, height - 4, bz, 7, 4, 9, copper, { taper: 0.7 });
+    trim(bx, height, bz, 0.3, 6, 0.3, silver);
   } else if (id === 'lot118') {
     // 620 Eighth Avenue: cruciform curtain-wall tower on the avenue side of its lot, rod-screen crown, mast to 319 m.
     const nx = x0 + 24, nz = z;
