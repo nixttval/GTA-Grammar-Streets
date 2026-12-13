@@ -110,7 +110,7 @@ export function buildRiversideExpy(G, L, group) {
   for (let i = 1; i < DKN; i++) dk[i] = Math.max(dk[i], dk[i - 1] - 0.045 * DKS);
   for (let i = DKN - 2; i >= 0; i--) dk[i] = Math.max(dk[i], dk[i + 1] - 0.045 * DKS);
   const deckY = (d) => { if (d <= DK0) return lerpK(prof, d); const u = (d - DK0) / DKS, i = Math.min(DKN - 2, Math.floor(u)), t = Math.min(1, u - i); return dk[i] + (dk[i + 1] - dk[i]) * t; };
-  const lat = (d, o) => Math.max(-2.4, Math.min(2.4, gE(d, o) - gC(d)));   // lateral ground relative to the centreline ground, clamped to +-1.2 m
+  const lat = (d, o) => Math.max(-2.4, Math.min(2.4, gE(d, o) - gC(d)));   // lateral ground relative to the centreline ground, clamped to +-2.4 m (L90: was 1.2, left a collider lip on the NW cliff bank)
   const surf = (d, o) => { const b = deckY(d), w = endW(d, ENDN, E); return w ? b + w * lat(d, o) : b; };   // the centreline follows the profile (ends on the ground); the sides take the lateral ground deviation only, so a cliff-edge bank never drags the deck down
   const frame = (d) => { const e = at(d); return { ...e, d, y: surf(d, 0), nx: -e.uz, nz: e.ux }; };
   const pt = (f, o, dy = 0) => [f.x + f.nx * o, (o ? surf(f.d, o) : f.y) + dy, f.z + f.nz * o];
