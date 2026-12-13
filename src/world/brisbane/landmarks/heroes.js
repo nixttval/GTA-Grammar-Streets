@@ -5251,7 +5251,7 @@ function inchcolm(L, byId) {
 // at ring vertex 5 (west end), u east, v outward. Ring y0 is below the street, so the decks are taken from the terrain at the wall. Heights [I] from photo scale. No signage.
 function unitedService(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#78382a'), wallK = KEYS.brick('#6e3428'), cream = KEYS.render('#d4d0c2'), white = KEYS.render('#f0ece0'), cope = KEYS.render('#d0ccbe'), roofI = KEYS.roofM('#8f969a'), roofR = KEYS.roofM('#7a3430');
+  const brick = KEYS.brick('#78382a'), wallK = KEYS.brick('#6e3428'), cream = KEYS.render('#e0d6c0'), white = KEYS.render('#f0ece0'), cope = KEYS.render('#d8d0c0'), roofI = KEYS.roofM('#8f969a'), roofR = KEYS.roofM('#7a3430');
   const board = KEYS.timber('#b8b378'), trimW = KEYS.timber('#f0ece0'), gutter = KEYS.timber('#1f4a34'), dome = KEYS.iron('#a05a54'), chim = KEYS.brick('#5a3a2c'), hedge = KEYS.matte('#3a5a30'), lawn = KEYS.matte('#4a6a38');
   const canopy = KEYS.matte('#2c5a60'), dkk = KEYS.matte('#26221e'), gl = KEYS.glass, dkg = KEYS.dark;
   for (const b of byId.get(188543073) || []) {
