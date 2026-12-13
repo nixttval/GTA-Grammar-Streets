@@ -5001,7 +5001,7 @@ function craigston(L, byId) {
 // rear) and the SW wing A (-4.3..5.1, set back). Heights [I] (photo has no scale): eave 7.0, ridges 12-13.3, low eave 4.2, porch 4.4. No signage.
 function webberHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const stoneK = KEYS.stone('#b4a088'), stoneL = KEYS.stone('#c8b99f'), brick = KEYS.brick('#b07850'), tileA = KEYS.roofT('#6a5058'), tileB = KEYS.roofT('#a47a6e'), tileC = KEYS.roofT('#8a6256'),
+  const stoneK = KEYS.stone('#b4a088'), stoneL = KEYS.stone('#c8b99f'), brick = KEYS.brick('#864428'), tileA = KEYS.roofT('#6a5058'), tileB = KEYS.roofT('#9a6a58'), tileC = KEYS.roofT('#8a6256'),
     sheet = KEYS.roofM('#8fa2b8'), gl = KEYS.glass, door = KEYS.timber('#4a3424'), dkg = KEYS.dark;
   for (const b of byId.get(186247884) || []) {
     ids.add(b.id);
@@ -5142,7 +5142,7 @@ function floodPass(s) {
 // NOT the map's four-storey box. Front = NW edge (bearing 320 outward), frame Fo at ring vertex 3 (NE end), u runs SW (left to right from the street), v outward. Heights [I]: plinth 0.6, eaves 7.5, ridge 11.3.
 function churchHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#9d4a37'), stone = KEYS.stone('#c9a672'), tileK = KEYS.roofT('#5e2c26'), green = KEYS.timber('#2f6b4a'), conc = KEYS.concrete, iron = KEYS.iron('#2f6b4a'), gl = KEYS.glass, dkg = KEYS.dark;
+  const brick = KEYS.brick('#783826'), stone = KEYS.stone('#c9a672'), tileK = KEYS.roofT('#5e2c26'), green = KEYS.timber('#2f6b4a'), conc = KEYS.concrete, iron = KEYS.iron('#2f6b4a'), gl = KEYS.glass, dkg = KEYS.dark;
   for (const b of byId.get(106225768) || []) {
     ids.add(b.id);
     const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, nF = dirB(320), Fo = foF(ring[3], nF), W = 19.4, D = 12.4, YE = Yd + 7.5, YR = Yd + 11.3;
@@ -5157,7 +5157,17 @@ function churchHouse(L, byId) {
     for (const s0 of [0, W]) for (let k = 0; k < 9; k++) { const w = k % 2 ? 0.5 : 0.8, a = s0 === 0 ? 0 : W - w; M.box(stone, Fo, a, a + w, 0, 0.06, Yd + 0.8 + k * 0.7, Yd + 1.4 + k * 0.7); }
     // ground floor: left doorway, lancets, the great pointed entry
     M.arch(stone, P3(Fo, 2.1, 0, Yd + 0.6), Fo.u, Fo.v, 1.7, 3.0, 'round', 0.05); M.arch(dkg, P3(Fo, 2.1, 0, Yd + 0.6), Fo.u, Fo.v, 1.2, 2.4, 'round', 0.07);
-    for (const f of [0.23, 0.33, 0.45, 0.70, 0.81, 0.92]) win(M, Fo, f * W, 0, Yd + 0.9, 0.7, 1.9, 'pointed', gl, stone, 0.06);
+    // lancets: buff pointed head (hood), shadowed reveal, green frame with a mullion and transoms, dark glass, projecting sill
+    const reveal = KEYS.matte('#2a2622'), lanG = KEYS.timber('#1f4a34');
+    for (const f of [0.23, 0.33, 0.45, 0.70, 0.81, 0.92]) {
+      const sx = f * W, y = Yd + 0.9, o = sx * 0.0093 + 0.02;   // the ring edge is skewed ~0.5 deg off the frame: push every layer out with the wall
+      M.arch(stone, P3(Fo, sx, o, y - 0.05), Fo.u, Fo.v, 1.0, 2.75, 'pointed', 0.05);
+      M.arch(reveal, P3(Fo, sx, o, y + 0.03), Fo.u, Fo.v, 0.78, 2.5, 'pointed', 0.075);
+      M.arch(lanG, P3(Fo, sx, o, y + 0.1), Fo.u, Fo.v, 0.56, 2.3, 'pointed', 0.1);
+      M.arch(dkg, P3(Fo, sx, o, y + 0.16), Fo.u, Fo.v, 0.46, 2.12, 'pointed', 0.115);
+      glBars(M, lanG, P3(Fo, sx, o, y + 0.16), Fo.u, Fo.v, 0.46, 1.6, 1, 3, 0.125, 0.035);
+      M.box(stone, Fo, sx - 0.5, sx + 0.5, o, o + 0.16, y - 0.12, y + 0.04);
+    }
     { const s = 0.57 * W, P = (y) => P3(Fo, s, 0, y);
       M.arch(stone, P(Yd + 0.6), Fo.u, Fo.v, 3.8, 5.6, 'pointed', 0.03); M.arch(stone, P(Yd + 0.6), Fo.u, Fo.v, 3.2, 4.9, 'pointed', 0.05);
       M.arch(green, P(Yd + 0.6), Fo.u, Fo.v, 2.6, 4.4, 'pointed', 0.08); M.arch(dkg, P(Yd + 0.6), Fo.u, Fo.v, 2.2, 4.1, 'pointed', 0.1);
@@ -5183,7 +5193,7 @@ function churchHouse(L, byId) {
 // attic under a low tile gable. Front = the 10.8 m south end (ring edge 3 -> 4, outward bearing ~174), frame Fo at ring vertex 3 (west end), u runs east. Heights [I]: ground 4.2, brick to 14.1, cornice 15.6, parapet 17.0, ridge 18.6. No signage.
 function inchcolm(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#a35a40'), rend = KEYS.render('#dedad0'), white = KEYS.render('#f0ede4'), joint = KEYS.render('#b8b4a6'), tileK = KEYS.roofT('#a8573a'), dark = KEYS.matte('#26262a'), hedge = KEYS.matte('#3a5a30'), canopyK = KEYS.matte('#2f4a3c'), balK = KEYS.matte('#4a2a26'), flatK = KEYS.matte('#85817a'), gl = KEYS.glass, dkg = KEYS.dark;
+  const brick = KEYS.brick('#a35a40'), rend = KEYS.render('#dedad0'), white = KEYS.render('#f0ede4'), joint = KEYS.render('#b8b4a6'), tileK = KEYS.roofT('#a8573a'), dark = KEYS.matte('#26262a'), hedge = KEYS.matte('#3a5a30'), canopyK = KEYS.matte('#18181c'), balK = KEYS.matte('#4a2a26'), flatK = KEYS.matte('#85817a'), gl = KEYS.glass, dkg = KEYS.dark;
   for (const b of byId.get(186079887) || []) {
     ids.add(b.id);
     const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, a = ring[3], bb = ring[4], WF = Math.hypot(bb[0] - a[0], bb[1] - a[1]), tF = [(bb[0] - a[0]) / WF, (bb[1] - a[1]) / WF];
@@ -5209,7 +5219,7 @@ function inchcolm(L, byId) {
     gableEnds(M, dark, white, M.gable(tileK, Fr, -d0, -d1, -a1, -a0, Yd + 17.6, Yd + 18.7, 0.35), Fr, true); twoSided(M, tileK);
     // front: ashlar joints, quoin strips, strings
     for (let y = 0.5; y < 4.1; y += 0.5) M.box(joint, Fo, 0, WF, 0, 0.025, Yd + y, Yd + y + 0.03, { top: false });
-    for (const s of [0.25, WF - 0.25]) M.box(white, Fo, s - 0.25, s + 0.25, 0, 0.08, Yd + 4.2, Yd + 14.1);
+    for (let k = 0; Yd + 4.35 + k * 0.62 + 0.55 <= Yd + 14.1; k++) { const w = k % 2 ? 0.28 : 0.42, y = Yd + 4.35 + k * 0.62; M.box(white, Fo, 0, w, 0, 0.045, y, y + 0.55); M.box(white, Fo, WF - w, WF, 0, 0.045, y, y + 0.55); }   // [L79] alternating quoin blocks, not a solid strip
     M.box(white, Fo, 0, WF, 0, 0.07, Yd + 11.1, Yd + 11.4);
     // ground: two arched windows, the portico, canopy and balcony
     for (const s of [cS - 2.9, cS + 2.9]) { win(M, Fo, s, 0, Yd + 0.5, 1.4, 2.6, 'round', gl, white, 0.06); glBars(M, white, P3(Fo, s, 0, Yd + 0.5), Fo.u, Fo.v, 1.4, 2.6, 3, 2, 0.085, 0.04, 1.9); }
@@ -5234,10 +5244,118 @@ function inchcolm(L, byId) {
   return { key: 'inchcolm', name: 'Inchcolm (73 Wickham Tce)', ids, M };
 }
 
+// ---- United Service Club Premises (183 Wickham Tce, QHR; Montpelier c1910 + the Green House c1907). [S] Wikipedia + Commons usc_montelier / usc_green (2015): to the west a three-storey red brick block (Montpelier)
+// over an open brick-pier ground verandah with cream stucco spandrels, brick piers rising to stubs, a tall round-arched white panel and pointed brick gable on the centre bay, a low iron roof behind a parapet and tall
+// chimneys; to the east the two-storey timber Green House: gabled projecting bay with fretwork bargeboards, faceted bay windows with red skillion hoods, two-level verandahs and a corner turret with a copper-pink dome.
+// Both stand behind a brick retaining wall with white coping, piers, hedges and a dark iron fence, with an entry stair. The map's 17.2 m white box is wrong. Front = ring edge 5 -> 6 (outward bearing ~164), frame Fo
+// at ring vertex 5 (west end), u east, v outward. Ring y0 is below the street, so the decks are taken from the terrain at the wall. Heights [I] from photo scale. No signage.
+function unitedService(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#78382a'), wallK = KEYS.brick('#6e3428'), cream = KEYS.render('#e0d6c0'), white = KEYS.render('#f0ece0'), cope = KEYS.render('#d8d0c0'), roofI = KEYS.roofM('#8f969a'), roofR = KEYS.roofM('#7a3430');
+  const board = KEYS.timber('#b8b378'), trimW = KEYS.timber('#f0ece0'), gutter = KEYS.timber('#1f4a34'), dome = KEYS.iron('#a05a54'), chim = KEYS.brick('#5a3a2c'), hedge = KEYS.matte('#3a5a30'), lawn = KEYS.matte('#4a6a38');
+  const canopy = KEYS.matte('#2c5a60'), dkk = KEYS.matte('#26221e'), gl = KEYS.glass, dkg = KEYS.dark;
+  for (const b of byId.get(188543073) || []) {
+    ids.add(b.id);
+    const ring = b.ring; if (ring.length !== 17) continue;
+    const a = ring[5], c6 = ring[6], WF = Math.hypot(c6[0] - a[0], c6[1] - a[1]), tF = [(c6[0] - a[0]) / WF, (c6[1] - a[1]) / WF];
+    const Fo = foF(a, [-tF[1], tF[0]]), W = WF;
+    const base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6;
+    const Gw = (() => { const q = Fo.w(W / 2, 3.7); return G(q[0], q[1]); })();
+    const T = Gw + 1.7, Yd = T + 0.35, Yg = Yd - 1.0;
+    // skirt and the Green House level
+    M.wallRing(wallK, ring, base, Yg); M.cap(wallK, ring, Yg - 0.02, true);
+    // retaining wall, terrace, hedge, fence, stair
+    M.box(wallK, Fo, -3, W, -2.0, 3.35, base, T - 0.3); M.box(lawn, Fo, -3, W, -2.0, 3.35, T - 0.3, T - 0.02);
+    M.box(wallK, Fo, W, 38, -2.0, 3.35, base, Yg - 0.1); M.box(lawn, Fo, W, 38, -2.0, 3.35, Yg - 0.1, Yg + 0.2);
+    const piersU = [-3.0, 1.4, 5.8, 8.3, 11.3, 15.7, 20.1, 24.5, 28.9, 33.3, 37.7];
+    for (let i = 0; i < piersU.length - 1; i++) {
+      const u0 = piersU[i], u1 = piersU[i + 1]; if (u0 === 8.3) continue;
+      const q0 = Fo.w(u0, 3.8), q1 = Fo.w(u1, 3.8), bs = Math.min(G(q0[0], q0[1]), G(q1[0], q1[1])) - 0.6;
+      M.box(wallK, Fo, u0, u1, 3.55, 4.05, bs, T - 0.2); M.box(cope, Fo, u0, u1, 3.4, 4.2, T - 0.2, T);
+      if (u0 < 26 && u1 <= 26.1) M.box(hedge, Fo, u0 + 0.3, u1 - 0.3, 2.6, 3.35, T, T + 1.1);
+    }
+    for (const u of piersU) { const q = Fo.w(u, 3.8), bs = G(q[0], q[1]) - 0.6; M.box(wallK, Fo, u - 0.3, u + 0.3, 3.35, 4.25, bs, T + 0.3); M.box(cope, Fo, u - 0.38, u + 0.38, 3.27, 4.33, T + 0.3, T + 0.42); }
+    balus(M, gutter, Fo, 26.6, 37.4, 3.8, T, 1.0, 0.55, 0.04);
+    { const q = Fo.w(9.8, 6.0), gs = G(q[0], q[1]); for (let k = 1; k <= 8; k++) M.box(cope, Fo, 8.5, 11.1, 3.6, 3.6 + 0.3 * k, gs - 0.6, T - (k - 1) * (T - gs) / 8); }
+    // ---- Montpelier ----
+    const D = 25.8, YT = Yd + 11.9, YB = Yd + 2.3;
+    M.box(brick, Fo, -0.3, W, -D, 0, Yg - 0.2, Yd - 0.02);
+    M.box(brick, Fo, -0.3, W, -D, 0, YB, YT);
+    M.box(brick, Fo, 12.7, 18.7, -52, -D, Yg - 0.2, Yd + 9.0);
+    M.box(dkk, Fo, 0.7, 18.8, -2.5, -2.2, Yd, YB); M.box(cream, Fo, -0.3, W, -D, -0.0, Yd + 11.85, Yd + 12.0, { top: true });
+    // ground storey: brick piers; stucco beam and spandrels
+    for (const u of [0.4, 3.6, 6.8, 7.95, 12.2, 15.4, 19.0]) M.box(brick, Fo, u - 0.33, u + 0.33, -0.3, 0.35, Yd, YB);
+    M.box(cream, Fo, -0.3, W, -0.1, 0.08, Yd + 2.3, Yd + 2.75); M.box(cream, Fo, 0.4, 7.95, -0.3, 0.12, Yd + 2.3, Yd + 2.5);
+    for (const [u0, u1] of [[0.73, 7.6], [12.55, 18.7]]) {
+      M.box(cream, Fo, u0, u1, 0, 0.06, Yd + 2.75, Yd + 4.5); M.box(cream, Fo, u0, u1, 0, 0.06, Yd + 6.9, Yd + 8.3);
+      M.box(cream, Fo, u0, u1, 0, 0.1, Yd + 10.6, Yd + 10.8);
+    }
+    M.box(cream, Fo, 8.3, 11.85, 0, 0.06, Yd + 2.75, Yd + 4.5); M.box(cream, Fo, 8.3, 11.85, 0, 0.06, Yd + 6.9, Yd + 8.3);
+    for (const u of [7.95, 12.2, 0.4, 19.0]) M.box(brick, Fo, u - 0.33, u + 0.33, -0.05, 0.3, YB, YT + (u > 7 && u < 13 ? 0.9 : 0.5));
+    for (const u of [4.35, 15.6]) M.box(brick, Fo, u - 0.17, u + 0.17, -0.05, 0.12, Yd + 4.5, YT);
+    // windows: sashes with white frames
+    for (const [y, h] of [[4.5, 2.4], [8.3, 2.3]]) for (const u of [1.9, 4.2, 6.5, 13.5, 15.6, 17.7]) {
+      win(M, Fo, u, 0.0, Yd + y, 1.5, h, 'flat', gl, white, 0.07); glBars(M, white, P3(Fo, u, 0.0, Yd + y), Fo.u, Fo.v, 1.5, h, 3, 2, 0.1, 0.04);
+    }
+    win(M, Fo, 10.08, 0, Yd + 4.5, 3.0, 2.4, 'flat', gl, white, 0.07); glBars(M, white, P3(Fo, 10.08, 0, Yd + 4.5), Fo.u, Fo.v, 3.0, 2.4, 5, 2, 0.1, 0.04);
+    // centre bay: white round-arched panel, window group, pointed brick gable with coping
+    M.arch(white, P3(Fo, 10.08, 0, Yd + 7.6), Fo.u, Fo.v, 3.7, 5.0, 'round', 0.07); win(M, Fo, 10.08, 0.0, Yd + 8.3, 3.0, 2.4, 'flat', gl, null, 0.12); glBars(M, white, P3(Fo, 10.08, 0, Yd + 8.3), Fo.u, Fo.v, 3.0, 2.4, 5, 2, 0.15, 0.04);
+    gableEnds(M, brick, cope, [[P3(Fo, 7.62, 0, YT), P3(Fo, 12.53, 0, YT), P3(Fo, 10.08, 0, Yd + 14.3)]], Fo, false);
+    // low iron roof behind the parapet, rear wing roof, chimneys
+    M.gable(roofI, Fo, -0.3, W, -D, 0, YT, Yd + 13.1, 0.1); twoSided(M, roofI);
+    { const Fr = frame(Fo.c, Fo.v); gableEnds(M, brick, cope, M.gable(roofI, Fr, -52, -D, -18.7, -12.7, Yd + 9.0, Yd + 11.0, 0.3), Fr, true); twoSided(M, roofI); }
+    for (const [u, v] of [[0.9, -5], [18.4, -5], [15.5, -24]]) { M.box(brick, Fo, u - 0.45, u + 0.45, v - 0.45, v + 0.45, YT, Yd + 15.2); M.box(cope, Fo, u - 0.55, u + 0.55, v - 0.55, v + 0.55, Yd + 15.2, Yd + 15.4); for (const o of [-0.2, 0.2]) { const q = Fo.w(u + o, v); M.cylinder(white, q[0], q[1], 0.12, 0.1, Yd + 15.4, Yd + 16.2, 8, true); } }
+    // canopy over the entry
+    M.box(canopy, Fo, 8.3, 11.85, 0.1, 1.7, Yd + 2.3, Yd + 2.5, { bottom: true });
+    // east face and rear windows (above the Green House eave)
+    { const Fe = foF(Fo.w(W, 0), Fo.u); for (const y of [4.5, 8.3]) winRows(M, Fe, [4, 7.2, 10.4, 13.6, 16.8, 20], [Yd + y], 1.3, 2.2, white, gl, 'flat', 0.02); }
+    { const Fb = foF(Fo.w(15.7, -52), [-Fo.v[0], -Fo.v[1]]); winRows(M, Fb, [-1.6, 1.6], [Yd + 2.0, Yd + 5.2], 1.3, 2.2, white, gl, 'flat', 0.02); }
+    // ---- Green House ----
+    const E = Yg + 7.0, wv = -3.4;
+    M.box(board, Fo, 19.45, 26.4, -26, wv, Yg - 0.02, E); M.box(board, Fo, 26.4, 36.0, -26, -6.4, Yg - 0.02, E);
+    const Fr = frame(Fo.c, Fo.v);
+    gableEnds(M, board, trimW, M.gable(roofR, Fr, -26, wv, -26.4, -19.45, E, Yg + 10.0, 0.7), Fr, true); twoSided(M, roofR);
+    gableEnds(M, board, trimW, M.gable(roofR, Fr, -26, -6.4, -36.0, -26.4, E, Yg + 9.2, 0.5), Fr, true); twoSided(M, roofR);
+    M.box(gutter, Fo, 19.0, 26.9, wv + 0.4, wv + 0.5, E - 0.35, E - 0.05, { top: false });
+    // west bay: lattice gable, louvre, bargeboard
+    { const cu = 22.9, P = (u, y) => P3(Fo, u, wv + 0.75, y);
+      M.tri(trimW, P(cu - 2.7, E + 0.4), P(cu + 2.7, E + 0.4), P(cu, Yg + 9.7), nOf(Fo));
+      M.tri(board, P(cu - 2.0, E + 0.55), P(cu + 2.0, E + 0.55), P(cu, Yg + 9.0), nOf(Fo));
+      M.arch(dkg, P3(Fo, cu, wv + 0.78, E + 0.6), Fo.u, Fo.v, 1.5, 1.8, 'round', 0.01);
+      for (let k = 0; k < 6; k++) { const y = E + 0.9 + k * 0.28, w = 0.65 - k * 0.04; M.box(trimW, Fo, cu - w, cu + w, wv + 0.76, wv + 0.82, y, y + 0.06, { top: false }); } }
+    // ground bay window (three lights, red skillion) and the first-floor bay with a hood
+    M.box(board, Fo, 21.5, 24.3, wv, wv + 0.7, Yg + 0.5, Yg + 3.3); M.box(board, Fo, 21.5, 24.3, wv, wv + 0.7, Yg + 0.5, Yg + 0.9);
+    M.quad(roofR, P3(Fo, 21.2, wv + 1.0, Yg + 3.3), P3(Fo, 24.6, wv + 1.0, Yg + 3.3), P3(Fo, 24.6, wv, Yg + 4.0), P3(Fo, 21.2, wv, Yg + 4.0), [0, 1, 0]); twoSided(M, roofR);
+    M.box(gutter, Fo, 21.2, 24.6, wv + 0.95, wv + 1.05, Yg + 3.15, Yg + 3.35, { top: false });
+    for (const u of [22.0, 22.9, 23.8]) { win(M, Fo, u, wv + 0.7, Yg + 1.1, 0.7, 1.9, 'flat', gl, trimW, 0.04); glBars(M, trimW, P3(Fo, u, wv + 0.7, Yg + 1.1), Fo.u, Fo.v, 0.7, 1.9, 3, 3, 0.07, 0.03); }
+    M.box(board, Fo, 21.5, 24.3, wv, wv + 0.5, Yg + 4.4, Yg + 6.6);
+    for (const u of [22.3, 23.5]) { win(M, Fo, u, wv + 0.5, Yg + 4.7, 0.7, 1.6, 'flat', gl, trimW, 0.04); glBars(M, trimW, P3(Fo, u, wv + 0.5, Yg + 4.7), Fo.u, Fo.v, 0.7, 1.6, 2, 3, 0.07, 0.03); }
+    M.box(gutter, Fo, 21.3, 24.5, wv, wv + 0.7, Yg + 6.6, Yg + 6.8);
+    for (const u of [20.4, 25.4]) { win(M, Fo, u, wv, Yg + 1.2, 0.8, 1.8, 'flat', gl, trimW, 0.05); win(M, Fo, u, wv, Yg + 4.7, 0.8, 1.7, 'flat', gl, trimW, 0.05); }
+    // verandahs: lower and upper decks, posts, balustrades, roof with a lattice gable, turret
+    const vF = -4.0, vB = -6.4;
+    M.box(trimW, Fo, 26.4, 34.4, vF - 0.2, vB, Yg, Yg + 0.15); M.box(trimW, Fo, 26.4, 34.4, vF - 0.2, vB, Yg + 4.2, Yg + 4.45);
+    for (const u of [27.0, 29.6, 32.2, 34.2]) for (const [y0, y1] of [[Yg + 0.15, Yg + 4.2], [Yg + 4.45, Yg + 6.9]]) column(M, trimW, trimW, Fo, u, vF, y0, y1, 0.09, 0.25);
+    M.box(trimW, Fo, 26.4, 34.4, vF - 0.15, vF + 0.05, Yg + 3.9, Yg + 4.2); M.box(trimW, Fo, 26.4, 34.4, vF - 0.15, vF + 0.05, Yg + 6.55, Yg + 6.9);
+    balus(M, trimW, Fo, 26.7, 34.2, vF, Yg + 4.45, 1.0, 0.42, 0.05); balus(M, trimW, Fo, 26.7, 34.2, vF, Yg + 0.15, 0.9, 0.42, 0.05);
+    M.box(roofR, Fo, 26.2, 34.8, vB - 0.1, vF - 0.35, Yg + 6.9, Yg + 7.05); twoSided(M, roofR); M.box(gutter, Fo, 26.2, 34.8, vF - 0.4, vF - 0.3, Yg + 6.8, Yg + 7.1);
+    { const cu = 28.5; gableEnds(M, trimW, trimW, M.gable(roofR, Fr, vB, vF - 0.3, -cu - 1.7, -cu + 1.7, Yg + 6.95, Yg + 8.3, 0.25), Fr, true); twoSided(M, roofR);
+      M.tri(trimW, P3(Fo, cu - 1.5, vF - 0.2, Yg + 7.1), P3(Fo, cu + 1.5, vF - 0.2, Yg + 7.1), P3(Fo, cu, vF - 0.2, Yg + 8.1), nOf(Fo)); }
+    for (const u of [28.0, 31.0]) { win(M, Fo, u, vB, Yg + 4.7, 0.9, 1.9, 'flat', gl, trimW, 0.04); win(M, Fo, u, vB, Yg + 0.5, 0.9, 2.2, 'flat', gl, trimW, 0.04); }
+    { const q = Fo.w(34.5, -9.0), r = 2.1;
+      M.cylinder(board, q[0], q[1], r, r, Yg, Yg + 7.1, 8, false, Math.PI / 8); M.cylinder(gutter, q[0], q[1], r + 0.35, r + 0.35, Yg + 7.0, Yg + 7.3, 8, true, Math.PI / 8);
+      M.cylinder(cream, q[0], q[1], r - 0.2, r - 0.2, Yg + 7.3, Yg + 8.8, 8, false, Math.PI / 8); M.dome(dome, q[0], q[1], r + 0.1, Yg + 8.8, 1.9, 12, 4);
+      M.cylinder(trimW, q[0], q[1], 0.07, 0.04, Yg + 10.6, Yg + 11.4, 6, true); }
+    { const q = Fo.w(30.5, -19); M.box(chim, frame(q, Fo.u), -0.5, 0.5, -0.5, 0.5, E, Yg + 11.2); }
+    return { key: 'united_service_club', name: 'United Service Club Premises (183 Wickham Tce)', ids, M };
+  }
+  return { key: 'united_service_club', name: 'United Service Club Premises (183 Wickham Tce)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
