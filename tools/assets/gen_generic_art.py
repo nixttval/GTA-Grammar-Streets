@@ -18,10 +18,10 @@ def title():
     # a plain two-line wordmark: warm white "TIMES" over amber "SQUARE", with a rule and a skyline strip
     centered('TIMES', 250, 300, (245, 240, 228, 255), spacing=14)
     centered('SQUARE', 520, 230, (255, 178, 26, 255), spacing=10)
-    d.rectangle((300, 884, 1236, 896), fill=(255, 178, 26, 255))
+    d.rectangle((300, 916, 1236, 928), fill=(255, 178, 26, 255))
     rnd = random.Random(7); x = 300
     while x < 1236:
-        w = rnd.randint(30, 70); h = rnd.randint(30, 110); d.rectangle((x, 880 - h, min(x + w, 1236), 880), fill=(245, 240, 228, 235)); x += w + 6
+        w = rnd.randint(30, 70); h = rnd.randint(30, 110); d.rectangle((x, 912 - h, min(x + w, 1236), 912), fill=(245, 240, 228, 235)); x += w + 6
     im.save(os.path.join(R, 'public/assets/ui/times-square-title.webp'), quality=92, method=6)
 
 def tower_bay():  # tiles on all edges (256 px then reduced): glass bays between pale mullions
