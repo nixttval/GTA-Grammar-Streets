@@ -234,6 +234,9 @@ addLot({ id: 'three_ts_s', block: 'B6', minX: -65, maxX: -25, minZ: 180, maxZ: 1
   if (nyt) { nyt.floors = 4; nyt.height = 4.6 + 3 * 3.5 + 1.1; nyt.tower = T(228, 'glass', 0); }
   // 1 Bryant Park-adjacent Candler-style tower on 42nd, south side
   const cd = lots.find((o) => o.id === 'lot88'); if (cd) { cd.tower = T(107, 'masonry', 3); cd.style = 'limestone_block'; }
+  // Knickerbocker Hotel (1466 Broadway, 59 m, red brick shaft + copper mansard) beside the slim Bush Tower (130 W 42nd, 132 m)
+  const kb = lots.find((o) => o.id === 'bush');
+  if (kb) { kb.floors = 12; kb.height = 4.6 + 11 * 3.5 + 1.1; kb.style = 'prewar_brick'; kb.tower = T(132, 'masonry', 0); }
 }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
