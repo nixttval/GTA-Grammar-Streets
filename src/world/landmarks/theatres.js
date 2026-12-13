@@ -24,7 +24,7 @@ export function addTheatres(G, h) {
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
   std('lime', 0xb4b2a8); std('rust', 0x9c9a90); std('groove', 0x6a685f); std('bronze', 0x4a3f30, 0.5, { metalness: 0.4 });
   std('brick', 0x84574a); std('terra', 0xc9a27a); std('tile', 0x8a3a2e, 0.8); std('win', 0x1c242a, 0.25, { metalness: 0.3 });
-  std('vbrick', 0x9a5642); std('brown', 0x7a5a48); std('dark', 0x16120f, 0.9); std('iron', 0x232325, 0.6, { metalness: 0.5 });
+  std('vbrick', 0x86493a); std('brown', 0x7a5a48); std('dark', 0x16120f, 0.9); std('iron', 0x232325, 0.6, { metalness: 0.5 });
   std('cream', 0xd9ceb0); std('mansard', 0x5a5a58, 0.7); std('mull', 0x3c444a, 0.5, { metalness: 0.5 }); std('slab', 0x8d9296);
   lit('archglass', 0xffb860, 0.55, 0x30220f); lit('winlit', 0xffd9a0, 0.9, 0x3a3020); lit('lobby', 0xffc880, 1.1, 0x40301a); lit('glassb', 0x7aa0b8, 0.3, 0x3c4e5a);
   const q = rng.fork('theatres');
