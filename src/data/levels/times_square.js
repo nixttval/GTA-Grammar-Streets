@@ -223,12 +223,18 @@ for (const t of [
   { id: 'new_amsterdam', custom: 'new_amsterdam', block: 'B7', minX: -93, maxX: -70, minZ: 220, maxZ: 281, fronts: ['N', 'S'], floors: 10, h: 46, style: 'limestone_block' },
   { id: 'eltinge_front', custom: 'eltinge', block: 'B7', minX: -190, maxX: -166, minZ: 220, maxZ: 251, fronts: ['N'], floors: 8, h: 34, style: 'limestone_block' },
   { id: 'new_victory', custom: 'new_victory', block: 'B6', minX: -168.7, maxX: -147, minZ: 159, maxZ: 190, fronts: ['S'], floors: 5, h: 21, style: 'brick_commercial' },
+  // Round 7: Todd Haimes-style glass curtain wall (10 storeys) and Times Square Theater-style limestone front, west of the New Victory.
+  // The real TST is ~32 m wide; its lot width is compressed to 22 m to fit the 45 m free span of lot77 (the Lyric arch is skipped).
+  { id: 'todd_haimes', custom: 'todd_haimes', block: 'B6', minX: -213.7, maxX: -190.7, minZ: 159, maxZ: 190, fronts: ['S'], floors: 10, h: 53, style: 'glass_curtain' },
+  { id: 'times_sq_theatre', custom: 'tst_theatre', block: 'B6', minX: -190.7, maxX: -168.7, minZ: 159, maxZ: 190, fronts: ['S'], floors: 3, h: 15, style: 'limestone_block' },
 ]) {
   const { h, ...o } = t; addLot({ ...o, groundFloor: 'custom', sign: null });
   lots[lots.length - 1].height = h;
 }
 // Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.
 { const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
+// Round 7: lot77 (x -213.7..-168.7 north of 42nd) is replaced by the two theatre fronts above.
+{ const i = lots.findIndex((l) => l.id === 'lot77'); if (i >= 0) lots.splice(i, 1); }
 // Round 3: the theatre rows between 7th and 8th Aves keep their real 5-6 storey fronts (Shubert/Booth, Broadhurst/Majestic).
 {
   const low = (id, floors, extra) => {
