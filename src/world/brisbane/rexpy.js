@@ -189,6 +189,18 @@ export function buildRiversideExpy(G, L, group) {
     return P.filter(([a, b]) => b - a > 0.05);
   };
 
+  // L94: visual parapet pieces. In the NW end zone (d < 60) the lateral blend puts the deck edge at/above the terrain beside it (the street bank) while the +side stays over the cliff;
+  // split into 3 m pieces so the parapet follows the blended edge and drop pieces whose terrain is within 0.5 m of the edge (nothing to guard, a wall standing on the street).
+  const PAR_END = 60, parBuried = (d, sd) => { const o = sd * (HS - 0.25); return gE(d, o) > surf(d, o) - 0.5; };
+  const parapetPieces = (d0, d1, sd) => {
+    const out = [];
+    for (const [a, b] of cutPieces(d0, d1, sd)) {
+      if (a >= PAR_END) { out.push([a, b]); continue; }
+      for (let t = a; t < b - 1e-6; t += 3) { const u = Math.min(b, t + 3); if (!(parBuried(t, sd) && parBuried(u, sd))) out.push([t, u]); }
+    }
+    return out;
+  };
+
   // ---- deck: slab + box girder + asphalt + median + parapets ----
   for (const [d0, d1] of segs) {
     const a = frame(d0), b = frame(d1);
@@ -203,7 +215,7 @@ export function buildRiversideExpy(G, L, group) {
       member(S, CONC, pt(a, 0, -0.25), pt(b, 0, -0.25), 2 * HS, 0.5);
       member(S, ASPH, pt(a, 0, -0.01), pt(b, 0, -0.01), 2 * HC, 0.04);
     }
-    for (const sd of [1, -1]) for (const [pa0, pb0] of cutPieces(d0, d1, sd)) {   // (L70: the slab-edge parapet opens where a ramp leaves the deck)
+    for (const sd of [1, -1]) for (const [pa0, pb0] of parapetPieces(d0, d1, sd)) {   // (L70: the slab-edge parapet opens where a ramp leaves the deck)
       const a = pa0 === d0 ? frame(d0) : frame(pa0), b = pb0 === d1 ? frame(d1) : frame(pb0);
       member(S, CONC2, pt(a, sd * (HS - 0.25), 0.3), pt(b, sd * (HS - 0.25), 0.3), 0.5, 0.9);   // parapet base
       member(S, RAILW, pt(a, sd * (HS - 0.25), 0.9), pt(b, sd * (HS - 0.25), 0.9), 0.14, 0.12);  // white top rail
