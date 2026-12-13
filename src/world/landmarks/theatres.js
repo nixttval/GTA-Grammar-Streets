@@ -1,0 +1,211 @@
+// 42nd Street theatre fronts between 7th and 8th Aves (custom lots 'new_amsterdam', 'new_victory', 'eltinge').
+// Generic, invented signage only ("THEATRE", "NOW PLAYING", "BOX OFFICE"). Built from the facts in the public
+// record of those buildings (Wikipedia): a tall Art Nouveau limestone front with a segmental arch, marquee and
+// dormered red roof (south side); a low brick-and-brownstone front with a double stoop (north side); a cream
+// terracotta arch front under a glass multiplex block (south side). Positions along the street are estimates.
+// Facade-local coordinates: u runs left to right as seen from the street, y up, d out of the wall.
+import * as THREE from 'three';
+
+const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif', HEAVY = '"Arial Black", Impact, sans-serif', SERIF = 'Didot, "Bodoni 72", Georgia, serif';
+
+export function addTheatres(G, h) {
+  const { level, put, box, fitText, light, custom, rng, group } = h;
+  // their own small sign atlas (the shared one in index.js is full) and lit-sign mesh
+  const AT = 1024, cv = document.createElement('canvas'); cv.width = cv.height = AT; const cx2 = cv.getContext('2d'); cx2.fillStyle = '#000'; cx2.fillRect(0, 0, AT, AT);
+  let ax = 2, ay = 2, arow = 0; const sPos = [], sUv = [], sCol = [], sIdx = [];
+  const region = (w, hh, draw) => { if (ax + w + 2 > AT) { ax = 2; ay += arow + 2; arow = 0; } const R = { x: ax, y: ay, w, h: hh }; ax += w + 2; arow = Math.max(arow, hh); cx2.save(); cx2.beginPath(); cx2.rect(R.x, R.y, w, hh); cx2.clip(); cx2.translate(R.x, R.y); draw(cx2, w, hh); cx2.restore(); return R; };
+  const sign = (R, p0, p1, p2, p3, gain = 1) => {
+    const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
+    sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  };
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge');
+  if (!lots.length) return;
+  const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
+  const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
+  std('lime', 0xb4b2a8); std('rust', 0x9c9a90); std('groove', 0x6a685f); std('bronze', 0x4a3f30, 0.5, { metalness: 0.4 });
+  std('brick', 0x84574a); std('terra', 0xc9a27a); std('tile', 0x8a3a2e, 0.8); std('win', 0x1c242a, 0.25, { metalness: 0.3 });
+  std('vbrick', 0x86493a); std('brown', 0x7a5a48); std('dark', 0x16120f, 0.9); std('iron', 0x232325, 0.6, { metalness: 0.5 });
+  std('cream', 0xd9ceb0); std('mansard', 0x5a5a58, 0.7); std('mull', 0x3c444a, 0.5, { metalness: 0.5 }); std('slab', 0x8d9296);
+  lit('archglass', 0xffb860, 0.55, 0x30220f); lit('winlit', 0xffd9a0, 0.9, 0x3a3020); lit('lobby', 0xffc880, 1.1, 0x40301a); lit('glassb', 0x7aa0b8, 0.3, 0x3c4e5a);
+  const q = rng.fork('theatres');
+
+  // one facade: u,y,d (see above) -> world, for a wall on z = zf facing dir (-1: toward -z, a south-side lot; +1: a north-side lot)
+  const mk = (zf, dir, xl, xr) => {
+    const ox = dir < 0 ? xr : xl, rx = dir < 0 ? -1 : 1;
+    return {
+      P: (u, y, d) => [ox + u * rx, y, zf + dir * d],
+      b: (key, u0, u1, y0, y1, d0, d1) => box(key, ox + u0 * rx, ox + u1 * rx, y0, y1, zf + dir * d0, zf + dir * d1),
+    };
+  };
+  // a flat quad with an outward-facing winding (for roofs); pts in world space, hint = a point inside the volume
+  const quad = (key, pts, inside) => {
+    const [a, b2, c, d] = pts, n = new THREE.Vector3().subVectors(new THREE.Vector3(...b2), new THREE.Vector3(...a)).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...c), new THREE.Vector3(...a))).normalize();
+    const cen = new THREE.Vector3(...a).add(new THREE.Vector3(...c)).multiplyScalar(0.5);
+    const ok = n.dot(cen.sub(new THREE.Vector3(...inside))) > 0, P = ok ? [a, b2, c, d] : [d, c, b2, a];
+    const nn = ok ? n : n.clone().negate(), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([...Array(4)].flatMap(() => [nn.x, nn.y, nn.z]), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(8).fill(0), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); put(key, g);
+  };
+  const tri = (key, a, b2, c, inside) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b2), C = new THREE.Vector3(...c);
+    let n = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).normalize(), P = [a, b2, c];
+    if (n.dot(A.clone().add(B).add(C).multiplyScalar(1 / 3).sub(new THREE.Vector3(...inside))) < 0) { n = n.negate(); P = [a, c, b2]; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([n.x, n.y, n.z, n.x, n.y, n.z, n.x, n.y, n.z], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(6).fill(0), 2)); g.setIndex([0, 1, 2]); put(key, g);
+  };
+  // text panel -> a lit sign on the facade at depth d
+  const panel = (F, text, u0, u1, y0, y1, d, bg = '#fff6dc', fg = '#16100a', face = HEAVY, gain = 2.4) => {
+    const R = region(Math.max(64, Math.round((u1 - u0) * 60)), Math.max(24, Math.round((y1 - y0) * 60)), (c, w, hh) => { c.fillStyle = bg; c.fillRect(0, 0, w, hh); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; fitText(c, text, '900', face, w * 0.9, hh * 0.7); c.fillText(text, w / 2, hh * 0.54); });
+    sign(R, F.P(u0, y0, d), F.P(u1, y0, d), F.P(u1, y1, d), F.P(u0, y1, d), gain);
+  };
+  // a window: glass slab (lit sometimes) with an arched top made of narrowing slices
+  const win = (F, uc, w, y0, y1, d, arched, frameKey, lm) => {
+    const key = q() < lm ? '@th_winlit' : '@th_win';
+    F.b(key, uc - w / 2, uc + w / 2, y0, y1, d, d + 0.06);
+    if (arched) for (let k = 0; k < 3; k++) { const hw = w / 2 * Math.cos((k + 0.5) / 3 * Math.PI / 2 * 0.9); F.b(key, uc - hw, uc + hw, y1 + k * 0.28, y1 + (k + 1) * 0.28, d, d + 0.06); }
+    if (frameKey) {
+      F.b(frameKey, uc - w / 2 - 0.25, uc - w / 2, y0 - 0.1, y1 + (arched ? 0.9 : 0.15), d - 0.02, d + 0.22); F.b(frameKey, uc + w / 2, uc + w / 2 + 0.25, y0 - 0.1, y1 + (arched ? 0.9 : 0.15), d - 0.02, d + 0.22);
+      F.b(frameKey, uc - w / 2 - 0.3, uc + w / 2 + 0.3, y0 - 0.22, y0, d - 0.02, d + 0.35);          // sill
+      if (!arched) F.b(frameKey, uc - w / 2 - 0.3, uc + w / 2 + 0.3, y1, y1 + 0.2, d - 0.02, d + 0.3);
+    }
+  };
+  const solid = (l, y1, tag = 'building') => G.collision.addBox({ minX: l.minX, maxX: l.maxX, minZ: l.minZ, maxZ: l.maxZ, y0: 0, y1, tag, ref: l });
+  const rows = (F, ub, u1, y0, ys, nU, d, key) => { for (let r = 0; r < ys; r++) for (let k = 0; k < nU; k++) { const u = ub + (u1 - ub) * (k + 0.5) / nU; F.b(q() < 0.3 ? '@th_winlit' : key, u - 0.7, u + 0.7, y0 + r * 4.5, y0 + r * 4.5 + 2.2, d, d + 0.06); } };
+
+  // =========== New Amsterdam-style Art Nouveau front (214 W 42nd, south side): limestone, triple-height arch, marquee, dormers ===========
+  for (const l of lots.filter((o) => o.custom === 'new_amsterdam')) {
+    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), c = W / 2, H = 40;
+    F.b('@th_lime', 0, W, 0, H, 0, -0.35);                                 // the front plate
+    F.b('@th_brick', 0, W, 0, H, -0.35, -20); F.b('@th_brick', 0, W, 0, 31, -20, -depth);   // office block, then the auditorium behind
+    F.b('@th_lime', -0.1, W + 0.1, 12.9, 13.1, 0, 0.5);                    // string course over the arch zone
+    // rusticated piers: 7.5 m each side of an 8 m segmental arch
+    for (const [a, z] of [[0, c - 4], [c + 4, W]]) {
+      F.b('@th_rust', a, z, 0, 13, 0, 0.5);
+      for (let y = 0.9; y < 13; y += 0.9) F.b('@th_groove', a, z, y, y + 0.07, 0.5, 0.53);
+    }
+    // arch: dark bronze-framed glazing, a stone surround and a lit lobby behind it
+    F.b('@th_archglass', c - 4, c + 4, 0, 9, 0.35, 0.5); F.b('@th_lobby', c - 3.8, c + 3.8, 0.2, 4.0, 0.5, 0.55);
+    const S = 7; for (let k = 0; k < S; k++) { const t0 = k / S, t1 = (k + 1) / S, hw = 4 * Math.sqrt(1 - ((t0 + t1) / 2) ** 2); F.b('@th_archglass', c - hw, c + hw, 9 + t0 * 4.5, 9 + t1 * 4.5, 0.35, 0.5);
+      F.b('@th_rust', c - hw - 0.9, c - hw + 0.05, 9 + t0 * 4.5, 9 + t1 * 4.5, 0, 0.7); F.b('@th_rust', c + hw - 0.05, c + hw + 0.9, 9 + t0 * 4.5, 9 + t1 * 4.5, 0, 0.7); }
+    F.b('@th_rust', c - 1.5, c + 1.5, 13.5, 14.6, 0, 0.7);                 // keystone
+    for (let u = c - 3.5; u <= c + 3.6; u += 1.0) F.b('@th_bronze', u - 0.05, u + 0.05, 4.2, 13.2 - Math.abs(u - c) ** 2 * 0.07, 0.5, 0.62);
+    for (let y = 6.5; y < 13; y += 1.6) F.b('@th_bronze', c - 4, c + 4, y, y + 0.1, 0.5, 0.62);
+    // marquee over the entrance, with its generic lit text, and the clock-style sign above the arch
+    F.b('metal_dark', c - 4, c + 4, 4.2, 5.4, 0, 2.8); F.b('@bulbs', c - 3.8, c + 3.8, 4.15, 4.2, 0.2, 2.6);
+    panel(F, 'NOW PLAYING', c - 3.85, c + 3.85, 4.28, 5.32, 2.82);
+    const side = region(220, 62, (cc, cw, ch) => { cc.fillStyle = '#fff6dc'; cc.fillRect(0, 0, cw, ch); cc.fillStyle = '#b01018'; cc.textAlign = 'center'; cc.textBaseline = 'middle'; fitText(cc, 'BOX OFFICE', '900', HEAVY, cw * 0.86, ch * 0.66); cc.fillText('BOX OFFICE', cw / 2, ch * 0.54); });
+    sign(side, F.P(c - 4.02, 4.28, 2.7), F.P(c - 4.02, 4.28, 0.1), F.P(c - 4.02, 5.32, 0.1), F.P(c - 4.02, 5.32, 2.7), 2.4); sign(side, F.P(c + 4.02, 4.28, 0.1), F.P(c + 4.02, 4.28, 2.7), F.P(c + 4.02, 5.32, 2.7), F.P(c + 4.02, 5.32, 0.1), 2.4);
+    F.b('metal_dark', c - 0.9, c + 0.9, 15.0, 17.6, 0, 0.35);
+    panel(F, 'THEATRE', c - 0.8, c + 0.8, 15.1, 17.5, 0.37, '#0c0608', '#ffe0a0', SERIF, 2.0);
+    // the vertical blade, generic name
+    { const bw = 1.2, bu = W - 3.8, by0 = 6.2, bh = 9, bc = F.P(bu + 0.0, 0, 0.3 + bw / 2);
+      F.b('metal_dark', bu - 0.12, bu + 0.12, by0, by0 + bh, 0.3, 0.3 + bw);
+      const R = region(80, 480, (cc, cw, ch) => { cc.fillStyle = '#0c0608'; cc.fillRect(0, 0, cw, ch); cc.strokeStyle = '#ffd9a0'; cc.lineWidth = 4; cc.strokeRect(4, 4, cw - 8, ch - 8); cc.fillStyle = '#ffd9a0'; cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.font = `700 ${Math.min(cw * 0.7, (ch - 40) / 7 * 0.95)}px ${SERIF}`; [...'THEATRE'].forEach((chr, k) => cc.fillText(chr, cw / 2, 28 + (k + 0.5) * (ch - 50) / 7)); });
+      sign(R, F.P(bu + 0.13, by0, 0.3 + bw), F.P(bu + 0.13, by0, 0.3), F.P(bu + 0.13, by0 + bh, 0.3), F.P(bu + 0.13, by0 + bh, 0.3 + bw), 2.6);
+      sign(R, F.P(bu - 0.13, by0, 0.3), F.P(bu - 0.13, by0, 0.3 + bw), F.P(bu - 0.13, by0 + bh, 0.3 + bw), F.P(bu - 0.13, by0 + bh, 0.3), 2.6); void bc; }
+    // office storeys: 3 bays; floors 4-6 plain, 7 taller with terracotta arched panels, 8 plain, 9 pilastered frieze
+    const bays = [W / 6, W / 2, W * 5 / 6];
+    const band = (y) => F.b('@th_rust', -0.1, W + 0.1, y, y + 0.35, 0, 0.45);
+    band(13.1); band(26.2); band(36.1);
+    for (const y0 of [13.6, 18.1, 22.6, 32.4]) for (const u of bays) { win(F, u - 0.9, 1.25, y0 + 0.6, y0 + 3.1, 0, false, '@th_rust', 0.3); win(F, u + 0.9, 1.25, y0 + 0.6, y0 + 3.1, 0, false, '@th_rust', 0.3); }
+    for (const u of bays) { win(F, u, 2.4, 27.2, 30.6, 0, true, '@th_rust', 0.4); F.b('@th_terra', u - 1.4, u + 1.4, 31.8, 32.0, 0, 0.12); }
+    for (const u of [0.5, W / 3, 2 * W / 3, W - 0.5]) F.b('@th_rust', u - 0.3, u + 0.3, 26.5, 36.1, 0, 0.4);
+    F.b('@th_terra', 0.8, W - 0.8, 38.9, 39.9, 0, 0.3);                    // frieze
+    for (let k = 0; k < 9; k++) F.b('@th_rust', 0.9 + k * (W - 1.8) / 8 - 0.28, 0.9 + k * (W - 1.8) / 8 + 0.28, 36.4, 38.9, 0, 0.45);
+    for (let k = 0; k < 4; k++) { const u = 2.7 + k * (W - 5.4) / 3; F.b('@th_win', u - 0.6, u + 0.6, 36.9, 38.5, 0.3, 0.36); }
+    F.b('@th_lime', -0.1, W + 0.1, 39.9, 40.2, 0, 0.35);
+    // steep red-tile hip roof: ridge along the street at y 46, with the central dormer (pediment) and two small ones
+    { const y0 = 40.2, y1 = 46, d0 = 0.4, d1 = -19.6, r0 = 3.2, r1 = W - 3.2, dm = -10, ins = F.P(c, 38, -8);
+      const A = F.P(-0.4, y0, d0), B2 = F.P(W + 0.4, y0, d0), C2 = F.P(W + 0.4, y0, d1), D2 = F.P(-0.4, y0, d1), R0 = F.P(r0, y1, dm), R1 = F.P(r1, y1, dm);
+      quad('@th_tile', [A, B2, R1, R0], ins); quad('@th_tile', [D2, C2, R1, R0], ins); tri('@th_tile', A, D2, R0, ins); tri('@th_tile', B2, C2, R1, ins);
+      for (const [u, w, hgt] of [[c, 3.4, 4.0], [3.6, 1.6, 2.8], [W - 3.6, 1.6, 2.8]]) {
+        F.b('@th_lime', u - w / 2, u + w / 2, y0 - 0.2, y0 + hgt, -0.4, -2.6); F.b('@th_win', u - w / 2 + 0.4, u + w / 2 - 0.4, y0 + 0.5, y0 + hgt - 0.6, -0.42, -0.36);
+        for (let k = 0; k < 3; k++) F.b('@th_lime', u - (w / 2 + 0.2) * (1 - k * 0.3), u + (w / 2 + 0.2) * (1 - k * 0.3), y0 + hgt + k * 0.4, y0 + hgt + (k + 1) * 0.4, -0.4, -2.6);
+      } }
+    // plain brick back, on 41st
+    const B = mk(l.maxZ, 1, l.minX, l.maxX); rows(B, 1.2, W - 1.2, 4.5, 6, 5, 0, '@th_win'); B.b('@th_lime', -0.1, W + 0.1, 31, 31.4, 0, 0.3);
+    solid(l, H); light({ type: 'point', pos: F.P(c, 3.6, 2.2), color: 0xffdca8, intensity: 260, distance: 12 });
+  }
+
+  // =========== New Victory-style front (209 W 42nd, north side): brick + brownstone, double stoop, arcaded top ===========
+  for (const l of lots.filter((o) => o.custom === 'new_victory')) {
+    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.maxZ, 1, l.minX, l.maxX), c = W / 2, H = 21;
+    F.b('@th_vbrick', 0, W, 0, H, 0, -depth); F.b('@th_brown', -0.1, W + 0.1, 0, 4.2, 0, 0.3);
+    for (let y = 0.7; y < 4.2; y += 0.7) F.b('@th_groove', -0.1, W + 0.1, y, y + 0.06, 0.3, 0.33);
+    F.b('@th_brown', -0.1, W + 0.1, 4.2, 4.6, 0, 0.5);                     // belt course under the 2nd storey
+    for (const u of [W * 0.16, W * 0.5, W * 0.84]) { win(F, u, 1.9, 5.3, 8.2, 0, true, '@th_brown', 0.35); win(F, u, 1.9, 10.4, 13.3, 0, true, '@th_brown', 0.35); }
+    F.b('@th_brown', -0.1, W + 0.1, 8.9, 9.2, 0, 0.4); F.b('@th_brown', -0.1, W + 0.1, 15.1, 15.5, 0, 0.45);
+    for (const u of [W * 0.16, W * 0.5, W * 0.84]) win(F, u, 1.5, 16.0, 17.2, 0, false, '@th_brown', 0.35);
+    F.b('@th_brown', -0.2, W + 0.2, 17.6, 18.0, 0, 1.0); F.b('@th_brown', -0.1, W + 0.1, 17.3, 17.6, 0, 0.7);   // cornice
+    // arcaded top (five small arches above the cornice) with the generic name on its frieze
+    F.b('@th_dark', 0.3, W - 0.3, 18.2, 20.2, 0, 0.06);
+    for (let k = 0; k <= 5; k++) F.b('@th_brown', 0.3 + k * (W - 0.9) / 5, 0.9 + k * (W - 0.9) / 5, 18.0, 20.2, 0, 0.6);
+    for (let k = 0; k < 5; k++) { const u = 0.6 + (k + 0.5) * (W - 0.9) / 5 + 0.15; F.b('@th_brown', u - 1.5, u + 1.5, 19.8, 20.2, 0, 0.5); }
+    F.b('@th_brown', -0.1, W + 0.1, 20.2, 21, 0, 0.7);
+    panel(F, 'THEATRE', 5, W - 5, 20.3, 20.95, 0.72, '#1a110c', '#ffe0a0', SERIF, 1.9);
+    // the double stoop: two flights rising toward a landing at the 2nd storey, brownstone, projecting 2.2 m
+    const steps = 13, run = 0.42, rise = 3.9 / steps, lw = 1.7, lu0 = c - 4.0, lu1 = c + 4.0;
+    F.b('@th_brown', lu0, lu1, 0, 3.9, 0, 2.2);
+    F.b('@th_brown', lu0 - 0.15, lu1 + 0.15, 3.7, 3.95, 0, 2.35);
+    for (let i = 0; i < steps; i++) {
+      F.b('@th_brown', lu0 - (i + 1) * run, lu0 - i * run, 0, (steps - i) * rise, 0, lw); F.b('@th_brown', lu1 + i * run, lu1 + (i + 1) * run, 0, (steps - i) * rise, 0, lw);
+      const ht = (steps - i) * rise;
+      F.b('@th_groove', lu0 - (i + 1) * run, lu0 - i * run, ht - 0.07, ht, lw, lw + 0.03); F.b('@th_groove', lu1 + i * run, lu1 + (i + 1) * run, ht - 0.07, ht, lw, lw + 0.03);   // each tread's edge
+      F.b('@th_iron', lu0 - (i + 0.5) * run - 0.02, lu0 - (i + 0.5) * run + 0.02, ht, ht + 0.95, lw - 0.1, lw - 0.06); F.b('@th_iron', lu1 + (i + 0.5) * run - 0.02, lu1 + (i + 0.5) * run + 0.02, ht, ht + 0.95, lw - 0.1, lw - 0.06);
+      F.b('@th_iron', lu0 - (i + 1) * run, lu0 - i * run, ht + 0.93, ht + 0.97, lw - 0.1, lw - 0.06); F.b('@th_iron', lu1 + i * run, lu1 + (i + 1) * run, ht + 0.93, ht + 0.97, lw - 0.1, lw - 0.06);
+    }
+    for (const u of [c - 2.4, c, c + 2.4]) F.b('@th_dark', u - 0.7, u + 0.7, 0.2, 2.4, 2.2, 2.25);   // basement arches under the landing
+    F.b('@th_iron', lu0 - 0.1, lu1 + 0.1, 3.95, 4.9, 2.28, 2.34);          // landing rail
+    for (let u = lu0; u <= lu1 + 0.01; u += 0.7) F.b('@th_iron', u - 0.025, u + 0.025, 3.95, 4.9, 2.2, 2.3);
+    // doors on the landing
+    for (const u of [c - 2.4, c, c + 2.4]) { F.b('@th_dark', u - 0.85, u + 0.85, 3.95, 7.2, 0.0, 0.08); F.b('@th_winlit', u - 0.65, u + 0.65, 4.4, 6.9, 0.08, 0.12); }
+    // lamp posts at the foot of the stoop
+    for (const u of [lu0 - steps * run - 0.5, lu1 + steps * run + 0.5, lu0 - 1.2, lu1 + 1.2]) {
+      const p = F.P(u, 0, 2.6); put('@th_iron', new THREE.CylinderGeometry(0.05, 0.07, 3.1, 8).translate(p[0], 1.55, p[2])); put('@globe_w', new THREE.SphereGeometry(0.22, 12, 9).translate(p[0], 3.25, p[2]));
+      G.collision.addCircle({ x: p[0], z: p[2], r: 0.1, y0: 0, y1: 3.3, tag: 'pole' });
+    }
+    solid({ minX: l.minX, maxX: l.maxX, minZ: l.minZ, maxZ: l.maxZ }, H);
+    { const x0 = F.P(lu0 - steps * run, 0, 0)[0], x1 = F.P(lu1 + steps * run, 0, 0)[0]; G.collision.addBox({ minX: Math.min(x0, x1), maxX: Math.max(x0, x1), minZ: l.maxZ, maxZ: l.maxZ + 2.2, y0: 0, y1: 3.9, tag: 'prop' }); }
+    light({ type: 'point', pos: F.P(c, 4.6, 3), color: 0xffd8a0, intensity: 160, distance: 10 });
+  }
+
+  // =========== Eltinge-style arch front (234 W 42nd, south side): cream terracotta with a triumphal arch, under a glass multiplex ===========
+  for (const l of lots.filter((o) => o.custom === 'eltinge')) {
+    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), c = W / 2;
+    F.b('@th_cream', 0, W, 0, 16.4, 0, -0.35); F.b('@th_brick', 0, W, 0, 16.8, -0.35, -depth);
+    F.b('stone_granite', -0.1, W + 0.1, 0, 0.9, 0, 0.3);                    // water table
+    F.b('@th_rust', -0.1, W + 0.1, 0.9, 4.1, 0, 0.18); for (let y = 1.8; y < 4.1; y += 0.9) F.b('@th_groove', -0.1, W + 0.1, y, y + 0.06, 0.18, 0.21);
+    // four pairs of doors under the marquee
+    for (const u of [W * 0.14, W * 0.38, W * 0.62, W * 0.86]) for (const s of [-0.58, 0.58]) { F.b('@th_bronze', u + s - 0.52, u + s + 0.52, 0.9, 3.4, 0.18, 0.26); F.b('@th_lobby', u + s - 0.4, u + s + 0.4, 1.2, 3.2, 0.26, 0.3); }
+    F.b('metal_dark', 2.5, W - 2.5, 4.2, 5.2, 0, 2.2); F.b('@bulbs', 2.7, W - 2.7, 4.15, 4.2, 0.2, 2.0);
+    panel(F, 'NOW PLAYING', 2.65, W - 2.65, 4.26, 5.14, 2.22);
+    // the 3-storey arch (8 m wide, spring at 9 m) framed by carved stone
+    F.b('@th_lime', c - 5.2, c - 4, 5.2, 9, 0, 0.5); F.b('@th_lime', c + 4, c + 5.2, 5.2, 9, 0, 0.5);
+    F.b('@th_archglass', c - 4, c + 4, 5.2, 9, 0.1, 0.2); F.b('@th_lobby', c - 3.7, c + 3.7, 5.4, 8.8, 0.2, 0.24);
+    const S = 7; for (let k = 0; k < S; k++) { const t0 = k / S, t1 = (k + 1) / S, hw = 4 * Math.sqrt(1 - ((t0 + t1) / 2) ** 2.4); F.b('@th_bronze', c - hw, c + hw, 9 + t0 * 4.5, 9 + t1 * 4.5, 0.1, 0.2);
+      F.b('@th_lime', c - hw - 1.2, c - hw, 9 + t0 * 4.5, 9 + t1 * 4.5, 0, 0.55); F.b('@th_lime', c + hw, c + hw + 1.2, 9 + t0 * 4.5, 9 + t1 * 4.5, 0, 0.55); }
+    F.b('@th_lime', c - 1.6, c + 1.6, 13.4, 14.8, 0, 0.6);
+    for (let u = c - 3.5; u <= c + 3.6; u += 1.0) F.b('@th_bronze', u - 0.05, u + 0.05, 5.2, 13.4 - Math.abs(u - c) ** 2 * 0.07, 0.2, 0.3);
+    for (const sx of [0, 1]) for (const u of sx ? [W - 2.4, W - 5.9] : [2.4, 5.9]) { win(F, u, 1.5, 5.8, 8.6, 0, false, '@th_lime', 0.3); win(F, u, 1.5, 10.0, 12.8, 0, false, '@th_lime', 0.3); }
+    F.b('@th_lime', -0.1, W + 0.1, 13.4, 13.8, 0, 0.5);
+    for (let k = 0; k < 6; k++) win(F, 2.2 + k * (W - 4.4) / 5, 1.3, 14.4, 16.0, 0, false, null, 0.3);   // six recessed 4th-storey windows
+    F.b('@th_lime', -0.1, W + 0.1, 16.4, 16.8, 0, 0.7);
+    // mansard
+    { const ins = F.P(c, 15, -6); quad('@th_mansard', [F.P(-0.1, 16.8, 0.7), F.P(W + 0.1, 16.8, 0.7), F.P(W + 0.1, 18.6, -1.6), F.P(-0.1, 18.6, -1.6)], ins); F.b('@th_mansard', 0, W, 16.8, 18.6, -1.6, -depth); }
+    // the glass multiplex block above, set back 2 m
+    F.b('@th_glassb', 0.3, W - 0.3, 18.6, 34, -2, -20); F.b('@th_slab', 0.2, W - 0.2, 33.6, 34.3, -1.9, -20.1);
+    for (let u = 0.3; u <= W - 0.25; u += 1.5) F.b('@th_mull', u - 0.05, u + 0.05, 18.6, 33.6, -1.95, -1.82);
+    for (let y = 18.6; y < 33.7; y += 3.1) F.b('@th_mull', 0.25, W - 0.25, y, y + 0.28, -1.95, -1.8);
+    solid(l, 34); light({ type: 'point', pos: F.P(c, 3.6, 1.6), color: 0xffdca8, intensity: 220, distance: 11 });
+  }
+  if (sIdx.length) {
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.name = 'theatre_signs';
+    const sm = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, side: THREE.DoubleSide }); sm.name = 'theatre_signs';
+    G.tod?.on((p) => { sm.color.setScalar(Math.max(p.glow?.signs ?? 1, 0.35 + 0.65 * Math.min(1, (p.sky?.gain ?? 0.3) / 1.9))); }, 'theatre signs');
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(sUv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(sCol, 3)); g.setIndex(sIdx); g.computeBoundingSphere();
+    const mesh = new THREE.Mesh(g, sm); mesh.name = 'theatre_signs'; mesh.matrixAutoUpdate = false; group.add(mesh);
+  }
+}
