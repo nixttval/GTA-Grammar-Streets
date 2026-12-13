@@ -206,7 +206,7 @@ export function addTheatres(G, h) {
     for (const u of [1.4, 2.0, 2.8, 3.6]) F.b('@th_steel', u - 0.025, u + 0.025, 0, H, 0.65, 1.65);
     F.b('@th_steel', 1.3, 3.7, H, H + 0.3, 0.6, 1.7);
     F.b('@th_slab', 0, W, H, H + 1.2, -0.2, -20); F.b('@th_dark', 6, 17, H + 1.2, H + 4, -6, -14);
-    solid(l, H); light({ type: 'point', pos: F.P(c, 5, 3.5), color: 0x9ab4ff, intensity: 200, distance: 14 });
+    solid(l, H);
   }
 
   // =========== Times Square Theater-style front (215-217 W 42nd, north side): limestone, 2nd-storey colonnade, rusticated piers ===========
@@ -234,7 +234,7 @@ export function addTheatres(G, h) {
       const R = region(70, 400, (cc, cw2, ch) => { cc.fillStyle = '#0c0608'; cc.fillRect(0, 0, cw2, ch); cc.strokeStyle = '#ffd9a0'; cc.lineWidth = 4; cc.strokeRect(4, 4, cw2 - 8, ch - 8); cc.fillStyle = '#ffd9a0'; cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.font = `700 ${Math.min(cw2 * 0.7, (ch - 40) / 7 * 0.95)}px ${SERIF}`; [...'THEATRE'].forEach((chr, k) => cc.fillText(chr, cw2 / 2, 28 + (k + 0.5) * (ch - 50) / 7)); });
       sign(R, F.P(bu + 0.13, by0, 1.5 + bw), F.P(bu + 0.13, by0, 1.5), F.P(bu + 0.13, by0 + bh, 1.5), F.P(bu + 0.13, by0 + bh, 1.5 + bw), 2.6);
       sign(R, F.P(bu - 0.13, by0, 1.5), F.P(bu - 0.13, by0, 1.5 + bw), F.P(bu - 0.13, by0 + bh, 1.5 + bw), F.P(bu - 0.13, by0 + bh, 1.5), 2.6); }
-    solid(l, H); light({ type: 'point', pos: F.P(c, 3.6, 2), color: 0xffdca8, intensity: 220, distance: 11 });
+    solid(l, H);
   }
 
   // =========== Eltinge-style arch front (234 W 42nd, south side): cream terracotta with a triumphal arch, under a glass multiplex ===========

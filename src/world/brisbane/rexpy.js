@@ -110,7 +110,7 @@ export function buildRiversideExpy(G, L, group) {
   for (let i = 1; i < DKN; i++) dk[i] = Math.max(dk[i], dk[i - 1] - 0.045 * DKS);
   for (let i = DKN - 2; i >= 0; i--) dk[i] = Math.max(dk[i], dk[i + 1] - 0.045 * DKS);
   const deckY = (d) => { if (d <= DK0) return lerpK(prof, d); const u = (d - DK0) / DKS, i = Math.min(DKN - 2, Math.floor(u)), t = Math.min(1, u - i); return dk[i] + (dk[i + 1] - dk[i]) * t; };
-  const lat = (d, o) => Math.max(-1.2, Math.min(1.2, gE(d, o) - gC(d)));   // lateral ground relative to the centreline ground, clamped to +-1.2 m
+  const lat = (d, o) => Math.max(-2.4, Math.min(2.4, gE(d, o) - gC(d)));   // lateral ground relative to the centreline ground, clamped to +-1.2 m
   const surf = (d, o) => { const b = deckY(d), w = endW(d, ENDN, E); return w ? b + w * lat(d, o) : b; };   // the centreline follows the profile (ends on the ground); the sides take the lateral ground deviation only, so a cliff-edge bank never drags the deck down
   const frame = (d) => { const e = at(d); return { ...e, d, y: surf(d, 0), nx: -e.uz, nz: e.ux }; };
   const pt = (f, o, dy = 0) => [f.x + f.nx * o, (o ? surf(f.d, o) : f.y) + dy, f.z + f.nz * o];
@@ -211,7 +211,7 @@ export function buildRiversideExpy(G, L, group) {
       member(Lt, 0xfff0d0, pt(a, sd * (HS - 0.25), 1.02), pt(b, sd * (HS - 0.25), 1.02), 0.16, 0.08);   // [I] warm line on top of the white rail
     }
   }
-  stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT: ENDN, target: (x, z, d, b) => b + Math.max(-1.2, Math.min(1.2, gY(x, z) - gC(d))) } });
+  stats.colliders += rasterDeck(col, Array.from({ length: Math.ceil(TOT / 2) + 1 }, (_, i) => frame(Math.min(TOT, i * 2))), HS, deckY, nearest, 'prop', { blend: { E, TOT: ENDN, target: (x, z, d, b) => b + Math.max(-2.4, Math.min(2.4, gY(x, z) - gC(d))) } });
   stats.polesCleared = clearDeckPoles(col, at, nearest, TOT, HC + 0.5, deckY);   // L46: no street-furniture pole stands in a lane of the deck (cars drive it)
   for (const sd of [1, -1]) {
     for (let k = 0; k < segs.length; k++) for (const [w0, w1] of cutPieces(Math.max(segs[k][0], 2), segs[k][1], sd)) {   // collider walls, none on the first 2 m of the NW end (the SE end is closed); L70: open over a ramp merge
@@ -271,6 +271,7 @@ export function buildRiversideExpy(G, L, group) {
         const a = pick(1), b = pick(-1);
         if (a && b) { d = d0 + sh; LCp = a; LCn = b; ok = true; break; }
       }
+      if (!ok) continue;   // L90: nowhere clear (chainage 1215: the at-grade link 785480295 and the Margaret ramp run under the deck there): no pier, instead of a column standing on the road
     }
     const f = frame(d), yaw = yawOf(f), yT = f.y - 3.3, g = Math.min(gY(f.x, f.z), gE(d, 4.4), gE(d, -4.4));
     if (yT - g < 1.2) continue;
