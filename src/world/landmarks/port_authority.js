@@ -110,7 +110,7 @@ function materials(G) {
     mats.set(name, mat);
     return mat;
   };
-  for (const name of ['eighth', 'forty-second', 'awning', 'bakery-glass', 'concourse', 'tower-bay']) {
+  for (const name of ['bakery-glass', 'concourse', 'tower-bay']) {
     const tex = G.assets.texture(textureRoot + name + '.webp', {
       srgb: true,
       wrap: name === 'tower-bay' || name === 'concourse',
@@ -118,13 +118,55 @@ function materials(G) {
     });
     add(name, tex, name === 'bakery-glass' ? 0.85 : name === 'tower-bay' ? 0.15 : 0.4);
   }
+  // Generic LED-mesh screen wraps (no ad content): soft colour bands on a dark dotted mesh.
+  const ledWall = (w, h, seed) =>
+    canvasTexture(w, h, (c) => {
+      c.fillStyle = '#1c1b27';
+      c.fillRect(0, 0, w, h);
+      const pal = ['#d9467a', '#f2a33a', '#36a9b8', '#7b5fd1'];
+      const r = makeRng(seed);
+      for (let i = 0; i < 6; i++) {
+        c.globalAlpha = 0.85;
+        c.fillStyle = pal[i % 4];
+        const bw = w * (0.18 + r() * 0.25), bh = h * (0.14 + r() * 0.22);
+        c.beginPath();
+        c.roundRect(r() * (w - bw), r() * (h - bh), bw, bh, 28);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+      c.fillStyle = 'rgba(0,0,0,.35)';
+      for (let y = 0; y < h; y += 6) c.fillRect(0, y, w, 2);
+      c.fillStyle = 'rgba(255,255,255,.07)';
+      for (let y = 0; y < h; y += 6) for (let x = 0; x < w; x += 6) c.fillRect(x, y, 2, 2);
+      c.fillStyle = '#ffffff';
+      c.font = 'bold 56px Helvetica, Arial, sans-serif';
+      c.textBaseline = 'alphabetic';
+      c.fillText('LIVE SHOWS TONIGHT', 40, h - 44);
+    });
+  add('eighth', ledWall(1088, 640, 811), 0.4);
+  add('forty-second', ledWall(1140, 640, 812), 0.4);
+  add(
+    'awning',
+    canvasTexture(448, 144, (c, w, h) => {
+      c.fillStyle = '#7e2836';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#5f1c28';
+      for (let x = 0; x < w; x += 28) c.fillRect(x, 0, 14, h);
+      c.fillStyle = '#e8cf9a';
+      c.font = 'bold 54px Georgia, serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('BAKE SHOP', w / 2, h / 2);
+    }),
+    0.4
+  );
   for (const style of ['terminal', 'hotel', 'office', 'warm']) add('windows-' + style, windowSkin(style), 0.22);
   for (const [key, label, bg, fg] of [
     ['terminal-sign', 'Port Authority Bus Terminal', '#263338', '#efeee5'],
     ['subway', 'Subway   42 St – Port Authority', '#15191b', '#faf9f4'],
-    ['operator', 'branded cities', '#393839', '#eee2d8'],
-    ['westin-sign', 'THE WESTIN', '#33343a', '#ede9dc'],
-    ['eleven-sign', 'ELEVEN TIMES SQUARE', '#242b30', '#e1e4e3'],
+    ['operator', 'TERMINAL OPERATOR', '#393839', '#eee2d8'],
+    ['westin-sign', 'THE HARBOR HOTEL', '#33343a', '#ede9dc'],
+    ['eleven-sign', 'ELEVEN SQUARE', '#242b30', '#e1e4e3'],
     ['retail-sign', '661 EIGHTH AVENUE', '#252d36', '#d7eff7'],
   ])
     add(key, textSign(label, bg, fg), 0.45);

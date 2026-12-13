@@ -1,4 +1,4 @@
-import { buildTimesSquareTower } from './times-square-towers.js';
+import { buildTimesSquareTower, buildTimesSquareExtras } from './times-square-towers.js';
 // Layout of the city beyond the level: a street grid that continues the level's six streets,
 // blocks of buildings in three tiers of detail, a handful of landmark towers, cranes and an
 // elevated railway. Produces flat arrays of box instances and light points; index.js draws them.
@@ -427,6 +427,7 @@ export function buildCity(G) {
     if (inSquare) towerProfile = ({bertelsmann:1, astor:2, paramount:3})[l.id] || 4;
     const footprint = [x0 + t.inset, x1 - t.inset, l.minZ + t.inset, l.maxZ - t.inset, H];
     if (!buildTimesSquareTower(l.id, box, ...footprint)) building(r, ...footprint, 0, t.kind || 'glass');
+    buildTimesSquareExtras(l.id, box, ...footprint);
     yBase = 0; S.shaft = false; towerProfile = 0;
     stats.buildings++;
   }

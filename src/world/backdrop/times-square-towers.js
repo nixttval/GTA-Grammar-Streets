@@ -86,7 +86,7 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     const buff = linear(0xb59f79), copper = linear(0x5d8a78);
     trim(97, 0, 250, 34, 15.2, 54, copper, { taper: 0.78 });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) trim(97 + sx * 16, 0, 250 + sz * 26, 1.2, 2.5, 1.2, limestone);
-    const bx = x1 - 7.4, bz = z0 + 13.5, fb = { col: buff, style: 0, seed: 130, fH: 3.6, bW: 2.3, lit: 0.18 };
+    const bx = x1 - 7.4, bz = z0 + 13.5, fb = { col: buff, style: 0, seed: 130, fH: 3.6, bW: 2.3, lit: 0.30 };
     const bp = (cx, y, cz, sx, sy, sz) => box({ ...fb, x: cx, y, z: cz, sx, sy, sz });
     bp(bx, 0, bz, 14.8, height - 28, 27);
     bp(bx, height - 28, bz, 12.8, 9, 23);
@@ -169,4 +169,19 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(x + w * 0.08, clockBase + 10.1, z, 4.1, 3.9, 4.1, silver, { round: true });
   }
   return true;
+}
+
+// 7 Times Square: exterior diagonal super-bracing (a zigzag of dark steel bars, one chevron per 8 floors) on the
+// north and south faces of the glass shaft. Called with the same footprint the generic shaft was built with.
+export function buildTimesSquareExtras(id, box, x0, x1, z0, z1, H) {
+  if (id !== 'seven_ts') return;
+  const brace = linear(0x2b3238), w = x1 - x0, M = 31.2, xm = (x0 + x1) / 2;
+  const n = Math.floor((H - 8) / M);
+  for (let k = 0; k < n; k++) {
+    const dir = k % 2 ? -1 : 1, len = Math.hypot(w, M);
+    for (const zc of [z0, z1]) {
+      box({ x: dir > 0 ? x0 : x1, y: k * M, z: zc, sx: 0.7, sy: len, sz: 0.9, style: 3, col: brace, leanX: (dir * w) / M });
+    }
+    for (const zc of [z0, z1]) box({ x: xm, y: k * M, z: zc, sx: w + 0.4, sy: 0.8, sz: 1.0, style: 3, col: brace });
+  }
 }
