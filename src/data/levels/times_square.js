@@ -222,14 +222,19 @@ addLot({ id: 'three_ts_s', block: 'B6', minX: -65, maxX: -25, minZ: 180, maxZ: 1
 for (const t of [
   { id: 'new_amsterdam', custom: 'new_amsterdam', block: 'B7', minX: -93, maxX: -70, minZ: 220, maxZ: 281, fronts: ['N', 'S'], floors: 10, h: 46, style: 'limestone_block' },
   { id: 'eltinge_front', custom: 'eltinge', block: 'B7', minX: -190, maxX: -166, minZ: 220, maxZ: 251, fronts: ['N'], floors: 8, h: 34, style: 'limestone_block' },
-  { id: 'new_victory', custom: 'new_victory', block: 'B6', minX: -168.7, maxX: -147, minZ: 159, maxZ: 190, fronts: ['S'], floors: 5, h: 21, style: 'brick_commercial' },
+  { id: 'new_victory', custom: 'new_victory', block: 'B6', minX: -86.7, maxX: -65, minZ: 159, maxZ: 190, fronts: ['S'], floors: 5, h: 21, style: 'brick_commercial' },
   // Round 7: Todd Haimes-style glass curtain wall (10 storeys) and Times Square Theater-style limestone front, west of the New Victory.
   // The real TST is ~32 m wide; its lot width is compressed to 22 m to fit the 45 m free span of lot77 (the Lyric arch is skipped).
-  { id: 'todd_haimes', custom: 'todd_haimes', block: 'B6', minX: -213.7, maxX: -190.7, minZ: 159, maxZ: 190, fronts: ['S'], floors: 10, h: 53, style: 'glass_curtain' },
-  { id: 'times_sq_theatre', custom: 'tst_theatre', block: 'B6', minX: -190.7, maxX: -168.7, minZ: 159, maxZ: 190, fronts: ['S'], floors: 3, h: 15, style: 'limestone_block' },
+  { id: 'todd_haimes', custom: 'todd_haimes', block: 'B6', minX: -141.2, maxX: -118.2, minZ: 159, maxZ: 190, fronts: ['S'], floors: 10, h: 53, style: 'glass_curtain' },
+  { id: 'times_sq_theatre', custom: 'tst_theatre', block: 'B6', minX: -114.7, maxX: -92.7, minZ: 159, maxZ: 190, fronts: ['S'], floors: 3, h: 15, style: 'limestone_block' },
 ]) {
   const { h, ...o } = t; addLot({ ...o, groundFloor: 'custom', sign: null });
   lots[lots.length - 1].height = h;
+}
+// Round 9: the two narrow wings flanking the Times Square Theatre front (the Lyric's 42nd St frontage), cream terracotta.
+for (const w of [{ id: 'lyric_e', minX: -92.7, maxX: -86.7 }, { id: 'lyric_w', minX: -118.2, maxX: -114.7 }]) {
+  addLot({ id: w.id, block: 'B6', minX: w.minX, maxX: w.maxX, minZ: 159, maxZ: 190, fronts: ['S'], floors: 4, style: 'limestone_block', sign: null });
+  lots[lots.length - 1].height = 15.5;
 }
 // Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.
 { const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
@@ -258,7 +263,10 @@ for (const t of [
   nar('lot88', { maxX: -93 });        // Candler tower lot gives up its east 23 m to the Art Nouveau theatre
   nar('lot84', { maxX: -190 });       // and lot84 / lot86 each give a slice to the cream-terracotta arch front
   nar('lot86', { minX: -166 });
-  nar('lot79', { minX: -147 });       // the north-side brick and brownstone front takes the west end of lot79
+  // Round 9: the theatre group now abuts 3 Times Square (New Victory touches its west end); the generic filler moves west
+  // to the Hotel Carter / Westin end of the block, beyond Todd Haimes.
+  nar('lot81', { minX: -213.7, maxX: -175, floors: 7, height: 26.7 });
+  nar('lot79', { minX: -175, maxX: -141.2, floors: 7, height: 26.7 });
 }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
