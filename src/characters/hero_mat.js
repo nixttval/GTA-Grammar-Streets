@@ -1,4 +1,4 @@
-// Materials of the two hero characters (the lead and the Jensen cameo, hero.js): physically based, with normal and
+// Materials of the two hero characters (the lead and the cameo, hero.js): physically based, with normal and
 // roughness maps, in the same lighting contract as the retro characters around them (retro/mat.js): the screens'
 // night fill (uChFill), coloured light tinting a person only part of the way, and the same soft ceiling on diffuse and
 // specular light so a white tank top under twenty lamps does not bloom. On top of that, per kind:

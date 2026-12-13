@@ -185,7 +185,7 @@ export function makeHud(G) {
     <div class="h" id="h-fade"></div>
     <div class="h" id="h-title">${G.level.brand
       ? `<h1>${brandImage(G.level.brand)}</h1>`
-      : `<h1>${G.level.title?.name || 'GTA Times Square'}</h1><div class="tag lbl">${G.level.title?.tagline || 'Port Meridian · after the rain'}</div>`}
+      : `<h1>${G.level.title?.name || 'Times Square'}</h1><div class="tag lbl">${G.level.title?.tagline || 'Port Meridian · after the rain'}</div>`}
       ${G.level.brand ? `<div class="ts-start"><button type="button">Enter Times Square <span aria-hidden="true">›</span></button></div>` : `<div class="keys">${TITLE_KEYS.map((id) => { const b = BINDINGS.find((x) => x.id === id); return `<b>${capsOf(b).join(' / ')}</b><span>${b.label}</span>`; }).join('')}</div>
       <div class="go">Click to roam free</div>`}</div>`;
   const $ = (id) => root.querySelector(id);

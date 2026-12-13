@@ -50,7 +50,7 @@ export function makePause(G, world) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = document.createElement('div'); root.id = 'pause'; document.body.appendChild(root);
   const canvas = G.renderer?.domElement || document.getElementById('game');
-  const groups = GROUPS.map((g) => `<div class="grp"><div class="lbl">${g}</div>${BINDINGS.filter((b) => b.group === g).map((b) => `<div class="row" data-id="${b.id}"><div class="k">${capsOf(b).map((c) => `<b>${c}</b>`).join('')}${padCapsOf(b).map((c) => `<em class="pad">${c}</em>`).join('')}</div><span>${G.level.brand ? b.label.replace('DOWN or BOOKED','Wasted or Busted').replace('Start the mission','Start Short Position in Times Square') : b.label}</span></div>`).join('')}</div>`).join('');
+  const groups = GROUPS.map((g) => `<div class="grp"><div class="lbl">${g}</div>${BINDINGS.filter((b) => b.group === g).map((b) => `<div class="row" data-id="${b.id}"><div class="k">${capsOf(b).map((c) => `<b>${c}</b>`).join('')}${padCapsOf(b).map((c) => `<em class="pad">${c}</em>`).join('')}</div><span>${G.level.brand ? b.label.replace('DOWN or BOOKED','Down or Caught').replace('Start the mission','Start the mission in Times Square') : b.label}</span></div>`).join('')}</div>`).join('');
   root.innerHTML = `<div class="menu">${G.level.brand
     ? brandImage(G.level.brand)
     : '<div class="lbl">Port Meridian</div>'}<h1>PAUSED</h1><div class="rule"></div><ul></ul>

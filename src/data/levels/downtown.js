@@ -52,7 +52,7 @@ for (const b of blocks) if (b.core) {
 // Ground floor is 4.6 m high, upper floors 3.5 m each: height = 4.6 + (floors - 1) * 3.5 + parapet.
 export const STYLES = ['brick_tenement', 'brick_commercial', 'stone_office', 'concrete_modern', 'glass_curtain', 'art_deco'];
 export const SHOP_NAMES = ['HALCYON PAWN', 'ORBIT LAUNDRY', 'NOODLE BAR 88', 'PEARL ST RECORDS', 'DUSK DINER', 'KIM’S TAILORING',
-  'CORONA BARBER', 'IRONWOOD GYM', 'BLUE HERON BOOKS', 'VOLT ELECTRONICS', 'SALT & RYE', 'TIDEWATER BANK', 'CASK ST CYCLES',
+  'CORONET BARBER', 'IRONWOOD GYM', 'BLUE HERON BOOKS', 'VOLT ELECTRONICS', 'SALT & RYE', 'TIDEWATER BANK', 'CASK ST CYCLES',
   'LANTERN PHARMACY', 'OLD HARBOR TATTOO', 'MERIDIAN HOTEL', 'ALDER CAFE', 'FOURTH ST FLOWERS', 'PARAGON THEATRE', 'NIGHT OWL PIZZA'];
 const lots = [];
 const rng = makeRng(SEED);

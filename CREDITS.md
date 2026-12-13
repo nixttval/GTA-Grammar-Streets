@@ -13,18 +13,18 @@
 
 ## Port Authority intersection
 
-Patrick supplied the street photograph of West 42nd Street and Eighth Avenue used for the terminal’s printed signs, bakery awning and façade details. The Grand Theft Auto VI campaign artwork is Rockstar Games’ work. The game textures show the two photographed prints corrected for perspective. Branded Cities publishes their dimensions and a view of the installation. [Production drawing](https://brandedcities.com/wp-assets/specsheets/ny/ny_landmark_spec.pdf) · [Installation photosheet](https://brandedcities.com/wp-assets/photosheets/ny/ny_landmark_ps.pdf)
+The terminal’s screens, shop window and façade textures are generated generic art (`tools/assets/gen_generic_art.py` and the canvas textures in `src/world/landmarks/port_authority.js`); no photographs or third-party adverts are used. Branded Cities publishes their dimensions and a view of the installation. [Production drawing](https://brandedcities.com/wp-assets/specsheets/ny/ny_landmark_spec.pdf) · [Installation photosheet](https://brandedcities.com/wp-assets/photosheets/ny/ny_landmark_ps.pdf)
 
 The corner buildings also draw on the city’s street plan, the property owner’s listing and the city’s landmark presentation. [NYC DOT street plan](https://www.nyc.gov/html/dot/downloads/pdf/42-st-7th-ave-8th-ave-jan2025.pdf) · [661 Eighth Avenue](https://www.meqs.com/661-8th-ave) · [330 West 42nd Street](https://www.nyc.gov/assets/lpc/downloads/pdf/presentation-materials/20230214/330-West-42nd-Street.pdf)
 
-The code's MIT licence does not cover these assets. The CC0 and OFL assets keep their own licences, listed below. The title artwork and the Port Authority textures are all rights reserved. The Grand Theft Auto VI campaign artwork belongs to Rockstar Games.
+The code's MIT licence does not cover these assets. The CC0 and OFL assets keep their own licences, listed below.
 
 ## Other assets
 
 - **Font** (`public/assets/ui/fonts/ChangaOne-Regular.ttf`): Changa One by Eduardo Tunni, under the SIL Open Font License 1.1 ([licence text](public/assets/ui/fonts/ChangaOne-OFL.txt)).
-- **Title artwork** (`public/assets/ui/times-square-title.webp`): made for this game, in the style of the Grand Theft Auto logo. Grand Theft Auto is a trademark of Take-Two Interactive.
+- **Title artwork** (`public/assets/ui/times-square-title.webp`), the favicon and the Port Authority textures: generated for this game by `tools/assets/gen_generic_art.py` (Changa One lettering, invented generic designs).
 
-The original asset inventory lists the source and licence for each item. The Port Authority photograph and campaign art have separate credits above.
+The original asset inventory lists the source and licence for each item. The Port Authority art is credited above.
 
 **Asset inventory**
 

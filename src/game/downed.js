@@ -44,7 +44,7 @@ export function makeDowned(G, world) {
     S.text = kind === 'down' ? ['down', 'DOWN', `${where} · ${hour}`, inMission ? `${world.mission.data.title} · failed` : 'Patched up and put back on the street.']
       : ['booked', 'BOOKED', `Port Meridian Police · ${where}`, inMission ? `${world.mission.data.title} · failed` : 'Held, charged and released. Nobody is looking for you now.'];
     if (G.level.brand) {
-      S.text[1] = kind === 'down' ? 'wasted' : 'busted';
+      S.text[1] = kind === 'down' ? 'down' : 'caught';
       S.text[3] = inMission ? world.mission.data.title : '';
     }
     G.events.emit('screen', { kind });

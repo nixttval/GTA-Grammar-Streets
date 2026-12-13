@@ -259,7 +259,7 @@ export function makeWeapons(G, world, p, char, actor, getRig) {
     G.fx?.explosion?.(pos, {size: rocket ? 1.25 : 1, airborne: rocket && pos.y - G.groundY(pos.x, pos.z) > 3});
     const sample = rocket ? 'blastOutdoor' : 'explosion';
     const recorded = G.audio?.hasSample?.(sample);
-    // The GTA V rocket recording is about 14 LU quieter than the grenade recording before mixing.
+    // The rocket recording is about 14 LU quieter than the grenade recording before mixing.
     const gain = rocket && recorded ? 7.5 : 1.5;
     G.audio?.play('crash_heavy', {pos, sample, gain, rate: recorded ? 1 : .6, naturalPitch: recorded});
     if (!recorded) G.audio?.play('pistol_shot', {pos, gain: 1.7, rate: .36});

@@ -145,7 +145,7 @@ export async function createLandmarks(G) {
     box('@shopfloor', x0, x1, 0, G0, z0, z1);
     box('@shopwall', x0, x1, G0, yC, z0, z0 + 0.3); box('@shopwall', x1 - 0.3, x1, G0, yC, z0, z1);                 // the two party walls
     box('metal_dark', x0 - 0.35, x1, yC, yT, z0, z1 + 0.35);                                                       // roof slab and black fascia
-    box('@nvgreen', x0 - 0.37, x0 - 0.33, yC - 0.02, yC + 0.1, z0, z1 + 0.37); box('@nvgreen', x0 - 0.37, x1, yC - 0.02, yC + 0.1, z1 + 0.33, z1 + 0.37);   // a green line under it
+    box('@nvgreen', x0 - 0.37, x0 - 0.33, yC - 0.02, yC + 0.1, z0, z1 + 0.37); box('@nvgreen', x0 - 0.37, x1, yC - 0.02, yC + 0.1, z1 + 0.33, z1 + 0.37);   // an amber line under it
     for (let i = 0; i < 7; i++) for (let j = 0; j < 9; j++) box('@shoplamp', x0 + 1.4 + i * 3.2, x0 + 3.6 + i * 3.2, yC - 0.06, yC - 0.01, z0 + 1.2 + j * 3.1, z0 + 3.4 + j * 3.1);   // ceiling panels
     // glazing: west (the avenue) and south (46th St), with the doorway in the west wall
     const dw = 1.4, mull = (x, z, yaw, y0 = G0, y1 = yC) => obox('metal_painted_black', x, y0, y1, z, 0.1, 0.2, yaw);
@@ -168,15 +168,15 @@ export async function createLandmarks(G) {
     box('@shoptable', x1 - 3.4, x1 - 2.4, G0, G0 + 1.05, z0 + 3, z0 + 12);
     const wall = region(1700, 420, (c, w, h) => {
       c.fillStyle = '#020502'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = 'rgba(118,185,0,.45)'; c.lineWidth = 3; for (let i = 0; i < 24; i++) { c.beginPath(); for (let x = 0; x <= w; x += 20) c.lineTo(x, h * 0.5 + Math.sin(x * 0.006 + i * 0.5) * h * (0.08 + i * 0.016) + (i - 12) * 7); c.stroke(); }
+      c.strokeStyle = 'rgba(255,170,30,.4)'; c.lineWidth = 3; for (let i = 0; i < 24; i++) { c.beginPath(); for (let x = 0; x <= w; x += 20) c.lineTo(x, h * 0.5 + Math.sin(x * 0.006 + i * 0.5) * h * (0.08 + i * 0.016) + (i - 12) * 7); c.stroke(); }
       c.fillStyle = 'rgba(0,0,0,.72)'; c.fillRect(w * 0.03, h * 0.14, w * 0.5, h * 0.72);
       drawVxLogo(c, w * 0.04, h * 0.14, w * 0.48, h * 0.72, VX_GREEN, '#000000', '#ffffff');
-      c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; fitText(c, 'THE MORE YOU BUY,', 'italic 900', SANS, w * 0.4, h * 0.17); c.fillText('THE MORE YOU BUY,', w * 0.77, h * 0.36);
-      c.fillStyle = VX_GREEN; fitText(c, 'THE MORE YOU SAVE', 'italic 900', SANS, w * 0.4, h * 0.17); c.fillText('THE MORE YOU SAVE', w * 0.77, h * 0.56);
-      c.fillStyle = '#b8e860'; fitText(c, 'GRAPHICS  ·  A.I.  ·  LEATHER JACKETS', '700', SANS, w * 0.36, h * 0.07); c.fillText('GRAPHICS  ·  A.I.  ·  LEATHER JACKETS', w * 0.77, h * 0.76);
+      c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; fitText(c, 'MORE POWER EVERY DAY,', 'italic 900', SANS, w * 0.4, h * 0.17); c.fillText('MORE POWER EVERY DAY,', w * 0.77, h * 0.36);
+      c.fillStyle = VX_GREEN; fitText(c, 'MORE FUN EVERY NIGHT', 'italic 900', SANS, w * 0.4, h * 0.17); c.fillText('MORE FUN EVERY NIGHT', w * 0.77, h * 0.56);
+      c.fillStyle = '#ffd98a'; fitText(c, 'GADGETS  ·  SCREENS  ·  CASES & CABLES', '700', SANS, w * 0.36, h * 0.07); c.fillText('GADGETS  ·  SCREENS  ·  CASES & CABLES', w * 0.77, h * 0.76);
     });
     sign(wall, [x1 - 0.32, 1.1, z0 + 1.5], [x1 - 0.32, 1.1, z1 - 1.5], [x1 - 0.32, 6.9, z1 - 1.5], [x1 - 0.32, 6.9, z0 + 1.5], 2.8, 'nv');
-    // the name: the whole fascia in brand green with the mark in black, on both street faces
+    // the name: the whole fascia in brand amber with the mark in black, on both street faces
     const fascia = region(1900, 118, (c, w, h) => { c.fillStyle = VX_GREEN; c.fillRect(0, 0, w, h); for (const q of [0.18, 0.5, 0.82]) drawVxLogo(c, w * (q - 0.15), 0, w * 0.3, h, '#000000', VX_GREEN, '#000000'); });
     sign(fascia, [x0 - 0.37, yC + 0.12, z0], [x0 - 0.37, yC + 0.12, z1 + 0.35], [x0 - 0.37, yT, z1 + 0.35], [x0 - 0.37, yT, z0], 2.7, 'nv');
     sign(fascia, [x0 - 0.35, yC + 0.12, z1 + 0.37], [x1, yC + 0.12, z1 + 0.37], [x1, yT, z1 + 0.37], [x0 - 0.35, yT, z1 + 0.37], 2.7, 'nv');
@@ -184,9 +184,9 @@ export async function createLandmarks(G) {
     for (const bz of [z0 + 0.55, z1 + 0.05]) box('metal_dark', x0 - 0.3, x0 + 0.5, yT, 58.2, bz - 0.3, bz + 0.3);
     box('metal_dark', x0 + 2.2, x0 + 2.6, yT, 35.3, z0 + 2.3, z1 - 2.3);   // the rooftop sign's frame (its screen: level.screens)
     G.collision.addBox({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, y0: 0, y1: yT, tag: 'building', ref: nv });
-    // three pooled lights, as before: the room, and brand green on the pavement outside the door and at the corner
-    light({ type: 'point', pos: [x0 + 8, 5.2, (z0 + z1) / 2], color: 0xe2ffd0, intensity: 1000, distance: 30 });
-    for (const lz of [dzc - 3, z1 - 3]) light({ type: 'point', pos: [x0 - 2.2, 3.2, lz], color: 0xeaffdc, intensity: 200, distance: 9 });   // (the brand green on the pavement in front of the doors, a few metres: it was 1100 over 22 m and flooded the street)
+    // three pooled lights, as before: the room, and brand amber on the pavement outside the door and at the corner
+    light({ type: 'point', pos: [x0 + 8, 5.2, (z0 + z1) / 2], color: 0xffeacc, intensity: 1000, distance: 30 });
+    for (const lz of [dzc - 3, z1 - 3]) light({ type: 'point', pos: [x0 - 2.2, 3.2, lz], color: 0xfff0d8, intensity: 200, distance: 9 });   // (the brand amber on the pavement in front of the doors, a few metres: it was 1100 over 22 m and flooded the street)
     out.voltex = { door: new THREE.Vector3(x0 - 0.5, H, dzc), inside: new THREE.Vector3(x0 + 3, H, dzc), doorWidth: dw * 2, lot: nv, signs: null };
   }
 
@@ -252,7 +252,7 @@ export async function createLandmarks(G) {
   custom.set('@shopwall', lit(0xe6ece4, 0.9));
   custom.set('@shoptable', lit(0xf2f2ee, 0.85, { rough: 0.35 }));
   custom.set('@shoplamp', lit(0xf4fff0, 4.0));
-  custom.set('@nvgreen', lit(0x76ff1a, 3.2, { color: 0x3a8a00 }));
+  custom.set('@nvgreen', lit(0xffa81a, 3.2, { color: 0x8a5600 }));
   custom.set('@bulbs', lit(0xffd9a0, 3.0));
   custom.set('@ball', lit(0xe8f0ff, 3.4));
   custom.set('@globe_g', lit(0x40ff80, 3.0)); custom.set('@globe_w', lit(0xfff4e0, 3.0));
