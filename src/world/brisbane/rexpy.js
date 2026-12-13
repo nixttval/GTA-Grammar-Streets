@@ -31,6 +31,27 @@ const chaikin = (P, n) => {
   return P;
 };
 
+const RAMP_DEFS = [
+  { name: 'Margaret', ways: [42748001, 1241497662], push: [45, 200, 235] },
+  { name: 'William', ways: [157480212, 483669181, 953305906], push: [45, 200, 235], bumps: [{ s: 1050, w: 32, lat: 22.4 }], follow: 125, cross: true },
+  { name: 'Herschel', ways: [1241497660, 157480213, 1049194874, 1299582216, 8081552], push: [45, 200, 235], bumps: [{ s: 297, w: 35, lat: 17.4 }], trim: 194, endBend: { back: 12, k0: 14, k1: 10 } },
+  { name: 'Turbot', ways: [42747899, 1241497661, 61959262, 1414195162], push: [45, 200, 235], trim: 300, taper: 28, flare: { len: 26, left: 1.2, right: 5.6 } },
+];
+
+// L70/L80: a ramp's OSM chain junction -> far end, trimmed at def.trim (shared by the builder and rampEndZones)
+function rampChain(def, roads) {
+  const wr = def.ways.map((id) => roads.find((r) => r.id === id)); if (wr.some((w) => !w)) return null;
+    let rp = [];   // ways chained junction -> far end (each way flipped so it starts at the previous tail; the first so it ends at the next way)
+    wr.forEach((w, wi) => {
+      const pts = w.pts.map((p) => [p[0], p[1]]), dd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (wi === 0 && wr.length > 1) { const nx = wr[1].pts, ne = [nx[0], nx[nx.length - 1]]; if (Math.min(...ne.map((q) => dd(pts[0], q))) < Math.min(...ne.map((q) => dd(pts[pts.length - 1], q)))) pts.reverse(); }
+      else if (wi > 0 && dd(pts[0], rp[rp.length - 1]) > dd(pts[pts.length - 1], rp[rp.length - 1])) pts.reverse();
+      for (const p of pts) { const q = rp[rp.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.3) rp.push(p); }
+    });
+    if (def.trim) { const o = [rp[0]]; let acc = 0; for (let i = 1; i < rp.length; i++) { const l = Math.hypot(rp[i][0] - rp[i - 1][0], rp[i][1] - rp[i - 1][1]); if (acc + l >= def.trim) { const t = (def.trim - acc) / l; o.push([rp[i - 1][0] + (rp[i][0] - rp[i - 1][0]) * t, rp[i - 1][1] + (rp[i][1] - rp[i - 1][1]) * t]); break; } acc += l; o.push(rp[i]); } rp = o; }
+  return rp;
+}
+
 export function buildRiversideExpy(G, L, group) {
   const t0 = performance.now();
   const stats = { draws: 0, tris: 0, ms: 0, colliders: 0, walls: 0, piers: 0, lamps: 0 };
@@ -111,23 +132,9 @@ export function buildRiversideExpy(G, L, group) {
   //     under nbbridge (follows the Rex deck 125 m), then climbs 7 % over the Rex (chainage 895-872) and on to William St.
   // [D] R3 Herschel St: 1241497660, 157480213, 1049194874, 1299582216, 8081552 from chainage 366 (lat -0.4) beside the deck at lat -13.4 (bump to -17.4 at s297 to clear the Kurilpa bank pier (-191.8,621.1)) up to the sea wall at (-251,528).
   // [D] R2 Turbot St: 42747899, 1241497661, 61959262, 1414195162 from chainage 667 (lat -0.1), along the river at lat -13.4 then up over the bank to Turbot St, trimmed at 300 m (the at-grade 1049192984 is a drawn road).
-  const RAMP_DEFS = [
-    { name: 'Margaret', ways: [42748001, 1241497662], push: [45, 200, 235] },
-    { name: 'William', ways: [157480212, 483669181, 953305906], push: [45, 200, 235], bumps: [{ s: 1050, w: 32, lat: 22.4 }], follow: 125, cross: true },
-    { name: 'Herschel', ways: [1241497660, 157480213, 1049194874, 1299582216, 8081552], push: [45, 200, 235], bumps: [{ s: 297, w: 35, lat: 17.4 }], trim: 194, endBend: { back: 12, k0: 14, k1: 10 } },
-    { name: 'Turbot', ways: [42747899, 1241497661, 61959262, 1414195162], push: [45, 200, 235], trim: 300, taper: 25 },
-  ];
   const ramps = [], openings = [];
   for (const def of RAMP_DEFS) {
-    const wr = def.ways.map((id) => roads.find((r) => r.id === id)); if (wr.some((w) => !w)) continue;
-    let rp = [];   // ways chained junction -> far end (each way flipped so it starts at the previous tail; the first so it ends at the next way)
-    wr.forEach((w, wi) => {
-      const pts = w.pts.map((p) => [p[0], p[1]]), dd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (wi === 0 && wr.length > 1) { const nx = wr[1].pts, ne = [nx[0], nx[nx.length - 1]]; if (Math.min(...ne.map((q) => dd(pts[0], q))) < Math.min(...ne.map((q) => dd(pts[pts.length - 1], q)))) pts.reverse(); }
-      else if (wi > 0 && dd(pts[0], rp[rp.length - 1]) > dd(pts[pts.length - 1], rp[rp.length - 1])) pts.reverse();
-      for (const p of pts) { const q = rp[rp.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.3) rp.push(p); }
-    });
-    if (def.trim) { const o = [rp[0]]; let acc = 0; for (let i = 1; i < rp.length; i++) { const l = Math.hypot(rp[i][0] - rp[i - 1][0], rp[i][1] - rp[i - 1][1]); if (acc + l >= def.trim) { const t = (def.trim - acc) / l; o.push([rp[i - 1][0] + (rp[i][0] - rp[i - 1][0]) * t, rp[i - 1][1] + (rp[i][1] - rp[i - 1][1]) * t]); break; } acc += l; o.push(rp[i]); } rp = o; }
+    const rp = rampChain(def, roads); if (!rp) continue;
     const pre = makePath(chaikin(rp, 2)), Q = [], lcs = [];
     const e45 = pre.at(Math.min(pre.TOT, 45)), sgn = Math.sign(rexLat(e45.x, e45.z, nearest(e45.x, e45.z))) || 1;
     for (let m = 0; m < pre.TOT + 1e-6; m += 3) {
@@ -281,8 +288,10 @@ export function buildRiversideExpy(G, L, group) {
   stats.ramps = 0;
   for (const R of ramps) {
     const { Lr, rat, rnear, yR, rf, outer, mA, mB, mEB } = R, rpt = (f, o, dy = 0) => [f.x + f.nx * o, f.y + dy, f.z + f.nz * o];
-    const TP = R.def.taper || 0, tE = Lr - TP, TLAT = 1.2;
-    const tpt = (f, o) => { const w = endW(Lr - f.d, 1e9, TP), g0 = gY(f.x, f.z), y = f.y + (o && w ? w * Math.max(-TLAT, Math.min(TLAT, gY(f.x + f.nx * o, f.z + f.nz * o) - g0)) : 0) - 0.03; return [f.x + f.nx * o, y, f.z + f.nz * o]; };
+    const TP = R.def.taper || 0, tE = Lr - TP, TLAT = 1.2, FL = R.def.flare, ssm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    // L80: flare - over the last FL.len m the deck fans out (smoothstep) from +-HSr to [-HSr-left, +HSr+right] so it merges into the ground road beside it instead of a plain taper
+    const hwOf = (d) => { const u = FL ? ssm((d - (Lr - FL.len)) / FL.len) : 0; return FL ? [HSr + FL.left * u, HSr + FL.right * u] : [HSr, HSr]; };
+    const tpt = (f, o) => { const w = endW(Lr - f.d, 1e9, TP), g0 = gY(f.x, f.z), y = f.y + (o && w ? w * Math.max(-TLAT, Math.min(TLAT, gY(f.x + f.nx * o, f.z + f.nz * o) - g0)) : 0) - 0.03 - (FL ? 0.1 * ssm((f.d - (Lr - 4)) / 4) : 0); return [f.x + f.nx * o, y, f.z + f.nz * o]; };   // (the tip sinks 0.13 m so it is buried under the ground, never coplanar)
     for (let d0 = 0; d0 < Lr - 1e-6; d0 += STEP) {
       const d1 = Math.min(Lr, d0 + STEP), a = rf(d0), b = rf(d1);
       member(S, GIRD, rpt(a, 0, -1.9), rpt(b, 0, -1.9), 5.1, 2.8);
@@ -293,14 +302,18 @@ export function buildRiversideExpy(G, L, group) {
         member(S, ASPH, rpt(ma, 0, -0.01), rpt(mb, 0, -0.01), 2 * HCr, 0.04);
       }
       if (dm < d1 - 1e-6) {
-        const NS = 8, sw = 2 * HSr / NS, sub = Math.max(1, Math.ceil((d1 - dm) / 3));
+        const NS = FL ? 10 : 8, sub = Math.max(1, Math.ceil((d1 - dm) / 3));
         for (let q = 0; q < sub; q++) {
-          const qa = rf(dm + (d1 - dm) * q / sub), qb = rf(dm + (d1 - dm) * (q + 1) / sub);
-          for (let k = 0; k < NS; k++) { const c0 = -HSr + k * sw, c1 = c0 + sw, cm = (c0 + c1) / 2; deckCell(S, Math.abs(cm) < HCr ? ASPH : CONC, tpt(qa, c0), tpt(qb, c0), tpt(qb, c1), tpt(qa, c1)); }
+          const qa = rf(dm + (d1 - dm) * q / sub), qb = rf(dm + (d1 - dm) * (q + 1) / sub), ha = hwOf(qa.d), hb = hwOf(qb.d);
+          for (let k = 0; k < NS; k++) {
+            const a0 = -ha[0] + k * (ha[0] + ha[1]) / NS, a1 = -ha[0] + (k + 1) * (ha[0] + ha[1]) / NS, b0 = -hb[0] + k * (hb[0] + hb[1]) / NS, b1 = -hb[0] + (k + 1) * (hb[0] + hb[1]) / NS, cm = (a0 + a1 + b0 + b1) / 4;
+            const asph = FL ? (cm > -(hb[0] - 0.8) && cm < hb[1] - 0.8) : Math.abs(cm) < HCr;
+            deckCell(S, asph ? ASPH : CONC, tpt(qa, a0), tpt(qb, b0), tpt(qb, b1), tpt(qa, a1));
+          }
         }
       }
       for (const sd of [outer, -outer]) {
-        const from = sd === outer ? mA : mB, p0 = Math.max(d0, from), p1 = Math.min(d1, mEB);
+        const from = sd === outer ? mA : mB, p0 = Math.max(d0, from), p1 = Math.min(d1, mEB, FL ? tE : Lr);   // (L80: the rails stop where the flare starts)
         if (p1 - p0 < 0.3) continue;
         for (let q0 = p0; q0 < p1 - 1e-6; q0 += 4) {   // L73: 4 m pieces: on the bends a 12 m chord cut into the inside lane
           const q1 = Math.min(p1, q0 + 4), pa = rf(q0), pb = rf(q1), o = sd * (HSr - 0.25);
@@ -320,7 +333,7 @@ export function buildRiversideExpy(G, L, group) {
       member(S, CONC2, rpt(fe, -HSr + 0.25, 0.65), rpt(fe, HSr - 0.25, 0.65), 0.6, 1.3);
       member(S, RAILW, rpt(fe, -HSr + 0.25, 1.4), rpt(fe, HSr - 0.25, 1.4), 0.2, 0.14);
     }
-    const frames = Array.from({ length: Math.ceil(Lr / 2) + 1 }, (_, i) => rf(Math.min(Lr, i * 2)));
+    const frames = Array.from({ length: Math.ceil(Lr / 2) + 1 }, (_, i) => { const f = rf(Math.min(Lr, i * 2)); if (!FL || f.d <= Lr - FL.len) return f; const [hl, hr] = hwOf(f.d), k = (hl + hr) / 2 / HSr, sh = (hr - hl) / 2; return { ...f, x: f.x + f.nx * sh, z: f.z + f.nz * sh, nx: f.nx * k, nz: f.nz * k }; });   // L80: the collider follows the fan (centre shifted, normal scaled)
     stats.colliders += TP
       ? rasterDeck(col, frames, HSr, (d) => yR(Lr - d), (x, z) => Lr - rnear(x, z), 'prop', { blend: { E: TP, TOT: 1e9, target: (x, z, d, b) => { const e = rat(Lr - d); return b + Math.max(-TLAT, Math.min(TLAT, gY(x, z) - gY(e.x, e.z))); } } })   // (the chainage reversed, so the blend acts on the far end only)
       : rasterDeck(col, frames, HSr, yR, rnear, 'prop');
@@ -364,4 +377,16 @@ export function buildRiversideExpy(G, L, group) {
   };
   stats.ms = Math.round(performance.now() - t0);
   return { group: out, stats };
+}
+
+// L80: where a tapered ramp (Turbot) meets the ground: end point + unit tangent, so street furniture (lamp columns) can keep clear of the touchdown route. Pure: no collision / ground access
+export function rampEndZones(L) {
+  const roads = L.map.roads || [], out = [];
+  for (const def of RAMP_DEFS) {
+    if (!def.taper) continue;
+    const rp = rampChain(def, roads); if (!rp || rp.length < 2) continue;
+    const e = rp[rp.length - 1], q = rp[rp.length - 2], l = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1;
+    out.push({ x: e[0], z: e[1], tx: (e[0] - q[0]) / l, tz: (e[1] - q[1]) / l, half: 4.3 });
+  }
+  return out;
 }
