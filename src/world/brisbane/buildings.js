@@ -251,9 +251,9 @@ function buildFlat(G, entries, into) {
         if (len > 2.6 && b.style !== 'metal' && rows.length) {
           const gb = bucket(glassKey, mat(glassKey)), band = glassy, cols = band ? 1 : Math.max(1, Math.floor(len / 3.3)), pitch = len / cols;
           const w = band ? len - 0.2 : Math.min(kit ? e.P.winW || 1.7 : 1.7, pitch * 0.55), ux = (Bp[0] - A[0]) / len, uz = (Bp[1] - A[1]) / len, ox = nx * 0.04, oz = nz * 0.04;
-          // (a kit stand-in's lit windows at night: office floors lit across the face or in part, each building with its own
+          // (a kit stand-in's lit windows at night, kept dim and warm-dominant so floors read as lit glass, not clipped white: office floors lit across the face or in part, each building with its own
           // busyness, a few left dark; deterministic from the building id, independent of the pane layout hashes)
-          const litOn = kit && e.layer === 'far', busy = !litOn ? 0 : glassy ? (hash(b.id, 200) < 0.08 ? 0.04 : 0.22 + 0.34 * hash(b.id, 201)) : 0.14 + 0.2 * hash(b.id, 201);
+          const litOn = kit && e.layer === 'far', busy = !litOn ? 0 : glassy ? (hash(b.id, 200) < 0.08 ? 0.04 : 0.20 + 0.30 * hash(b.id, 201)) : 0.14 + 0.2 * hash(b.id, 201);
           const litQuad = (t0, t1, ya, yb, c) => {
             const lb = bucket('@bne_farlit', farLitMat()), o2 = 0.06, p0 = [A[0] + ux * t0 + nx * o2, A[1] + uz * t0 + nz * o2], p1 = [A[0] + ux * t1 + nx * o2, A[1] + uz * t1 + nz * o2];
             quad(lb, [p1[0], ya, p1[1]], [p0[0], ya, p0[1]], [p0[0], yb, p0[1]], [p1[0], yb, p1[1]], N); for (let v = 0; v < 6; v++) lb.col.push(c[0], c[1], c[2]);
@@ -268,7 +268,7 @@ function buildFlat(G, entries, into) {
                 for (let sg = 0; sg < nseg; sg++) {
                   if (!full && hash(b.id * 31 + k, 400 + ri * 8 + (sg & 7)) >= 0.5) continue;
                   if (!band && hash(b.id * 17 + k, 500 + ri * 16 + (sg & 15)) < 0.25) continue;   // (a masonry floor: its windows light one by one)
-                  const cc = hash(b.id, 220 + (ri >> 1)) < 0.6 ? [1.0, 0.78, 0.5] : [0.75, 0.88, 1.0], g = 0.9 + 0.5 * hash(b.id * 13 + k, 600 + ri * 8 + (sg & 7));
+                  const cc = hash(b.id, 220 + (ri >> 1)) < 0.75 ? [1.0, 0.78, 0.5] : [0.75, 0.88, 1.0], g = 0.55 + 0.35 * hash(b.id * 13 + k, 600 + ri * 8 + (sg & 7));
                   const c0 = band ? 0.1 + sg * segW : sg * pitch + (pitch - w) / 2, c1 = band ? c0 + segW - 0.4 : c0 + w;
                   if (c1 - c0 > 0.5) litQuad(c0, c1, ya, yb, [cc[0] * g, cc[1] * g, cc[2] * g]);
                 }
