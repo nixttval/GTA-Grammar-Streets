@@ -218,6 +218,15 @@ for (const bl of blocks) if (bl.outer) {
 // Added before the lot82 splice so that no existing lot id (or rng draw) shifts.
 addLot({ id: 'four_ts_n', block: 'C6', minX: 59.07, maxX: 125, minZ: 128, maxZ: 138, fronts: ['N'], floors: 10, style: 'glass_curtain', signs: [{ f: 'N', y0: 6, y1: 30, u0: -28, u1: -0.01 }], drum: { x: 59.07, z: 138, r: 10, floors: 8, kind: 'four' } });
 addLot({ id: 'three_ts_s', block: 'B6', minX: -65, maxX: -25, minZ: 180, maxZ: 190, fronts: ['S'], floors: 9, style: 'glass_curtain', signs: [{ f: 'S', y0: 6, y1: 40, u0: -34, u1: -0.01 }], drum: { x: -25, z: 180, r: 10, floors: 7, kind: 'three' } });
+// Round 6: 42nd Street theatre fronts (custom lots, built in src/world/landmarks/theatres.js), appended after the perimeter loop.
+for (const t of [
+  { id: 'new_amsterdam', custom: 'new_amsterdam', block: 'B7', minX: -93, maxX: -70, minZ: 220, maxZ: 281, fronts: ['N', 'S'], floors: 10, h: 46, style: 'limestone_block' },
+  { id: 'eltinge_front', custom: 'eltinge', block: 'B7', minX: -190, maxX: -166, minZ: 220, maxZ: 251, fronts: ['N'], floors: 8, h: 34, style: 'limestone_block' },
+  { id: 'new_victory', custom: 'new_victory', block: 'B6', minX: -168.7, maxX: -147, minZ: 159, maxZ: 190, fronts: ['S'], floors: 5, h: 21, style: 'brick_commercial' },
+]) {
+  const { h, ...o } = t; addLot({ ...o, groundFloor: 'custom', sign: null });
+  lots[lots.length - 1].height = h;
+}
 // Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.
 { const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
 // Round 3: the theatre rows between 7th and 8th Aves keep their real 5-6 storey fronts (Shubert/Booth, Broadhurst/Majestic).
@@ -237,6 +246,13 @@ addLot({ id: 'three_ts_s', block: 'B6', minX: -65, maxX: -25, minZ: 180, maxZ: 1
   // Knickerbocker Hotel (1466 Broadway, 59 m, red brick shaft + copper mansard) beside the slim Bush Tower (130 W 42nd, 132 m)
   const kb = lots.find((o) => o.id === 'bush');
   if (kb) { kb.floors = 12; kb.height = 4.6 + 11 * 3.5 + 1.1; kb.style = 'prewar_brick'; kb.tower = T(132, 'masonry', 0); }
+  // Round 6: three theatre fronts on 42nd between 7th and 8th (src/world/landmarks/theatres.js); they take their slices out of
+  // the neighbouring random lots (x positions along the street are estimates; only the order of the buildings is documented).
+  const nar = (id, o) => { const l = lots.find((q) => q.id === id); if (l) Object.assign(l, o); };
+  nar('lot88', { maxX: -93 });        // Candler tower lot gives up its east 23 m to the Art Nouveau theatre
+  nar('lot84', { maxX: -190 });       // and lot84 / lot86 each give a slice to the cream-terracotta arch front
+  nar('lot86', { minX: -166 });
+  nar('lot79', { minX: -147 });       // the north-side brick and brownstone front takes the west end of lot79
 }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };

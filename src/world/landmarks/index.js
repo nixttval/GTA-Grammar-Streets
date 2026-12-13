@@ -7,6 +7,7 @@
 // Static geometry is merged into one mesh per material; lit signs share one canvas atlas.
 import * as THREE from 'three';
 import { addPortAuthority } from './port_authority.js';
+import { addTheatres } from './theatres.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { faceLine } from '../buildings/batch.js';
 import { THEATRES, drawVxLogo, drawEmblem, VX_GREEN } from '../billboards/ads.js';
@@ -241,6 +242,8 @@ export async function createLandmarks(G) {
     const sn = Math.abs(Math.sin(bn.heading || 0)), cs = Math.abs(Math.cos(bn.heading || 0)), hx = (cs * 0.62 + sn * bn.len) / 2, hz = (sn * 0.62 + cs * bn.len) / 2;
     G.collision.addBox({ minX: bn.x - hx, maxX: bn.x + hx, minZ: bn.z - hz, maxZ: bn.z + hz, y0: 0, y1: H + 0.52, tag: 'prop' });   // (the stone's own top, so a jump lands on it, not above it)
   }
+
+  addTheatres(G, { level, put, box, fitText, light, custom, rng: r, group });
 
   // ---- materials and meshes ---------------------------------------------------------------------
   const lit = (hex, k, o = {}) => new THREE.MeshStandardMaterial({ color: o.color ?? hex, emissive: hex, emissiveIntensity: k, roughness: o.rough ?? 0.5, metalness: 0 });
