@@ -59,6 +59,7 @@ export const HERO_IDS = new Set([
   130996364,   // Colonial Mutual Chambers, 62 Queen St (Gailey 1883, QHR 600160): full replacement
   188543073,   // United Service Club Premises, 183 Wickham Tce (Montpelier c1910 + the Green House c1907): full replacement of the 17.2 m white box
   187141249,   // Wickham House, 155-157 Wickham Tce (F. R. Hall 1923-24, QHR 601180): full replacement of the red-brick placeholder box
+  646139850,   // Theosophical Society Building (Callender House), 355 Wickham Tce (QHR 600169, 1863-64 + Dods 1910-12): full replacement
   106225768,   // Church House, Ann St (QHR 600077): full replacement of the 4-storey placeholder
   186079887,   // Inchcolm, 73 Wickham Tce (J I Green & Son 1930, QHR 600170): full replacement
   49748178,    // Brisbane Synagogue, 98 Margaret St (Morry 1885-86, QHR 600127): full replacement of the glass-slab placeholder

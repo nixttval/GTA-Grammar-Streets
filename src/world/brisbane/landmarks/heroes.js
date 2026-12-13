@@ -4311,7 +4311,7 @@ const GLOW_PROFILE = {
   shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.6, 0.95, WARM],
   brisbane_synagogue: ['church', 0.65], bank_nsw: ['office', 0.35, 0.95, WARM],
   craigston: ['office', 0.5, 0.95, WARM], webber_house: ['office', 0.55, 0.95, WARM],
-  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM],
+  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], theosophical: ['office', 0.45, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -5142,7 +5142,7 @@ function floodPass(s) {
 // NOT the map's four-storey box. Front = NW edge (bearing 320 outward), frame Fo at ring vertex 3 (NE end), u runs SW (left to right from the street), v outward. Heights [I]: plinth 0.6, eaves 7.5, ridge 11.3.
 function churchHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#783826'), stone = KEYS.stone('#c9a672'), tileK = KEYS.roofT('#5e2c26'), green = KEYS.timber('#2f6b4a'), conc = KEYS.concrete, iron = KEYS.iron('#2f6b4a'), gl = KEYS.glass, dkg = KEYS.dark;
+  const brick = KEYS.brick('#6a3222'), stone = KEYS.stone('#c9a672'), tileK = KEYS.roofT('#5e2c26'), green = KEYS.timber('#2f6b4a'), conc = KEYS.concrete, iron = KEYS.iron('#2f6b4a'), gl = KEYS.glass, dkg = KEYS.dark;
   for (const b of byId.get(106225768) || []) {
     ids.add(b.id);
     const ring = b.ring, Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, nF = dirB(320), Fo = foF(ring[3], nF), W = 19.4, D = 12.4, YE = Yd + 7.5, YR = Yd + 11.3;
@@ -5462,10 +5462,89 @@ function wickhamHouse(L, byId) {
   return { key: 'wickham_house', name: 'Wickham House (155-157 Wickham Tce)', ids, M };
 }
 
+// ---- Theosophical Society Building (Callender House, 355 Wickham Tce, QHR 600169; 1863-64, Robin Dods rear extension 1910-12). [S] Wikipedia + Commons ts_2009: a two-storey painted-brick house in cream-yellow
+// under a steep dull-red corrugated-iron gable roof (ridge parallel to the street, brick chimney near the south gable), a two-storey timber verandah across the Wickham Tce front (green posts, bracket
+// frieze, cream X-pattern fence below and a cream picket balustrade above, low iron skirt roof), tall dark double-hung sashes, gable ends with narrow windows and an attic light, and lower cream weatherboard
+// wings with iron roofs behind. Map footprint is 15 vertices (front = edge 0, 9.9 m, facing west). Frame Fo: u runs south along the front, v west (outward). Heights [I]: ground 3.3, eaves 6.8, ridge 10.3.
+function theosophical(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const wall = KEYS.render('#a38f62'), cream = KEYS.timber('#aa9d70'), green = KEYS.timber('#21402f'), frameK = KEYS.matte('#18302a'), roofK = KEYS.roofM('#4e1f1a'), boardK = KEYS.render('#85734a'),
+    stoneK = KEYS.stone('#8a8372'), gl = KEYS.glass, dkg = KEYS.dark, chim = KEYS.render('#a08556');
+  for (const b of byId.get(646139850) || []) {
+    ids.add(b.id);
+    const ring = b.ring; if (ring.length !== 15) continue;
+    const Yd = b.y0, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6;
+    const t0 = [ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]], tl = Math.hypot(...t0), nW = [-t0[1] / tl, t0[0] / tl], Fo = foF(ring[0], nW);
+    const FW = Fo.l(ring[1][0], ring[1][1]), W = FW[0], D = 8.6, YE = Yd + 6.8, YR = Yd + 10.3, YL = Yd + 5.3, YU = Yd + 3.3;
+    // walls: whole plan to the low eave, then the two-storey main block above it
+    M.wallRing(wall, ring, base, YL);
+    M.box(wall, Fo, 0, W, -D, 0, YL - 0.01, YE, { top: false });
+    band(M, cream, ring, Yd + 0.5, 0.12, 0.05);
+    // weatherboard lines on the wings (every edge except the street front and the main block's north wall)
+    for (const e of edgesOf(ring)) {
+      if (e.a === ring[0] || e.a === ring[14] || e.l < 3) continue;
+      for (let y = Yd + 0.5; y < YL - 0.2; y += 0.3) { const o = (p) => [p[0] + e.n[0] * 0.025, y, p[1] + e.n[1] * 0.025], A = o(e.a), B = o(e.b); M.quad(boardK, A, B, [B[0], y + 0.05, B[2]], [A[0], y + 0.05, A[2]], [e.n[0], 0, e.n[1]]); }
+    }
+    // roofs: main steep gable (ridge along the street), lower hips over the rear and side wings
+    const tris = M.gable(roofK, Fo, 0, W, -D, 0, YE, YR, 0.5);
+    gableEnds(M, wall, cream, tris, Fo, true);
+    M.hip(roofK, Fo, 0, W + 0.7, -16.4, -7.4, YL, Yd + 8.2, 0.25);
+    M.hip(roofK, Fo, 2.5, 10.8, -26.3, -15.9, YL, Yd + 8.0, 0.25);
+    M.hip(roofK, Fo, 10.4, 17.4, -26.3, -1.4, YL, Yd + 7.6, 0.25);
+    // chimney near the south gable
+    M.box(chim, Fo, 7.9, 8.8, -5.0, -3.9, YR - 1.4, YR + 1.2); M.box(cream, Fo, 7.8, 8.9, -5.1, -3.8, YR + 1.2, YR + 1.4);
+    // ---- street front: windows, door, verandah
+    const sash = (F, s, d, y, w, h) => { win(M, F, s, d, y, w, h, 'flat', gl, frameK, 0.05); glBars(M, frameK, P3(F, s, d, y), F.u, F.v, w, h, 1, 1, 0.07, 0.05, h); M.box(cream, F, s - w / 2 - 0.12, s + w / 2 + 0.12, d, d + 0.1, y - 0.14, y - 0.04); };
+    for (const s of [1.9, 7.6]) sash(Fo, s, 0, Yd + 3.75, 0.95, 2.1);
+    sash(Fo, 4.75, 0, Yd + 3.75, 0.95, 2.1);
+    sash(Fo, 1.9, 0, Yd + 0.75, 1.0, 2.0); sash(Fo, 7.6, 0, Yd + 0.75, 1.0, 2.0);
+    win(M, Fo, 4.75, 0, Yd + 0.15, 1.05, 2.45, 'flat', dkg, green, 0.05);
+    // verandah: z = 2.55 m deep, 4 bays
+    const V = 2.55, u0 = -0.25, u1 = W + 0.25, nb = 4, pitch = (u1 - u0) / nb, ub = (k) => u0 + k * pitch;
+    const stepY = Math.min(G(...Fo.w(u0, V)), G(...Fo.w(u1, V))) - 0.3;
+    M.box(stoneK, Fo, u0, u1, 0, V + 0.2, stepY, Yd + 0.05);                       // plinth under the deck
+    M.box(cream, Fo, u0, u1, 0, V + 0.15, Yd + 0.05, Yd + 0.12);                   // ground deck
+    M.box(green, Fo, u0 - 0.05, u1 + 0.05, 0, V + 0.1, YU - 0.3, YU);               // upper deck edge beam
+    M.box(cream, Fo, u0, u1, 0, V, YU, YU + 0.12);                                  // upper deck
+    for (let k = 0; k <= nb; k++) {
+      const u = ub(k);
+      M.box(green, Fo, u - 0.07, u + 0.07, V - 0.07, V + 0.07, Yd + 0.12, YU - 0.3);                 // lower posts
+      M.box(green, Fo, u - 0.05, u + 0.05, V - 0.05, V + 0.05, YU + 0.12, YU + 2.5);                 // upper posts
+      for (const sg of [-1, 1]) { const a = u + sg * 0.12, c = u + sg * 0.55; M.tri(green, P3(Fo, a, V, YU - 0.3), P3(Fo, c, V, YU - 0.3), P3(Fo, a, V, YU - 0.75), nOf(Fo)); M.tri(green, P3(Fo, a, V, YU - 0.3), P3(Fo, c, V, YU - 0.3), P3(Fo, a, V, YU - 0.75), [-Fo.v[0], 0, -Fo.v[1]]); }
+    }
+    for (let k = 0; k < nb; k++) {
+      const a = ub(k) + 0.15, c = ub(k + 1) - 0.15;
+      for (let i = 1; i < 6; i++) { const s = a + (c - a) * i / 6; M.box(green, Fo, s - 0.02, s + 0.02, V - 0.02, V + 0.02, YU - 0.75, YU - 0.3, { top: false }); }
+      // lower cream X-pattern fence
+      M.box(cream, Fo, a - 0.1, c + 0.1, V - 0.04, V + 0.04, Yd + 0.12, Yd + 0.2); M.box(cream, Fo, a - 0.1, c + 0.1, V - 0.04, V + 0.04, Yd + 0.95, Yd + 1.03);
+      const strip = (s0, y0, s1, y1) => { const w = 0.05; for (const fl of [false, true]) M.quad(cream, P3(Fo, s0, V, y0), P3(Fo, s0 + w, V, y0), P3(Fo, s1, V, y1), P3(Fo, s1 - w, V, y1), fl ? [-Fo.v[0], 0, -Fo.v[1]] : nOf(Fo)); };
+      for (let i = 0; i < 2; i++) { const s0 = a + (c - a) * i / 2, s1 = a + (c - a) * (i + 1) / 2; strip(s0, Yd + 0.2, s1 - 0.05, Yd + 0.95); strip(s1 - 0.05, Yd + 0.2, s0, Yd + 0.95); }
+    }
+    balus(M, cream, Fo, u0 + 0.1, u1 - 0.1, V, YU + 0.12, 1.0, 0.24, 0.04);
+    // skirt roof from under the main eave to a front beam, with gutter
+    const ya = YE - 0.45, yb = YU + 2.62;
+    M.box(green, Fo, u0 - 0.05, u1 + 0.05, V - 0.08, V + 0.08, YU + 2.5, YU + 2.62);
+    M.quad(roofK, P3(Fo, u0 - 0.25, 0.3, ya), P3(Fo, u1 + 0.25, 0.3, ya), P3(Fo, u1 + 0.25, V + 0.3, yb + 0.12), P3(Fo, u0 - 0.25, V + 0.3, yb + 0.12), [0, 1, 0]);
+    twoSided(M, roofK);
+    // brackets + stair stub at the front
+    for (let i = 0; i < 4; i++) M.box(stoneK, Fo, 4.2, 5.3, V + 0.2, V + 0.2 + 0.28 * (i + 1), Yd - 0.3 * i - 0.25, Yd + 0.05 - 0.3 * i, { bottom: false });
+    // ---- gable ends: narrow windows, attic lights
+    const gableFace = (F, sList, floors, attic) => {
+      for (const s of sList) for (const [y, h] of floors) sash(F, s, 0, y, 0.8, h);
+      M.arch(gl, P3(F, attic, 0, Yd + 7.7), F.u, F.v, 0.6, 1.0, 'flat', 0.04); glBars(M, frameK, P3(F, attic, 0, Yd + 7.7), F.u, F.v, 0.6, 1.0, 1, 1, 0.07, 0.04, 1.0);
+    };
+    gableFace(foF(Fo.w(0, -D), [-Fo.u[0], -Fo.u[1]]), [2.0, 6.0], [[Yd + 0.85, 1.9], [Yd + 3.85, 1.9]], D / 2);
+    gableFace(foF(Fo.w(W, 0), Fo.u), [2.4, 6.4], [[Yd + 3.85, 1.9]], D / 2);
+    // rear and side wings: plain sashes
+    windows(M, ring, { y0: Yd, fh: 1, storeys: 1, sill: 1.0, h: 1.7, w: 0.8, bay: 3.4, kind: 'flat', glass: gl, surround: cream, bars: frameK, minEdge: 5, skip: (e) => e.a === ring[0] || e.a === ring[14] });
+  }
+  return { key: 'theosophical', name: 'Theosophical Society Building (355 Wickham Tce)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
