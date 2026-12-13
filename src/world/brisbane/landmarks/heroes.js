@@ -5358,7 +5358,7 @@ function unitedService(L, byId) {
 // rear is plain. Heights [I]: ground 5.0, floors 3.3, cornice at 18.2, attic to 21.0. No lettering.
 function wickhamHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const wall = KEYS.render('#c6bc9c'), rust = KEYS.render('#9a8e6c'), joint = KEYS.render('#74694c'), trim = KEYS.render('#d2c9aa'), frameK = KEYS.matte('#1f2a24'), canopy = KEYS.matte('#26382e'),
+  const wall = KEYS.render('#cdbb8c'), rust = KEYS.render('#a08f62'), joint = KEYS.render('#74694c'), trim = KEYS.render('#d9cca4'), frameK = KEYS.matte('#1f2a24'), canopy = KEYS.matte('#26382e'),
     roofK = KEYS.matte('#8f8c86'), stepK = KEYS.stone('#b8b0a0'), gl = KEYS.glass, dkg = KEYS.dark;
   for (const b of byId.get(187141249) || []) {
     ids.add(b.id);
@@ -5469,7 +5469,7 @@ function wickhamHouse(L, byId) {
 function theosophical(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const wall = KEYS.render('#a38f62'), cream = KEYS.timber('#aa9d70'), green = KEYS.timber('#21402f'), frameK = KEYS.matte('#18302a'), roofK = KEYS.roofM('#4e1f1a'), boardK = KEYS.render('#85734a'),
-    stoneK = KEYS.stone('#8a8372'), gl = KEYS.glass, dkg = KEYS.dark, chim = KEYS.render('#a08556');
+    stoneK = KEYS.stone('#8a8372'), plinthK = KEYS.render('#8c7a52'), gl = KEYS.glass, dkg = KEYS.dark, chim = KEYS.render('#a08556');
   for (const b of byId.get(646139850) || []) {
     ids.add(b.id);
     const ring = b.ring; if (ring.length !== 15) continue;
@@ -5502,7 +5502,8 @@ function theosophical(L, byId) {
     // verandah: z = 2.55 m deep, 4 bays
     const V = 2.55, u0 = -0.25, u1 = W + 0.25, nb = 4, pitch = (u1 - u0) / nb, ub = (k) => u0 + k * pitch;
     const stepY = Math.min(G(...Fo.w(u0, V)), G(...Fo.w(u1, V))) - 0.3;
-    M.box(stoneK, Fo, u0, u1, 0, V + 0.2, stepY, Yd + 0.05);                       // plinth under the deck
+    M.box(plinthK, Fo, u0, u1, 0, V + 0.2, stepY, Yd - 0.08);                      // painted-render plinth under the deck
+    M.box(cream, Fo, u0 - 0.04, u1 + 0.04, -0.04, V + 0.24, Yd - 0.08, Yd + 0.05);   // thin cream cap course
     M.box(cream, Fo, u0, u1, 0, V + 0.15, Yd + 0.05, Yd + 0.12);                   // ground deck
     M.box(green, Fo, u0 - 0.05, u1 + 0.05, 0, V + 0.1, YU - 0.3, YU);               // upper deck edge beam
     M.box(cream, Fo, u0, u1, 0, V, YU, YU + 0.12);                                  // upper deck
@@ -5527,7 +5528,7 @@ function theosophical(L, byId) {
     M.quad(roofK, P3(Fo, u0 - 0.25, 0.3, ya), P3(Fo, u1 + 0.25, 0.3, ya), P3(Fo, u1 + 0.25, V + 0.3, yb + 0.12), P3(Fo, u0 - 0.25, V + 0.3, yb + 0.12), [0, 1, 0]);
     twoSided(M, roofK);
     // brackets + stair stub at the front
-    for (let i = 0; i < 4; i++) M.box(stoneK, Fo, 4.2, 5.3, V + 0.2, V + 0.2 + 0.28 * (i + 1), Yd - 0.3 * i - 0.25, Yd + 0.05 - 0.3 * i, { bottom: false });
+    for (let i = 0; i < 4; i++) M.box(plinthK, Fo, 3.9, 5.6, V + 0.2, V + 0.2 + 0.28 * (i + 1), Yd - 0.3 * i - 0.25, Yd + 0.05 - 0.3 * i, { bottom: false });
     // ---- gable ends: narrow windows, attic lights
     const gableFace = (F, sList, floors, attic) => {
       for (const s of sList) for (const [y, h] of floors) sash(F, s, 0, y, 0.8, h);
@@ -5535,8 +5536,12 @@ function theosophical(L, byId) {
     };
     gableFace(foF(Fo.w(0, -D), [-Fo.u[0], -Fo.u[1]]), [2.0, 6.0], [[Yd + 0.85, 1.9], [Yd + 3.85, 1.9]], D / 2);
     gableFace(foF(Fo.w(W, 0), Fo.u), [2.4, 6.4], [[Yd + 3.85, 1.9]], D / 2);
-    // rear and side wings: plain sashes
-    windows(M, ring, { y0: Yd, fh: 1, storeys: 1, sill: 1.0, h: 1.7, w: 0.8, bay: 3.4, kind: 'flat', glass: gl, surround: cream, bars: frameK, minEdge: 5, skip: (e) => e.a === ring[0] || e.a === ring[14] });
+    // rear and side wings: two rows of sashes on each weatherboard edge (not the street front or the main block's north wall)
+    for (const e of edgesOf(ring)) {
+      if (e.a === ring[0] || e.a === ring[14] || e.l < 3) continue;
+      const uu = [e.n[1], -e.n[0]], Fe = foF(uu[0] * e.t[0] + uu[1] * e.t[1] > 0 ? e.a : e.b, e.n);
+      for (let s = 1.4; s < e.l - 1; s += 2.6) for (const y of [Yd + 1.3, Yd + 3.8]) sash(Fe, s, 0, y, 0.85, 1.5);
+    }
   }
   return { key: 'theosophical', name: 'Theosophical Society Building (355 Wickham Tce)', ids, M };
 }
