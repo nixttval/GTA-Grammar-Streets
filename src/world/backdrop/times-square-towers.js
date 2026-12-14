@@ -74,7 +74,7 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   } else if (id === 'lot88') {
     // Candler Building: 24x27 m tower flush with the 42nd St line, setbacks at the corners above storey 20,
     // cross-hip roof of green tiles and a flagpole (107 m to the roof tip).
-    const cx = -97.5, cz = z0 - 3 + 13.5, green = linear(0x5d8a78);
+    const cx = -105, cz = z0 - 3 + 13.5, green = linear(0x5d8a78);
     part(cx, 0, cz, 24, height - 25, 27);
     part(cx, height - 25, cz, 19, 16, 27);
     part(cx, height - 25, cz, 24, 16, 22);
