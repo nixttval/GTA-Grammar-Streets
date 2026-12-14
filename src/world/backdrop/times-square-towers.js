@@ -11,7 +11,7 @@ const bronze = linear(0x383b40),
   brick = linear(0x967354);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -145,6 +145,26 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     }
     part(x, roof - 25, z, w * 0.856, 2.8, d * 0.868, { col: indigo, style: 3 });
     trim(x, roof, z, w * 0.72, 3.0, d * 0.72, limestone);
+  } else if (id === 'lot54') {
+    // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
+    // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
+    const gold = linear(0xa08a66), terra = linear(0xc9a27a), cx = x0 + 15, sh = height;
+    const fg = { col: gold, style: 0, seed: 54, fH: 3.55, bW: 2.6, lit: 0.22 };
+    box({ ...fg, x: cx, y: 0, z, sx: 30, sy: sh, sz: d });
+    trim(cx, sh - 1.4, z, 30.8, 1.0, d + 0.8, terra);
+    trim(cx, sh - 0.4, z, 30.3, 1.2, d + 0.3, gold);
+    trim(cx + 8, sh, z - 6, 6, 4, 8, silver);
+    trim(cx - 6, sh, z + 8, 7, 1.6, 12, terra);
+  } else if (id === 'tsq_hotel') {
+    // Hotel at 8th Ave / 43rd St (15 storeys, tan brick over a two-storey limestone base): terracotta belt course, a projecting
+    // terracotta loggia across the centre bays of the avenue face on the top three storeys, terracotta cornice.
+    const tan = linear(0xb59a74), terra = linear(0xc9a27a), sh = height;
+    box({ col: tan, style: 0, seed: 55, fH: 3.5, bW: 2.4, lit: 0.2, x, y: 0, z, sx: w, sy: sh, sz: d });
+    trim(x, 22, z, w + 0.5, 0.9, d + 0.5, terra);
+    trim(x0 - 0.5, sh - 11, z, 1.0, 10, Math.min(13, d - 2), terra);
+    trim(x0 - 0.9, sh - 11.4, z, 1.8, 0.8, Math.min(13.6, d - 1.6), terra);
+    trim(x, sh - 1.4, z, w + 0.9, 1.1, d + 0.9, terra);
+    trim(x, sh - 0.4, z, w + 0.4, 1.0, d + 0.4, tan);
   } else {
     // Paramount's Broadway elevation climbs in steps to a four-faced clock and glass globe.
     const clockBase = height - 14;
