@@ -126,7 +126,7 @@ addLot({ id: 'duffy_shops', block: 'B2', minX: -99, maxX: 0, minZ: -161, maxZ: z
   signs: [{ f: 'E', y0: 5.5, y1: 31 }, { f: 'S', y0: 6, y1: 24, u0: -24, u1: -0.01 }] });
 // 45th-46th: the big hotel with the block-long screen (the feature screen)
 addLot({ id: 'marquis', block: 'B3', minX: -152, maxX: 0, minZ: zN('B3'), maxZ: zS('B3'), diag: { f: 'E', xN: bwayWest(zN('B3')), xS: bwayWest(zS('B3')) }, fronts: ['E', 'S', 'N'], floors: 9, style: 'concrete_modern',
-  tower: T(175, 'modern', 7), groundFloor: 'lobby', signs: [{ f: 'E', y0: 9, y1: 12, feature: true }, { f: 'N', y0: 6, y1: 30, u0: 0, u1: 30 }, { f: 'S', y0: 6, y1: 30, u0: -30, u1: -0.01 }] });
+  tower: T(175, 'modern', 1), groundFloor: 'lobby', signs: [{ f: 'E', y0: 9, y1: 12, feature: true }, { f: 'N', y0: 6, y1: 30, u0: 0, u1: 30 }, { f: 'S', y0: 6, y1: 30, u0: -30, u1: -0.01 }] });
 // 44th-45th, 43rd-44th, 42nd-43rd, 41st-42nd: square to the avenue
 addLot({ id: 'astor', block: 'B4', minX: -112, maxX: -15, minZ: zN('B4'), maxZ: zS('B4'), fronts: ['E', 'N', 'S'], floors: 9, style: 'glass_curtain', tower: T(227, 'glass', 8),
   signs: [{ f: 'E', y0: 5.5, y1: 36 }, { f: 'N', y0: 6, y1: 26, u0: 0, u1: 22 }, { f: 'S', y0: 6, y1: 26, u0: -22, u1: -0.01 }] });
@@ -239,6 +239,16 @@ for (const w of [{ id: 'lyric_e', minX: -92.7, maxX: -86.7 }, { id: 'lyric_w', m
 // Round 12: the 15-storey Renaissance Revival hotel at the 8th Ave / 43rd St corner (east side), appended so no lot id or rng draw shifts.
 addLot({ id: 'tsq_hotel', block: 'B5', minX: -259, maxX: -216.4, minZ: 87, maxZ: 110, fronts: ['W', 'S'], floors: 4, style: 'limestone_block', groundFloor: 'retail', sign: 'HOTEL', outer: true, tower: T(55, 'masonry', 0) });
 lots[lots.length - 1].height = 4.6 + 3 * 3.5 + 1.1;
+// Round 13: the theatre blocks on 44th/45th (Broadhurst, Schoenfeld, Music Box; Shubert alley gap). Appended so no earlier rng draw shifts.
+addLot({ id: 'broadhurst', block: 'B4', minX: -185, maxX: -154, minZ: 0, maxZ: 31, fronts: ['S'], floors: 5, style: 'limestone_block', groundFloor: 'retail', marquee: true, outer: true });
+lots[lots.length - 1].height = 4.6 + 4 * 3.5 + 1.1;
+addLot({ id: 'schoenfeld', block: 'B4', minX: -178, maxX: -149, minZ: -31, maxZ: 0, fronts: ['N'], floors: 6, style: 'brick_commercial', groundFloor: 'retail', marquee: true, outer: true });
+lots[lots.length - 1].height = 4.6 + 5 * 3.5 + 1.1;
+addLot({ id: 'music_box', block: 'B3', minX: -182, maxX: -152, minZ: -111, maxZ: -49, fronts: ['S'], floors: 3, style: 'limestone_block', groundFloor: 'retail', marquee: true, outer: true });
+lots[lots.length - 1].height = 14;
+// the two glass-and-tile alley-end shops of Shubert Alley (x -121..-112 stays open between the Shubert/Booth and One Astor Plaza)
+for (const [id, z0, z1, f] of [['alley_shop_s', 29, 31, 'S'], ['alley_shop_n', -31, -29, 'N']])
+  { addLot({ id, block: 'B4', minX: -121, maxX: -112, minZ: z0, maxZ: z1, fronts: [f], floors: 2, style: 'glass_curtain', groundFloor: 'retail', sign: 'THEATRE', outer: true }); lots[lots.length - 1].height = 8; }
 // Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.
 { const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
 // Round 7: lot77 (x -213.7..-168.7 north of 42nd) is replaced by the two theatre fronts above.
@@ -279,6 +289,12 @@ lots[lots.length - 1].height = 4.6 + 3 * 3.5 + 1.1;
   // tan-brick hotel at 43rd ('tsq_hotel', appended after the perimeter loop); lot46 (45th-46th) stays generic, with lower brick.
   nar('lot54', { floors: 5, height: 4.6 + 4 * 3.5 + 1.1, style: 'brick_commercial', groundFloor: 'retail', sign: 'HOTEL', tower: T(96, 'masonry', 0) });
   nar('lot65', { maxZ: 87, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'prewar_brick' });
+  // Round 13: 44th/45th theatre rows (Majestic | Broadhurst | Shubert on 44th; Jacobs/Golden | Schoenfeld | Booth on 45th) + Shubert Alley gap
+  nar('lot56', { maxX: -185, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'brick_commercial' });
+  nar('lot58', { minX: -154, maxX: -121, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, custom: 'shubert', groundFloor: 'custom', sign: null, marquee: false });
+  nar('lot55', { maxX: -178, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, marquee: true });
+  nar('lot57', { minX: -149, maxX: -121, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'limestone_block', marquee: true });
+  nar('lot47', { maxX: -182 });
   nar('lot46', { floors: 7, height: 4.6 + 6 * 3.5 + 1.1, style: 'brick_commercial' });
 }
 const store = lots.find((l) => l.id === 'voltex_store');

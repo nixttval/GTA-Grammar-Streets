@@ -11,7 +11,7 @@ const bronze = linear(0x383b40),
   brick = linear(0x967354);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -29,6 +29,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: limestone, style: 0, seed: 88, fH: 3.9, bW: 2.4, lit: 0.18 }
       : id === 'lot118'
         ? { col: silver, style: 2, seed: 62, fH: 4.0, bW: 1.9, lit: 0.2 }
+      : id === 'marquis'
+        ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
         ? { col: bronze, style: 2, seed: 48, fH: 3.85, bW: 1.75, lit: 0.19 }
         : { col: brick, style: 0, seed: 73, fH: 3.45, bW: 2.35, lit: 0.19 };
@@ -145,6 +147,22 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     }
     part(x, roof - 25, z, w * 0.856, 2.8, d * 0.868, { col: indigo, style: 3 });
     trim(x, roof, z, w * 0.72, 3.0, d * 0.72, limestone);
+  } else if (id === 'marquis') {
+    // 51-storey hotel (175 m): two 11 m-deep guest slabs along 45th and 46th, grey precast with vertical stripes and deeply recessed
+    // windows, an open slot between them (the atrium void) bridged by a truss block at the Broadway end, and a squat lit drum
+    // over the Broadway-face marquee. The lot's own podium below is the modelled 8-9 storeys.
+    const slab = 11, zc = [z0 + slab / 2, z1 - slab / 2], dark = linear(0x1d2228), pier = linear(0x9ea3a6);
+    for (const cz of zc) {
+      part(x, 0, cz, w, height, slab);
+      for (let px = x0 + 1.2; px < x1 - 0.6; px += 2.4) for (const sg of [-1, 1]) trim(px, 0, cz + sg * (slab / 2 + 0.12), 0.5, height - 2, 0.3, pier);
+      for (const sg of [-1, 1]) trim(x, height - 2.2, cz + sg * (slab / 2 + 0.1), w + 0.4, 1.0, 0.5, pier);
+    }
+    const gz = (z0 + z1) / 2, gd = z1 - z0 - 2 * slab;
+    part(x1 - 15, height - 40, gz, 30, 11, gd + 0.4, { col: linear(0x757a7e), style: 3 });   // 112 ft truss bridging the wings
+    for (let px = x1 - 29; px < x1 - 0.5; px += 4.8) trim(px, height - 40, gz, 0.5, 11, gd + 0.6, pier);
+    part(x, 0, gz, w - 30, 3, gd, { col: dark, style: 3 });                                  // atrium roof glow
+    trim(x1 - 5, 0, gz, 9, 14, 9, linear(0xc7b99a), { round: true });                        // the drum over the marquee
+    trim(x1 - 5, 14, gz, 9.6, 1.0, 9.6, pier, { round: true });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)

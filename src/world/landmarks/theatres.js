@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -225,6 +225,43 @@ export function addTheatres(G, h) {
     F.b('@th_pring', 1.3, 3.7, H, H + 0.3, 0.6, 1.7);
     F.b('@th_slab', 0, W, H, H + 1.2, -0.2, -20); F.b('@th_dark', 6, 17, H + 1.2, H + 4, -6, -14);
     solid(l, H);
+  }
+
+  // =========== Shubert-style front (225 W 44th, south side of the block): white brick and terracotta, three central arches with rusticated
+  // piers and a recessed sgraffito-style panel above, triple windows on the top storey, dentil cornice, grey mansard with three dormers,
+  // curved corner toward Shubert Alley, cantilevered marquee. Generic signage only. ===========
+  for (const l of lots.filter((o) => o.custom === 'shubert')) {
+    const W = l.maxX - l.minX, F = mk(l.maxZ, 1, l.minX, l.maxX), c = W / 2, H = 28, R = 2.4;
+    std('shpanel', 0x6d6572, 0.9);
+    F.b('@th_cream', 0, W - R, 0, 24, 0, -31);
+    for (let k = 0; k < 4; k++) {   // curved SE corner in four stepped slices
+      const du = (k + 0.5) * R / 4, dd = -R + Math.sqrt(R * R - du * du);
+      F.b('@th_cream', W - R + k * R / 4, W - R + (k + 1) * R / 4, 0, 24, dd, -31);
+    }
+    F.b('@th_rust', 0, W - R, 0, 1.2, 0, 0.3);
+    for (const u of [c - 7.2, c - 2.4, c + 2.4, c + 7.2]) { F.b('@th_rust', u - 0.8, u + 0.8, 0, 9.6, 0, 0.45); for (let y = 0.9; y < 9.6; y += 0.9) F.b('@th_groove', u - 0.8, u + 0.8, y, y + 0.07, 0.45, 0.48); }
+    for (const u of [c - 4.8, c, c + 4.8]) {
+      F.b('@th_dark', u - 1.6, u + 1.6, 0.2, 4.2, 0.0, 0.12); F.b('@th_lobby', u - 1.4, u + 1.4, 0.3, 4.0, 0.12, 0.16);
+      F.b('@th_bronze', u - 0.05, u + 0.05, 0.3, 4.2, 0.1, 0.22);
+      F.b('@th_terra', u - 1.7, u + 1.7, 5.6, 6.3, 0.0, 0.5);               // arch head with keystone
+      F.b('@th_terra2', u - 0.3, u + 0.3, 6.3, 6.9, 0.0, 0.6);
+      F.b('@th_archglass', u - 1.4, u + 1.4, 6.4, 10.0, 0.0, 0.1);             // lit arch window above the marquee
+      F.b('@th_shpanel', u - 1.5, u + 1.5, 10.4, 14.4, 0.0, 0.08);             // recessed sgraffito-style panel
+      F.b('@th_terra', u - 1.6, u + 1.6, 14.4, 14.7, 0.0, 0.3);
+      for (const du of [-0.9, 0, 0.9]) F.b('@th_win', u + du - 0.35, u + du + 0.35, 19.2, 22.4, 0, 0.1);   // triple windows, storey 6
+      F.b('@th_terra', u - 1.4, u + 1.4, 22.6, 22.9, 0, 0.4);
+    }
+    rows(F, 1.2, c - 8.6, 5.8, 4, 2, 0.02, '@th_win'); rows(F, c + 8.6, W - 3.2, 5.8, 4, 2, 0.02, '@th_win');
+    F.b('@th_terra2', -0.15, W - R + 0.1, 23.2, 24.2, 0, 0.9); for (let u = 0.1; u < W - R; u += 0.5) F.b('@th_terra2', u, u + 0.25, 22.9, 23.2, 0.85, 0.95);
+    F.b('@th_mansard', 0.3, W - R, 24, 26.2, 0.1, -30.5); F.b('@th_mansard', 1.1, W - R - 0.8, 26.2, 27.8, -0.7, -29.5);
+    for (const u of [c - 8, c, c + 8]) { F.b('@th_mansard', u - 0.9, u + 0.9, 24.4, 26.8, -0.2, 0.7); F.b('@th_win', u - 0.5, u + 0.5, 24.8, 26.4, 0.7, 0.76); }
+    // marquee over the arches and the curbside canopy at the curved corner
+    F.b('metal_dark', c - 8.8, c + 8.8, 4.4, 5.4, 0, 2.2); F.b('@bulbs', c - 8.6, c + 8.6, 4.35, 4.4, 0.2, 2.0); panel(F, 'NOW PLAYING', c - 8.6, c + 8.6, 4.48, 5.32, 2.22);
+    F.b('metal_dark', W - 4.8, W + 0.1, 4.4, 4.8, -0.1, 2.0);
+    // alley side (x = maxX): plain windows toward the front, the stage house plainer
+    for (let d = 3; d < 30; d += 4.5) for (let y = 5.6; y < 23; y += 4.5) { if (d > 16 && (y > 7 && y < 22)) continue; F.b(q() < 0.3 ? '@th_winlit' : '@th_win', W, W + 0.07, y, y + 2.2, -d - 0.7, -d + 0.7); }
+    F.b('@th_dark', W, W + 0.07, 0.2, 3.2, -4.6, -3.2); F.b('@th_dark', W, W + 0.07, 0.2, 3.2, -22.2, -20.8);
+    solid(l, H); light({ type: 'point', pos: F.P(c, 3.2, 2.4), color: 0xffd8a0, intensity: 140, distance: 9 });
   }
 
   // =========== Times Square Theater-style front (215-217 W 42nd, north side): limestone, 2nd-storey colonnade, rusticated piers ===========
