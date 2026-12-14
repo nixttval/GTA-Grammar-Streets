@@ -204,7 +204,10 @@ export function buildRiversideExpy(G, L, group) {
   // ---- deck: slab + box girder + asphalt + median + parapets ----
   for (const [d0, d1] of segs) {
     const a = frame(d0), b = frame(d1);
-    member(S, GIRD, pt(a, 0, -1.9), pt(b, 0, -1.9), 9.2, 2.8);                          // box girder
+    if (d0 < E) {   // L98: end zone: the girder top follows the lowered blended deck (4 x 3 m pieces, top 0.55 m under the lowest deck point across the girder width) so it never stands proud of the +side edge as a white wedge
+      const gTop = (d) => { let m = 1e9; for (const o of [-4.6, -2.3, 0, 2.3, 4.6]) m = Math.min(m, surf(d, o)); return m - 0.55 - 1.4; };
+      for (let q = 0; q < 4; q++) { const da = d0 + (d1 - d0) * q / 4, db = d0 + (d1 - d0) * (q + 1) / 4, fa = frame(da), fb = frame(db); member(S, GIRD, [fa.x, gTop(da), fa.z], [fb.x, gTop(db), fb.z], 9.2, 2.8); }
+    } else member(S, GIRD, pt(a, 0, -1.9), pt(b, 0, -1.9), 9.2, 2.8);                          // box girder
     if (d0 < E) {   // end zone: lateral strips following the blended surface (collider never proud of the slab)
       const NS = 8, sw = 2 * HS / NS, sub = 4;
       for (let q = 0; q < sub; q++) {
@@ -386,7 +389,7 @@ export function buildRiversideExpy(G, L, group) {
   mesh.name = 'rexpy_structure'; out.add(mesh); stats.draws++; stats.tris = Math.round(geo.attributes.position.count / 3);
   if (Fa.pos.length && G.mats) {   // L86: the flare's road surface: the ground road's material (planar world-XZ texture), a step stronger polygon offset so it wins where it is buried
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Fa.pos), 3)); fg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(Fa.nor), 3)); fg.computeBoundingSphere(); fg.computeBoundingBox();
-    const rm = G.mats.get('asphalt_sun').clone(); Object.assign(rm, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const rm = G.mats.get('sidewalk_concrete').clone(); Object.assign(rm, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     const fm = new THREE.Mesh(fg, rm); fm.name = 'rexpy_flare_road'; fm.receiveShadow = true; fm.renderOrder = -1; out.add(fm); stats.draws++; stats.tris += Fa.pos.length / 9;
   }
   if (Lt.tris()) {
