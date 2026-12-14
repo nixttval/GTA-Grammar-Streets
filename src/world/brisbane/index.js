@@ -249,12 +249,9 @@ export async function create(G) {
     for (const w of L.map.water) {
       if (w.outer.length < 3) continue;
       const wy = w.river === false ? Math.max(L.waterY, w.level) : L.waterY;
-      // visual plane only: a pond on sloped lawn must not hover above its bank (collision wall keeps wy)
-      let vy = wy;
-      if (w.river === false) { let mn = Infinity; for (const [x, z] of w.outer) mn = Math.min(mn, Ty(x, z)); if (Number.isFinite(mn)) vy = Math.min(wy, Math.max(mn + 0.15, wy - 1.2)); }
       const sh = new THREE.Shape(w.outer.map(([x, z]) => new THREE.Vector2(x, -z)));
       for (const h of w.inner) if (h.length > 2) sh.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))));
-      (shapes.get(vy) || shapes.set(vy, []).get(vy)).push(sh);
+      (shapes.get(wy) || shapes.set(wy, []).get(wy)).push(sh);
       // a low wall along the bank keeps everyone out of the water (its outward side is the land)
       const area = w.outer.reduce((s, p, k) => { const q = w.outer[(k + 1) % w.outer.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
       for (let k = 0; k < w.outer.length; k++) {
