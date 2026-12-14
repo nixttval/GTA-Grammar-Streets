@@ -148,7 +148,7 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
-    const gold = linear(0xb99b5e), terra = linear(0xc9a27a), cx = x0 + 15, sh = height;
+    const gold = linear(0xa08a66), terra = linear(0xc9a27a), cx = x0 + 15, sh = height;
     const fg = { col: gold, style: 0, seed: 54, fH: 3.55, bW: 2.6, lit: 0.22 };
     box({ ...fg, x: cx, y: 0, z, sx: 30, sy: sh, sz: d });
     trim(cx, sh - 1.4, z, 30.8, 1.0, d + 0.8, terra);

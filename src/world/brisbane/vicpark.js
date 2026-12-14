@@ -13,6 +13,7 @@
 // Everything stands on terrainY, only on grass ground inside the park (never on a road, path, building or in the water).
 import * as THREE from 'three';
 import { followSun } from '../sunshadow.js';
+import { palmCrown } from './palmcrown.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const M4 = (x = 0, y = 0, z = 0, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new THREE.Vector3(sx, sy, sz));
@@ -115,8 +116,8 @@ export function buildVicPark(G, L, group) {
       addC(x, z, 0.22, 4, 'tree', y); hadd(x, z, 1.8);
     } else {   // palm
       const h = 6 + rnd() * 5;
-      cyl(S, 0x7a6c58, x, y, z, 0.3, 0.2, h, 6);
-      palmL.push(M4(x, y + h, z, rnd() * 6, 1, 1, 1)); palmC.push(colOf(rnd() < 0.5 ? 0x3a6a2c : 0x4a7a34));
+      cyl(S, 0x7a6c58, x, y, z, 0.3, 0.2, h, 6); cyl(S, 0x5a8a3a, x, y + h - 1.2, z, 0.22, 0.22, 1.2, 6);
+      { const ps = 0.88 + (Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 0.3; palmL.push(M4(x, y + h, z, rnd() * 6, ps, ps, ps)); } palmC.push(colOf(rnd() < 0.5 ? 0x3a6a2c : 0x4a7a34));
       addC(x, z, 0.3, h, 'tree', y); hadd(x, z, 1.2); stats.palms++;
     }
   };
@@ -301,8 +302,7 @@ export function buildVicPark(G, L, group) {
     try { followSun(G, trees); } catch (e) { /* node test */ }
   }
   if (palmL.length) {
-    const P = Acc(), fr = (a, hex) => { const c = [Math.cos(a), Math.sin(a)], t = [-c[1] * 0.45, c[0] * 0.45]; P.tri([0, 0, 0], [c[0] * 1.6 + t[0], 0.45, c[1] * 1.6 + t[1]], [c[0] * 3.3, -1.2, c[1] * 3.3], hex); P.tri([0, 0, 0], [c[0] * 3.3, -1.2, c[1] * 3.3], [c[0] * 1.6 - t[0], 0.45, c[1] * 1.6 - t[1]], hex); };
-    for (let i = 0; i < 9; i++) fr(i / 9 * 6.2832, 0xffffff);
+    const P = Acc(); palmCrown((a, b, c, hx) => P.tri(a, b, c, hx), 0, 0, 0, 0, 1, () => 0xffffff);
     const pg = P.geo(); pg.deleteAttribute('color'); inst('vicpark_palms', pg, palmL, palmC, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), true);
   }
   { const g = new THREE.CircleGeometry(1, 12); g.rotateX(-Math.PI / 2); inst('vicpark_lilies', g, lilyL, lilyC, new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), false); }

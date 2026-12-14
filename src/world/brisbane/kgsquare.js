@@ -9,6 +9,7 @@
 // Everything stands on terrainY; colliders only for solid items.
 import * as THREE from 'three';
 import { followSun } from '../sunshadow.js';
+import { palmCrown } from './palmcrown.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const M4 = (x = 0, y = 0, z = 0, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new THREE.Vector3(sx, sy, sz));
@@ -154,8 +155,8 @@ export function buildKGSquare(G, L, group) {
   for (const u of [5, 20, 52, 75]) {
     const x = fx(u, 14), z = fz(u, 14); if (inBld(x, z, 1) || onRoad(x, z)) continue;
     const gy = Ty(x, z), h = 9 + rnd() * 3; cyl(S, 0x8a857c, x, gy, z, 0.28, 0.17, h, 6);
-    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + u, c = [Math.cos(a), Math.sin(a)], t = [-c[1] * 0.4, c[0] * 0.4], hx = rnd() < 0.5 ? 0x3a6a2c : 0x4a7a34, top = [x, gy + h, z];
-      S.tri(top, [x + c[0] * 1.6 + t[0], gy + h + 0.45, z + c[1] * 1.6 + t[1]], [x + c[0] * 3.4, gy + h - 1.3, z + c[1] * 3.4], hx); S.tri(top, [x + c[0] * 3.4, gy + h - 1.3, z + c[1] * 3.4], [x + c[0] * 1.6 - t[0], gy + h + 0.45, z + c[1] * 1.6 - t[1]], hx); }
+    for (let i = 0; i < 9; i++) rnd();   // keep the rnd stream identical to the old 9-frond loop
+    palmCrown((a, b, c, hx) => S.tri(a, b, c, hx), x, gy + h, z, u, 1, (i) => (i & 1 ? 0x3a6a2c : 0x4a7a34)); cyl(S, 0x5a8a3a, x, gy + h - 1.2, z, 0.22, 0.22, 1.2, 6);
     addC(x, z, 0.3, h, 'tree', gy); stats.palms++;
   }
 

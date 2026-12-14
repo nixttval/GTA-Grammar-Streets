@@ -14,6 +14,7 @@
 // The Wheel turns only if the coordinator calls the returned update(dt) (index.js: updaters.push).
 import * as THREE from 'three';
 import { followSun } from '../sunshadow.js';
+import { palmCrown } from './palmcrown.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const M4 = (x = 0, y = 0, z = 0, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new THREE.Vector3(sx, sy, sz));
@@ -448,7 +449,7 @@ export function buildSouthBank(G, L, group) {
 
   // ---- palms (trunk in the structure mesh, fronds instanced) ----
   const palmL = [], palmC = [];
-  const addPalm = (x, z) => { const y = Ty(x, z), h = 7 + rnd() * 4.5; cyl(S, 0x7a6c58, x, y - 0.1, z, 0.22, h, CYL6); palmL.push(M4(x, y + h, z, rnd() * 6, 1, 1, 1)); palmC.push(colOf(rnd() < 0.5 ? 0x3a6a2c : 0x4a7a34)); addC(x, z, 0.28, h, 'tree', y); stats.palms++; };
+  const addPalm = (x, z) => { const y = Ty(x, z), h = 7 + rnd() * 4.5; cyl(S, 0x7a6c58, x, y - 0.1, z, 0.22, h, CYL6); cyl(S, 0x5a8a3a, x, y + h - 1.2, z, 0.22, 1.2); const ps = 0.88 + (Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * 0.3; palmL.push(M4(x, y + h, z, rnd() * 6, ps, ps, ps)); palmC.push(colOf(rnd() < 0.5 ? 0x3a6a2c : 0x4a7a34)); addC(x, z, 0.28, h, 'tree', y); stats.palms++; };
   for (const [x, z] of G.__sbPalms || []) addPalm(x, z); delete G.__sbPalms;
   // a row of palms along the river side of the Piazza / promenade and round the Wheel
   for (let k = 0, g = 0; k < 14 && g < 200; g++) { const x = -20 + rnd() * 160, z = 1280 + rnd() * 300; if (!free(x, z, 3) || surf(x, z) !== 'grass') continue; if (bldAt(x, z, 6)) continue; if (arbPts.some((p) => Math.hypot(p.x - x, p.z - z) < 6)) continue; addPalm(x, z); k++; }
@@ -498,8 +499,7 @@ export function buildSouthBank(G, L, group) {
     try { followSun(G, trees); } catch (e) { /* node test */ }
   }
   if (palmL.length) {
-    const P = Acc(), fr = (a, hex) => { const c = [Math.cos(a), Math.sin(a)], t = [-c[1] * 0.45, c[0] * 0.45]; P.tri([0, 0, 0], [c[0] * 1.6 + t[0], 0.45, c[1] * 1.6 + t[1]], [c[0] * 3.3, -1.2, c[1] * 3.3], hex); P.tri([0, 0, 0], [c[0] * 3.3, -1.2, c[1] * 3.3], [c[0] * 1.6 - t[0], 0.45, c[1] * 1.6 - t[1]], hex); };
-    for (let i = 0; i < 9; i++) fr(i / 9 * 6.2832, 0xffffff);
+    const P = Acc(); palmCrown((a, b, c, hx) => P.tri(a, b, c, hx), 0, 0, 0, 0, 1, () => 0xffffff);
     const pg = P.geo(); pg.deleteAttribute('color');
     const im = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), palmL.length);
     palmL.forEach((mm, i) => { im.setMatrixAt(i, mm); im.setColorAt(i, palmC[i]); }); im.instanceColor.needsUpdate = true; im.name = 'southbank_palms'; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); out.add(im); count(pg, palmL.length, 'palms');
