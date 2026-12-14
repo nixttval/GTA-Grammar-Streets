@@ -204,6 +204,7 @@ export function addTheatres(G, h) {
     for (let f = 0; f < 10; f++) for (let k = 0; k < 5; k++) { if (q() >= 0.3) continue; const u = (k + 0.5) * W / 5; if (u > 1.2 && u < 3.8) continue; const y = 5.2 + f * 4.8; if (y > 5.4 && y < 15.4 && u > 6 && u < 15.8) continue; F.b('@th_winlit', u - 1.5, u + 1.5, y, y + 2.4, 0.05, 0.09); }
     // ground storey: lit lobby behind a stainless frame, box office panel
     F.b('@th_iron', 0, W, 0, 3.2, 0, 0.05); F.b('@th_lobby', 2, W - 6.5, 0.2, 3.0, 0.05, 0.1); F.b('@th_steel', 0, W, 3.1, 3.4, 0, 0.5);
+    for (const u of [4.8, 9.8, 14.8]) { F.b('@th_bronze', u - 0.9, u - 0.78, 0.2, 3.0, 0.05, 0.25); F.b('@th_bronze', u + 0.78, u + 0.9, 0.2, 3.0, 0.05, 0.25); F.b('@th_bronze', u - 0.9, u + 0.9, 2.9, 3.0, 0.05, 0.25); }
     panel(F, 'BOX OFFICE', 1.5, 8, 3.7, 4.6, 0.12, '#fff6dc', '#b01018');
     // dichroic panel, storeys 2-4
     for (let k = 0; k < 4; k++) F.b('@th_dich' + k, 6 + k * 2.45, 6 + (k + 1) * 2.45, 5.6, 15.4, 0.06, 0.085);
@@ -246,11 +247,11 @@ export function addTheatres(G, h) {
     F.b('metal_dark', 0.3, 7.0, 4.8, 5.8, 0, 2.4); F.b('@bulbs', 0.5, 6.8, 4.75, 4.8, 0.2, 2.2);
     panel(F, 'NOW PLAYING', 0.45, 6.85, 4.88, 5.72, 2.42);
     F.b('@th_lime', -0.1, W + 0.1, 6.6, 7.0, 0, 0.55);                       // string course
-    // 2nd storey: recessed hall behind a colonnade of four columns, screens between
+    // 2nd storey: recessed hall behind a colonnade of six columns, screens between
     F.b('@th_dark', 3.6, W - 3.6, 7.0, 12.4, -0.3, -0.2); F.b('@th_winlit', 4.0, W - 4.0, 7.4, 12.0, -0.2, -0.15);
-    const cols = [4.6, 8.2, 13.8, 17.4];
+    const cols = [c - 6.5, c - 3.9, c - 1.3, c + 1.3, c + 3.9, c + 6.5];
     for (const u of cols) { F.b('@th_lime', u - 0.55, u + 0.55, 7.0, 7.3, 0.2, 1.3); F.b('@th_lime', u - 0.4, u + 0.4, 7.3, 12.0, 0.35, 1.15); F.b('@th_lime', u - 0.6, u + 0.6, 12.0, 12.4, 0.2, 1.3); }
-    for (const [a, z] of [[4.6, 8.2], [8.2, 13.8], [13.8, 17.4]]) for (let u = a + 0.6; u < z - 0.5; u += 0.2) F.b('@th_iron', u - 0.02, u + 0.02, 7.3, 9.4, 0.6, 0.66);
+    for (let i = 0; i < 5; i++) for (let u = cols[i] + 0.6; u < cols[i + 1] - 0.5; u += 0.2) F.b('@th_iron', u - 0.02, u + 0.02, 7.3, 9.4, 0.6, 0.66);
     F.b('@th_lime', 3.6, W - 3.6, 12.4, 13.2, 0, 1.4);                       // entablature
     for (const u of [1.8, W - 1.8]) { win(F, u, 1.6, 8.0, 11.2, 0, true, '@th_lime', 0.4); for (const s of [-1.5, 1.5]) F.b('@th_lime', u + s - 0.17, u + s + 0.17, 7.0, 12.4, 0, 0.3); }
     F.b('@th_lime', -0.15, W + 0.15, 13.2, 14.0, 0, 0.9); for (let u = 0.2; u < W; u += 0.5) F.b('@th_lime', u, u + 0.25, 12.95, 13.2, 0.9, 1.0);
