@@ -107,8 +107,6 @@ export function buildMall(G, L, group) {
     const a = Acc();
     box(a, 0x77736b, 0, 0, 0, 2.6, 0.45, 2.6); box(a, 0x3b3126, 0, 0.44, 0, 2.3, 0.06, 2.3);
     for (const sx of [-1, 1]) { box(a, 0x8a6a46, sx * 2.0, 0.42, 0, 0.5, 0.07, 2.0); box(a, 0x55575a, sx * 2.0, 0, -0.8, 0.4, 0.42, 0.08); box(a, 0x55575a, sx * 2.0, 0, 0.8, 0.4, 0.42, 0.08); }
-    a.add(new THREE.CylinderGeometry(0.14, 0.2, 3.6, 6), M4(0, 2.25, 0), 0x5a4632);
-    for (const [x, y, z, r, c] of [[0, 4.6, 0, 1.9, 0x3f6b3a], [0.9, 3.9, 0.4, 1.3, 0x467441], [-0.8, 4.0, -0.5, 1.4, 0x38603a]]) a.add(new THREE.IcosahedronGeometry(r, 1), M4(x, y, z), c);
     const list = [];
     let k = 0;
     for (let s = 14; s < len - 14; s += 28, k++) {
@@ -120,6 +118,16 @@ export function buildMall(G, L, group) {
       }
     }
     stats.planters = list.length; inst('mall_planters', a.geo(), list);
+    const TV0 = G.bneTrees, TV = TV0 && TV0.variants.length > 3 ? { ...TV0, variants: [TV0.variants[1], TV0.variants[3]] } : null;
+    if (TV) {
+      const tl = TV.variants.map(() => []), e = new THREE.Vector3(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(), pp = new THREE.Vector3();
+      list.forEach((m, i) => { m.decompose(pp, qq, sc); const s = 1.1 + (i % 3) * 0.15; tl[i % tl.length].push(new THREE.Matrix4().compose(e.set(pp.x, pp.y + 0.45, pp.z), qq, sc.set(s, s * 1.1, s))); });
+      const trees = new THREE.Group(); trees.name = 'mall_trees'; out.add(trees);
+      for (const [k, parts] of TV.variants.entries()) if (tl[k].length) for (const { geo, mat: m } of parts) {
+        const im = new THREE.InstancedMesh(geo, m, tl[k].length); tl[k].forEach((mm, i) => im.setMatrixAt(i, mm));
+        im.castShadow = true; im.receiveShadow = true; im.name = 'mall_trees'; im.computeBoundingSphere(); trees.add(im); stats.draws++;
+      }
+    }
   }
 
   // ---- light poles ----
