@@ -232,11 +232,11 @@ export function addTheatres(G, h) {
   // curved corner toward Shubert Alley, cantilevered marquee. Generic signage only. ===========
   for (const l of lots.filter((o) => o.custom === 'shubert')) {
     const W = l.maxX - l.minX, F = mk(l.maxZ, 1, l.minX, l.maxX), c = W / 2, H = 28, R = 2.4;
-    std('shpanel', 0x6d6572, 0.9);
-    F.b('@th_cream', 0, W - R, 0, 24, 0, -31);
+    std('shpanel', 0x4c4850, 0.9); std('shbrick', 0xaaa498, 0.9); lit('sharch', 0xffb860, 0.22, 0x2a2622);
+    F.b('@th_shbrick', 0, W - R, 0, 24, 0, -31);
     for (let k = 0; k < 4; k++) {   // curved SE corner in four stepped slices
       const du = (k + 0.5) * R / 4, dd = -R + Math.sqrt(R * R - du * du);
-      F.b('@th_cream', W - R + k * R / 4, W - R + (k + 1) * R / 4, 0, 24, dd, -31);
+      F.b('@th_shbrick', W - R + k * R / 4, W - R + (k + 1) * R / 4, 0, 24, dd, -31);
     }
     F.b('@th_rust', 0, W - R, 0, 1.2, 0, 0.3);
     for (const u of [c - 7.2, c - 2.4, c + 2.4, c + 7.2]) { F.b('@th_rust', u - 0.8, u + 0.8, 0, 9.6, 0, 0.45); for (let y = 0.9; y < 9.6; y += 0.9) F.b('@th_groove', u - 0.8, u + 0.8, y, y + 0.07, 0.45, 0.48); }
@@ -245,7 +245,7 @@ export function addTheatres(G, h) {
       F.b('@th_bronze', u - 0.05, u + 0.05, 0.3, 4.2, 0.1, 0.22);
       F.b('@th_terra', u - 1.7, u + 1.7, 5.6, 6.3, 0.0, 0.5);               // arch head with keystone
       F.b('@th_terra2', u - 0.3, u + 0.3, 6.3, 6.9, 0.0, 0.6);
-      F.b('@th_archglass', u - 1.4, u + 1.4, 6.4, 10.0, 0.0, 0.1);             // lit arch window above the marquee
+      F.b('@th_sharch', u - 1.4, u + 1.4, 6.4, 10.0, 0.0, 0.1);             // lit arch window above the marquee
       F.b('@th_shpanel', u - 1.5, u + 1.5, 10.4, 14.4, 0.0, 0.08);             // recessed sgraffito-style panel
       F.b('@th_terra', u - 1.6, u + 1.6, 14.4, 14.7, 0.0, 0.3);
       for (const du of [-0.9, 0, 0.9]) F.b('@th_win', u + du - 0.35, u + du + 0.35, 19.2, 22.4, 0, 0.1);   // triple windows, storey 6
