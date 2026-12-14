@@ -4296,6 +4296,7 @@ const OFFICE = [[1.0, 0.72, 0.36], [1.0, 0.8, 0.5], [0.95, 0.66, 0.3]];
 // church windows: muted stained-glass tints (desaturated, then pulled toward lamp amber in litGlass) so a lit nave reads as warm light behind coloured glass, not neon fills
 const STAINED = [[1.0, 0.66, 0.3], [0.86, 0.46, 0.34], [0.5, 0.56, 0.82], [0.46, 0.7, 0.52], [0.96, 0.8, 0.46], [0.9, 0.62, 0.4]];
 const AMBER = [1.0, 0.68, 0.32];
+const ORIENT_WARM = [[1.0, 0.58, 0.22], [0.95, 0.5, 0.2], [1.0, 0.7, 0.36], [0.9, 0.42, 0.16], [1.0, 0.78, 0.5]];
 const WARM = [[1.0, 0.58, 0.22], [0.95, 0.52, 0.18], [1.0, 0.64, 0.28]];   // deep amber palette for the large panes of the Edward St heroes (no clipping to cream)
 const GLOW_PROFILE = {
   qld_national_bank: ['office', 0.3], treasury: ['office', 0.22], parliament: ['office', 0.25], customs_house: ['office', 0.5], gpo: ['office', 0.25],
@@ -4311,7 +4312,7 @@ const GLOW_PROFILE = {
   shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.6, 0.95, WARM],
   brisbane_synagogue: ['church', 0.65], bank_nsw: ['office', 0.35, 0.95, WARM],
   craigston: ['office', 0.5, 0.95, WARM], webber_house: ['office', 0.55, 0.95, WARM],
-  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], orient_hotel: ['office', 0.45, 0.95, WARM], treasury_hotel: ['office', 0.45, 0.95, WARM], theosophical: ['office', 0.45, 0.95, WARM],
+  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], orient_hotel: ['office', 0.5, 1.5, ORIENT_WARM, 0.12, 0.6], treasury_hotel: ['office', 0.45, 0.95, WARM], theosophical: ['office', 0.45, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -4330,11 +4331,12 @@ function litGlass(s) {
       const ok = Math.abs(ny) < 0.35 && h >= 1.0 && w <= 3.5 && !(key === 'glass_dark' && h < 1.2) && (kind === 'church' || w < 3.5);
       if (ok) {
         // offices: whole storeys light together (hash by storey), churches: per window
-        const r = kind === 'office' ? hash01(s.key, Math.floor(y0 / 3.4), 0) * 0.65 + hash01(s.key, cx + cz, y0) * 0.35 : hash01(s.key, cx + cz * 1.7, y0);
+        const sw = prof[4] ?? 0.65, r = kind === 'office' ? hash01(s.key, Math.floor(y0 / 3.4), 0) * sw + hash01(s.key, cx + cz, y0) * (1 - sw) : hash01(s.key, cx + cz * 1.7, y0);
         if (r < p) {
           const pal = kind === 'church' ? STAINED : (prof[3] || OFFICE), c = pal[Math.floor(hash01(s.key + 'c', cx * 1.3 + cz, y0) * pal.length) % pal.length];
           let g = kind === 'church' ? 0.9 : (prof[2] ?? 1.7), cc = c; const off = 0.05;
           if (kind === 'church') { const mix = 0.45 + 0.2 * hash01(s.key + 'm', cx - cz, y0), vary = 0.72 + 0.28 * hash01(s.key + 'v', cx + cz, y0 * 1.3); cc = [c[0] + (AMBER[0] - c[0]) * mix, c[1] + (AMBER[1] - c[1]) * mix, c[2] + (AMBER[2] - c[2]) * mix]; g *= vary; }
+          if (kind !== 'church' && prof[5]) g *= (1 - prof[5]) + prof[5] * 2 * hash01(s.key + 'g', cx * 0.7 + cz, y0 * 1.7);
           for (let k = i * 9; k < j * 9; k += 3) {
             const t = Math.floor(k / 9);
             pos.push(P[k] + nm[t * 9] * off, P[k + 1] + nm[t * 9 + 1] * off, P[k + 2] + nm[t * 9 + 2] * off);
@@ -5552,8 +5554,8 @@ function theosophical(L, byId) {
 // Queen St (B-tip, ~26 m), a rounded tip (the OSM chamfer replaced by a 2.6 m fillet), last edge = Ann St (~35 m). Heights [I]: ground 4.2, upper floors 3.5, eaves 11.4, ridge 15. No lettering, no billboard.
 function orientHotel(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const wall = KEYS.render('#a09478'), trim = KEYS.render('#a89c80'), frameK = KEYS.matte('#2c2520'), roofK = KEYS.roofM('#4c5458'), shingle = KEYS.matte('#4a3a30'), awnTop = KEYS.matte('#5c5a54'),
-    awnFace = KEYS.matte('#a89880'), stepK = KEYS.stone('#a8a090'), dado = KEYS.matte('#3c3a2e'), gl = KEYS.glass, dkg = KEYS.dark;
+  const wall = KEYS.render('#9a7e62'), trim = KEYS.render('#a08c70'), frameK = KEYS.matte('#2c2520'), roofK = KEYS.roofM('#7a8084'), shingle = KEYS.matte('#4a3a30'), shA = KEYS.matte('#4e4638'), shB = KEYS.matte('#62584a'), shF = KEYS.matte('#33281f'), awnTop = KEYS.matte('#5c5a54'),
+    awnFace = KEYS.matte('#b0a48c'), stepK = KEYS.stone('#a8a090'), dado = KEYS.matte('#3c3a2e'), gl = KEYS.glass, dkg = KEYS.dark;
   for (const b of byId.get(186586595) || []) {
     ids.add(b.id);
     if (b.ring.length !== 6) continue;
@@ -5577,26 +5579,31 @@ function orientHotel(L, byId) {
     for (let i = 0; i < n; i++) { const a = out[i], c = out[(i + 1) % n], a0 = ring[i], c0 = ring[(i + 1) % n]; M.quad(trim, [a0[0], YE - 0.1, a0[1]], [c0[0], YE - 0.1, c0[1]], [c[0], YE - 0.1, c[1]], [a[0], YE - 0.1, a[1]], [0, -1, 0]); }
     // hipped iron roof: every eave vertex runs up to its nearest point on a ridge along the tip's bisector
     const tAB = ((A[0] - Pt[0]) * (B[1] - A[1]) - (A[1] - Pt[1]) * (B[0] - A[0])) / (bis[0] * (B[1] - A[1]) - bis[1] * (B[0] - A[0]));
-    const R0 = [Pt[0] + bis[0] * (tAB - 7.5), Pt[1] + bis[1] * (tAB - 7.5)], R1 = [Pt[0] + bis[0] * 6.5, Pt[1] + bis[1] * 6.5], rd = unit(sub(R1, R0)), rl = len2(sub(R1, R0));
+    const R0 = [Pt[0] + bis[0] * (tAB - 7.5), Pt[1] + bis[1] * (tAB - 7.5)], R1 = [Pt[0] + bis[0] * 8.5, Pt[1] + bis[1] * 8.5], rd = unit(sub(R1, R0)), rl = len2(sub(R1, R0));
     const proj = (p) => { const s = Math.max(0, Math.min(rl, dot(sub(p, R0), rd))); return [R0[0] + rd[0] * s, R0[1] + rd[1] * s]; };
+    const tanH = Math.tan(th / 2), rise = YR - YE, hAt = (p) => Math.min(rise, 0.5 * Math.max(0, dot(sub(p, Pt), bis)) * tanH);   // ridge height ramps with wedge width: no spike
+    const tops = ring.map((_, i) => { const tip = i >= 2 && i <= n - 1, r = tip ? R1 : proj(ring[i]), p = tip ? [R1[0] + (ring[i][0] - R1[0]) * 0.28, R1[1] + (ring[i][1] - R1[1]) * 0.28] : r; return [p[0], YE + hAt(r), p[1]]; });
     for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n, a = out[i], c = out[j], ra = proj(ring[i]), rb = proj(ring[j]), same = Math.hypot(ra[0] - rb[0], ra[1] - rb[1]) < 0.05;
-      const pa = [a[0], YE - 0.1, a[1]], pc = [c[0], YE - 0.1, c[1]], qa = [ra[0], YR, ra[1]], qb = [rb[0], YR, rb[1]];
-      if (same) M.tri(roofK, pa, pc, qa, [0, 1, 0]); else M.quad(roofK, pa, pc, qb, qa, [0, 1, 0]);
+      const j = (i + 1) % n, a = out[i], c = out[j], pa = [a[0], YE - 0.1, a[1]], pc = [c[0], YE - 0.1, c[1]], qa = tops[i], qb = tops[j];
+      if (Math.hypot(qa[0] - qb[0], qa[2] - qb[2]) < 0.05) M.tri(roofK, pa, pc, qa, [0, 1, 0]); else M.quad(roofK, pa, pc, qb, qa, [0, 1, 0]);
     }
+    { const ctr = [R1[0], YE + hAt(R1), R1[1]]; for (let k = 2; k < n - 1; k++) M.tri(roofK, tops[k], tops[k + 1], ctr, [0, 1, 0]); }   // flat cap over the rounded tip
     twoSided(M, roofK);
-    // chimney stacks along the ridge
-    for (const tq of [0.12, 0.38, 0.64, 0.9]) { const p = [R0[0] + rd[0] * rl * tq, R0[1] + rd[1] * rl * tq], Fc = frame(p, rd); M.box(wall, Fc, -0.4, 0.4, -0.35, 0.35, YR - 0.6, YR + 1.9); M.box(trim, Fc, -0.5, 0.5, -0.45, 0.45, YR + 1.9, YR + 2.1, { bottom: true }); }
+    // chimney stacks along the sloping ridge
+    for (const tq of [0.12, 0.38, 0.64, 0.9]) { const p = [R0[0] + rd[0] * rl * tq, R0[1] + rd[1] * rl * tq], Fc = frame(p, rd), yb = YE + hAt(p); M.box(wall, Fc, -0.4, 0.4, -0.35, 0.35, yb - 0.6, yb + 1.9); M.box(trim, Fc, -0.5, 0.5, -0.45, 0.45, yb + 1.9, yb + 2.1, { bottom: true }); }
     // window hoods (shingle on brackets) over the first- and second-floor sashes, mitred round the whole plan
-    const hoodD = 0.75, hv = ring.map((_, i) => mit(i, hoodD));
+    const hoodD = 0.9, hv = ring.map((_, i) => mit(i, hoodD));
     for (const Yf of [Y1, Y2]) {
-      const yt = Yf + 0.85 + 1.6 + 0.62, yo = yt - 0.4;
+      const yt = Yf + 0.85 + 1.6 + 0.3, yo = yt - 0.4;
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n, a = ring[i], c = ring[j], qa = hv[i], qc = hv[j], nn = E[i].n;
-        M.quad(shingle, [a[0], yt, a[1]], [c[0], yt, c[1]], [qc[0], yo, qc[1]], [qa[0], yo, qa[1]], [nn[0] * 0.37, 0.93, nn[1] * 0.37]);
-        M.quad(shingle, [qa[0], yo - 0.14, qa[1]], [qc[0], yo - 0.14, qc[1]], [qc[0], yo, qc[1]], [qa[0], yo, qa[1]], [nn[0], 0, nn[1]]);
+        const Lp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        for (let k = 0; k < 5; k++) {   // stepped shingle courses
+          const t0 = k / 5, t1 = (k + 1) / 5, a0 = Lp(a, qa, t0), a1 = Lp(a, qa, t1), c0 = Lp(c, qc, t0), c1 = Lp(c, qc, t1), y0 = yt + (yo - yt) * t0, y1 = yt + (yo - yt) * t1;
+          M.quad(k % 2 ? shB : shA, [a0[0], y0, a0[1]], [c0[0], y0, c0[1]], [c1[0], y1, c1[1]], [a1[0], y1, a1[1]], [nn[0] * 0.37, 0.93, nn[1] * 0.37]);
+        }
+        M.quad(shF, [qa[0], yo - 0.14, qa[1]], [qc[0], yo - 0.14, qc[1]], [qc[0], yo, qc[1]], [qa[0], yo, qa[1]], [nn[0], 0, nn[1]]);
       }
-      twoSided(M, shingle);
       for (const e of E) if (e.l > 4) {
         const nb = Math.max(1, Math.round(e.l / 2.4)), pt = e.l / nb;
         for (let q = 0; q <= nb; q++) {
@@ -5607,6 +5614,7 @@ function orientHotel(L, byId) {
         }
       }
     }
+    twoSided(M, shA); twoSided(M, shB); twoSided(M, shF);
     // sashes (cream architrave, dark frame, leadlight bars)
     const sash = (p, nn, yb, w, h) => { const Fo = foF(p, nn); win(M, Fo, 0, 0, yb, w, h, 'flat', gl, trim, 0.05); glBars(M, frameK, P3(Fo, 0, 0, yb), Fo.u, Fo.v, w, h, 2, 1, 0.075, 0.05, h); M.box(trim, Fo, -w / 2 - 0.16, w / 2 + 0.16, 0, 0.14, yb - 0.17, yb - 0.04, { bottom: true }); };
     const rows = (e, s0, s1, skipG) => {
@@ -5617,7 +5625,7 @@ function orientHotel(L, byId) {
         if (!skipG(s)) { const g = G(p[0], p[1]), yb = g + 0.45, h = Math.min(2.4, g + 2.95 - yb); sash(p, e.n, yb, 1.1, h); }
       }
     };
-    rows(eQ, 0.9, eQ.l - 0.5, (s) => s < 4.6); rows(eA, 0.5, eA.l - 0.9, () => false);
+    rows(eQ, 0.9, eQ.l - 0.5, (s) => s < 4.6); rows(eA, 0.5, eA.l - 0.9, (s) => Math.round(s / 2.4) % 2 === 1);
     for (const f of [1, 2, 0]) for (const s of [eW.l / 3, 2 * eW.l / 3]) { const p = at(eW, s), g = G(p[0], p[1]); sash(p, eW.n, f === 0 ? g + 0.7 : (f === 1 ? Y1 : Y2) + 0.85, 1.0, f === 0 ? 1.8 : 1.6); }
     for (const q of [1, 3, 5]) { const m = [(ring[2 + q][0] + ring[3 + q][0]) / 2, (ring[2 + q][1] + ring[3 + q][1]) / 2], nn = unit([E[2 + q].n[0], E[2 + q].n[1]]); const g = G(m[0], m[1]); sash(m, nn, Y1 + 0.85, 1.0, 1.6); sash(m, nn, Y2 + 0.85, 1.0, 1.6); sash(m, nn, g + 0.45, 1.1, Math.min(2.4, g + 2.95 - g - 0.45)); }
     // Queen St entrance up a short flight, recessed doors, tiled dado either side
