@@ -233,7 +233,7 @@ for (const t of [
 }
 // Round 9: the two narrow wings flanking the Times Square Theatre front (the Lyric's 42nd St frontage), cream terracotta.
 for (const w of [{ id: 'lyric_e', minX: -92.7, maxX: -86.7 }, { id: 'lyric_w', minX: -118.2, maxX: -114.7 }]) {
-  addLot({ id: w.id, block: 'B6', minX: w.minX, maxX: w.maxX, minZ: 159, maxZ: 190, fronts: ['S'], floors: 4, style: 'limestone_block', sign: null });
+  addLot({ id: w.id, custom: w.id, block: 'B6', minX: w.minX, maxX: w.maxX, minZ: 159, maxZ: 190, fronts: ['S'], floors: 4, groundFloor: 'custom', style: 'limestone_block', sign: null });
   lots[lots.length - 1].height = 15.5;
 }
 // Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.

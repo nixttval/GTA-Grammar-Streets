@@ -18,14 +18,14 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
   std('lime', 0xb4b2a8); std('rust', 0x9c9a90); std('groove', 0x6a685f); std('bronze', 0x6a5232, 0.45, { metalness: 0.6 });
   std('brick', 0x84574a); std('terra', 0xc9a27a); std('tile', 0x8a3a2e, 0.8); std('win', 0x1c242a, 0.25, { metalness: 0.3 });
   std('vbrick', 0x86493a); std('brown', 0x7a5a48); std('dark', 0x16120f, 0.9); std('iron', 0x232325, 0.6, { metalness: 0.5 });
-  std('cream', 0xd9ceb0); std('mansard', 0x5a5a58, 0.7); std('mull', 0x3c444a, 0.5, { metalness: 0.5 }); std('slab', 0x8d9296);
+  std('cream', 0xd9ceb0); std('terra2', 0xe3d6b8); std('mansard', 0x5a5a58, 0.7); std('mull', 0x3c444a, 0.5, { metalness: 0.5 }); std('slab', 0x8d9296);
   lit('archglass', 0xffb860, 0.55, 0x30220f); lit('winlit', 0xffd9a0, 0.9, 0x3a3020); lit('lobby', 0xffc880, 1.1, 0x40301a); lit('glassb', 0x7aa0b8, 0.3, 0x3c4e5a);
   const q = rng.fork('theatres');
 
@@ -293,6 +293,55 @@ export function addTheatres(G, h) {
     for (let u = 0.3; u <= W - 0.25; u += 1.5) F.b('@th_mull', u - 0.05, u + 0.05, 18.6, 33.6, -1.95, -1.82);
     for (let y = 18.6; y < 33.7; y += 3.1) F.b('@th_mull', 0.25, W - 0.25, y, y + 0.28, -1.95, -1.8);
     solid(l, 34); light({ type: 'point', pos: F.P(c, 3.6, 1.6), color: 0xffdca8, intensity: 220, distance: 11 });
+  }
+
+  // =========== Lyric wings (42nd St, north side): the old Lyric's preserved arch front (east) and the Apollo lobby entrance (west), flanking the TST ===========
+  for (const l of lots.filter((o) => o.custom === 'lyric_e')) {
+    const W = l.maxX - l.minX, F = mk(l.maxZ, 1, l.minX, l.maxX), c = W / 2, H = 15.5;
+    F.b('@th_cream', 0, W, 0, H, 0, -0.35); F.b('@th_cream', 0, W, 0, H, -0.35, -31);
+    F.b('@th_lime', -0.05, W + 0.05, 0, 0.7, 0, 0.5);
+    for (const u of [0.55, W - 0.55]) { F.b('@th_lime', u - 0.32, u + 0.32, 0.7, 4.4, 1.0, 1.64); F.b('@th_lime', u - 0.45, u + 0.45, 0.7, 1.0, 0.9, 1.74); F.b('@th_lime', u - 0.5, u + 0.5, 4.4, 4.8, 0.9, 1.74); }
+    F.b('@th_lime', -0.1, W + 0.1, 4.8, 5.5, 0, 1.9);
+    panel(F, 'THEATRE', 0.9, W - 0.9, 4.95, 5.35, 1.92, '#1a110c', '#ffe0a0', SERIF, 1.9);
+    F.b('@th_dark', 1.3, W - 1.3, 0.2, 4.2, 0.06, 0.1);
+    F.b('@th_bronze', 1.3, 1.42, 0.2, 4.2, 0.1, 0.26); F.b('@th_bronze', W - 1.42, W - 1.3, 0.2, 4.2, 0.1, 0.26); F.b('@th_bronze', 1.3, W - 1.3, 4.0, 4.2, 0.1, 0.28);
+    F.b('@th_bronze', c - 0.06, c + 0.06, 0.2, 4.0, 0.1, 0.26);
+    F.b('@th_lobby', 1.42, c - 0.06, 0.9, 3.6, 0.12, 0.15); F.b('@th_lobby', c + 0.06, W - 1.42, 0.9, 3.6, 0.12, 0.15);
+    F.b('@th_lobby', 1.42, W - 1.42, 3.6, 4.0, 0.12, 0.15);
+    // storey 2: terracotta-framed arch
+    F.b('@th_terra2', 0.3, 1.1, 5.5, 9.5, 0, 0.45); F.b('@th_terra2', W - 1.1, W - 0.3, 5.5, 9.5, 0, 0.45);
+    F.b('@th_archglass', 1.1, W - 1.1, 6.2, 9.5, 0.1, 0.18);
+    for (let u = 1.1 + 0.6; u < W - 1.1; u += 0.6) F.b('@th_bronze', u - 0.03, u + 0.03, 6.2, 9.5, 0.18, 0.24);
+    const S = 7; for (let k = 0; k < S; k++) { const t0 = k / S, t1 = (k + 1) / S, hw = 1.9 * Math.sqrt(1 - ((t0 + t1) / 2) ** 2.4), y0 = 9.5 + t0 * 2.6, y1 = 9.5 + t1 * 2.6;
+      F.b('@th_archglass', c - hw, c + hw, y0, y1, 0.1, 0.18); F.b('@th_terra2', c - hw - 0.5, c - hw, y0, y1, 0, 0.5); F.b('@th_terra2', c + hw, c + hw + 0.5, y0, y1, 0, 0.5); }
+    F.b('@th_terra2', 0.3, W - 0.3, 5.5, 5.7, 0, 0.5);
+    F.b('@th_terra2', c - 0.35, c + 0.35, 12.0, 13.0, 0, 0.6);
+    F.b('@th_iron', 1.1, W - 1.1, 6.4, 6.5, 0.5, 0.55); F.b('@th_iron', 1.1, W - 1.1, 5.5, 5.6, 0.5, 0.55);
+    for (let u = 1.1; u <= W - 1.05; u += 0.25) F.b('@th_iron', u - 0.015, u + 0.015, 5.5, 6.5, 0.5, 0.55);
+    for (const u of [0.7, W - 0.7]) F.b('@th_terra2', u - 0.3, u + 0.3, 11.2, 11.8, 0, 0.2);
+    for (const u of [1.2, W - 1.2]) win(F, u, 1.0, 12.9, 14.0, 0, false, '@th_lime', 0.4);
+    F.b('@th_lime', -0.15, W + 0.15, 14.4, 15.2, 0, 1.0); for (let u = 0.1; u < W; u += 0.5) F.b('@th_lime', u, u + 0.25, 14.15, 14.4, 0.9, 1.0);
+    F.b('@th_lime', 0, W, 15.2, H, 0, 0.3);
+    solid(l, H); light({ type: 'point', pos: F.P(c, 3.2, 2.4), color: 0xffd8a0, intensity: 140, distance: 9 });
+  }
+  for (const l of lots.filter((o) => o.custom === 'lyric_w')) {
+    const W = l.maxX - l.minX, F = mk(l.maxZ, 1, l.minX, l.maxX), c = W / 2, H = 15.5;
+    F.b('@th_lime', 0, W, 0, H, 0, -0.35); F.b('@th_lime', 0, W, 0, H, -0.35, -31);
+    for (const [a, z] of [[0, 0.45], [W - 0.45, W]]) { F.b('@th_rust', a, z, 0, 6.6, 0, 0.5); for (let y = 0.9; y < 6.6; y += 0.9) F.b('@th_groove', a, z, y, y + 0.07, 0.5, 0.53); }
+    F.b('@th_dark', 0.55, W - 0.55, 0.2, 4.6, 0.06, 0.1);
+    F.b('@th_bronze', 0.55, 0.7, 0.2, 4.6, 0.1, 0.26); F.b('@th_bronze', W - 0.7, W - 0.55, 0.2, 4.6, 0.1, 0.26); F.b('@th_bronze', 0.55, W - 0.55, 4.4, 4.6, 0.1, 0.28);
+    F.b('@th_bronze', 0.7, W - 0.7, 3.3, 3.45, 0.1, 0.25); F.b('@th_bronze', 0.7, W - 0.7, 0.2, 0.95, 0.1, 0.22);
+    F.b('@th_lobby', 0.7, W - 0.7, 3.45, 4.4, 0.12, 0.15);
+    F.b('@th_lobby', 0.7, c - 0.05, 0.95, 3.3, 0.12, 0.15); F.b('@th_lobby', c + 0.05, W - 0.7, 0.95, 3.3, 0.12, 0.15); F.b('@th_bronze', c - 0.05, c + 0.05, 0.95, 3.45, 0.1, 0.24);
+    F.b('metal_dark', 0, W, 4.8, 5.8, 0, 2.0); F.b('@bulbs', 0.2, W - 0.2, 4.75, 4.8, 0.2, 1.8);
+    panel(F, 'BOX OFFICE', 0.15, W - 0.15, 4.88, 5.72, 2.02);
+    F.b('@th_lime', -0.1, W + 0.1, 6.6, 7.0, 0, 0.55);
+    win(F, c, 1.6, 8.0, 11.2, 0, true, '@th_lime', 0.5);
+    for (const u of [0.1, W - 0.45]) F.b('@th_lime', u, u + 0.34, 7.0, 12.4, 0, 0.3);
+    F.b('@th_lime', 0, W, 12.4, 13.2, 0, 0.9);
+    F.b('@th_lime', -0.15, W + 0.15, 13.2, 14.0, 0, 0.9); for (let u = 0.1; u < W; u += 0.5) F.b('@th_lime', u, u + 0.25, 12.95, 13.2, 0.9, 1.0);
+    F.b('@th_lime', 0, W, 14.0, H, 0, 0.3);
+    solid(l, H); light({ type: 'point', pos: F.P(c, 3.4, 1.5), color: 0xffd8a0, intensity: 100, distance: 7 });
   }
   if (sIdx.length) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.name = 'theatre_signs';
