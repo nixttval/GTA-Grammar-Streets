@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -293,6 +293,42 @@ export function addTheatres(G, h) {
     for (let u = 0.3; u <= W - 0.25; u += 1.5) F.b('@th_mull', u - 0.05, u + 0.05, 18.6, 33.6, -1.95, -1.82);
     for (let y = 18.6; y < 33.7; y += 3.1) F.b('@th_mull', 0.25, W - 0.25, y, y + 0.28, -1.95, -1.8);
     solid(l, 34); light({ type: 'point', pos: F.P(c, 3.6, 1.6), color: 0xffdca8, intensity: 220, distance: 11 });
+  }
+
+
+  // =========== Candler-style podium (220 W 42nd, south side): 5 storeys, 3-bay double-height arcade, roundels, cornice, plain west wing ===========
+  // The 24 m tower shaft (u 0..24, built by the backdrop) rises from it; the wing (u 24..W) is the lower old theatre entrance.
+  for (const l of lots.filter((o) => o.custom === 'candler')) {
+    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), TW = 24, H = l.height, bw = TW / 5;
+    F.b('@th_lime', 0, W, 0, H, 0, -0.35); F.b('@th_brick', 0, W, 0, H, -0.35, -depth);
+    F.b('stone_granite', -0.1, W + 0.1, 0, 0.8, 0, 0.3);
+    // pilastered outer bays (0 and 4): shopfront-height windows on the ground storey, stone surrounds above
+    for (const k of [0, 4]) { const u = (k + 0.5) * bw; win(F, u, 2.4, 1.2, 5.6, 0, false, '@th_lime', 0.5); win(F, u, 2.0, 7.6, 10.2, 0, false, '@th_lime', 0.3); }
+    for (let k = 0; k <= 5; k++) { const u = k * bw; F.b('@th_lime', u - 0.35, u + 0.35, 0.8, 11, 0, 0.5); F.b('@th_rust', u - 0.45, u + 0.45, 0.8, 1.3, 0, 0.55); }
+    // arcade over the three central bays: round-headed openings, spring at 7 m, lit lobby behind
+    for (const k of [1, 2, 3]) {
+      const uc = (k + 0.5) * bw, hw = 2.1;
+      F.b('@th_dark', uc - hw, uc + hw, 0.8, 7, 0.0, 0.08); F.b('@th_lobby', uc - hw + 0.15, uc + hw - 0.15, 1.0, 6.9, 0.08, 0.12);
+      const S = 6; for (let j = 0; j < S; j++) { const t0 = j / S, t1 = (j + 1) / S, h2 = hw * Math.sqrt(1 - ((t0 + t1) / 2) ** 2);
+        F.b('@th_lobby', uc - h2, uc + h2, 7 + t0 * hw, 7 + t1 * hw, 0.08, 0.12);
+        F.b('@th_lime', uc - h2 - 0.3, uc - h2, 7 + t0 * hw, 7 + t1 * hw, 0, 0.45); F.b('@th_lime', uc + h2, uc + h2 + 0.3, 7 + t0 * hw, 7 + t1 * hw, 0, 0.45); }
+      F.b('@th_bronze', uc - 0.04, uc + 0.04, 1.0, 7 + hw - 0.1, 0.12, 0.2); F.b('@th_bronze', uc - hw, uc + hw, 3.4, 3.55, 0.12, 0.2);
+      for (const s of [-1, 1]) F.b('@th_bronze', uc + s * (hw - 0.1) - 0.05, uc + s * (hw - 0.1) + 0.05, 0.9, 7, 0.1, 0.25);
+      // roundel in the spandrel
+      for (const s of [-1, 1]) { const ur = uc + s * bw / 2; if (ur > 0.3 && ur < TW - 0.3 && s > 0) F.b('@th_rust', ur - 0.55, ur + 0.55, 9.0, 10.1, 0.0, 0.2), F.b('@th_terra2', ur - 0.38, ur + 0.38, 9.2, 9.9, 0.2, 0.26); }
+    }
+    F.b('@th_rust', 0, TW, 0.8, 7.0, 0, 0.12);
+    F.b('metal_dark', 1.0 * bw + 0.3, 4 * bw - 0.3, 4.9, 5.4, 0, 1.0);
+    // cornice carrying a generic sign band, then three storeys of windows with stone surrounds
+    F.b('@th_lime', -0.15, TW + 0.15, 10.9, 11.5, 0, 0.8); panel(F, 'THEATRE', 1.5 * bw, 3.5 * bw, 11.55, 12.35, 0.3, '#1a110c', '#ffe0a0', SERIF, 1.5);
+    for (const y0 of [12.9, 15.8]) for (let k = 0; k < 5; k++) win(F, (k + 0.5) * bw, 1.5, y0, y0 + 1.9, 0, k % 2 === 0 && y0 > 15, '@th_lime', 0.3);
+    F.b('@th_lime', -0.1, TW + 0.1, 18.4, 19.0, 0, 0.55);
+    // west wing: plain, same cornice height
+    const u1 = TW, ww = W - TW;
+    F.b('@th_lime', u1, W + 0.1, 10.9, 11.4, 0, 0.5); F.b('@th_lime', u1, W + 0.1, 18.9, H, 0, 0.45);
+    win(F, u1 + ww * 0.5, 2.2, 1.2, 3.8, 0, false, '@th_bronze', 0.6); F.b('@th_lobby', u1 + ww * 0.5 - 1.0, u1 + ww * 0.5 + 1.0, 0.9, 3.4, 0.0, 0.05);
+    for (const y0 of [5.2, 8.0, 12.9, 15.8]) for (const f of [0.28, 0.72]) win(F, u1 + ww * f, 1.4, y0, y0 + 1.9, 0, false, '@th_lime', 0.3);
+    solid(l, H); light({ type: 'point', pos: F.P(TW / 2, 3.6, 1.6), color: 0xffdca8, intensity: 200, distance: 11 });
   }
 
   // =========== Lyric wings (42nd St, north side): the old Lyric's preserved arch front (east) and the Apollo lobby entrance (west), flanking the TST ===========

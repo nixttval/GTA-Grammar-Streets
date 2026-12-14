@@ -253,7 +253,7 @@ for (const w of [{ id: 'lyric_e', minX: -92.7, maxX: -86.7 }, { id: 'lyric_w', m
   const nyt = lots.find((o) => o.id === 'lot118');
   if (nyt) { nyt.floors = 4; nyt.height = 4.6 + 3 * 3.5 + 1.1; nyt.tower = T(228, 'glass', 0); }
   // 1 Bryant Park-adjacent Candler-style tower on 42nd, south side
-  const cd = lots.find((o) => o.id === 'lot88'); if (cd) { cd.tower = T(107, 'masonry', 3); cd.style = 'limestone_block'; }
+  const cd = lots.find((o) => o.id === 'lot88'); if (cd) { cd.tower = T(107, 'masonry', 3); cd.style = 'limestone_block'; cd.floors = 5; cd.height = 4.6 + 4 * 3.5 + 1.1; cd.custom = 'candler'; }
   // Knickerbocker Hotel (1466 Broadway, 59 m, red brick shaft + copper mansard) beside the slim Bush Tower (130 W 42nd, 132 m)
   const kb = lots.find((o) => o.id === 'bush');
   if (kb) { kb.floors = 12; kb.height = 4.6 + 11 * 3.5 + 1.1; kb.style = 'prewar_brick'; kb.tower = T(132, 'masonry', 0); }
@@ -263,6 +263,10 @@ for (const w of [{ id: 'lyric_e', minX: -92.7, maxX: -86.7 }, { id: 'lyric_w', m
   nar('lot88', { maxX: -93 });        // Candler tower lot gives up its east 23 m to the Art Nouveau theatre
   nar('lot84', { maxX: -190 });       // and lot84 / lot86 each give a slice to the cream-terracotta arch front
   nar('lot86', { minX: -166 });
+  // Round 10: south side of 42nd. lot86 = Tussauds/Liberty frontage under a 44-storey hotel shaft; lot84 = the AMC glass multiplex
+  // (34 m, same height as the Eltinge glass box); Candler (lot88) gets a custom 5-storey podium (src/world/landmarks/theatres.js).
+  nar('lot86', { floors: 8, height: 34, style: 'glass_curtain', tower: T(135, 'glass', 6), groundFloor: 'lobby', signs: [{ f: 'N', y0: 7, y1: 26, u0: 2, u1: -2 }] });
+  nar('lot84', { floors: 8, height: 34, style: 'glass_curtain', groundFloor: 'lobby', marquee: true });
   // Round 9: the theatre group now abuts 3 Times Square (New Victory touches its west end); the generic filler moves west
   // to the Hotel Carter / Westin end of the block, beyond Todd Haimes.
   nar('lot81', { minX: -213.7, maxX: -175, floors: 7, height: 26.7 });

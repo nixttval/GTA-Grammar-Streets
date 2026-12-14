@@ -61,7 +61,7 @@ export function buildMall(G, L, group) {
   const stats = { len: Math.round(len), draws: 0, tris: 0, planters: 0, lamps: 0, kiosks: 0, posts: 0 };
 
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 });
-  const matPave = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const matPave = G.mats ? G.mats.get('alley_concrete').clone() : new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }); Object.assign(matPave, { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const out = new THREE.Group(); out.name = 'bne_mall'; group.add(out);
 
   // ---- paving: 2 m stations x 2 m lateral cells over +-10 m; cells kept where the ground is walkable paving ----
