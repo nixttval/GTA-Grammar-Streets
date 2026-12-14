@@ -269,8 +269,8 @@ for (const w of [{ id: 'lyric_e', minX: -92.7, maxX: -86.7 }, { id: 'lyric_w', m
   nar('lot84', { floors: 8, height: 34, style: 'glass_curtain', groundFloor: 'lobby', marquee: true });
   // Round 9: the theatre group now abuts 3 Times Square (New Victory touches its west end); the generic filler moves west
   // to the Hotel Carter / Westin end of the block, beyond Todd Haimes.
-  nar('lot81', { minX: -213.7, maxX: -175, floors: 7, height: 26.7 });
-  nar('lot79', { minX: -175, maxX: -141.2, floors: 7, height: 26.7 });
+  nar('lot81', { minX: -213.7, maxX: -175, floors: 5, height: 4.6 + 4 * 3.5 + 1.1, style: 'brick_commercial', groundFloor: 'retail', sign: 'DELI' });
+  nar('lot79', { minX: -175, maxX: -141.2, floors: 10, height: 4.6 + 9 * 3.5 + 1.1, style: 'limestone_block', groundFloor: 'retail', sign: 'HOTEL' });
 }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
