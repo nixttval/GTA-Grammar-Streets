@@ -4311,7 +4311,7 @@ const GLOW_PROFILE = {
   shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.6, 0.95, WARM],
   brisbane_synagogue: ['church', 0.65], bank_nsw: ['office', 0.35, 0.95, WARM],
   craigston: ['office', 0.5, 0.95, WARM], webber_house: ['office', 0.55, 0.95, WARM],
-  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], orient_hotel: ['office', 0.45, 0.95, WARM], theosophical: ['office', 0.45, 0.95, WARM],
+  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], orient_hotel: ['office', 0.45, 0.95, WARM], treasury_hotel: ['office', 0.45, 0.95, WARM], theosophical: ['office', 0.45, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -5658,10 +5658,93 @@ function orientHotel(L, byId) {
   return { key: 'orient_hotel', name: 'Orient Hotel (560 Queen St)', ids, M };
 }
 
+// ---- Treasury Hotel, 175 George St at Elizabeth St (John Hall & Son 1887-88, QHR 1993). [S] Wikipedia + Commons (photo viewed): a three-storeyed rendered masonry hotel on a corner site, cream walls, a chamfered
+// corner with the entrance, a ground-floor awning and (set over it) a first-floor verandah with an iron balustrade under a dark bull-nose roof wrapped round both street fronts, sash windows on the
+// second floor, a bracketed cornice and a balustraded parapet with piers and urns, the corner pier carried higher. Ring (10 vertices): edge 0 = tiny chamfer on the party wall, edge 1 = George St front (SW, ~16 m),
+// edge 2 = the 1.5 m corner chamfer, edge 3 = Elizabeth St front (SE, ~23 m), edge 4 = end wall (NE), 5-8 = the courtyard notch, 9 = party wall. Map says 3 levels / 13.2 m (kept). No lettering, no signage.
+function treasuryHotel(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const wall = KEYS.render('#a29678'), trim = KEYS.render('#aca084'), frameK = KEYS.matte('#2c2520'), roofK = KEYS.roofM('#4a4e50'), vRoof = KEYS.roofM('#2c3234'), dado = KEYS.matte('#2a3432'),
+    slab = KEYS.matte('#5a564e'), gl = KEYS.glass, dkg = KEYS.dark, iron = KEYS.castIron;
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1], unit = (p) => { const l = Math.hypot(p[0], p[1]) || 1; return [p[0] / l, p[1] / l]; };
+  for (const b of byId.get(141002667) || []) {
+    ids.add(b.id);
+    const ring = b.ring, n = ring.length; if (n !== 10) continue;
+    const E = edgesOf(ring); if (E.length !== n) continue;
+    const base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, Yd = Math.max(...[1, 2, 3, 4].map((i) => G(ring[i][0], ring[i][1]))) + 0.2;
+    const Y1 = Yd + 4.3, Y2 = Y1 + 3.9, YE = Y2 + 3.6;
+    const mit = (i, d) => { const p = ring[i], n1 = E[(i + n - 1) % n].n, n2 = E[i].n, k = d / Math.max(0.35, 1 + dot(n1, n2)); return [p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k]; };
+    const at = (e, s) => [e.a[0] + e.t[0] * s, e.a[1] + e.t[1] * s];
+    const frameOf = (e) => { const u = [e.n[1], -e.n[0]]; return foF(dot(u, e.t) > 0 ? e.a : e.b, e.n); };
+    // body, string courses, bracketed cornice, balustraded parapet, flat roof
+    M.wallRing(wall, ring, base, YE); band(M, trim, ring, Y1 - 0.12, 0.24, 0.07); band(M, trim, ring, Y2 - 0.12, 0.24, 0.07); band(M, trim, ring, YE - 0.55, 0.55, 0.32);
+    M.wallRing(wall, ring, YE, YE + 0.5); M.wallRing(wall, ring, YE, YE + 0.5, true); band(M, trim, ring, YE + 0.44, 0.1, 0.1);
+    M.cap(roofK, ring, YE + 0.03, true); twoSided(M, roofK);
+    for (const i of [1, 3]) {
+      const e = E[i], Fo = frameOf(e), nb = Math.max(2, Math.round(e.l / 3.2)), pt = e.l / nb;
+      balus(M, trim, Fo, 0.35, e.l - 0.35, -0.14, YE + 0.54, 0.85, 0.3, 0.07);
+      for (let q = 0; q <= nb; q++) { const p = at(e, q * pt), Fc = foF(p, e.n); const sx = q === 0 ? 0.2 : q === nb ? -0.2 : 0; const pp = [p[0] + e.t[0] * sx, p[1] + e.t[1] * sx], Fq = foF(pp, e.n);
+        M.box(trim, Fq, -0.24, 0.24, -0.3, 0.1, YE + 0.5, YE + 1.5); M.box(trim, Fq, -0.3, 0.3, -0.36, 0.16, YE + 1.5, YE + 1.65); M.cylinder(trim, pp[0] - e.n[0] * 0.1, pp[1] - e.n[1] * 0.1, 0.17, 0.09, YE + 1.65, YE + 2.05, 8, true); }
+    }
+    { const e = E[2], pm = at(e, e.l / 2), Fo = foF(pm, e.n);   // the corner pier, carried higher
+      M.box(wall, Fo, -0.75, 0.75, -0.45, 0.2, YE + 0.5, YE + 2.0); M.box(trim, Fo, -0.85, 0.85, -0.55, 0.3, YE + 2.0, YE + 2.22); M.cylinder(trim, pm[0] - e.n[0] * 0.12, pm[1] - e.n[1] * 0.12, 0.25, 0.12, YE + 2.22, YE + 2.9, 8, true);
+      panel(M, trim, Fo, -0.45, 0.45, 0.24, YE + 0.75, YE + 1.7); }
+    // sashes
+    const sash = (p, nn, yb, w, h, hood) => { const Fo = foF(p, nn); win(M, Fo, 0, 0, yb, w, h, 'flat', gl, trim, 0.05); glBars(M, frameK, P3(Fo, 0, 0, yb), Fo.u, Fo.v, w, h, 2, 1, 0.075, 0.05, h); M.box(trim, Fo, -w / 2 - 0.16, w / 2 + 0.16, 0, 0.14, yb - 0.17, yb - 0.04, { bottom: true });
+      if (hood) { M.box(trim, Fo, -w / 2 - 0.26, w / 2 + 0.26, 0, 0.22, yb + h + 0.1, yb + h + 0.3); M.tri(trim, P3(Fo, -w / 2 - 0.26, 0.22, yb + h + 0.3), P3(Fo, w / 2 + 0.26, 0.22, yb + h + 0.3), P3(Fo, 0, 0.22, yb + h + 0.62), nOf(Fo)); } };
+    const fronts = [[E[1], 5], [E[3], 7]];
+    for (const [e, nb] of fronts) {
+      const pt = e.l / nb;
+      for (let q = 0; q < nb; q++) {
+        const p = at(e, (q + 0.5) * pt), g = G(p[0], p[1]), Fo = foF(p, e.n);
+        sash(p, e.n, Y1 + 0.25, 1.1, 2.55, false);       // first floor: tall sashes onto the verandah
+        sash(p, e.n, Y2 + 0.8, 1.0, 1.95, true);          // second floor
+        if (q === 1 && e === E[3]) { win(M, Fo, 0, 0, g + 0.12, 1.6, 2.7, 'flat', dkg, trim, 0.06); M.box(trim, Fo, -1.0, 1.0, 0, 0.16, g + 2.9, g + 3.15); }
+        else { panel(M, dado, Fo, -pt / 2 + 0.2, pt / 2 - 0.2, 0.03, g - 0.1, g + 1.0); win(M, Fo, 0, 0, g + 1.05, 1.9, 1.95, 'flat', gl, trim, 0.05); glBars(M, frameK, P3(Fo, 0, 0, g + 1.05), Fo.u, Fo.v, 1.9, 1.95, 2, 1, 0.075, 0.05, 1.95); }
+      }
+    }
+    { const e = E[2], pm = at(e, e.l / 2), Fo = foF(pm, e.n), g = G(pm[0], pm[1]);   // corner: door, one window per upper floor
+      win(M, Fo, 0, 0, g + 0.12, 1.0, 2.7, 'flat', dkg, trim, 0.06); M.box(trim, Fo, -0.7, 0.7, 0, 0.16, g + 2.9, g + 3.15);
+      sash(pm, e.n, Y1 + 0.25, 0.9, 2.55, false); sash(pm, e.n, Y2 + 0.8, 0.9, 1.95, true); }
+    { const e = E[4], nb = 3, pt = e.l / nb;   // NE end wall: plain upper sashes
+      for (let q = 0; q < nb; q++) { const p = at(e, (q + 0.5) * pt); sash(p, e.n, Y1 + 0.4, 1.0, 1.9, false); sash(p, e.n, Y2 + 0.8, 1.0, 1.9, false); } }
+    for (const i of [5, 7]) { const e = E[i]; if (e.l < 4) continue; const nb = Math.max(1, Math.round(e.l / 3)), pt = e.l / nb; for (let q = 0; q < nb; q++) { const p = at(e, (q + 0.5) * pt); sash(p, e.n, Y1 + 0.4, 1.0, 1.9, false); sash(p, e.n, Y2 + 0.8, 1.0, 1.9, false); } }
+    // verandah and awning chain over the street fronts: ring 1 -> 2 -> 3 -> 4
+    const chainOf = (D) => { const c = []; for (const i of [1, 2, 3, 4]) { const nn = i === 1 ? E[1].n : i === 4 ? E[3].n : null, o = nn ? [ring[i][0] + nn[0] * D, ring[i][1] + nn[1] * D] : mit(i, D); c.push({ p: ring[i], o }); } return c; };
+    const VD = 2.0, AD = 2.5, vc = chainOf(VD), ac = chainOf(AD);
+    const segE = (a, c) => { const dx = c.o[0] - a.o[0], dz = c.o[1] - a.o[1], l = Math.hypot(dx, dz), t = [dx / l, dz / l]; return { a: a.o, b: c.o, l, t, n: [-t[1], t[0]] }; };
+    for (let i = 0; i + 1 < vc.length; i++) {
+      const a = vc[i], c = vc[i + 1], se = segE(a, c), ne = E[i === 0 ? 1 : i === 1 ? 2 : 3], nn = ne.n;
+      if (dot(se.n, nn) < 0) { se.n = [-se.n[0], -se.n[1]]; }
+      const wa = [a.p[0], Y1, a.p[1]], wc = [c.p[0], Y1, c.p[1]], oa = [a.o[0], Y1, a.o[1]], oc = [c.o[0], Y1, c.o[1]];
+      M.quad(slab, wa, wc, oc, oa, [0, 1, 0]); M.quad(slab, [wa[0], Y1 - 0.2, wa[2]], [oa[0], Y1 - 0.2, oa[2]], [oc[0], Y1 - 0.2, oc[2]], [wc[0], Y1 - 0.2, wc[2]], [0, -1, 0]);
+      M.quad(slab, [oa[0], Y1 - 0.2, oa[2]], [oa[0], Y1, oa[2]], [oc[0], Y1, oc[2]], [oc[0], Y1 - 0.2, oc[2]], [nn[0], 0, nn[1]]);
+      // verandah roof (bull-nose sloped sheet) and valance
+      const ya = Y2 - 0.35, yw = Y2 + 0.45, ra = [oa[0], ya, oa[2]], rc = [oc[0], ya, oc[2]], rwa = [a.p[0], yw, a.p[1]], rwc = [c.p[0], yw, c.p[1]];
+      M.quad(vRoof, rwa, rwc, rc, ra, [nn[0] * 0.3, 0.95, nn[1] * 0.3]); M.quad(vRoof, [ra[0], ya - 0.3, ra[2]], [rc[0], ya - 0.3, rc[2]], rc, ra, [nn[0], 0, nn[1]]);
+      // iron balustrade on the slab edge and posts
+      const Fo = frameOf(se), fl = dot(Fo.u, se.t) < 0;
+      const ins = (se.l > 0.8) ? 0.12 : 0; if (ins && se.l > 1.2) balus(M, iron, Fo, 0.0, se.l, -0.12, Y1, 1.05, 0.3, 0.05);
+      const k = Math.max(1, Math.round(se.l / 3));
+      for (let q = (i === 0 ? 0 : 1); q <= k - (i === vc.length - 2 ? 0 : 1) + (i === vc.length - 2 ? 0 : 0); q++) { if (q > k) break; const pp = [oa[0] + se.t[0] * se.l * q / k - nn[0] * 0.1, oa[2] + se.t[1] * se.l * q / k - nn[1] * 0.1], Fq = foF(pp, nn); M.box(slab, Fq, -0.09, 0.09, -0.09, 0.09, Y1, ya - 0.3); }
+    }
+    twoSided(M, vRoof);
+    for (let i = 0; i + 1 < ac.length; i++) {
+      const a = ac[i], c = ac[i + 1], nn = E[i === 0 ? 1 : i === 1 ? 2 : 3].n;
+      const ya = G(a.o[0], a.o[1]) + 3.1, yc = G(c.o[0], c.o[1]) + 3.1, yw = Y1 - 0.5;
+      const wa = [a.p[0], yw, a.p[1]], wc = [c.p[0], yw, c.p[1]], oa = [a.o[0], ya, a.o[1]], oc = [c.o[0], yc, c.o[1]];
+      M.quad(roofK, wa, wc, oc, oa, [nn[0] * 0.2, 0.98, nn[1] * 0.2]); M.quad(roofK, [oa[0], ya - 0.35, oa[2]], [oc[0], yc - 0.35, oc[2]], [oc[0], yc + 0.08, oc[2]], [oa[0], ya + 0.08, oa[2]], [nn[0], 0, nn[1]]);
+      M.quad(roofK, [wa[0], wa[1] - 0.1, wa[2]], [oa[0], ya - 0.35, oa[2]], [oc[0], yc - 0.35, oc[2]], [wc[0], wc[1] - 0.1, wc[2]], [0, -1, 0]);
+    }
+    twoSided(M, roofK);
+  }
+  return { key: 'treasury_hotel', name: 'Treasury Hotel (175 George St)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
