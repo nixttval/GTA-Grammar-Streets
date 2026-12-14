@@ -188,7 +188,7 @@ export function buildKGSquare(G, L, group) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02 });
   const mk = (geo, m, name, shadow) => { const mesh = new THREE.Mesh(geo, m); mesh.name = name; mesh.castShadow = shadow; mesh.receiveShadow = true; out.add(mesh); stats.draws++; stats.tris += geo.attributes.position.count / 3; return mesh; };
   if (S.tris()) mk(S.geo(), mat, 'kgsquare_structure', true);
-  const pmat = (f, u) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: u });
+  const pmat = (f, u) => Object.assign(G.mats ? G.mats.get('alley_concrete').clone() : new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.02 }), { vertexColors: true, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: u });
   if (PV.tris()) { const m = mk(PV.geo(), pmat(-3, -6), 'kgsquare_paving', false); m.renderOrder = 1; }
   if (PV2.tris()) { const m = mk(PV2.geo(), pmat(-5, -10), 'kgsquare_inlay', false); m.renderOrder = 2; }
   if (TV) {
