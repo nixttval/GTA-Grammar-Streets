@@ -236,6 +236,9 @@ for (const w of [{ id: 'lyric_e', minX: -92.7, maxX: -86.7 }, { id: 'lyric_w', m
   addLot({ id: w.id, custom: w.id, block: 'B6', minX: w.minX, maxX: w.maxX, minZ: 159, maxZ: 190, fronts: ['S'], floors: 4, groundFloor: 'custom', style: 'limestone_block', sign: null });
   lots[lots.length - 1].height = 15.5;
 }
+// Round 12: the 15-storey Renaissance Revival hotel at the 8th Ave / 43rd St corner (east side), appended so no lot id or rng draw shifts.
+addLot({ id: 'tsq_hotel', block: 'B5', minX: -259, maxX: -216.4, minZ: 87, maxZ: 110, fronts: ['W', 'S'], floors: 4, style: 'limestone_block', groundFloor: 'retail', sign: 'HOTEL', outer: true, tower: T(55, 'masonry', 0) });
+lots[lots.length - 1].height = 4.6 + 3 * 3.5 + 1.1;
 // Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.
 { const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
 // Round 7: lot77 (x -213.7..-168.7 north of 42nd) is replaced by the two theatre fronts above.
@@ -271,6 +274,12 @@ for (const w of [{ id: 'lyric_e', minX: -92.7, maxX: -86.7 }, { id: 'lyric_w', m
   // to the Hotel Carter / Westin end of the block, beyond Todd Haimes.
   nar('lot81', { minX: -213.7, maxX: -175, floors: 5, height: 4.6 + 4 * 3.5 + 1.1, style: 'brick_commercial', groundFloor: 'retail', sign: 'DELI' });
   nar('lot79', { minX: -175, maxX: -141.2, floors: 10, height: 4.6 + 9 * 3.5 + 1.1, style: 'limestone_block', groundFloor: 'retail', sign: 'HOTEL' });
+  // Round 12: 8th Ave east side. lot54 = a 27-storey gold-brick hotel (about 96 m on the avenue, 30 m-deep shaft, terracotta cornice;
+  // times-square-towers.js 'lot54'); lot65 keeps its south part as a modest brick block, its north 23 m becomes the 15-storey
+  // tan-brick hotel at 43rd ('tsq_hotel', appended after the perimeter loop); lot46 (45th-46th) stays generic, with lower brick.
+  nar('lot54', { floors: 5, height: 4.6 + 4 * 3.5 + 1.1, style: 'brick_commercial', groundFloor: 'retail', sign: 'HOTEL', tower: T(96, 'masonry', 0) });
+  nar('lot65', { maxZ: 87, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'prewar_brick' });
+  nar('lot46', { floors: 7, height: 4.6 + 6 * 3.5 + 1.1, style: 'brick_commercial' });
 }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
