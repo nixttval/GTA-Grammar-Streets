@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -30,6 +30,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: limestone, style: 0, seed: 88, fH: 3.9, bW: 2.4, lit: 0.18 }
       : id === 'lot118'
         ? { col: silver, style: 2, seed: 62, fH: 4.0, bW: 1.9, lit: 0.2 }
+      : id === 'bank_tower'
+        ? { col: linear(0x3c5a70), style: 2, seed: 15, fH: 4.4, bW: 1.8, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -166,6 +168,30 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     part(x, 0, gz, w - 30, 3, gd, { col: dark, style: 3 });                                  // atrium roof glow
     trim(x1 - 5, 0, gz, 9, 14, 9, linear(0xc7b99a), { round: true });                        // the drum over the marquee
     trim(x1 - 5, 14, gz, 9.6, 1.0, 9.6, pier, { round: true });
+  } else if (id === 'bank_tower') {
+    // 1585 Broadway: glass curtain-wall shaft aligned with the 47th/48th St grid (the podium follows diagonal Broadway), set back
+    // from the Broadway face; silver spandrel piers at the corners, a dark glazed band and notch strips, then a stepped crown
+    // under a cut-off pyramid roof with backlit panels. A grilled mechanical band curves out over the Broadway face of the podium.
+    const dark = linear(0x10161c), grille = linear(0x3a3f45), pale = linear(0x7f98a6);
+    const cx = x - 5, hs = height - 30, sw = 58, sd = 53;
+    part(cx, 0, z, sw, hs, sd);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) trim(cx + (sx * sw) / 2, 0, z + (sz * sd) / 2, 1.4, hs, 1.4, silver);
+    for (const sg of [-1, 1]) {
+      trim(cx, height * 0.62, z + sg * (sd / 2 + 0.1), 24, 3.6, 0.3, dark);
+      for (const ex of [-1, 1]) trim(cx + ex * (sw / 2 - 4), hs - 19, z + sg * (sd / 2 + 0.1), 2, 18, 0.3, dark);
+    }
+    part(cx, hs, z, 52, 18, 47);
+    part(cx, hs + 18, z, 46, 7, 41);
+    trim(cx, hs + 17.6, z, 53, 0.8, 48, silver);
+    trim(cx, height - 5, z, 46.4, 5, 41.4, silver, { taper: 0.6 });
+    for (const sg of [-1, 1]) {
+      trim(cx, hs + 19.5, z + sg * 20.8, 18, 4.5, 0.3, pale, { lit: 0.9 });
+      trim(cx + sg * 23.1, hs + 19.5, z, 0.3, 4.5, 16, pale, { lit: 0.9 });
+    }
+    // Broadway face: x runs -70 (north) to -60 (south) along the lot's diagonal
+    const yaw = Math.atan2(10, d), mx = x1 + 5 - 0.6, nrm = [Math.cos(yaw), -Math.sin(yaw)];
+    for (const [off, hgt, y, c, ext] of [[0.9, 6.6, -7.2, grille, 0], [1.1, 0.8, -0.6, pale, 0.4]])
+      trim(mx + nrm[0] * off, y, z + nrm[1] * off, 1.8 + off, hgt, d - 0.8 + ext, c, { yaw });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
