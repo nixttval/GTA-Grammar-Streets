@@ -598,8 +598,8 @@ export function addTheatres(G, h) {
   // passage with a poster wall on the Shubert side and a glass-and-tile kiosk flanking each mouth. Generic signage only.
   for (const l of lots.filter((o) => o.custom === 'booth')) {
     const W = l.maxX - l.minX, F = mk(l.minZ, -1, l.minX, l.maxX), H = 23.2, R = 2.4, ca = (R + W) / 2;
-    std('bthbrick', 0xb99d76, 0.92); std('bthbrick2', 0xa88c66, 0.92); std('bthmortar', 0x8a7a60, 0.95); std('bthstucco', 0xa09074, 0.95); std('bthsgraf', 0x5a4f62, 0.9); std('bthmotif', 0xb0a79a, 0.9);
-    std('bthterra', 0x9a5f45, 0.85); std('bthterra_d', 0x74483a, 0.9); std('bthwater', 0x8a8578, 0.9); std('bthdoor', 0x1a1410, 0.6); std('kawn1', 0x2a5a5a, 0.8); std('kawn2', 0xc9bfa6, 0.85);
+    std('bthbrick', 0xb99d76, 0.92); std('bthbrick2', 0xb39772, 0.92); std('bthmortar', 0xa28f70, 0.95); std('bthstucco', 0xa09074, 0.95); std('bthlav', 0x877f96, 0.95); std('bthsgraf', 0x6c6280, 0.9); std('bthmotif', 0xb4b2bc, 0.9);
+    std('bthterra', 0x94705a, 0.88); std('bthterra_d', 0x6e5446, 0.9); std('bthwater', 0x8a8578, 0.9); std('bthdoor', 0x1a1410, 0.6); std('kawn1', 0x2a5a5a, 0.8); std('kawn2', 0xc9bfa6, 0.85);
     std('alleygrey', 0x77736a, 0.9); std('alleyjoint', 0x55524b, 0.95);
     std('alleyedge', 0x65615a, 0.9); std('alleyrun', 0x8a7a62, 0.9); std('alleytile', 0x3a6a5a, 0.6); std('alleythr', 0x5a5750, 0.9);
     // body and the curved corner at the alley end; the ground storey is cut open at the three arches so they are real 0.7 m recesses
@@ -608,7 +608,7 @@ export function addTheatres(G, h) {
     { let a = R; for (const [g0, g1] of gaps) { F.b('@th_bthbrick', a, g0, 0, 4.6, 0, -31); F.b('@th_bthbrick', g0, g1, 0, 4.6, -0.7, -31); a = g1; } F.b('@th_bthbrick', a, W, 0, 4.6, 0, -31); }
     for (let k = 0; k < 4; k++) { const du = R - (k + 0.5) * R / 4, dd = -R + Math.sqrt(R * R - du * du); F.b('@th_bthbrick', k * R / 4, (k + 1) * R / 4, 4.4, H, dd, -31); }
     // brick coursing: mortar joints plus every second course a shade darker (English cross bond banding)
-    for (let i = 0, y = 4.8; y < 17.0; y += 0.42, i++) { F.b('@th_bthmortar', R + 0.9, W - 0.9, y, y + 0.05, 0, 0.03); if (i % 2) F.b('@th_bthbrick2', R + 0.9, W - 0.9, y + 0.05, y + 0.42, 0, 0.015); }
+    for (let i = 0, y = 4.8; y < 17.0; y += 0.42, i++) { F.b('@th_bthmortar', R + 0.9, W - 0.9, y, y + 0.035, 0, 0.03); }
     // painted-stone water table and rusticated terracotta band, broken by the three arches
     const segs = [[R, arches[0] - 1.7], [arches[0] + 1.7, arches[1] - 1.7], [arches[1] + 1.7, arches[2] - 1.7], [arches[2] + 1.7, W]];
     for (const [a, z] of segs) {
@@ -644,8 +644,8 @@ export function addTheatres(G, h) {
     { const R5 = mini('NOW PLAYING', 600, 30, '#fff6dc', '#16100a'); sign(R5, F.P(ca - 6.2, 5.6, 1.52), F.P(ca + 6.2, 5.6, 1.52), F.P(ca + 6.2, 6.2, 1.52), F.P(ca - 6.2, 6.2, 1.52), 2.4); }
     for (const s of [-5.5, 5.5]) for (let k = 0; k < 6; k++) F.b('@th_bronze', ca + s - 0.02, ca + s + 0.02, 6.5 + k * 0.4, 6.95 + k * 0.4, 1.4 - k * 0.23, 1.65 - k * 0.23);
     // stucco/sgraffito frame around the brick field (beige band, bead, side jambs), with generic metal lettering on the brick
-    F.b('@th_bthstucco', R + 0.9, W - 0.9, 8.6, 9.5, 0, 0.2); F.b('@th_bthstucco', R + 0.9, W - 0.9, 17.2, 18.1, 0, 0.2);
-    F.b('@th_bthstucco', R + 0.9, R + 1.5, 9.5, 17.2, 0, 0.2); F.b('@th_bthstucco', W - 1.5, W - 0.9, 9.5, 17.2, 0, 0.2);
+    F.b('@th_bthlav', R + 0.9, W - 0.9, 8.6, 9.5, 0, 0.2); F.b('@th_bthlav', R + 0.9, W - 0.9, 17.2, 18.1, 0, 0.2);
+    F.b('@th_bthlav', R + 0.9, R + 1.5, 9.5, 17.2, 0, 0.2); F.b('@th_bthlav', W - 1.5, W - 0.9, 9.5, 17.2, 0, 0.2);
     F.b('@th_bthterra', R + 1.5, W - 1.5, 9.44, 9.5, 0.2, 0.28); F.b('@th_bthterra', R + 1.5, W - 1.5, 17.2, 17.26, 0.2, 0.28);
     for (let u = R + 1.2; u < W - 1.5; u += 1.6) { F.b('@th_bthmotif', u, u + 0.5, 8.85, 9.25, 0.2, 0.24); F.b('@th_bthmotif', u + 0.3, u + 0.8, 17.45, 17.85, 0.2, 0.24); }   // foliate relief
     { const R6 = mini('THEATRE', 200, 36, '#b2a68e', '#2a2a2c', SANS); sign(R6, F.P(ca - 3.5, 10.4, 0.06), F.P(ca + 3.5, 10.4, 0.06), F.P(ca + 3.5, 11.7, 0.06), F.P(ca - 3.5, 11.7, 0.06), 1.1); }
@@ -663,11 +663,11 @@ export function addTheatres(G, h) {
     for (const [a, b, y1] of [[0.1, 0.5, 23.3], [0.5, 0.9, 23.1], [0.9, 1.3, 22.95]]) for (const s of [-1, 1]) F.b('@th_bthterra', s > 0 ? ca + a : ca - b, s > 0 ? ca + b : ca - a, 22.7, y1, 0, 0.8);
     F.b('@th_terra2', ca - 0.15, ca + 0.15, 22.7, 23.4, 0.1, 0.5);
     // cornice with sheet-metal mask brackets and dentils (the old balustrade is gone)
-    F.b('@th_bthstucco', 0, W, 21.6, 21.9, 0, 0.1); F.b('@th_terra2', -0.1, W + 0.1, 21.9, 22.7, 0, 1.15);
+    F.b('@th_bthlav', 0, W, 21.6, 21.9, 0, 0.1); F.b('@th_terra2', -0.1, W + 0.1, 21.9, 22.7, 0, 1.15);
     for (let u = 0.3; u < W - 0.3; u += 0.9) if (Math.abs(u + 0.15 - ca) > 1.9) F.b('@th_bthterra', u, u + 0.35, 20.9, 21.9, 0.1, 0.7);
     for (let u = 0.2; u < W - 0.2; u += 0.4) F.b('@th_terra2', u, u + 0.18, 21.65, 21.9, 0.1, 0.25);
     // curved-corner doorway under a canopy, window above with scroll consoles and a broken pediment
-    F.b('@th_dark', 0.2, 2.2, 0.2, 3.9, 0, 0.1); F.b('@th_bthdoor', 0.3, 2.1, 0.3, 3.0, 0.1, 0.14); F.b('@th_archglass', 0.3, 2.1, 3.0, 3.8, 0.1, 0.14); F.b('@th_bronze', 1.17, 1.23, 0.3, 3.0, 0.14, 0.18);
+    F.b('@th_dark', 0.2, 2.2, 0.2, 3.9, 0, 0.1); F.b('@th_bthdoor', 0.3, 2.1, 0.3, 3.0, 0.1, 0.14); F.b('@th_dark', 0.3, 2.1, 3.0, 3.8, 0.1, 0.14); F.b('@th_bronze', 1.17, 1.23, 0.3, 3.0, 0.14, 0.18);
     F.b('metal_dark', 0, 2.6, 4.2, 4.6, -0.1, 1.8); F.b('@th_bthterra', 0, 2.4, 4.6, 5.2, 0, 0.4);
     win(F, 1.2, 1.0, 14.5, 17.0, -0.45, false, '@th_bthterra', 0.3); F.b('@th_bthterra', 0.4, 1.1, 17.4, 17.9, -0.5, 0.0); F.b('@th_bthterra', 1.3, 2.0, 17.4, 17.9, -0.5, 0.0);
     F.b('@th_bthterra', 0.35, 0.6, 13.9, 14.4, -0.45, 0.05); F.b('@th_bthterra', 1.8, 2.05, 13.9, 14.4, -0.45, 0.05);
@@ -675,9 +675,9 @@ export function addTheatres(G, h) {
 
     // ---- alley face of the Booth (x = -121, facing east): auditorium z -31..-4 (brick, door, stucco band), stage house z -4..0 ----
     const X0 = l.maxX, X1 = X0 + 0.1, A = (key, y0, y1, za, zb, dx = 0.1) => box(key, X0, X0 + dx, y0, y1, za, zb);
-    A('@th_bthstucco', 18, 19, -31, -4); A('@th_bthsgraf', 19, 22, -31, -4);
+    A('@th_bthlav', 18, 19, -31, -4); A('@th_bthsgraf', 19, 22, -31, -4);
     for (const z of [-26, -18, -10]) { A('@th_bthterra', 19.3, 20.7, z - 0.4, z + 0.4, 0.28); A('@th_bthterra_d', 19.55, 20.45, z - 0.25, z + 0.25, 0.32); }
-    for (let i = 0, y = 4.0; y < 17.9; y += 0.42, i++) { A('@th_bthmortar', y, y + 0.05, -31, 0, 0.03); if (i % 2) A('@th_bthbrick2', y + 0.05, y + 0.42, -31, 0, 0.015); }   // brick coursing
+    for (let i = 0, y = 4.0; y < 17.9; y += 0.42, i++) { A('@th_bthmortar', y, y + 0.035, -31, 0, 0.03); }   // brick coursing
     { let i = 0; for (let y = 5.0; y < 18; y += 1.1, i++) A('@th_bthterra', y, y + 1.0, -31, i % 2 ? -30.1 : -30.4, 0.2); }
     A('@th_dark', 0.2, 3.6, -29, -27.2, 0.12); A('@th_bthdoor', 0.3, 2.8, -28.8, -27.4, 0.16); A('@th_archglass', 2.8, 3.5, -28.8, -27.4, 0.16); A('@th_bronze', 0.3, 2.8, -28.15, -28.05, 0.19);
     A('@th_dark', 0.2, 3.2, -3.4, -1.6, 0.12); A('@th_winlit', 5.2, 7.0, -3.4, -1.6, 0.14);   // stage door and sign board
@@ -725,7 +725,7 @@ export function addTheatres(G, h) {
     for (let z = -23; z < 28; z += 2.8) { if (z > -4.6 && z < 0.6) continue; for (const [y0, y1] of [[1.3, 3.3], [3.5, 5.5]]) { const R4 = posts[(pi++ * 3 + Math.round(z)) & 3 & 3], zz0 = z - 0.65, zz1 = z + 0.65, xx = AX0 + 0.09; sign(R4, [xx, y0, zz1], [xx, y0, zz0], [xx, y1, zz0], [xx, y1, zz1], 1.3); } }
     // alley west wall above the poster band (Shubert side, z 0..28.6): coursing, string courses, pilasters, sash windows, a shield, a fire escape
     { const WA = (key, y0, y1, za, zb, dx) => box(key, AX0, AX0 + dx, y0, y1, za, zb);
-      for (let i = 0, y = 5.8; y < 23; y += 0.42, i++) { WA('@th_bthmortar', y, y + 0.05, 0.2, 28.6, 0.03); if (i % 2) WA('@th_bthbrick2', y + 0.05, y + 0.42, 0.2, 28.6, 0.015); }
+      for (let i = 0, y = 5.8; y < 23; y += 0.42, i++) { WA('@th_bthmortar', y, y + 0.035, 0.2, 28.6, 0.03); }
       for (const [y0, y1] of [[7.9, 8.15], [12.4, 12.6], [16.9, 17.1], [21.5, 21.7]]) WA('@th_bthstucco', y0, y1, 0.2, 28.6, 0.14);
       WA('@th_bthstucco', 23.0, 23.5, 0.2, 28.6, 0.3); WA('@th_bthstucco', 23.5, 23.7, 0.2, 28.6, 0.22);
       for (const zc of [12.25, 7.75, 3.25]) { WA('@th_bthterra', 8.15, 21.5, zc - 0.25, zc + 0.25, 0.18); WA('@th_bthterra_d', 8.15, 8.45, zc - 0.32, zc + 0.32, 0.22); }
