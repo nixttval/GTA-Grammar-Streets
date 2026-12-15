@@ -5755,7 +5755,7 @@ function treasuryHotel(L, byId) {
 // NW end (298.22,863.83), SE end (317.25,885.72), 9 bays of ~3.2 m); the back and party walls are plain. No lettering, no signage.
 function huntersBuildings(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const wall = KEYS.render('#9c7e66'), trim = KEYS.render('#a88c72'), frameK = KEYS.matte('#2c2520'), roofK = KEYS.roofM('#4a4e50'), shop = KEYS.matte('#2a2a2c'), awn = KEYS.matte('#3a3836'), gl = KEYS.glass, dkg = KEYS.dark;
+  const wall = KEYS.render('#a08a6c'), trim = KEYS.render('#ac9678'), frameK = KEYS.matte('#2c2520'), roofK = KEYS.roofM('#4a4e50'), shop = KEYS.matte('#2a2a2c'), awn = KEYS.matte('#3a3836'), gl = KEYS.glass, dkg = KEYS.dark;
   const lots = [];
   for (const id of [129998388, 129998387, 141002668]) for (const b of byId.get(id) || []) { ids.add(b.id); lots.push(b); }
   if (!lots.length) return { key: 'hunters_buildings', name: 'Hunters Buildings (179-191 George St)', ids, M };
