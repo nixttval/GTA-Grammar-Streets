@@ -4312,7 +4312,7 @@ const GLOW_PROFILE = {
   shell_house: ['office', 0.35, 0.95, WARM], colonial_mutual: ['office', 0.6, 0.95, WARM],
   brisbane_synagogue: ['church', 0.65], bank_nsw: ['office', 0.35, 0.95, WARM],
   craigston: ['office', 0.5, 0.95, WARM], webber_house: ['office', 0.55, 0.95, WARM],
-  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], orient_hotel: ['office', 0.5, 1.5, ORIENT_WARM, 0.12, 0.6], treasury_hotel: ['office', 0.45, 0.95, WARM], theosophical: ['office', 0.45, 0.95, WARM],
+  church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], orient_hotel: ['office', 0.5, 1.5, ORIENT_WARM, 0.12, 0.6], treasury_hotel: ['office', 0.45, 0.95, WARM], hunters_buildings: ['office', 0.5, 0.95, WARM, 0.2], theosophical: ['office', 0.45, 0.95, WARM],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -5765,7 +5765,21 @@ function huntersBuildings(L, byId) {
   let gmax = -1e9, gmin = 1e9; for (let u = 0; u <= len; u += 2) { const q = F.w(u, 0), g = G(q[0], q[1]); gmax = Math.max(gmax, g); gmin = Math.min(gmin, g); }
   const Yd = gmax + 0.1, Y1 = Yd + 4.2, Y2 = Y1 + 4.0, YE = Y2 + 4.0;
   const base = Math.min(...lots.map((b) => Math.min(...b.ring.map((p) => G(p[0], p[1]))))) - 0.6;
-  for (const b of lots) { M.wallRing(wall, b.ring, base, YE + 0.05); M.cap(roofK, b.ring, YE + 0.05, true); }
+  // The OSM lot fronts are a slightly bent polyline (up to 0.23 m behind the straight frontage line A-B), so the facade features
+  // (pilasters, string courses, window reveals) hovered 0-0.23 m in front of a sloping wall and their shadows smeared over it.
+  // The frontage is therefore one planar wall exactly on F's v = 0; the lots keep only their party/rear walls.
+  const onFront = (p) => Math.abs((p[0] - A[0]) * nn[0] + (p[1] - A[1]) * nn[1]) < 0.5 && (p[0] - A[0]) * t[0] + (p[1] - A[1]) * t[1] > -0.5 && (p[0] - A[0]) * t[0] + (p[1] - A[1]) * t[1] < len + 0.5;
+  for (const b of lots) {
+    const sg = Math.sign(area2(b.ring));
+    for (let i = 0; i < b.ring.length; i++) {
+      const a = b.ring[i], c = b.ring[(i + 1) % b.ring.length], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz);
+      if (l < 0.02 || (onFront(a) && onFront(c))) continue;
+      M.quad(wall, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], YE + 0.05, c[1]], [a[0], YE + 0.05, a[1]], [sg * dz / l, 0, -sg * dx / l]);
+    }
+    M.cap(roofK, b.ring, YE + 0.05, true);
+  }
+  { const qa = F.w(0, 0), qb = F.w(len, 0); M.quad(wall, [qa[0], base, qa[1]], [qb[0], base, qb[1]], [qb[0], YE + 0.05, qb[1]], [qa[0], YE + 0.05, qa[1]], nOf(F));
+    M.cap(roofK, [qa, [308.93, 875.8], [313.96, 881.94], qb], YE + 0.05, true); }
   twoSided(M, roofK);
   const nb = 9, bw = len / nb, PAV = 3 * bw;
   // pilasters, capitals, string courses, cornice
