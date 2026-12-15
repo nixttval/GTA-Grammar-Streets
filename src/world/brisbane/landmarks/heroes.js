@@ -5884,7 +5884,7 @@ function johnMills(L, byId) {
 // One planar front wall on the frontage edge (ring edge 3, u 0 at the porch); the lot ring gives only the side and rear walls.
 function stLukes(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#7e3a26'), dbrick = KEYS.brick('#5a2a20'), cream = KEYS.render('#8c6a50'), roofS = KEYS.roofM('#6a6c6e'), roofK = KEYS.roofM('#4a4d50'), capK = KEYS.roofM('#4a4440');
+  const brick = KEYS.brick('#94654a'), red = KEYS.brick('#9a4630'), towerK = KEYS.brick('#84563f'), dbrick = KEYS.brick('#6a3a2c'), cream = KEYS.render('#a8906e'), roofS = KEYS.roofM('#6a6c6e'), roofK = KEYS.roofM('#4a4d50'), capK = KEYS.roofM('#4a4440');
   const gl = 'glass_window|' + snap('#1c3a30'), louv = KEYS.matte('#26382e'), door = KEYS.matte('#2a1a14'), gold = KEYS.matte('#8a6a1e');
   for (const b of byId.get(140799320) || []) {
     ids.add(b.id);
@@ -5894,77 +5894,105 @@ function stLukes(L, byId) {
     const F = foF(A, nn), W = (u, v) => F.w(u, v), P = (u, v, y) => P3(F, u, v, y), nF = nOf(F);
     let gmax = -1e9; for (let u = 0; u <= len; u += 1.5) { const q = W(u, 0); gmax = Math.max(gmax, G(q[0], q[1])); }
     const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...R.map((p) => G(p[0], p[1]))) - 0.6, sg = Math.sign(area2(R)), Rl = R.map((p) => F.l(p[0], p[1]));
-    const H = 6.0;
+    const H = 8.6, HL = 5.8, GE = 9.15, GR = 11.2;   // shoulder top, nave eaves, nave ridge (all [I] from the frontal photo, above the footpath at the arcade foot)
     // side and rear walls from the lot ring (the frontage edge 3 is the planar wall below)
     for (let i = 0; i < 7; i++) {
       if (i === 3) continue;
-      const a = R[i], c = R[(i + 1) % 7], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz), hh = (i === 1 || i === 2) ? 5.6 : H;
+      const a = R[i], c = R[(i + 1) % 7], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz), hh = (i === 1 || i === 2) ? 4.65 : (i === 0 || i === 6) ? HL : H;
       M.quad(brick, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], Y(hh), c[1]], [a[0], Y(hh), a[1]], [sg * dz / l, 0, -sg * dx / l]);
     }
-    // step wall behind the tower and porch, and the left face of the left shoulder
+    // step wall behind the tower and porch (low to the left of the tower), the left face of the left shoulder, flat roofs split at u 3.9 (left aisle low, right side at shoulder height)
     { const e0 = Rl[0], e1 = Rl[1], k = (-4.2 - e0[1]) / (e1[1] - e0[1]), uc = e0[0] + (e1[0] - e0[0]) * k;
-      M.quad(brick, P(uc, -4.2, base), P(3.9, -4.2, base), P(3.9, -4.2, Y(H)), P(uc, -4.2, Y(H)), nF);
+      M.quad(brick, P(uc, -4.2, base), P(1.85, -4.2, base), P(1.85, -4.2, Y(HL)), P(uc, -4.2, Y(HL)), nF);
+      M.quad(brick, P(1.85, -4.2, base), P(3.9, -4.2, base), P(3.9, -4.2, Y(H)), P(1.85, -4.2, Y(H)), nF);
       M.quad(brick, P(3.9, -4.2, base), P(3.9, -0.4, base), P(3.9, -0.4, Y(H)), P(3.9, -4.2, Y(H)), [-F.u[0], 0, -F.u[1]]);
-      const poly = [[3.9, -0.4], [len, -0.4], Rl[4], Rl[5], Rl[6], [uc, -4.2], [3.9, -4.2]].map(([u, v]) => W(u, v));
-      M.cap(roofK, poly, Y(H), true);
+      const poly = [[3.9, -0.4], [len, -0.4], Rl[4], Rl[5], Rl[6], [uc, -4.2], [3.9, -4.2]];
+      const clip = (pl, sgn) => { const o = [], inn = (p) => (p[0] - 3.9) * sgn >= -1e-9; for (let i = 0; i < pl.length; i++) { const a = pl[i], b = pl[(i + 1) % pl.length], ia = inn(a), ib = inn(b); if (ia) o.push(a); if (ia !== ib) { const f = (3.9 - a[0]) / (b[0] - a[0]); o.push([3.9, a[1] + (b[1] - a[1]) * f]); } } return o; };
+      const rp = clip(poly, 1), lp = clip(poly, -1), edge = rp.filter((p) => Math.abs(p[0] - 3.9) < 1e-6).map((p) => p[1]), vr = Math.min(...edge);
+      if (rp.length > 2) M.cap(roofK, rp.map(([u, v]) => W(u, v)), Y(H), true);
+      if (lp.length > 2) M.cap(roofK, lp.map(([u, v]) => W(u, v)), Y(HL), true);
+      M.quad(brick, P(3.9, vr, Y(HL)), P(3.9, -4.2, Y(HL)), P(3.9, -4.2, Y(H)), P(3.9, vr, Y(H)), [-F.u[0], 0, -F.u[1]]);
     }
-    // aisle lean-to roofs against the nave
-    M.quad(roofK, P(3.9, -0.4, Y(H)), P(6.4, -0.4, Y(6.9)), P(6.4, -22.4, Y(6.9)), P(3.9, -22.4, Y(H)), [0, 1, 0]);
-    M.quad(roofK, P(10.5, -0.4, Y(6.9)), P(len, -0.4, Y(H)), P(len, -22.4, Y(H)), P(10.5, -22.4, Y(6.9)), [0, 1, 0]);
+    // aisle roofs against the nave
+    M.quad(roofK, P(3.9, -0.4, Y(H)), P(6.4, -0.4, Y(GE)), P(6.4, -22.4, Y(GE)), P(3.9, -22.4, Y(H)), [0, 1, 0]);
+    M.quad(roofK, P(10.5, -0.4, Y(GE)), P(len, -0.4, Y(H)), P(len, -22.4, Y(H)), P(10.5, -22.4, Y(GE)), [0, 1, 0]);
     twoSided(M, roofK);
     // nave: steep rolled-iron gable with its ridge along the long axis, gable ends in brick
     { const F2 = frame(W(8.45, 0), [-nn[0], -nn[1]]), P2 = (u, v, y) => { const q = F2.w(u, v); return [q[0], y, q[1]]; };
-      gabSolid(M, roofK, roofK, null, F2, 0, 22, -2.05, 2.05, Y(6.9), Y(10.3), 0.12, 0.08);
-      M.tri(brick, P(6.4, 0, Y(6.9)), P(10.5, 0, Y(6.9)), P(8.45, 0, Y(10.3)), nF);
-      M.tri(brick, P2(22, -2.05, Y(6.9)), P2(22, 2.05, Y(6.9)), P2(22, 0, Y(10.3)), [F2.u[0], 0, F2.u[1]]);
-      rake(M, cream, F, 6.4, Y(6.9), 8.45, Y(10.3) + 0.1, 0.3, -0.05, 0.22); rake(M, cream, F, 10.5, Y(6.9), 8.45, Y(10.3) + 0.1, 0.3, -0.05, 0.22);
-      M.box(gold, F, 8.45 - 0.035, 8.45 + 0.035, -0.03, 0.04, Y(10.35), Y(11.05)); M.box(gold, F, 8.45 - 0.2, 8.45 + 0.2, -0.03, 0.04, Y(10.75), Y(10.82)); }
+      gabSolid(M, roofK, roofK, null, F2, 0, 22, -2.05, 2.05, Y(GE), Y(GR), 0.12, 0.08);
+      M.tri(brick, P(6.4, 0, Y(GE)), P(10.5, 0, Y(GE)), P(8.45, 0, Y(GR)), nF);
+      M.tri(brick, P2(22, -2.05, Y(GE)), P2(22, 2.05, Y(GE)), P2(22, 0, Y(GR)), [F2.u[0], 0, F2.u[1]]);
+      rake(M, cream, F, 6.4, Y(GE + 0.2), 8.45, Y(GR + 0.2), 0.2, -0.05, 0.22); rake(M, cream, F, 10.5, Y(GE + 0.2), 8.45, Y(GR + 0.2), 0.2, -0.05, 0.22);
+      M.box(gold, F, 8.45 - 0.035, 8.45 + 0.035, -0.03, 0.04, Y(11.4), Y(12.1)); M.box(gold, F, 8.45 - 0.2, 8.45 + 0.2, -0.03, 0.04, Y(11.77), Y(11.84));
+      M.box(louv, F, 8.35, 8.55, 0, 0.05, Y(9.5), Y(10.5)); M.box(cream, F, 8.29, 8.61, 0, 0.1, Y(10.5), Y(10.62)); }
     // planar front wall (all faces on v = 0)
-    M.box(brick, F, 0, 1.3, -2.2, 0, base, Y(4.4)); M.box(brick, F, 3.4, 3.9, -2.2, 0, base, Y(4.4));
-    M.box(dbrick, F, 1.3, 3.4, -2.2, 0, base, Y(0.9));
-    for (let k = 0; k < 4; k++) M.box(dbrick, F, 1.3, 3.4, 0, 0.2 * (k + 1), base, Y(0.75 - 0.2 * k));
-    archSpan(M, brick, dbrick, F, 1.3, 3.4, 0, 3.2, 4.4, 1.2, 5);
-    M.quad(brick, P(1.3, -1.2, Y(0.9)), P(3.4, -1.2, Y(0.9)), P(3.4, -1.2, Y(4.4)), P(1.3, -1.2, Y(4.4)), nF);
-    M.arch(door, P(2.35, -1.17, Y(0.9)), F.u, F.v, 1.5, 2.8, 'round', 0.0);
-    { const n = 8, rr = [1.05, 1.28];   // cream arch hood
-      for (let i = 0; i < n; i++) { const a0 = Math.PI - i / n * Math.PI, a1 = Math.PI - (i + 1) / n * Math.PI, q = (a, r) => P(2.35 + Math.cos(a) * r, 0.05, Y(3.2) + Math.sin(a) * r);
+    M.box(brick, F, 0, 1.15, -2.2, 0, base, Y(4.65)); M.box(brick, F, 2.95, 3.9, -2.2, 0, base, Y(4.65));
+    M.box(brick, F, 1.15, 2.95, -2.2, 0, base, Y(0.6));
+    for (let k = 0; k < 3; k++) M.box(red, F, 1.15, 2.95, 0.2 * k, 0.2 * (k + 1), base, Y(0.45 - 0.15 * k));
+    archSpan(M, brick, red, F, 1.15, 2.95, 0, 3.0, 4.65, 0.9, 5);
+    M.quad(brick, P(1.15, -0.9, Y(0.6)), P(2.95, -0.9, Y(0.6)), P(2.95, -0.9, Y(4.65)), P(1.15, -0.9, Y(4.65)), nF);
+    M.arch(door, P(2.05, -0.87, Y(0.6)), F.u, F.v, 1.5, 2.8, 'round', 0.0);
+    { const n = 8, rr = [0.95, 1.15];   // cream arch hood
+      for (let i = 0; i < n; i++) { const a0 = Math.PI - i / n * Math.PI, a1 = Math.PI - (i + 1) / n * Math.PI, q = (a, r) => P(2.05 + Math.cos(a) * r, 0.05, Y(3.0) + Math.sin(a) * r);
         M.quad(cream, q(a0, rr[0]), q(a0, rr[1]), q(a1, rr[1]), q(a1, rr[0]), nF); } }
-    for (const [a, c] of [[-0.05, 1.35], [3.35, 3.95]]) M.box(cream, F, a, c, -0.0, 0.1, Y(3.6), Y(3.8));
-    M.box(cream, F, 3.9, 4.3, -0.4, 0.1, base, Y(0.9));
-    M.box(brick, F, 3.9, 6.4, -0.4, 0, base, Y(7.2)); M.box(brick, F, 5.1, 6.4, -0.4, 0, Y(7.2), Y(7.8)); M.box(cream, F, 5.0, 6.5, -0.4, 0.1, Y(7.8), Y(7.95));
-    M.box(brick, F, 6.4, 10.5, -0.4, 0, base, Y(6.9));
-    M.box(brick, F, 10.5, 12.3, -0.4, 0, base, Y(7.0)); M.box(cream, F, 10.4, 12.4, -0.4, 0.1, Y(7.0), Y(7.15));
-    M.box(brick, F, 12.3, len, -0.4, 0, base, Y(6.4));
-    // porch roof, silver skillion over the right wing
-    M.hip(roofS, F, 0, 3.9, -2.2, 0, Y(4.4), Y(5.4), 0.3);
-    M.quad(roofS, P(12.1, 0, Y(6.4)), P(len + 0.1, 0, Y(6.4)), P(len + 0.1, 0.9, Y(5.6)), P(12.1, 0.9, Y(5.6)), [0, 1, 0]);
+    for (const [a, c] of [[0.8, 1.15], [2.95, 3.3]]) M.box(cream, F, a, c, 0, 0.1, Y(2.9), Y(3.1));
+    // left shoulder (stepped parapet), pier with silver flashing, cream plinth
+    M.box(brick, F, 3.9, 5.3, -0.4, 0, base, Y(H)); M.box(cream, F, 3.84, 5.3, -0.4, 0.06, Y(H), Y(H + 0.1));
+    M.box(brick, F, 5.3, 6.4, -0.4, 0, base, Y(9.6)); M.box(roofS, F, 5.2, 6.5, -0.4, 0.1, Y(9.6), Y(9.85));
+    M.box(cream, F, 3.6, 5.0, 0, 0.08, base, Y(1.0)); M.box(cream, F, 3.55, 5.05, 0, 0.14, Y(1.0), Y(1.1));
+    M.box(roofS, F, 3.995, 4.075, 0.0, 0.08, Y(2.5), Y(7.8));
+    // nave front wall and right shoulder / wing
+    M.box(brick, F, 6.4, 10.5, -0.4, 0, base, Y(GE));
+    M.box(brick, F, 10.5, 12.3, -0.4, 0, base, Y(8.1)); M.box(cream, F, 10.4, 12.4, -0.4, 0.1, Y(8.1), Y(8.2));
+    M.box(brick, F, 12.3, len, -0.4, 0, base, Y(7.5));
+    // porch roof (hip with a dark fascia), silver skillion over the right wing
+    M.hip(roofS, F, 0, 3.9, -2.2, 0, Y(4.65), Y(5.6), 0.3); M.box(louv, F, -0.3, 4.2, 0.22, 0.3, Y(4.26), Y(4.42));
+    M.quad(roofS, P(12.1, 0, Y(7.5)), P(len + 0.1, 0, Y(7.5)), P(len + 0.1, 0.9, Y(6.5)), P(12.1, 0.9, Y(6.5)), [0, 1, 0]);
     twoSided(M, roofS);
-    // polychrome: dark plinth, dark bands at h 2 and 4, cream sill course under the lancets
-    M.box(dbrick, F, 0, 1.3, 0, 0.06, base, Y(0.9)); M.box(dbrick, F, 3.4, len, 0, 0.06, base, Y(0.3));
-    for (const y of [1.9, 3.9]) for (const [a, c] of [[0, 1.3], [3.4, y === 3.9 ? 6.4 : 12.6], [y === 3.9 ? 10.5 : 12.6, 12.6], [13.7, len]]) if (c > a && !(y === 1.9 && a === 10.5)) M.box(dbrick, F, a, c, 0, 0.06, Y(y), Y(y + 0.2));
-    M.box(cream, F, 6.4, 10.5, 0, 0.1, Y(3.9), Y(4.1));
-    // relieving arch (cream ring + red-brown band) and five lancets
-    { const n = 14, cy = Y(6.6), q = (a, r) => P(8.45 + Math.cos(a) * r, 0.06, cy + Math.sin(a) * r);
+    // string course under the lancets (red brick)
+    M.box(red, F, 6.2, 10.7, 0, 0.08, Y(4.4), Y(4.65));
+    // relieving arch: three thin red bands on buff brick, tapering from the crown to the springing
+    { const n = 20, cy = Y(7.25), Ro = 2.05, rin = (a) => 1.9 - 0.3 * Math.sin(a), q = (a, tt, vv) => { const r0 = rin(a), r = r0 + tt * (Ro - r0); return P(8.45 + Math.cos(a) * r, vv, cy + Math.sin(a) * r); };
       for (let i = 0; i < n; i++) { const a0 = Math.PI - i / n * Math.PI, a1 = Math.PI - (i + 1) / n * Math.PI;
-        M.quad(cream, q(a0, 1.75), q(a0, 1.95), q(a1, 1.95), q(a1, 1.75), nF); M.quad(dbrick, q(a0, 1.95), q(a0, 2.12), q(a1, 2.12), q(a1, 1.95), nF); }
-      M.box(cream, F, 6.4, 6.65, 0, 0.08, cy - 0.04, cy + 0.04); M.box(cream, F, 10.25, 10.5, 0, 0.08, cy - 0.04, cy + 0.04); }
-    for (const [u, h] of [[7.0, 2.8], [7.7, 3.9], [8.4, 3.9], [9.1, 3.9], [9.8, 2.8]]) { M.arch(gl, P(u, 0.03, Y(4.6)), F.u, F.v, 0.35, h, 'round', 0.04); M.box(cream, F, u - 0.26, u + 0.26, 0, 0.1, Y(4.5), Y(4.6), { bottom: true }); }
-    // basement arcade
-    for (const u of [7.65, 8.4, 9.15, 9.9]) { M.arch(cream, P(u, 0.02, Y(0.25)), F.u, F.v, 0.78, 1.0, 'round', 0.03); M.arch(louv, P(u, 0.04, Y(0.3)), F.u, F.v, 0.6, 0.8, 'round', 0.06); }
-    for (const u of [7.27, 8.03, 8.78, 9.53, 10.28]) M.box(cream, F, u - 0.06, u + 0.06, 0, 0.08, Y(0.2), Y(1.15));
-    M.box(cream, F, 7.2, 10.35, 0, 0.1, Y(1.3), Y(1.5));
+        for (const [ta, tb] of [[0.78, 1.0], [0.4, 0.62], [0, 0.22]]) M.quad(red, q(a0, ta, 0.09), q(a0, tb, 0.09), q(a1, tb, 0.09), q(a1, ta, 0.09), nF); }
+      M.box(cream, F, 6.4, 6.65, 0, 0.1, cy - 0.06, cy + 0.06); M.box(cream, F, 10.25, 10.5, 0, 0.1, cy - 0.06, cy + 0.06); }
+    // five lancets with red-brick hoods and cream imposts
+    for (const [u, h] of [[6.86, 2.45], [7.63, 3.3], [8.4, 3.55], [9.17, 3.3], [9.94, 2.45]]) {
+      M.arch(gl, P(u, 0.03, Y(5.0)), F.u, F.v, 0.34, h, 'round', 0.04);
+      const cy = Y(5.0 + h - 0.17), qq = (a, r) => P(u + Math.cos(a) * r, 0.05, cy + Math.sin(a) * r);
+      for (let i = 0; i < 6; i++) { const a0 = Math.PI - i / 6 * Math.PI, a1 = Math.PI - (i + 1) / 6 * Math.PI; M.quad(red, qq(a0, 0.17), qq(a0, 0.25), qq(a1, 0.25), qq(a1, 0.17), nF); }
+      for (const s of [-1, 1]) M.box(cream, F, s < 0 ? u - 0.31 : u + 0.17, s < 0 ? u - 0.17 : u + 0.31, 0, 0.09, cy - 0.05, cy + 0.05);
+    }
+    // basement: two rows of rectangular flat-headed windows, cream lintel, two red segmental arches above
+    for (const u of [7.65, 8.35, 9.05, 9.75]) {
+      M.arch(cream, P(u, 0.02, Y(0.52)), F.u, F.v, 0.64, 0.9, 'flat', 0.02); M.arch(louv, P(u, 0.04, Y(0.6)), F.u, F.v, 0.5, 0.75, 'flat', 0.06);
+      M.arch(louv, P(u, 0.03, Y(0.05)), F.u, F.v, 0.45, 0.5, 'flat', 0.04);
+    }
+    for (const u of [7.3, 8.0, 8.7, 9.4, 10.1]) M.box(cream, F, u - 0.1, u + 0.1, 0, 0.07, base, Y(0.6));
+    M.box(cream, F, 7.0, 10.1, 0, 0.1, Y(1.45), Y(1.6)); M.box(cream, F, 7.0, 7.4, 0, 0.12, Y(1.4), Y(1.65)); M.box(cream, F, 9.7, 10.1, 0, 0.12, Y(1.4), Y(1.65));
+    for (const [ua, ub] of [[7.1, 8.5], [8.75, 9.95]]) {
+      const cw = ub - ua, rise = 0.35, Rr = cw * cw / (8 * rise) + rise / 2, th0 = Math.asin(cw / 2 / Rr), cy = Y(1.95) - Rr, qs = (a, r) => P((ua + ub) / 2 + Math.cos(a) * r, 0.05, cy + Math.sin(a) * r);
+      for (let i = 0; i < 6; i++) { const a0 = Math.PI / 2 + th0 - i / 6 * 2 * th0, a1 = Math.PI / 2 + th0 - (i + 1) / 6 * 2 * th0; M.quad(red, qs(a0, Rr - 0.08), qs(a0, Rr), qs(a1, Rr), qs(a1, Rr - 0.08), nF); }
+    }
     // right wing side door and hood; louvre slit
-    { const q = W(13.15, 0), g = G(q[0], q[1]) + 0.05;
-      M.arch(cream, P(13.15, 0.02, g), F.u, F.v, 1.1, 2.15, 'round', 0.03); M.arch(door, P(13.15, 0.04, g), F.u, F.v, 0.9, 2.0, 'round', 0.07);
-      M.box(cream, F, 12.55, 13.75, 0, 0.3, g + 2.25, g + 2.4); M.box(cream, F, 12.62, 13.68, 0, 0.2, g + 2.15, g + 2.25); }
-    M.box(louv, F, 11.5, 11.7, 0, 0.05, Y(5.2), Y(5.9));
-    // octagonal tower behind the porch
-    { const c = W(3.7, -3.0), rot = Math.atan2(nn[1], nn[0]) - Math.PI / 8;
-      M.cylinder(brick, c[0], c[1], 1.15, 1.15, base, Y(9.6), 8, false, rot);
-      M.cylinder(cream, c[0], c[1], 1.28, 1.28, Y(9.6), Y(9.9), 8, true, rot);
-      M.cylinder(capK, c[0], c[1], 1.2, 0.15, Y(9.9), Y(10.5), 8, true, rot);
-      for (let k = 0; k < 4; k++) { const a = Math.atan2(nn[1], nn[0]) + k * Math.PI / 2, o = [Math.cos(a), Math.sin(a)], ap = 1.15 * Math.cos(Math.PI / 8) + 0.02, tt = [-o[1], o[0]];
-        M.arch(gl, [c[0] + o[0] * ap, Y(7.0), c[1] + o[1] * ap], tt, o, 0.25, 1.2, 'round', 0.0); } }
+    { const q = W(13.2, 0), g = G(q[0], q[1]) + 0.05;
+      M.arch(cream, P(13.2, 0.02, g), F.u, F.v, 1.1, 2.15, 'round', 0.03); M.arch(door, P(13.2, 0.04, g), F.u, F.v, 0.8, 2.0, 'round', 0.07);
+      M.box(cream, F, 12.6, 13.8, 0, 0.3, g + 2.25, g + 2.4); M.box(cream, F, 12.67, 13.73, 0, 0.2, g + 2.15, g + 2.25); }
+    M.box(louv, F, 12.6, 12.8, 0, 0.05, Y(5.4), Y(6.4));
+    // octagonal tower: slim brick drum standing clear of the shoulder, slits on the oblique faces, corbelled cornice, lantern and shallow dome
+    { const c = W(2.35, -3.2), a0 = Math.atan2(nn[1], nn[0]), rot = a0 - Math.PI / 8, d0 = Y(0) - base, rr = (h) => 0.95 - 0.07 * (h + d0) / (10.6 + d0);
+      M.cylinder(towerK, c[0], c[1], 0.95, 0.88, base, Y(10.6), 8, false, rot);
+      M.cylinder(cream, c[0], c[1], 0.88, 1.08, Y(10.6), Y(10.95), 8, true, rot);
+      for (let k = 0; k < 8; k++) { const a = rot + k / 8 * Math.PI * 2; M.cylinder(cream, c[0] + Math.cos(a) * 0.98, c[1] + Math.sin(a) * 0.98, 0.1, 0.1, Y(10.6), Y(10.87), 4, true, Math.PI / 4); }
+      M.cylinder(towerK, c[0], c[1], 0.82, 0.82, Y(10.95), Y(11.2), 8, false, rot);
+      M.dome(capK, c[0], c[1], 0.85, Y(11.2), 0.35, 12, 3, 0);
+      for (let k = 0; k < 8; k++) { const a = a0 + k * Math.PI / 4, o = [Math.cos(a), Math.sin(a)], tt = [-o[1], o[0]], ap = 0.82 * Math.cos(Math.PI / 8) + 0.015;
+        M.arch(louv, [c[0] + o[0] * ap, Y(11.0), c[1] + o[1] * ap], tt, o, 0.1, 0.2, 'flat', 0.0); }
+      for (let k = 0; k < 4; k++) { const a = a0 + Math.PI / 4 + k * Math.PI / 2, o = [Math.cos(a), Math.sin(a)], tt = [-o[1], o[0]], ap = rr(9.3) * Math.cos(Math.PI / 8) + 0.02;
+        M.arch(red, [c[0] + o[0] * (ap - 0.005), Y(8.7), c[1] + o[1] * (ap - 0.005)], tt, o, 0.55, 1.6, 'round', 0.0);
+        M.arch(gl, [c[0] + o[0] * (ap + 0.02), Y(8.7), c[1] + o[1] * (ap + 0.02)], tt, o, 0.25, 1.3, 'round', 0.0);
+        const Ft = foF([c[0] + o[0] * ap, c[1] + o[1] * ap], o); M.box(cream, Ft, -0.3, 0.3, 0, 0.1, Y(8.5), Y(8.6)); }
+      { const a = a0 + Math.PI / 4 + Math.PI / 2, o = [Math.cos(a), Math.sin(a)], tt = [-o[1], o[0]], ap = rr(6.5) * Math.cos(Math.PI / 8) + 0.03; M.arch(louv, [c[0] + o[0] * ap, Y(6.0), c[1] + o[1] * ap], tt, o, 0.12, 1.0, 'flat', 0.0); } }
     // SW side wall: small arched windows (hidden behind the tower for the first 4 m)
     { const a = R[0], c = R[1], l = Math.hypot(c[0] - a[0], c[1] - a[1]), d = [(c[0] - a[0]) / l, (c[1] - a[1]) / l]; let o = [d[1], -d[0]]; if ((c0[0] - a[0]) * o[0] + (c0[1] - a[1]) * o[1] > 0) o = [-o[0], -o[1]];
       const Fw = foF(a, o);
