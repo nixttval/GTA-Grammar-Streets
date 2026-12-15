@@ -27,7 +27,7 @@ export function addTheatres(G, h) {
   std('vbrick', 0x86493a); std('brown', 0x7a5a48); std('dark', 0x16120f, 0.9); std('iron', 0x232325, 0.6, { metalness: 0.5 });
   std('cream', 0xd9ceb0); std('terra2', 0xe3d6b8); std('mansard', 0x5a5a58, 0.7); std('mull', 0x3c444a, 0.5, { metalness: 0.5 }); std('slab', 0x8d9296);
   std('stucco', 0x8a7f68, 0.95); std('hbrick', 0x7a3d30, 0.95); std('dkbrick', 0x5a2e25, 0.95); std('shutter', 0x2f4638, 0.8); std('mblime', 0x857f70, 0.9);
-  std('slate', 0x3b4046, 0.7); std('gold', 0x8a6a38, 0.9); std('goldline', 0x6c5226, 0.9); std('rtc', 0x7a5a48, 0.9);
+  std('granite', 0x4c4f54, 0.6); std('leaf', 0x2a2420, 0.7, { metalness: 0.3 }); std('slate', 0x3b4046, 0.7); std('gold', 0x8a6a38, 0.9); std('goldline', 0x6c5226, 0.9); std('rtc', 0x7a5a48, 0.9);
   lit('archglass', 0xffb860, 0.55, 0x30220f); lit('winlit', 0xffd9a0, 0.9, 0x3a3020); lit('lobby', 0xffc880, 1.1, 0x40301a); lit('glassb', 0x7aa0b8, 0.3, 0x3c4e5a);
   const q = rng.fork('theatres');
 
@@ -426,6 +426,51 @@ export function addTheatres(G, h) {
   const marq = (F, u0, u1, text, d = 2.3) => { F.b('metal_dark', u0, u1, 4.3, 5.3, 0, d); F.b('@bulbs', u0 + 0.2, u1 - 0.2, 4.25, 4.3, 0.2, d - 0.2); panel(F, text, u0 + 0.2, u1 - 0.2, 4.4, 5.2, d + 0.02); };
   const ionic = (F, u, y0, y1, w, key, d0, d1) => { F.b(key, u - w / 2, u + w / 2, y0, y1, d0, d1); F.b(key, u - w * 0.75, u + w * 0.75, y1, y1 + 0.35, d0 - 0.15, d1 + 0.15); };
 
+
+  // ---- ground-floor helpers (round 15): rusticated courses with door gaps, glazed leaf doors, an arched entrance ----
+  // cutBox: a box [a,z] x [y0,y1] that skips every gap [ga,gz,top] whose opening reaches above y0
+  const cutBox = (F, key, a, z, y0, y1, d0, d1, gaps) => {
+    let segs = [[a, z]];
+    for (const [ga, gz, gt] of gaps) { if (y0 >= gt) continue; segs = segs.flatMap(([s0, e0]) => (gz <= s0 || ga >= e0) ? [[s0, e0]] : [[s0, Math.min(e0, ga)], [Math.max(s0, gz), e0]]).filter(([s0, e0]) => e0 - s0 > 0.02); }
+    for (const [s0, e0] of segs) F.b(key, s0, e0, y0, y1, d0, d1);
+  };
+  // four courses of rusticated blocks (0.8 m high) over dark recessed joints with staggered vertical joints, on a plinth/water table
+  const rustBase = (F, W, key, gaps, plinth) => {
+    cutBox(F, '@th_groove', 0, W, 0.9, 4.6, 0, 0.08, gaps);
+    for (let k = 0; k < 4; k++) {
+      const y0 = 1.0 + 0.9 * k; cutBox(F, key, 0, W, y0, y0 + 0.8, 0.08, 0.2, gaps);
+      for (let u = (k % 2 ? 1.6 : 0.5); u < W - 0.1; u += 2.2) if (!gaps.some(([ga, gz, gt]) => y0 < gt && u + 0.07 > ga && u < gz)) F.b('@th_groove', u, u + 0.07, y0, y0 + 0.8, 0.2, 0.22);
+    }
+    cutBox(F, plinth, 0, W, 0, 0.9, 0, 0.3, gaps); cutBox(F, plinth, -0.05, W + 0.05, 0.9, 1.0, 0, 0.36, gaps);
+  };
+  // a row of n door leaves in one stone casing; glow = lit lobby glass, otherwise plain dark steel doors with a dim lit transom; post = boundaries that get a stone post (pairs)
+  const leaves = (F, a, z, n, y1, glow, dd = 0.1, post = []) => {
+    const pit = (z - a) / n;
+    F.b('@th_dark', a, z, 0.1, y1, 0, dd);
+    for (let i = 0; i < n; i++) {
+      const x0 = a + i * pit + 0.07, x1 = a + (i + 1) * pit - 0.07;
+      if (glow) F.b('@th_lobby', x0, x1, 0.3, y1 - 1.0, dd, dd + 0.04); else F.b('@th_leaf', x0, x1, 0.2, y1 - 0.6, dd, dd + 0.06);
+      F.b(glow ? '@th_lobby' : '@th_winlit', x0, x1, y1 - 0.8 + (glow ? 0 : 0.25), y1 - 0.12, dd, dd + 0.04);
+      if (i > 0) { const x = a + i * pit; if (post.includes(i)) F.b('@th_terra2', x - 0.12, x + 0.12, 0.1, y1, dd, dd + 0.14); else F.b('@th_iron', x - 0.04, x + 0.04, 0.2, y1 - 0.1, dd, dd + 0.08); }
+    }
+    F.b('@th_iron', a, z, y1 - 1.0, y1 - 0.9, dd, dd + 0.08);
+    F.b('@th_terra2', a - 0.18, a, 0.1, y1 + 0.25, 0, 0.3); F.b('@th_terra2', z, z + 0.18, 0.1, y1 + 0.25, 0, 0.3); F.b('@th_terra2', a - 0.18, z + 0.18, y1, y1 + 0.25, 0, 0.3);
+  };
+  // an arched entrance: lit glazing in a dark frame under a stone voussoir ring
+  const archDoor = (F, uc, w, y1, rise, dd = 0.14) => {
+    const h0 = w / 2, n = 5;
+    F.b('@th_dark', uc - h0, uc + h0, 0.1, y1, 0, dd); F.b('@th_lobby', uc - h0 + 0.15, uc + h0 - 0.15, 0.3, y1, dd, dd + 0.04);
+    F.b('@th_terra', uc - h0 - 0.5, uc - h0, 0.1, y1, 0, 0.32); F.b('@th_terra', uc + h0, uc + h0 + 0.5, 0.1, y1, 0, 0.32);
+    for (let k = 0; k < n; k++) {
+      const hw = h0 * Math.sqrt(1 - ((k + 0.5) / n) ** 2), ya = y1 + rise * k / n, yb = y1 + rise * (k + 1) / n;
+      F.b('@th_dark', uc - hw, uc + hw, ya, yb, 0, dd); F.b('@th_lobby', uc - hw + 0.1, uc + hw - 0.1, ya, yb, dd, dd + 0.04);
+      F.b('@th_terra', uc - hw - 0.5, uc - hw, ya, yb, 0, 0.32); F.b('@th_terra', uc + hw, uc + hw + 0.5, ya, yb, 0, 0.32);
+    }
+    F.b('@th_terra', uc - 0.6, uc + 0.6, y1 + rise, y1 + rise + 0.5, 0, 0.4);
+    for (const x of [-h0 / 2, 0, h0 / 2]) F.b('@th_iron', uc + x - 0.04, uc + x + 0.04, 0.3, y1 + rise * (x === 0 ? 0.9 : 0.6), dd + 0.04, dd + 0.1);
+    F.b('@th_iron', uc - h0, uc + h0, y1 - 0.08, y1 + 0.04, dd + 0.04, dd + 0.1);
+  };
+
   // =========== St James-style front (246 W 44th, north side of the block): stucco, double-height 3-arch Ionic loggia, attic with 5 windows between 2 round ones ===========
   for (const l of lots.filter((o) => o.custom === 'st_james')) {
     const W = l.maxX - l.minX, F = mk(l.minZ, -1, l.minX, l.maxX), c = W / 2, H = 19.4;
@@ -462,16 +507,17 @@ export function addTheatres(G, h) {
     hl(F, '@th_dkbrick', 0, W, 0.3, 11.9, 0.5, 0.07, 0, 0.03);
     for (const y of [4.6, 8.1, 11.6]) F.b('@th_terra', -0.05, W + 0.05, y, y + 0.3, 0, 0.25);
     F.b('@th_terra', -0.05, W + 0.05, 0, 0.7, 0, 0.12);
-    F.b('@th_terra', c - 3.0, c - 2.7, 0.2, 4.0, 0, 0.3); F.b('@th_terra', c + 2.7, c + 3.0, 0.2, 4.0, 0, 0.3); F.b('@th_terra', c - 3.0, c + 3.0, 3.9, 4.3, 0, 0.35);
-    F.b('@th_dark', c - 2.5, c + 2.5, 0.2, 3.7, 0, 0.1); F.b('@th_lobby', c - 2.3, c + 2.3, 0.3, 3.5, 0.1, 0.14);
+    // main entrance: an arch at the EAST end (u=0 is east on this south-side front); four plain exit doors to the west under the marquee
+    archDoor(F, 4.3, 3.2, 2.9, 1.5, 0.16);
+    for (const u of [11.3, 13.8, 16.3, 18.8]) leaves(F, u - 0.8, u + 0.8, 1, 3.3, false, 0.16);
     for (const [y0, y1] of [[5.7, 8.0], [9.0, 11.3]]) for (let k = 0; k < 6; k++) {
       const u = (k + 0.5) * W / 6; win(F, u, 1.3, y0, y1, 0, false, '@th_terra', 0.25);
       F.b('@th_mull', u - 0.65, u + 0.65, (y0 + y1) / 2, (y0 + y1) / 2 + 0.06, 0.06, 0.1);
       F.b('@th_shutter', u - 1.25, u - 0.7, y0, y1, 0, 0.1); F.b('@th_shutter', u + 0.7, u + 1.25, y0, y1, 0, 0.1);
     }
     F.b('@th_terra', -0.1, W + 0.1, 11.9, 13.0, 0, 0.35);
-    marq(F, c - 3.5, c + 3.5, 'THEATRE', 1.8);
-    solid(l, 13); light({ type: 'point', pos: F.P(c, 3.2, 1.8), color: 0xffd8a0, intensity: 90, distance: 7 });
+    marq(F, 9.6, 20.5, 'THEATRE', 1.8);
+    solid(l, 13); light({ type: 'point', pos: F.P(8.5, 3.2, 1.8), color: 0xffd8a0, intensity: 90, distance: 7 });
   }
 
   // =========== Music Box-style front (239 W 45th, north side; faces south): limestone, double-height colonnade of four fluted Corinthian columns,
@@ -479,8 +525,12 @@ export function addTheatres(G, h) {
   for (const l of lots.filter((o) => o.custom === 'music_box')) {
     const W = l.maxX - l.minX, F = mk(l.maxZ, 1, l.minX, l.maxX), c = W / 2, H = 12.9, ins = F.P(c, 8, -6);
     F.b('@th_mblime', 0, W, 0, H, 0, -62);
-    F.b('@th_rust', 0, W, 0, 4.6, 0, 0.2); hl(F, '@th_groove', 0, W, 0.9, 4.6, 0.9, 0.07, 0.2, 0.23); F.b('@th_groove', 0, W, 0, 0.8, 0.2, 0.25);
+    // ground storey (u=0 is the WEST end): ticket lobby doors at the east end under the marquee, plain stage doors to the west, slit windows between
+    const mbGaps = [[21.6, 28.8, 3.7], [0.9, 2.5, 2.8], [3.5, 5.1, 2.8]];
+    rustBase(F, W, '@th_rust', mbGaps, '@th_mblime');
     F.b('@th_terra2', -0.1, W + 0.1, 4.6, 4.9, 0, 0.35);
+    leaves(F, 21.6, 28.8, 6, 3.6, true, 0.1); leaves(F, 0.9, 2.5, 1, 2.7, false, 0.1); leaves(F, 3.5, 5.1, 1, 2.7, false, 0.1);
+    for (const u of [8.4, 11.6, 14.8, 18.0]) win(F, u, 0.9, 1.7, 3.0, 0.2, false, '@th_terra2', 0.5);
     // recessed wall + colonnade
     F.b('@th_rust', c - 7.2, c + 7.2, 4.9, 12.0, 0, 0.04);
     for (const du of [-3.6, 0, 3.6]) { const u = c + du; for (const [y0, y1] of [[5.8, 8.0], [9.0, 11.1]]) win(F, u, 1.3, y0, y1, 0.04, false, '@th_terra2', 0.4); }
@@ -506,8 +556,6 @@ export function addTheatres(G, h) {
     for (const u of [c - 6, c, c + 6]) { F.b('@th_mblime', u - 0.8, u + 0.8, 13.4, 15.4, -0.4, -2.4); F.b('@th_win', u - 0.5, u + 0.5, 13.7, 15.0, -0.38, -0.32); F.b('@th_slate', u - 1.0, u + 1.0, 15.4, 15.7, -0.2, -2.6); }
     // east marquee + lobby doors; west stage door
     marq(F, 20.5, W - 0.6, 'BOX OFFICE', 2.2);
-    F.b('@th_dark', 22, W - 1.5, 0.2, 4.0, 0, 0.1); F.b('@th_lobby', 22.2, W - 1.7, 0.3, 3.9, 0.1, 0.14);
-    F.b('@th_dark', 0.8, 3, 0.2, 3.2, 0, 0.1);
     solid(l, 17.5); light({ type: 'point', pos: F.P(24, 3.2, 2.2), color: 0xffd8a0, intensity: 140, distance: 9 });
   }
 
@@ -517,9 +565,11 @@ export function addTheatres(G, h) {
     const W = l.maxX - l.minX, F = mk(l.minZ, -1, l.minX, l.maxX), H = 24.0, J = 23.5;   // u=0 is the east end
     F.b('@th_gold', 0, W, 0, 13.2, 0, -31); F.b('@th_gold', 0, 7.0, 13.2, H, 0, -31);
     hl(F, '@th_goldline', 0, W, 4.9, 12.6, 0.45, 0.06, 0, 0.03); hl(F, '@th_goldline', 0, 7.0, 13.2, H, 0.45, 0.06, 0, 0.03);
-    F.b('@th_rtc', 0, W, 0, 4.6, 0, 0.25); hl(F, '@th_groove', 0, W, 0.9, 4.6, 0.9, 0.07, 0.25, 0.28);
+    // rusticated terracotta ground storey over a granite water table; five pairs of doors under the Jacobs marquee (u=0 is the east end), the Golden lobby at the west end
+    const gjGaps = [[10.4, 20.6, 3.7], [W - 12.4, W - 5.6, 3.7], [2.2, 3.9, 2.8]];
+    rustBase(F, W, '@th_rtc', gjGaps, '@th_granite');
     F.b('@th_terra', -0.05, W + 0.05, 4.6, 4.9, 0, 0.35);
-    for (const [y] of [[0]]) void y;
+    leaves(F, 10.4, 20.6, 10, 3.6, true, 0.1, [2, 4, 6, 8]); leaves(F, W - 12.4, W - 5.6, 4, 3.6, true, 0.1); leaves(F, 2.2, 3.9, 1, 2.7, false, 0.1);
     // stage house (east): 5 sash windows on storeys 2-5
     for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) win(F, 0.7 + k * 1.4, 1.0, 5.6 + r * 3.5, 7.5 + r * 3.5, 0, false, '@th_terra', 0.3);
     F.b('@th_terra', -0.1, 7.1, H - 0.1, H + 0.5, 0, 0.5);
@@ -538,7 +588,6 @@ export function addTheatres(G, h) {
     F.b('@th_terra', -0.1, W + 0.1, 12.6, 13.2, 0, 0.8);
     // marquees + doors
     marq(F, 10, 21, 'NOW PLAYING', 2.2); marq(F, W - 13, W - 5, 'THEATRE', 2.2);
-    for (const [a, z] of [[10.5, 20.5], [W - 12.5, W - 5.5]]) { F.b('@th_dark', a, z, 0.2, 4.0, 0, 0.1); F.b('@th_lobby', a + 0.2, z - 0.2, 0.3, 3.9, 0.1, 0.14); }
     solid(l, 24); light({ type: 'point', pos: F.P(15, 3.2, 2.4), color: 0xffd8a0, intensity: 140, distance: 9 });
   }
   if (sIdx.length) {
