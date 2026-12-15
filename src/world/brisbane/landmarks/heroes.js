@@ -5819,7 +5819,7 @@ function huntersBuildings(L, byId) {
 // stepped end piers and a small pedimented clerestory over the centre. One planar front wall on the frontage edge (ring edge 1); the lot ring gives only the party and rear walls.
 function johnMills(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#7a4030'), dbrick = KEYS.brick('#4a2c24'), cream = KEYS.render('#a89878'), tile = KEYS.matte('#3a5a78'), frieze = KEYS.matte('#3a2e28'), roofK = KEYS.roofM('#4a4e50');
+  const brick = KEYS.brick('#7a4030'), dbrick = KEYS.brick('#4a2c24'), cream = KEYS.render('#a89878'), tile = KEYS.matte('#36424e'), frieze = KEYS.matte('#3a2e28'), roofK = KEYS.roofM('#4a4e50');
   const frameK = KEYS.matte('#d2c9b2'), dkg = KEYS.dark, gl = 'glass_window|' + snap('#3c464e'), door = KEYS.matte('#241c18');
   for (const b of byId.get(316746073) || []) {
     ids.add(b.id);
