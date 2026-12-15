@@ -11,14 +11,14 @@ const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif', HEAVY = '"Arial B
 export function addTheatres(G, h) {
   const { level, put, box, fitText, light, custom, rng, group } = h;
   // their own small sign atlas (the shared one in index.js is full) and lit-sign mesh
-  const AT = 1024, cv = document.createElement('canvas'); cv.width = cv.height = AT; const cx2 = cv.getContext('2d'); cx2.fillStyle = '#000'; cx2.fillRect(0, 0, AT, AT);
+  const AT = 2048, cv = document.createElement('canvas'); cv.width = cv.height = AT; const cx2 = cv.getContext('2d'); cx2.fillStyle = '#000'; cx2.fillRect(0, 0, AT, AT);
   let ax = 2, ay = 2, arow = 0; const sPos = [], sUv = [], sCol = [], sIdx = [];
   const region = (w, hh, draw) => { if (ax + w + 2 > AT) { ax = 2; ay += arow + 2; arow = 0; } const R = { x: ax, y: ay, w, h: hh }; ax += w + 2; arow = Math.max(arow, hh); cx2.save(); cx2.beginPath(); cx2.rect(R.x, R.y, w, hh); cx2.clip(); cx2.translate(R.x, R.y); draw(cx2, w, hh); cx2.restore(); return R; };
   const sign = (R, p0, p1, p2, p3, gain = 1) => {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -589,6 +589,98 @@ export function addTheatres(G, h) {
     // marquees + doors
     marq(F, 10, 21, 'NOW PLAYING', 2.2); marq(F, W - 13, W - 5, 'THEATRE', 2.2);
     solid(l, 24); light({ type: 'point', pos: F.P(15, 3.2, 2.4), color: 0xffd8a0, intensity: 140, distance: 9 });
+  }
+  // compact lit sign (small atlas region, stretched over a quad): keeps the shared sign atlas from overflowing
+  const mini = (text, w, hh, bg, fg, face = HEAVY) => region(w, hh, (c, cw, ch) => { c.fillStyle = bg; c.fillRect(0, 0, cw, ch); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; fitText(c, text, '900', face, cw * 0.9, ch * 0.7); c.fillText(text, cw / 2, ch * 0.54); });
+  // =========== Booth-style front (222 W 45th, south side) + Shubert Alley (x -121..-112 between 44th and 45th) ===========
+  // Facts used (public record): white brick with terracotta, three arches under a marquee, sgraffito-style stucco bands, quoins with
+  // capitals at both ends, a terracotta aedicule and octagonal panels, a curved corner at the alley. The alley is a ~9 m pedestrian
+  // passage with a poster wall on the Shubert side and a glass-and-tile kiosk flanking each mouth. Generic signage only.
+  for (const l of lots.filter((o) => o.custom === 'booth')) {
+    const W = l.maxX - l.minX, F = mk(l.minZ, -1, l.minX, l.maxX), H = 23.2, R = 2.4, ca = (R + W) / 2;
+    std('bthbrick', 0x8f8c82, 0.9); std('bthstucco', 0x8a7c62, 0.95); std('bthsgraf', 0x625c68, 0.9); std('bthmotif', 0x9a979a, 0.9);
+    std('bthterra', 0x9a7358, 0.85); std('bthwater', 0x7a7870, 0.9); std('alleygrey', 0x77736a, 0.9); std('alleyjoint', 0x55524b, 0.95);
+    std('alleyedge', 0x65615a, 0.9); std('alleyrun', 0x8a7a62, 0.9); std('alleytile', 0x3a6a5a, 0.6); std('alleythr', 0x5a5750, 0.9);
+    // body and the curved corner at the alley end
+    F.b('@th_bthbrick', R, W, 0, H, 0, -31); F.b('@th_bthbrick', 0, R, 0, 4.4, 0, -31);
+    for (let k = 0; k < 4; k++) { const du = R - (k + 0.5) * R / 4, dd = -R + Math.sqrt(R * R - du * du); F.b('@th_bthbrick', k * R / 4, (k + 1) * R / 4, 4.4, H, dd, -31); }
+    // water table and rusticated terracotta band, broken by the three arches
+    F.b('@th_bthwater', 0, W, 0, 1.2, 0, 0.3);
+    const arches = [ca - 4.8, ca, ca + 4.8], segs = [[R, arches[0] - 1.7], [arches[0] + 1.7, arches[1] - 1.7], [arches[1] + 1.7, arches[2] - 1.7], [arches[2] + 1.7, W]];
+    for (const [a, z] of segs) { F.b('@th_bthterra', a, z, 1.2, 4.6, 0, 0.18); for (let y = 2.1; y < 4.6; y += 0.9) F.b('@th_groove', a, z, y, y + 0.07, 0.18, 0.21); }
+    for (const u of arches) {
+      F.b('@th_dark', u - 1.6, u + 1.6, 0.2, 4.2, 0, 0.12); F.b('@th_lobby', u - 1.4, u + 1.4, 0.3, 4.0, 0.12, 0.16); F.b('@th_bronze', u - 0.05, u + 0.05, 0.3, 4.2, 0.1, 0.22);
+      F.b('@th_bthterra', u - 1.7, u + 1.7, 4.2, 4.8, 0, 0.4); F.b('@th_terra2', u - 0.3, u + 0.3, 4.8, 5.4, 0, 0.5);
+      F.b('@th_bthsgraf', u - 1.5, u + 1.5, 5.8, 8.6, 0, 0.1); F.b('@th_bthmotif', u - 0.9, u + 0.9, 6.6, 7.8, 0.1, 0.15);   // arch-head figures (sgraffito-style)
+    }
+    // flanking sign boards with broken-pediment caps
+    for (const u of [ca - 9.6, ca + 9.6]) {
+      F.b('@th_bthwater', u - 1.4, u + 1.4, 1.2, 4.6, 0, 0.3); F.b('@th_lobby', u - 1.1, u + 1.1, 1.8, 4.3, 0.3, 0.34);
+      F.b('@th_bthterra', u - 1.4, u - 0.1, 4.6, 5.2, 0, 0.4); F.b('@th_bthterra', u + 0.1, u + 1.4, 4.6, 5.2, 0, 0.4);
+    }
+    // marquee over the arches
+    F.b('metal_dark', ca - 8.8, ca + 8.8, 4.7, 5.7, 0, 2.2); F.b('@bulbs', ca - 8.6, ca + 8.6, 4.65, 4.7, 0.2, 2.0); { const R5 = mini('NOW PLAYING', 400, 40, '#fff6dc', '#16100a'); sign(R5, F.P(ca - 8.6, 4.78, 2.22), F.P(ca + 8.6, 4.78, 2.22), F.P(ca + 8.6, 5.62, 2.22), F.P(ca - 8.6, 5.62, 2.22), 2.4); }
+    // stucco/sgraffito frame around the brick field, with metal lettering on the brick
+    F.b('@th_bthstucco', R + 0.9, W - 0.9, 8.6, 9.5, 0, 0.12); F.b('@th_bthstucco', R + 0.9, W - 0.9, 17.2, 18.1, 0, 0.12);
+    for (const u of arches) F.b('@th_bthsgraf', u - 1.4, u + 1.4, 12.8, 16.4, 0, 0.08);
+    { const R6 = mini('THEATRE', 200, 36, '#8c8a82', '#2a2a2c', SANS); sign(R6, F.P(ca - 3.5, 10.4, 0.06), F.P(ca + 3.5, 10.4, 0.06), F.P(ca + 3.5, 11.7, 0.06), F.P(ca - 3.5, 11.7, 0.06), 1.1); }
+    // quoins with capitals at both ends
+    for (const [a, b] of [[R, R + 0.9], [W - 0.9, W]]) {
+      let i = 0; for (let y = 5.0; y < 17.2; y += 1.1, i++) F.b('@th_bthterra', i % 2 ? a : a + (a === R ? 0 : 0.3), i % 2 ? b - (a === R ? 0.3 : 0) : b, y, y + 1.0, 0, 0.25);
+      F.b('@th_bthterra', a - 0.2, b + 0.2, 17.2, 17.9, 0, 0.35);
+    }
+    // upper stucco wall: sgraffito ground, octagonal terracotta panels alternating with light-gray motifs, central aedicule
+    F.b('@th_bthsgraf', R + 0.9, W - 0.9, 18.1, 21.6, 0, 0.1);
+    for (const o of [-11.2, -7.6, -3.6, 3.6, 7.6, 11.2]) { F.b('@th_bthterra', ca + o - 0.65, ca + o + 0.65, 18.9, 19.7, 0.1, 0.22); F.b('@th_bthterra', ca + o - 0.4, ca + o + 0.4, 18.5, 20.1, 0.1, 0.22); }
+    for (const o of [-9.4, -5.6, 5.6, 9.4]) F.b('@th_bthmotif', ca + o - 0.5, ca + o + 0.5, 18.9, 20.7, 0.1, 0.16);
+    F.b('@th_bthterra', ca - 1.2, ca + 1.2, 18.1, 21.6, 0, 0.7); F.b('@th_terra2', ca - 0.6, ca + 0.6, 19.0, 20.4, 0.7, 0.85);
+    F.b('@th_bthterra', ca - 1.4, ca - 0.1, 21.6, 22.3, 0, 0.8); F.b('@th_bthterra', ca + 0.1, ca + 1.4, 21.6, 22.3, 0, 0.8);
+    // cornice with mask-bracket row, parapet above (the old balustrade is gone)
+    F.b('@th_terra2', -0.1, W + 0.1, 21.6, 22.5, 0, 0.9); for (let u = 0.3; u < W - 0.3; u += 0.9) F.b('@th_bthterra', u, u + 0.3, 20.9, 21.6, 0.1, 0.55);
+    // curved-corner doorway under a canopy, window above with a broken pediment
+    F.b('@th_dark', 0.2, 2.2, 0.2, 3.9, 0, 0.1); F.b('@th_lobby', 0.3, 2.1, 0.3, 3.8, 0.1, 0.14); F.b('metal_dark', 0, 2.6, 4.2, 4.6, -0.1, 1.8);
+    win(F, 1.2, 1.0, 14.5, 17.0, -0.45, false, '@th_bthterra', 0.3); F.b('@th_bthterra', 0.4, 1.1, 17.4, 17.9, -0.5, 0.0); F.b('@th_bthterra', 1.3, 2.0, 17.4, 17.9, -0.5, 0.0);
+    solid(l, H); light({ type: 'point', pos: F.P(ca, 3.2, 2.4), color: 0xffd8a0, intensity: 140, distance: 9 });
+
+    // ---- alley face of the Booth (x = -121, facing east): auditorium z -31..-4 (brick, door, stucco band), stage house z -4..0 ----
+    const X0 = l.maxX, X1 = X0 + 0.1, A = (key, y0, y1, za, zb, dx = 0.1) => box(key, X0, X0 + dx, y0, y1, za, zb);
+    A('@th_bthstucco', 18, 19, -31, -4); A('@th_bthsgraf', 19, 22, -31, -4);
+    for (const z of [-26, -18, -10]) A('@th_bthterra', 19.3, 20.7, z - 0.4, z + 0.4, 0.16);
+    { let i = 0; for (let y = 5.0; y < 18; y += 1.1, i++) A('@th_bthterra', y, y + 1.0, -31, i % 2 ? -30.1 : -30.4, 0.2); }
+    A('@th_dark', 0.2, 3.6, -29, -27.2, 0.12); A('@th_lobby', 0.3, 3.5, -28.8, -27.4, 0.16);
+    A('@th_dark', 0.2, 3.2, -3.4, -1.6, 0.12); A('@th_winlit', 5.2, 7.0, -3.4, -1.6, 0.14);   // stage door and sign board
+    for (let r = 0; r < 3; r++) for (const zc of [-3.0, -2.0, -1.0]) A(q() < 0.3 ? '@th_winlit' : '@th_win', 8.0 + 3.5 * r, 10.1 + 3.5 * r, zc - 0.32, zc + 0.32, 0.07);
+    A('@th_bthterra', 19.2, 21.0, -2.5, -1.5, 0.14); A('@th_bthstucco', 22.0, 23.0, -4, 0, 0.1);
+    void X1;
+
+    // ---- Shubert Alley: paving, thresholds, kiosks, bollards, lamps, poster wall (world coordinates) ----
+    const AX0 = -121, AX1 = -112, AC = (AX0 + AX1) / 2, ZN = -31, ZS = 31;
+    box('@th_alleygrey', AX0, AX1, 0.15, 0.17, ZN, ZS);
+    box('@th_alleyedge', AX0, AX0 + 0.5, 0.17, 0.18, ZN, ZS); box('@th_alleyedge', AX1 - 0.5, AX1, 0.17, 0.18, ZN, ZS);
+    box('@th_alleyrun', AC - 0.6, AC + 0.6, 0.17, 0.18, ZN, ZS);
+    for (let z = ZN + 4.4; z < ZS - 1; z += 4.4) box('@th_alleyjoint', AX0, AX1, 0.17, 0.175, z - 0.05, z + 0.05);
+    box('@th_alleythr', AX0, AX1, 0.17, 0.23, ZN, ZN + 0.4); box('@th_alleythr', AX0, AX1, 0.17, 0.23, ZS - 0.4, ZS);
+    // glass-and-tile kiosks flanking each mouth (two storeys): leave a 5.4 m opening that bollards then close to cars
+    const kioskSign = { SHOP: mini('SHOP', 64, 32, '#fff6dc', '#16100a'), TICKETS: mini('TICKETS', 64, 32, '#fff6dc', '#16100a') };
+    for (const [zf, dir, label] of [[ZN, -1, 'SHOP'], [ZS, 1, 'TICKETS']]) for (const [xl, xr] of [[AX0, AX0 + 1.8], [AX1 - 1.8, AX1]]) {
+      const K = mk(zf, dir, xl, xr), kw = 1.8;
+      K.b('@th_alleytile', 0, kw, 0, 1.0, 0, -2.4); K.b('@th_bthstucco', 0, kw, 1.0, 5.6, 0, -2.4); K.b('@th_win', 0.2, kw - 0.2, 1.4, 3.8, 0.0, 0.03); K.b('@th_bthwater', -0.05, kw + 0.05, 5.6, 6.4, 0.05, -2.45);
+      sign(kioskSign[label], K.P(0.1, 4.2, 0.04), K.P(kw - 0.1, 4.2, 0.04), K.P(kw - 0.1, 5.3, 0.04), K.P(0.1, 5.3, 0.04), 2.2);
+      G.collision.addBox({ minX: xl, maxX: xr, minZ: Math.min(zf, zf - dir * 2.4), maxZ: Math.max(zf, zf - dir * 2.4), y0: 0, y1: 6.4, tag: 'building', ref: l });
+    }
+    for (const zb of [ZN + 0.8, ZS - 0.8]) for (const bx of [-118.9, -117.7, -116.5, -115.3, -114.1]) {
+      box('metal_dark', bx - 0.09, bx + 0.09, 0, 0.9, zb - 0.09, zb + 0.09); box('@th_winlit', bx - 0.09, bx + 0.09, 0.9, 0.96, zb - 0.09, zb + 0.09);
+      G.collision.addBox({ minX: bx - 0.1, maxX: bx + 0.1, minZ: zb - 0.1, maxZ: zb + 0.1, y0: 0, y1: 0.9, tag: 'prop', ref: l });
+    }
+    // lamps: globes on brackets along the Shubert-side wall, two real point lights for the whole passage
+    for (const z of [-18, -6, 6, 18]) { box('metal_dark', AX0, AX0 + 0.35, 6.1, 6.2, z - 0.04, z + 0.04); box('@th_winlit', AX0 + 0.3, AX0 + 0.7, 6.05, 6.45, z - 0.2, z + 0.2); }
+    for (const z of [-14, 14]) light({ type: 'point', pos: [AC, 4.5, z], color: 0xffd8a0, intensity: 90, distance: 14 });
+    // poster wall: generic boards on the west wall (z -24..28), four board designs reused
+    box('@th_dark', AX0, AX0 + 0.06, 1.2, 5.6, -24.5, -4.6); box('@th_dark', AX0, AX0 + 0.06, 1.2, 5.6, 0.6, 28.6);
+    const posts = [['NOW PLAYING', '#d8c9a0', '#3a2a1e'], ['TICKETS', '#8a4a3a', '#f0e4c8'], ['THEATRE', '#3a6a70', '#f0e4c8'], ['BOX OFFICE', '#a08a48', '#241a10']].map(([t, bg, fg]) =>
+      region(42, 60, (c, w, hh) => { c.fillStyle = bg; c.fillRect(0, 0, w, hh); c.strokeStyle = fg; c.lineWidth = 2; c.strokeRect(3, 3, w - 6, hh - 6); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; const ws = t.split(' '); ws.forEach((s, i) => { fitText(c, s, '900', SANS, w * 0.82, hh * 0.2); c.fillText(s, w / 2, hh * (ws.length > 1 ? 0.38 + i * 0.24 : 0.5)); }); }));
+    let pi = 0;
+    for (let z = -23; z < 28; z += 2.8) { if (z > -4.6 && z < 0.6) continue; for (const [y0, y1] of [[1.3, 3.3], [3.5, 5.5]]) { const R4 = posts[(pi++ * 3 + Math.round(z)) & 3 & 3], zz0 = z - 0.65, zz1 = z + 0.65, xx = AX0 + 0.09; sign(R4, [xx, y0, zz1], [xx, y0, zz0], [xx, y1, zz0], [xx, y1, zz1], 1.3); } }
   }
   if (sIdx.length) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.name = 'theatre_signs';

@@ -8,7 +8,8 @@ const glass = linear(0x426778),
   silver = linear(0xa6b4ba);
 const bronze = linear(0x383b40),
   limestone = linear(0xb6ac98),
-  brick = linear(0x967354);
+  brick = linear(0x967354),
+  stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis'].includes(id)) return false;
@@ -137,7 +138,9 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     part(x, 0, z, w * 0.85, roof, d * 0.86);
     fins(x, z, w * 0.85, d * 0.86, roof, 7.0, bronze);
     for (const edge of [-1, 1]) {
-      trim(x + edge * w * 0.433, 0, z, w * 0.034, height - 3, d * 0.77, limestone);
+      // one stone-clad mechanical duct per E/W face, a quarter of the way in (the dark glass grid shows either side of it)
+      trim(x + edge * (w * 0.425 + 0.35), 0, z + edge * 0.215 * d, 1.5, height - 3, d * 0.075, stoneDuct, { taper: 0.9 });
+      for (let o = -d * 0.4; o < d * 0.4; o += 5.0) if (Math.abs(z + o - (z + edge * 0.215 * d)) > 2.5) trim(x + edge * (w * 0.425 + 0.2), 0, z + o, 0.7, roof, 0.45, bronze);
       for (const face of [-1, 1]) {
         trim(x + edge * w * 0.409, 0, z + face * d * 0.415, w * 0.032, height, d * 0.085, limestone, {
           taper: 0.65
