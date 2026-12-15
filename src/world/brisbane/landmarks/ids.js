@@ -64,6 +64,7 @@ export const HERO_IDS = new Set([
   141002667,   // Treasury Hotel, 175 George St (John Hall & Son 1887-88, QHR): full replacement of the 3-level brick box
   141002668, 129998387, 129998388,   // Hunters Buildings, 179-191 George St (Gailey 1886, QHR): the three-lot cream three-storey frontage next to the Treasury Hotel
   316746073,   // John Mills Himself Building, 40 Charlotte St (1919, QHR 1992): full replacement of the 3-level brick box
+  140799320,   // St Luke's Church of England, 18 Charlotte St (J. S. Murdoch 1904, QHR 1992): full replacement of the extruded box
   106225768,   // Church House, Ann St (QHR 600077): full replacement of the 4-storey placeholder
   186079887,   // Inchcolm, 73 Wickham Tce (J I Green & Son 1930, QHR 600170): full replacement
   49748178,    // Brisbane Synagogue, 98 Margaret St (Morry 1885-86, QHR 600127): full replacement of the glass-slab placeholder
