@@ -4316,6 +4316,7 @@ const GLOW_PROFILE = {
   john_mills_himself: ['office', 0.5, 0.95, WARM, 0.2],
   st_lukes: ['church', 0.7],
   smellies_building: ['office', 0.4, 0.95, WARM, 0.2],
+  port_office_hotel: ['office', 0.45, 0.95, WARM, 0.2],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -6095,10 +6096,121 @@ function smelliesBuilding(L, byId) {
   return { key: 'smellies_building', name: "Smellie's Building (32 Edward St)", ids, M };
 }
 
+// ---- Port Office Hotel (Cowlishaw 1876, QHR 600098; 40 Edward St at Margaret St). [S] Wikipedia/QHR + Commons Port_Office_Hotel_Edward_St_and_Margaret_St P1410737 / P1410741: two-storey scribed render
+// with quoin piers between bays, a continuous cantilevered awning (blue-grey top, navy fascia, pale scalloped valance, slim black posts) on both street fronts and the chamfered corner, an enclosed
+// black-framed upper verandah (pale panels over a louvre band), low hipped iron roof, no chimneys (1955). The ring is not straight on Edward St (a set-back 6 m bay, a 1.6 m jog, then the long front), so
+// every street front is its own planar wall on its own frame and none of those ring edges is wallRing'd; the ring is used only for the party / rear walls. The "store" that fills the L is not an OSM
+// feature: it is rebuilt here on the Margaret frontage (u 18.5..23.8). Sign panel left blank. Heights [I] from the photo +-0.3 m.
+function portOfficeHotel(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const render = KEYS.render('#94845f'), quoin = KEYS.render('#a09068'), scribe = KEYS.render('#7e7050'), plinthK = KEYS.matte('#1c1812'), roofK = KEYS.roofM('#3e5a7c'), awnTop = KEYS.roofM('#566679');
+  const fascia = KEYS.matte('#141a22'), valK = KEYS.matte('#6c695d'), frameK = KEYS.matte('#20262b'), louvre = KEYS.matte('#2e3338'), soff = KEYS.matte('#4a4f55'), party = KEYS.render('#8a8068');
+  const pnlK = 'glass_window|' + snap('#4a4c4a'), glB = 'glass_window|' + snap('#14262f'), glBig = 'glass_window|' + snap('#1c3a4c'), door = KEYS.matte('#241c18'), sign = KEYS.matte('#101214');
+  for (const b of byId.get(125140110) || []) {
+    ids.add(b.id);
+    const R = b.ring; if (R.length !== 9) continue;
+    const fr = (a, c) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]); return { F: frame(a, [(c[0] - a[0]) / l, (c[1] - a[1]) / l]), len: l }; };
+    const E2 = fr(R[2], R[3]), E = fr(R[4], R[5]), C = fr(R[5], R[6]), Mg = fr(R[6], R[7]), sg = Math.sign(area2(R));
+    let gmax = -1e9; for (const f of [E2, E, C, Mg]) for (let u = 0; u <= f.len; u += 1.5) { const q = f.F.w(u, 0); gmax = Math.max(gmax, G(q[0], q[1])); }
+    const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...R.map((p) => G(p[0], p[1]))) - 0.6, Y0 = Y(-0.3);
+    // party / rear / notch walls (the street fronts are the planar walls below)
+    for (const [i, h] of [[0, 9.0], [1, 9.0], [7, 6.6], [8, 6.0]]) {
+      const a = R[i], c = R[(i + 1) % 9], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz);
+      M.quad(party, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], Y(h), c[1]], [a[0], Y(h), a[1]], [sg * dz / l, 0, -sg * dx / l]);
+    }
+    // street walls to the eave, the E2 -> E jog, plinths, scribed courses
+    for (const f of [E2, E, C, Mg]) {
+      const F = f.F; M.box(render, F, 0, f.len, -0.4, 0, base, Y(6.6));
+      M.box(plinthK, F, 0, f.len, 0, 0.08, Y0, Y(0.5));
+      for (const h of [1.0, 2.0, 3.0]) panel(M, scribe, F, 0, f.len, 0.01, Y(h), Y(h + 0.06));
+    }
+    { const a = R[3], c = R[4], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz); M.quad(render, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], Y(6.6), c[1]], [a[0], Y(6.6), a[1]], [-dz / l, 0, dx / l]); }
+    // bays: quoin piers, windows / doors, upper verandah (pale panels over louvres), per front
+    const bays = (f, nb, doorBay, wd) => {
+      const F = f.F, bw = f.len / nb;
+      for (let i = 0; i <= nb; i++) { const u = i * bw; M.box(quoin, F, Math.max(0, u - 0.25), Math.min(f.len, u + 0.25), 0, 0.06, Y(0.5), Y(3.8)); }
+      for (let i = 0; i < nb; i++) {
+        const uc = (i + 0.5) * bw;
+        if (i === doorBay) win(M, F, uc, 0.04, Y(0), 1.5, 2.7, 'round', door, quoin, 0.07);
+        else win(M, F, uc, 0.04, Y(1.1), wd, 1.9, 'flat', glB, quoin, 0.06);
+      }
+      M.box(frameK, F, 0, f.len, 0, 0.3, Y(3.8), Y(6.6));
+      for (let i = 0; i <= nb; i++) { const u = i * bw; M.box(frameK, F, Math.max(0, u - 0.06), Math.min(f.len, u + 0.06), 0.3, 0.36, Y(3.8), Y(6.6)); }
+      M.box(frameK, F, 0, f.len, 0.3, 0.36, Y(5.1), Y(5.25));
+      for (let i = 0; i < nb; i++) {
+        const pw = (bw - 0.4) / 3;
+        for (let j = 0; j < 3; j++) { const u0 = i * bw + 0.1 + j * (pw + 0.1); panel(M, pnlK, F, u0, u0 + pw, 0.32, Y(4.05), Y(5.1)); }
+      }
+      panel(M, louvre, F, 0, f.len, 0.31, Y(5.25), Y(6.5));
+      for (let k = 0; k < 5; k++) { const y = Y(5.32 + 0.23 * k); M.quad(frameK, P3(F, 0, 0.4, y), P3(F, f.len, 0.4, y), P3(F, f.len, 0.31, y + 0.14), P3(F, 0, 0.31, y + 0.14), [F.v[0] * 0.5, 0.8, F.v[1] * 0.5]); }
+    };
+    bays(E2, 2, -1, 1.1); bays(E, 4, 2, 1.3); bays(Mg, 6, 1, 1.1);
+    // chamfer: piers, recessed dark door, blank sign panel and one big dark glass pane above
+    { const F = C.F, uc = C.len / 2;
+      for (const u of [0, C.len]) M.box(quoin, F, Math.max(0, u - 0.25), Math.min(C.len, u + 0.25), 0, 0.06, Y(0.5), Y(3.8));
+      panel(M, door, F, uc - 0.75, uc + 0.75, 0.04, Y(0), Y(2.7)); M.box(quoin, F, uc - 0.9, uc - 0.75, 0, 0.07, Y(0.5), Y(2.8)); M.box(quoin, F, uc + 0.75, uc + 0.9, 0, 0.07, Y(0.5), Y(2.8)); M.box(quoin, F, uc - 0.9, uc + 0.9, 0, 0.07, Y(2.7), Y(2.85));
+      M.box(frameK, F, 0, C.len, 0, 0.3, Y(3.8), Y(6.6));
+      panel(M, sign, F, uc - 1.5, uc + 1.5, 0.32, Y(3.9), Y(4.7));
+      panel(M, glBig, F, uc - 1.4, uc + 1.4, 0.32, Y(4.8), Y(6.4));
+      M.box(frameK, F, uc - 1.5, uc + 1.5, 0.3, 0.36, Y(6.4), Y(6.55)); M.box(frameK, F, uc - 1.5, uc + 1.5, 0.3, 0.36, Y(4.7), Y(4.8)); }
+    // awning: one mitred slab round Edward, the chamfer and Margaret (outer edge d from each front)
+    { const d = 1.7, ln = (f, dd) => ({ p: f.F.w(0, dd), t: f.F.u });
+      const ix = (A, B) => { const dx = B.p[0] - A.p[0], dz = B.p[1] - A.p[1], det = -A.t[0] * B.t[1] + B.t[0] * A.t[1], a = (-dx * B.t[1] + B.t[0] * dz) / det; return [A.p[0] + A.t[0] * a, A.p[1] + A.t[1] * a]; };
+      const lE = ln(E, d), lC = ln(C, d), lM = ln(Mg, d), EC = ix(lE, lC), CM = ix(lC, lM), us = E.F.l(R[2][0], R[2][1])[0], st = E.F.w(us, d), en = Mg.F.w(Mg.len, d);
+      const poly = [R[7], R[6], R[5], R[4], R[3], R[2], st, EC, CM, en];
+      M.cap(awnTop, poly, Y(3.62), true); M.cap(soff, poly, Y(3.47), false);
+      const chain = [st, EC, CM, en];
+      for (let i = 0; i + 1 < chain.length; i++) {
+        const a = chain[i], c = chain[i + 1], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz), t = [dx / l, dz / l], n = [-t[1], t[0]], nv = [n[0], 0, n[1]];
+        const A = (p, y, k = 0) => [p[0] - n[0] * k, y, p[1] - n[1] * k];
+        M.quad(fascia, A(a, Y(3.47)), A(c, Y(3.47)), A(c, Y(3.92)), A(a, Y(3.92)), nv);
+        M.quad(fascia, A(a, Y(3.92)), A(c, Y(3.92)), A(c, Y(3.92), 0.12), A(a, Y(3.92), 0.12), [0, 1, 0]);
+        M.quad(fascia, A(a, Y(3.47), 0.12), A(c, Y(3.47), 0.12), A(c, Y(3.92), 0.12), A(a, Y(3.92), 0.12), [-nv[0], 0, -nv[2]]);
+        M.quad(valK, A(a, Y(3.25), 0.02), A(c, Y(3.25), 0.02), A(c, Y(3.47), 0.02), A(a, Y(3.47), 0.02), nv);
+        const ns = Math.max(1, Math.round(l / 0.9)), w = l / ns;
+        for (let k = 0; k < ns; k++) {
+          const cc = [a[0] + t[0] * w * (k + 0.5), a[1] + t[1] * w * (k + 0.5)], pts = [A(cc, Y(3.25), 0.02)];
+          for (let j = 0; j <= 5; j++) { const an = Math.PI * j / 5; pts.push(A([cc[0] + t[0] * Math.cos(an) * w / 2, cc[1] + t[1] * Math.cos(an) * w / 2], Y(3.25 - Math.sin(an) * 0.28), 0.02)); }
+          M.fan(valK, pts, nv);
+        }
+      }
+      // posts, one per bay
+      const post = (F, u, v) => M.box(frameK, F, u - 0.06, u + 0.06, v - 0.06, v + 0.06, Y0, Y(3.47));
+      const pu = [us, us + 3.0]; for (let i = 0; i <= 4; i++) pu.push(i * E.len / 4); for (const u of pu) post(E.F, u, d - 0.1);
+      for (let i = 1; i <= 6; i++) post(Mg.F, i * Mg.len / 6, d - 0.1);
+      post(E.F, E.F.l(EC[0], EC[1])[0], d - 0.1); post(Mg.F, Mg.F.l(CM[0], CM[1])[0], d - 0.1);
+      // awning end faces at the party wall and at the store
+      for (const [p, q] of [[R[2], st], [R[7], en]]) M.quad(fascia, [p[0], Y(3.47), p[1]], [q[0], Y(3.47), q[1]], [q[0], Y(3.62), q[1]], [p[0], Y(3.62), p[1]], [p[1] - q[1], 0, q[0] - p[0]]);
+    }
+    // roof: low hip, front-right corner cut by the chamfer plane; rear wing along Smellie's wall
+    { const ov = 0.4, off = (f, dd) => ({ p: f.F.w(0, dd), t: f.F.u });
+      const ix = (A, B) => { const dx = B.p[0] - A.p[0], dz = B.p[1] - A.p[1], det = -A.t[0] * B.t[1] + B.t[0] * A.t[1], a = (-dx * B.t[1] + B.t[0] * dz) / det; return [A.p[0] + A.t[0] * a, A.p[1] + A.t[1] * a]; };
+      const lE = off(E, ov), lC = off(C, ov), lM = off(Mg, ov), rear = { p: E.F.w(0, -21.7), t: E.F.u };
+      const w2 = (q, y) => [q[0], y, q[1]], ye = Y(6.52), yr = Y(9.2);
+      const V0 = E.F.w(-5.6, ov), V1 = ix(lE, lC), V2 = ix(lC, lM), V3 = ix(lM, rear), V4 = E.F.w(-5.6, -21.7), ra = E.F.w(5.45, -10.65), rb = E.F.w(8.0, -10.65);
+      const up = [0, 1, 0], RA = w2(ra, yr), RB = w2(rb, yr);
+      M.quad(roofK, w2(V0, ye), w2(V1, ye), RB, RA, up); M.tri(roofK, w2(V1, ye), w2(V2, ye), RB, up); M.tri(roofK, w2(V2, ye), w2(V3, ye), RB, up);
+      M.quad(roofK, w2(V3, ye), w2(V4, ye), RA, RB, up); M.tri(roofK, w2(V4, ye), w2(V0, ye), RA, up);
+      M.cap(soff, [V0, V1, V2, V3, V4], ye - 0.1, false);
+      hipSolid(M, roofK, soff, E.F, -5.6, 13.9, -26.6, -21.0, Y(6.0), Y(7.4), 0.3);
+    }
+    // the store that fills the L: a low front on Margaret St (u 18.5..23.8) with a small hip and a dark shop window
+    { const F = Mg.F, u0 = Mg.len, u1 = 23.8;
+      M.box(render, F, u0, u1, -0.4, 0, base, Y(5.0)); M.box(plinthK, F, u0, u1, 0, 0.08, Y0, Y(0.5));
+      for (const u of [u0, u1]) M.box(quoin, F, u - 0.25, u + 0.25, 0, 0.06, Y(0.5), Y(5.0));
+      for (const u of [u0 + 1.4, u0 + 3.9]) win(M, F, u, 0.04, Y(1.0), 1.2, 2.0, 'flat', glB, quoin, 0.06);
+      M.box(frameK, F, u0, u1, 0, 0.12, Y(3.9), Y(5.0));
+      M.quad(render, P3(F, u1, -1.17, Y0), P3(F, u1, 0, Y0), P3(F, u1, 0, Y(5.0)), P3(F, u1, -1.17, Y(5.0)), [F.u[0], 0, F.u[1]]);
+      hipSolid(M, roofK, soff, F, u0, u1, -5.0, 0, Y(5.0), Y(6.4), 0.2);
+    }
+  }
+  return { key: 'port_office_hotel', name: 'Port Office Hotel (40 Edward St)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
