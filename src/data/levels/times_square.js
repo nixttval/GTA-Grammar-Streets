@@ -244,8 +244,11 @@ addLot({ id: 'broadhurst', block: 'B4', minX: -185, maxX: -154, minZ: 0, maxZ: 3
 lots[lots.length - 1].height = 4.6 + 4 * 3.5 + 1.1;
 addLot({ id: 'schoenfeld', block: 'B4', minX: -178, maxX: -149, minZ: -31, maxZ: 0, fronts: ['N'], floors: 6, style: 'brick_commercial', groundFloor: 'retail', marquee: true, outer: true });
 lots[lots.length - 1].height = 4.6 + 5 * 3.5 + 1.1;
-addLot({ id: 'music_box', block: 'B3', minX: -182, maxX: -152, minZ: -111, maxZ: -49, fronts: ['S'], floors: 3, style: 'limestone_block', groundFloor: 'retail', marquee: true, outer: true });
-lots[lots.length - 1].height = 14;
+addLot({ id: 'music_box', block: 'B3', minX: -182, maxX: -152, minZ: -111, maxZ: -49, fronts: ['S'], floors: 3, style: 'limestone_block', groundFloor: 'custom', custom: 'music_box', sign: null, marquee: false, outer: true });
+lots[lots.length - 1].height = 17.5;
+// Round 14: Hayes-style brick front between the St James-style lot (lot66) and lot67 on W 44th (appended: no rng shift)
+addLot({ id: 'hayes', custom: 'hayes', block: 'B5', minX: -178.5, maxX: -155.5, minZ: 49, maxZ: 110, fronts: ['N'], floors: 3, groundFloor: 'custom', style: 'prewar_brick', sign: null, outer: true });
+lots[lots.length - 1].height = 14.2;
 // the two glass-and-tile alley-end shops of Shubert Alley (x -121..-112 stays open between the Shubert/Booth and One Astor Plaza)
 for (const [id, z0, z1, f] of [['alley_shop_s', 29, 31, 'S'], ['alley_shop_n', -31, -29, 'N']])
   { addLot({ id, block: 'B4', minX: -121, maxX: -112, minZ: z0, maxZ: z1, fronts: [f], floors: 2, style: 'glass_curtain', groundFloor: 'retail', sign: 'THEATRE', outer: true }); lots[lots.length - 1].height = 8; }
@@ -292,7 +295,10 @@ for (const [id, z0, z1, f] of [['alley_shop_s', 29, 31, 'S'], ['alley_shop_n', -
   // Round 13: 44th/45th theatre rows (Majestic | Broadhurst | Shubert on 44th; Jacobs/Golden | Schoenfeld | Booth on 45th) + Shubert Alley gap
   nar('lot56', { maxX: -185, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'brick_commercial' });
   nar('lot58', { minX: -154, maxX: -121, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, custom: 'shubert', groundFloor: 'custom', sign: null, marquee: false });
-  nar('lot55', { maxX: -178, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, marquee: true });
+  nar('lot55', { maxX: -178, floors: 6, height: 24, marquee: false, custom: 'golden_jacobs', groundFloor: 'custom', sign: null });
+  // Round 14: St James-style front on lot66; Hayes sliver and a lower brick lot67
+  nar('lot66', { maxX: -178.5, custom: 'st_james', groundFloor: 'custom', sign: null, floors: 5, height: 20.6, style: 'limestone_block', tower: null });
+  nar('lot67', { minX: -155.5, floors: 5, height: 4.6 + 4 * 3.5 + 1.1, style: 'brick_commercial', sign: 'RESTAURANT', tower: null });
   nar('lot57', { minX: -149, maxX: -121, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'limestone_block', marquee: true });
   nar('lot47', { maxX: -182 });
   nar('lot46', { floors: 7, height: 4.6 + 6 * 3.5 + 1.1, style: 'brick_commercial' });
