@@ -72,6 +72,7 @@ export const HERO_IDS = new Set([
   44362503,    // Craigston, 217 Wickham Tce (Atkinson & Conrad 1927, QHR 600165): full replacement of the brick-override box
   186247884,   // Webber House, 439 Ann St (1904, QHR 600079): full replacement of the six-level placeholder
   93414426,    // The Manor Apartment Hotel (Colonial Mutual Life Building, 1930-31): full replacement
+  48850877,    // Smellie's Building, 32 Edward St (Chambers 1895-96, QHR 600097): full replacement
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 

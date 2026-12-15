@@ -4315,6 +4315,7 @@ const GLOW_PROFILE = {
   church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], orient_hotel: ['office', 0.5, 1.5, ORIENT_WARM, 0.12, 0.6], treasury_hotel: ['office', 0.45, 0.95, WARM], hunters_buildings: ['office', 0.5, 0.95, WARM, 0.2], theosophical: ['office', 0.45, 0.95, WARM],
   john_mills_himself: ['office', 0.5, 0.95, WARM, 0.2],
   st_lukes: ['church', 0.7],
+  smellies_building: ['office', 0.4, 0.95, WARM, 0.2],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -6001,10 +6002,103 @@ function stLukes(L, byId) {
   return { key: 'st_lukes', name: "St Luke's Church of England (18 Charlotte St)", ids, M };
 }
 
+// ---- Smellie's Building (C. W. Chambers 1895-96, QHR 600097; 32 Edward St). [S] Wikipedia/QHR + Commons Smellie's_Building,_Brisbane.jpg (frontal, sunlit): polychrome tuck-pointed red-brick
+// warehouse front. A pedimented centre block between two stepped brick pilasters (stone capitals, small gablet piers) holds a big round-headed window (three lights, moulded hood) over a dark
+// recessed entry with a glass canopy; flanking wings each have a brick end pilaster with a stepped stone capital and gablet, a two-light upper window under a blind-arch hood over a smaller
+// white-framed ground group; a bracketed stone cornice runs across at 9.3, a brick parapet with stone coping above, a Greek-key render band and porphyry-dark plinth below. The lettered
+// panels (firm name, date, HARDWARE, MACHINERY) are not modelled. Heights [I] from the photo (about 39 px/m, +-5%). One planar front wall on the Edward St edge (ring edge 2); the lot ring
+// gives only the party and rear walls.
+function smelliesBuilding(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#8c4a38'), dbrick = KEYS.brick('#3a2e2a'), stone = KEYS.render('#8a7c64'), frameK = KEYS.matte('#b8ae98'), roofK = KEYS.roofM('#5a5e5e');
+  const gl = 'glass_window|' + snap('#3c464e'), door = KEYS.matte('#241c18'), canopy = KEYS.matte('#2c3236'), key = KEYS.matte('#2a2420');
+  for (const b of byId.get(48850877) || []) {
+    ids.add(b.id);
+    const R = b.ring; if (R.length !== 5) continue;
+    const A = R[2], B = R[3], len = Math.hypot(B[0] - A[0], B[1] - A[1]), t = [(B[0] - A[0]) / len, (B[1] - A[1]) / len], c0 = centroid(R);
+    let nn = [-t[1], t[0]]; if ((c0[0] - A[0]) * nn[0] + (c0[1] - A[1]) * nn[1] > 0) nn = [t[1], -t[0]];
+    const F = foF(A, nn), k = len / 22.35, U = (u) => u * k;
+    let gmax = -1e9; for (let u = 0; u <= len; u += 1.5) { const q = F.w(u, 0); gmax = Math.max(gmax, G(q[0], q[1])); }
+    const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...R.map((p) => G(p[0], p[1]))) - 0.6, YP = Y(11.0), YR = Y(10.4), sg = Math.sign(area2(R));
+    // party and rear walls (the frontage edge is the planar wall below)
+    for (let i = 0; i < 5; i++) {
+      if (i === 2) continue;
+      const a = R[i], c = R[(i + 1) % 5], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz);
+      M.quad(brick, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], YP, c[1]], [a[0], YP, a[1]], [sg * dz / l, 0, -sg * dx / l]);
+    }
+    M.cap(roofK, R, YR, true); twoSided(M, roofK);
+    const u0 = U(6.5), u1 = U(16.0), pa = [U(6.5), U(8.2)], pb = [U(14.4), U(16.0)], uc = U(11.25), ew = [[0, U(1.9)], [len - U(1.85), len]];
+    M.box(brick, F, 0, len, -0.4, 0, base, YP);
+    M.box(brick, F, u0, u1, -0.4, 0.05, YP, Y(12.6));
+    // plinth: dark brick, Greek-key band (render with dark key squares), porphyry-style stone cap
+    M.box(dbrick, F, 0, len, 0, 0.12, base, Y(1.3));
+    M.box(stone, F, 0, len, 0.12, 0.2, Y(0.88), Y(1.22));
+    for (let u = 0.2; u < len - 0.3; u += 0.6) panel(M, key, F, u, u + 0.28, 0.21, Y(0.96), Y(1.14));
+    M.box(stone, F, -0.03, len + 0.03, 0, 0.26, Y(1.22), Y(1.38));
+    // string at 4.2 and sills (wings and centre), bracketed cornice at 9.3-9.8, parapet coping
+    for (const [a, c] of [[0, pa[0]], [pb[1], len]]) M.box(stone, F, a, c, 0, 0.1, Y(4.1), Y(4.3));
+    M.box(stone, F, U(9.25), U(13.25), 0, 0.14, Y(4.2), Y(4.42));
+    M.box(stone, F, -0.05, len + 0.05, 0, 0.42, Y(9.3), Y(9.55)); M.box(stone, F, -0.05, len + 0.05, 0, 0.28, Y(9.55), Y(9.82));
+    for (let u = 0.5; u < len - 0.2; u += 1.5) M.box(stone, F, u - 0.12, u + 0.12, 0, 0.32, Y(8.95), Y(9.3));
+    for (const [a, c] of [[0, pa[0]], [pb[1], len]]) M.box(stone, F, a - 0.05, c + 0.05, -0.45, 0.14, YP, YP + 0.12, { bottom: true });
+    // centre block: pilasters, impost blocks, capitals, gablet piers, pediment
+    for (const [a, c] of [pa, pb]) {
+      M.box(brick, F, a, c, 0, 0.2, Y(1.3), Y(11.0));
+      M.box(stone, F, a - 0.08, c + 0.08, 0, 0.32, Y(5.6), Y(6.0));
+      M.box(stone, F, a - 0.1, c + 0.1, 0, 0.38, Y(10.85), Y(11.4));
+      M.box(brick, F, a + 0.12, c - 0.12, 0, 0.2, Y(11.4), Y(12.6));
+      triPed(M, stone, F, a + 0.02, c - 0.02, -0.02, 0.28, Y(12.6), 0.45);
+    }
+    triPed(M, brick, F, u0 + 0.3, u1 - 0.3, -0.35, 0.05, Y(12.6), 1.3);
+    triPed(M, stone, F, u0 + 0.3, u1 - 0.3, 0.05, 0.14, Y(12.6), 1.3);
+    rake(M, stone, F, u0 + 0.2, Y(12.6), (u0 + u1) / 2, Y(13.9), 0.22, 0.05, 0.34); rake(M, stone, F, u1 - 0.2, Y(12.6), (u0 + u1) / 2, Y(13.9), 0.22, 0.05, 0.34);
+    M.box(stone, F, pa[1], pb[0], 0, 0.1, Y(12.5), Y(12.7));
+    // blank signboard: a thin stone frame in the brick field (the lettering is not modelled)
+    for (const y of [10.0, 10.95]) M.box(stone, F, pa[1] + 0.3, pb[0] - 0.3, 0.05, 0.12, Y(y), Y(y + 0.1));
+    for (const u of [pa[1] + 0.3, pb[0] - 0.4]) M.box(stone, F, u, u + 0.1, 0.05, 0.12, Y(10.0), Y(11.05));
+    // wing end pilasters, stepped capitals, gablet piers
+    ew.forEach(([a, c]) => {
+      M.box(brick, F, a, c, 0, 0.16, Y(1.3), Y(11.0));
+      M.box(stone, F, a - 0.05, c + 0.05, 0, 0.3, Y(7.8), Y(8.2));
+      M.box(brick, F, a + 0.12, c - 0.12, 0, 0.16, YP, Y(11.6));
+      M.box(stone, F, a + 0.05, c - 0.05, -0.05, 0.26, Y(11.6), Y(11.78));
+      triPed(M, stone, F, a + 0.05, c - 0.05, -0.05, 0.24, Y(11.78), 0.4);
+    });
+    // wing windows: upper two-light group under a blind-arch hood, ground group with sill band
+    const archBand = (uCtr, ys, r, th, v) => {
+      let prev = null;
+      for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10, p = [[uCtr + Math.cos(a) * r, ys + Math.sin(a) * r], [uCtr + Math.cos(a) * (r + th), ys + Math.sin(a) * (r + th)]]; if (prev) M.quad(stone, P3(F, prev[0][0], v, Y(prev[0][1])), P3(F, p[0][0], v, Y(p[0][1])), P3(F, p[1][0], v, Y(p[1][1])), P3(F, prev[1][0], v, Y(prev[1][1])), nOf(F)); prev = p; }
+    };
+    for (const cu of [U(4.1), U(18.2)]) {
+      for (const d of [-0.7, 0.7]) {
+        win(M, F, cu + d, 0.04, Y(4.4), 1.1, 2.1, 'flat', gl, frameK, 0.06); glBars(M, frameK, P3(F, cu + d, 0.04, Y(4.4)), F.u, F.v, 1.1, 2.1, 1, 2, 0.075, 0.05, 2.1);
+        win(M, F, cu + d, 0.04, Y(1.75), 1.1, 1.75, 'flat', gl, frameK, 0.06); glBars(M, frameK, P3(F, cu + d, 0.04, Y(1.75)), F.u, F.v, 1.1, 1.75, 1, 1, 0.075, 0.05, 1.75);
+      }
+      M.box(stone, F, cu - 1.5, cu + 1.5, 0, 0.14, Y(4.2), Y(4.4)); M.box(stone, F, cu - 1.45, cu + 1.45, 0, 0.14, Y(1.58), Y(1.75));
+      archBand(cu, 6.75, 1.6, 0.2, 0.06);
+    }
+    // centre bay: round-headed three-light window under a moulded hood, dark recessed entry, glass canopy
+    M.arch(frameK, P3(F, uc, 0.03, Y(4.4)), F.u, F.v, 3.5, 3.5, 'round', 0.04);
+    { const lw = 1.06, gap = 0.12;
+      for (const d of [-1, 0, 1]) {
+        const u = uc + d * (lw + gap); M.quad(gl, P3(F, u - lw / 2, 0.08, Y(4.5)), P3(F, u + lw / 2, 0.08, Y(4.5)), P3(F, u + lw / 2, 0.08, Y(6.15)), P3(F, u - lw / 2, 0.08, Y(6.15)), nOf(F));
+        glBars(M, frameK, P3(F, u, 0.08, Y(4.5)), F.u, F.v, lw, 1.65, 1, 1, 0.04, 0.05, 1.65);
+      }
+      M.arch(gl, P3(F, uc, 0.08, Y(6.15)), F.u, F.v, 3.3, 1.65, 'round', 0.0, 5);
+      glBars(M, frameK, P3(F, uc, 0.08, Y(6.15)), F.u, F.v, 3.3, 1.6, 5, 0, 0.04, 0.05); }
+    archBand(uc, 6.15, 1.85, 0.24, 0.1);
+    M.box(stone, F, uc - 2.09, uc - 1.85, 0, 0.12, Y(5.9), Y(6.15)); M.box(stone, F, uc + 1.85, uc + 2.09, 0, 0.12, Y(5.9), Y(6.15));
+    panel(M, door, F, U(9.5), U(13.0), 0.03, Y(1.3), Y(3.6));
+    M.box(stone, F, U(9.38), U(9.5), 0, 0.12, Y(1.3), Y(3.7)); M.box(stone, F, U(13.0), U(13.12), 0, 0.12, Y(1.3), Y(3.7));
+    M.box(canopy, F, U(9.1), U(13.4), 0, 1.5, Y(3.7), Y(3.82)); M.box(canopy, F, U(9.1), U(13.4), 1.4, 1.5, Y(3.35), Y(3.82));
+  }
+  return { key: 'smellies_building', name: "Smellie's Building (32 Edward St)", ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
