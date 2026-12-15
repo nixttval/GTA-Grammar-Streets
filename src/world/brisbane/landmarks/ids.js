@@ -74,6 +74,7 @@ export const HERO_IDS = new Set([
   93414426,    // The Manor Apartment Hotel (Colonial Mutual Life Building, 1930-31): full replacement
   48850877,    // Smellie's Building, 32 Edward St (Chambers 1895-96, QHR 600097): full replacement
   125140110,   // Port Office Hotel, 40 Edward St (Cowlishaw 1876, QHR 600098): full replacement of the 2-level placeholder
+  140808685,   // Catholic Centre (Edwards Dunlop Building), 143/149 Edward St (Slatyer & Cosh 1900, QHR 600091): full replacement of the 5-level placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 
