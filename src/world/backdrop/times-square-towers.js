@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -32,6 +32,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: silver, style: 2, seed: 62, fH: 4.0, bW: 1.9, lit: 0.2 }
       : id === 'bank_tower'
         ? { col: linear(0x3c5a70), style: 2, seed: 15, fH: 4.4, bW: 1.8, lit: 0.2 }
+      : id === 'seven_ts'
+        ? { col: linear(0x1c3a3c), style: 2, seed: 7, fH: 3.9, bW: 1.7, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -192,6 +194,66 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     const yaw = Math.atan2(10, d), mx = x1 + 5 - 0.6, nrm = [Math.cos(yaw), -Math.sin(yaw)];
     for (const [off, hgt, y, c, ext] of [[0.9, 6.6, -7.2, grille, 0], [1.1, 0.8, -0.6, pale, 0.4]])
       trim(mx + nrm[0] * off, y, z + nrm[1] * off, 1.8 + off, hgt, d - 0.8 + ext, c, { yaw });
+  } else if (id === 'seven_ts') {
+    // Times Square Tower (48 storeys, 212 m roof): a sheer full-block prism with no setbacks, teal-green glass with grey spandrel
+    // bands, a bronze exterior super-brace of long X diagonals on the 42nd/41st St faces, a 4-storey screen on Broadway, a flat grey
+    // crown whose lower edge dips in a V at the south-east corner, and a roof plant screen (tip only 9 m above the roof, no spire).
+    // The footprint is the whole lot: a 25.7 m block on the 7th Ave side plus a slab yawed to follow diagonal Broadway.
+    const bronzeB = linear(0x2b2328), grey = linear(0x5a5e62), crownG = linear(0x6a6e72), darkS = linear(0x0e1216), pale = linear(0x7f98a6);
+    const R = height - 9, W0 = 15.3, XM = 41.0, ZN = 220.2, ZS = 280.8, XS = 55.5;
+    const yaw = Math.atan(0.238), cs = Math.cos(yaw), sn = Math.sin(yaw), hw = 8;
+    const eX = (zz) => 0.238 * zz - 10.781 - 0.3;   // Broadway face line (the real kerb line less 0.3 m)
+    const wcx = eX(250.5) - hw * cs, wcz = 250.5 + hw * sn;
+    part(28.15, 0, 250.5, XM - W0, R, ZS - ZN);
+    part(wcx, 0, wcz, hw * 2, R - 0.05, 56, { yaw });
+    part((XM + XS - 0.2) / 2, 0, (277 + ZS) / 2, XS - 0.2 - XM, R - 0.1, ZS - 277);
+    // outside skin on the Broadway face: centre of a box sitting on the face, o m out, along the face from zc
+    const eT = (zc, y, len, sy, th, o, col, extra) => trim(eX(zc) + o * cs, y, zc - o * sn, th, sy, len, col, { yaw, ...extra });
+    // spandrel bands every four storeys on the W and Broadway faces
+    for (let y = 15.6; y < R - 2; y += 15.6) {
+      trim(W0, y, 250.5, 0.7, 0.4, ZS - ZN + 0.4, grey);
+      eT(250.5, y, 56, 0.4, 0.7, 0, grey);
+    }
+    // the super-brace: bronze X modules on the 42nd (N) and 41st (S) faces, struts at each junction; phased differently
+    const xbrace = (zf, xa, xb, ncol, nrow, col) => {
+      const rise = R / nrow, span = (xb - xa) / ncol;
+      for (let r = 0; r < nrow; r++) {
+        const y = r * rise;
+        for (let c = 0; c < ncol; c++) {
+          const x0c = xa + c * span, len = Math.hypot(span, rise);
+          trim(x0c, y, zf, 0.6, len, 0.5, col, { leanX: span / rise });
+          trim(x0c + span, y, zf, 0.6, len, 0.5, col, { leanX: -span / rise });
+        }
+        trim((xa + xb) / 2, y, zf, xb - xa, 0.5, 0.55, col);
+      }
+      trim((xa + xb) / 2, R - 0.5, zf, xb - xa, 0.5, 0.55, col);
+    };
+    xbrace(ZN, W0 + 0.3, XM, 3, 6, bronzeB);
+    xbrace(ZS, W0 + 0.3, XS, 4, 5, bronzeB);
+    // Broadway face: vertical ribs at the brace spacing and a bronze strut each 31 m (the diagonals there are not modelled)
+    for (let zc = 228; zc < 278; zc += 9) eT(zc, 0, 0.6, R, 0.6, 0.05, bronzeB);
+    for (let y = 31; y < R - 2; y += 31) eT(250.5, y, 56, 0.6, 0.8, 0.1, bronzeB);
+    // the four-storey screen, projecting from the Broadway face high on the shaft
+    const sy0 = 0.62 * height;
+    eT(252, sy0, 12, 15, 0.7, 0.35, darkS);
+    eT(252, sy0 + 1.5, 10, 12, 0.3, 0.8, pale, { lit: 0.9 });
+    // flat grey crown: a skin hanging 9 m from the roof on every face, dipping in a V at the SE corner (23 m deep there)
+    trim(W0, R - 9, 250.5, 0.7, 9, ZS - ZN + 0.7, crownG);
+    trim(28.15, R - 9, ZN, XM - W0 + 0.7, 9, 0.7, crownG);
+    trim((W0 + XS) / 2, R - 9, ZS, XS - W0 + 0.7, 9, 0.7, crownG);
+    eT(250.5, R - 9, 56, 9, 0.7, 0, crownG);
+    [23, 18.5, 14, 10.5].forEach((dp, k) => {
+      eT(274.7 - k * 6, R - dp, 6, dp - 8.9, 0.8, 0, crownG);
+      trim(XS - 3 - k * 6, R - dp, ZS, 6, dp - 8.9, 0.8, crownG);
+    });
+    // roof: dark slab, plant enclosure and equipment, a thin lattice mast; no spire
+    trim(28.15, R, 250.5, XM - W0 - 0.4, 1, ZS - ZN - 0.4, darkS);
+    trim(wcx, R, wcz, hw * 2 - 0.4, 0.95, 55.6, darkS, { yaw });
+    trim((XM + XS) / 2, R, (277 + ZS) / 2, XS - XM - 0.6, 0.9, ZS - 277 - 0.4, darkS);
+    trim(29, R + 1, 250.5, 18, 4, 50, crownG);
+    trim(25, R + 5, 236, 6, 3.5, 6, grey);
+    trim(32, R + 5, 262, 7, 3, 6, grey);
+    trim(21, R + 1, 226, 0.8, 8, 0.8, grey);
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
