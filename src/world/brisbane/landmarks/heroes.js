@@ -4313,6 +4313,7 @@ const GLOW_PROFILE = {
   brisbane_synagogue: ['church', 0.65], bank_nsw: ['office', 0.35, 0.95, WARM],
   craigston: ['office', 0.5, 0.95, WARM], webber_house: ['office', 0.55, 0.95, WARM],
   church_house: ['office', 0.4, 0.95, WARM], inchcolm: ['office', 0.45, 0.95, WARM], wickham_house: ['office', 0.5, 0.95, WARM], orient_hotel: ['office', 0.5, 1.5, ORIENT_WARM, 0.12, 0.6], treasury_hotel: ['office', 0.45, 0.95, WARM], hunters_buildings: ['office', 0.5, 0.95, WARM, 0.2], theosophical: ['office', 0.45, 0.95, WARM],
+  john_mills_himself: ['office', 0.5, 0.95, WARM, 0.2],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -5813,10 +5814,73 @@ function huntersBuildings(L, byId) {
   return { key: 'hunters_buildings', name: 'Hunters Buildings (179-191 George St)', ids, M };
 }
 
+// ---- John Mills Himself Building (40 Charlotte St; 1919, QHR 1992). [S] Wikipedia + Commons frontal photo: three-storey face-brick front with cream render bands, brick pilasters, a wide
+// centre bay (three-light windows) between two narrow bays, a blue-tile band under the top-floor windows, a dark frieze, a tall parapet with a raised cream panel (the lettering is not modelled),
+// stepped end piers and a small pedimented clerestory over the centre. One planar front wall on the frontage edge (ring edge 1); the lot ring gives only the party and rear walls.
+function johnMills(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#7a4030'), dbrick = KEYS.brick('#4a2c24'), cream = KEYS.render('#a89878'), tile = KEYS.matte('#36424e'), frieze = KEYS.matte('#3a2e28'), roofK = KEYS.roofM('#4a4e50');
+  const frameK = KEYS.matte('#d2c9b2'), dkg = KEYS.dark, gl = 'glass_window|' + snap('#3c464e'), door = KEYS.matte('#241c18');
+  for (const b of byId.get(316746073) || []) {
+    ids.add(b.id);
+    const R = b.ring; if (R.length !== 4) continue;
+    const A = R[1], B = R[2], len = Math.hypot(B[0] - A[0], B[1] - A[1]), t = [(B[0] - A[0]) / len, (B[1] - A[1]) / len], c0 = centroid(R);
+    let nn = [-t[1], t[0]]; if ((c0[0] - A[0]) * nn[0] + (c0[1] - A[1]) * nn[1] > 0) nn = [t[1], -t[0]];
+    const F = foF(A, nn);
+    let gmax = -1e9; for (let u = 0; u <= len; u += 1.5) { const q = F.w(u, 0); gmax = Math.max(gmax, G(q[0], q[1])); }
+    const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...R.map((p) => G(p[0], p[1]))) - 0.6, YR = Y(10.5), YP = Y(15.3), sg = Math.sign(area2(R)), nF = nOf(F);
+    // party and rear walls (the frontage edge is built as the planar wall below)
+    for (let i = 0; i < 4; i++) {
+      if (i === 1) continue;
+      const a = R[i], c = R[(i + 1) % 4], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz);
+      M.quad(brick, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], YR, c[1]], [a[0], YR, a[1]], [sg * dz / l, 0, -sg * dx / l]);
+    }
+    M.cap(roofK, R, YR + 0.02, true); twoSided(M, roofK);
+    // front wall slab (planar front face on v = 0), brick, rising to the parapet; sloping wings run back to the roof
+    M.box(brick, F, 0, len, -0.4, 0, base, YP);
+    for (const [u, s] of [[-0.02, -1], [len + 0.02, 1]]) { const w = (v, y) => P3(F, u, v, y); M.tri(brick, w(-0.4, YP), w(-4.5, YR), w(-0.4, YR), [s * F.u[0], 0, s * F.u[1]]); M.tri(brick, w(-0.4, YP), w(-0.4, YR), w(-4.5, YR), [-s * F.u[0], 0, -s * F.u[1]]); }
+    // bays (u): piers 0-0.62, 2.43-3.19, 7.12-7.99, 9.8-10.42 scaled to the frontage
+    const k = len / 10.42, PI = [[0, 0.62], [2.43, 3.19], [7.12, 7.99], [9.8, 10.42]].map(([a, c]) => [a * k, c * k]);
+    const bays = [[PI[0][1], PI[1][0]], [PI[1][1], PI[2][0]], [PI[2][1], PI[3][0]]], cu = bays.map(([a, c]) => (a + c) / 2);
+    for (const [a, c] of PI) { M.box(brick, F, a, c, 0, 0.12, base, Y(13.0)); M.box(cream, F, a - 0.04, c + 0.04, 0, 0.16, Y(12.8), Y(13.05)); }
+    // plinth, bands (cream, proud 0.1), blue tile band between the first and second floors
+    M.box(dbrick, F, 0, len, 0, 0.1, base, Y(0.8));
+    for (const [y0, y1] of [[3.95, 4.4], [7.0, 7.4], [8.2, 8.5], [11.5, 11.95]]) M.box(cream, F, 0, len, 0, 0.12, Y(y0), Y(y1));
+    for (const [a, c] of bays) M.box(tile, F, a, c, 0, 0.06, Y(7.4), Y(8.2));
+    // ground floor: two dark doorways and the shop window group
+    for (const s of [0, 2]) { const [a, c] = bays[s]; M.box(frameK, F, a + 0.1, c - 0.1, 0, 0.1, Y(0.8), Y(3.65)); panel(M, door, F, a + 0.25, c - 0.25, 0.12, Y(0.8), Y(3.5)); }
+    M.box(dbrick, F, bays[0][0] + 0.1, bays[0][1] - 0.1, 0, 0.55, base, Y(0.2)); M.box(dbrick, F, bays[0][0] + 0.1, bays[0][1] - 0.1, 0, 0.3, Y(0.2), Y(0.5));
+    { const [a, c] = bays[1]; M.box(frameK, F, a + 0.15, c - 0.15, 0, 0.1, Y(0.75), Y(3.65)); win(M, F, cu[1], 0.08, Y(0.95), c - a - 0.5, 2.55, 'flat', gl, null, 0.04); glBars(M, frameK, P3(F, cu[1], 0.08, Y(0.95)), F.u, F.v, c - a - 0.5, 2.55, 3, 1, 0.075, 0.05, 2.55); }
+    // upper floors: narrow bays one window, centre bay three lights
+    const sill = (u, w, y) => M.box(cream, F, u - w / 2 - 0.1, u + w / 2 + 0.1, 0, 0.18, Y(y) - 0.12, Y(y));
+    for (const [y, h] of [[5.0, 1.8], [9.3, 1.75]]) {
+      for (const s of [0, 2]) { const w = bays[s][1] - bays[s][0] - 0.5; win(M, F, cu[s], 0.04, Y(y), w, h, 'flat', gl, frameK, 0.06); glBars(M, frameK, P3(F, cu[s], 0.04, Y(y)), F.u, F.v, w, h, 1, 1, 0.075, 0.05, h); sill(cu[s], w, y); }
+      const wl = (bays[1][1] - bays[1][0] - 0.5) / 3 - 0.12;
+      for (const d of [-1, 0, 1]) { const u = cu[1] + d * (wl + 0.18); win(M, F, u, 0.04, Y(y), wl, h, 'flat', gl, frameK, 0.06); glBars(M, frameK, P3(F, u, 0.04, Y(y)), F.u, F.v, wl, h, 1, 1, 0.075, 0.05, h); }
+      sill(cu[1], bays[1][1] - bays[1][0] - 0.5, y);
+    }
+    // dark frieze panels, cornice, parapet panels
+    for (const [a, c] of bays) panel(M, frieze, F, a + 0.1, c - 0.1, 0.04, Y(12.05), Y(12.8));
+    M.box(cream, F, 0, len, 0, 0.55, Y(13.0), Y(13.45)); M.box(cream, F, 0, len, 0, 0.3, Y(13.45), Y(13.7)); M.box(cream, F, -0.05, len + 0.05, 0, 0.1, Y(13.7), Y(14.0));
+    M.box(cream, F, bays[1][0] - 0.5, bays[1][1] + 0.5, 0, 0.14, Y(13.9), Y(15.0)); M.box(cream, F, bays[1][0] - 0.6, bays[1][1] + 0.6, 0, 0.26, Y(15.0), YP);
+    for (const [a, c] of [[bays[0][0] + 0.1, bays[0][1] - 0.1], [bays[2][0] + 0.1, bays[2][1] - 0.1]]) M.box(cream, F, a, c, 0, 0.08, Y(14.0), Y(15.0));
+    M.box(cream, F, 0, len, 0, 0.32, Y(15.0), YP);
+    // stepped end piers, cap and cornice
+    for (const [a, c] of [[0, PI[0][1] + 0.18 * k], [PI[3][0] - 0.18 * k, len]]) { M.box(brick, F, a, c, -0.1, 0.22, YP, YP + 2.45); M.box(cream, F, a - 0.08, c + 0.08, -0.16, 0.3, YP + 2.2, YP + 2.45); M.box(cream, F, a - 0.14, c + 0.14, -0.2, 0.36, YP + 2.45, YP + 2.75); }
+    // clerestory posts (6), entablature and pediment over the centre
+    { const ua = PI[0][1] + 0.3, ub = PI[3][0] - 0.3, pt = (ub - ua) / 5;
+      balus(M, cream, F, ua + 0.05, ub - 0.05, 0.05, YP, 1.0, pt, 0.2);
+      M.box(cream, F, ua - 0.3, ub + 0.3, -0.1, 0.32, YP + 1.0, YP + 1.55);
+      triPed(M, cream, F, ua - 0.4, ub + 0.4, -0.1, 0.28, YP + 1.55, 1.25);
+      rake(M, cream, F, ua - 0.4, YP + 1.55, (ua + ub) / 2, YP + 2.8, 0.2, 0.28, 0.4); rake(M, cream, F, ub + 0.4, YP + 1.55, (ua + ub) / 2, YP + 2.8, 0.2, 0.28, 0.4); }
+  }
+  return { key: 'john_mills_himself', name: 'John Mills Himself Building (40 Charlotte St)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
