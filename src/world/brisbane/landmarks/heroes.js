@@ -4316,6 +4316,7 @@ const GLOW_PROFILE = {
   john_mills_himself: ['office', 0.5, 0.95, WARM, 0.2],
   st_lukes: ['church', 0.7],
   smellies_building: ['office', 0.4, 0.95, WARM, 0.2],
+  catholic_centre: ['office', 0.4, 0.95, WARM, 0.2],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -6096,6 +6097,101 @@ function smelliesBuilding(L, byId) {
   return { key: 'smellies_building', name: "Smellie's Building (32 Edward St)", ids, M };
 }
 
+// ---- Catholic Centre / Edwards Dunlop & Co warehouse (Slatyer & Cosh 1900, QHR 600091; 143/149 Edward St). [S] QHR/Wikipedia + Commons Catholic_Centre_(2008).jpg (oblique from the SE, ~62 px/m at the near end;
+// heights [I] +-1 m): polychrome tuck-pointed red brick warehouse, four storeys over a stone plinth. Eight bays: the upper three levels sit between nine brick giant-order pilasters (stone impost caps)
+// that carry cut-stone semicircular arches over the top-storey windows; the lower two storeys have flat-headed windows with dark stone hood moulds and stone sills; stone string at 6.1, banded frieze,
+// stone cornice, and a parapet of four shallow concave curves between projecting piers (ends 19.6, centre 19.4, quarter piers 19.0). Ground floor: later maroon corrugated-iron sun-hood on cast-iron brackets
+// over arched windows (bays 1-5), carriageway arch (bay 6), main entry arch under a projecting stone hood (bay 8, at the SE end per the photo). Basement windows between rusticated piers. The side and rear
+// walls are painted render (QHR); the rear tank stand and the NW flank are inferred [I]. Shop and door sign panels are left out. One planar front wall on ring edge 0 (R0 -> R1); the other edges are plain walls.
+function catholicCentre(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#864838'), dbrick = KEYS.brick('#3b3a44'), stone = KEYS.render('#9c8058'), dstone = KEYS.render('#55585c'), frameK = KEYS.matte('#5a2230'), hood = KEYS.roofM('#3e2428');
+  const gl = 'glass_window|' + snap('#3c464e'), dark = KEYS.matte('#241c18'), paintA = KEYS.render('#b8b2a4'), paintB = KEYS.render('#a8a090'), roofK = KEYS.roofM('#4a4e50'), alarm = KEYS.matte('#7a1c1c');
+  for (const b of byId.get(140808685) || []) {
+    ids.add(b.id);
+    const R = b.ring; if (R.length !== 9) continue;
+    const A = R[0], B = R[1], len = Math.hypot(B[0] - A[0], B[1] - A[1]), t = [(B[0] - A[0]) / len, (B[1] - A[1]) / len], c0 = centroid(R);
+    let nn = [-t[1], t[0]]; if ((c0[0] - A[0]) * nn[0] + (c0[1] - A[1]) * nn[1] > 0) nn = [t[1], -t[0]];
+    const F = foF(A, nn), k = len / 22.23, U = (u) => u * k;
+    let gmax = -1e9; for (let u = 0; u <= len; u += 1.5) { const q = F.w(u, 0); gmax = Math.max(gmax, G(q[0], q[1])); }
+    const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...R.map((p) => G(p[0], p[1]))) - 0.6, YR = Y(18.2), sg = Math.sign(area2(R));
+    // side and rear walls: SE (edge 1) and rear (2-6) painted cream, NW (7, 8) a shade darker
+    for (let i = 1; i < 9; i++) {
+      const a = R[i], c = R[(i + 1) % 9], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz); if (l < 0.05) continue;
+      const key = i >= 7 ? paintB : paintA;
+      M.quad(key, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], YR, c[1]], [a[0], YR, a[1]], [sg * dz / l, 0, -sg * dx / l]);
+    }
+    M.cap(roofK, R, YR, true); twoSided(M, roofK);
+    // front plane (v = 0), plinth, bands
+    M.box(brick, F, 0, len, -0.4, 0, base, YR);
+    const bayC = (i) => U(0.5 + 2.65 * (i + 0.5)), pilU = (j) => [U(2.65 * j), U(2.65 * j + 1.0)];
+    const gapS = [bayC(5), bayC(7)], gapW = 1.3;
+    const plinthSegs = []; { let u = 0; for (const g of gapS) { plinthSegs.push([u, g - gapW]); u = g + gapW; } plinthSegs.push([u, len]); }
+    for (const [a, c] of plinthSegs) { M.box(stone, F, a, c, 0, 0.1, base, Y(1.0)); M.box(stone, F, a - 0.03, c + 0.03, 0, 0.16, Y(0.88), Y(1.0)); }
+    for (let i = 0; i < 5; i++) { const u = bayC(i); panel(M, dark, F, u - 0.7, u + 0.7, 0.11, Y(0.3), Y(0.85)); glBars(M, KEYS.iron('#2a2a2a'), P3(F, u, 0.12, Y(0.3)), F.u, F.v, 1.4, 0.55, 9, 0, 0.0, 0.03); }
+    for (const y of [1.3, 5.5]) M.box(dbrick, F, 0, len, 0, 0.03, Y(y), Y(y + 0.18));
+    M.box(stone, F, -0.05, len + 0.05, 0, 0.15, Y(6.1), Y(6.5));
+    // sun-hood (bays 1-5): maroon corrugated slope on iron brackets
+    { const h0 = U(0.3), h1 = U(13.6), nq = [F.v[0] * 0.55, 0.85, F.v[1] * 0.55];
+      M.quad(hood, P3(F, h0, 0, Y(4.5)), P3(F, h1, 0, Y(4.5)), P3(F, h1, 1.5, Y(3.2)), P3(F, h0, 1.5, Y(3.2)), nq);
+      for (let u = h0 + 0.2; u < h1 - 0.1; u += 0.5) M.quad(hood, P3(F, u, 0.0, Y(4.55)), P3(F, u + 0.12, 0.0, Y(4.55)), P3(F, u + 0.12, 1.5, Y(3.25)), P3(F, u, 1.5, Y(3.25)), nq);
+      M.quad(hood, P3(F, h0, 1.5, Y(3.2)), P3(F, h1, 1.5, Y(3.2)), P3(F, h1, 1.5, Y(3.05)), P3(F, h0, 1.5, Y(3.05)), nOf(F));
+      M.quad(dark, P3(F, h0, 0, Y(4.5)), P3(F, h1, 0, Y(4.5)), P3(F, h1, 1.5, Y(3.2)), P3(F, h0, 1.5, Y(3.2)), [0, -1, 0]);
+      for (const sd of [h0, h1]) { M.tri(hood, P3(F, sd, 0, Y(4.5)), P3(F, sd, 1.5, Y(3.2)), P3(F, sd, 0, Y(3.2)), [F.u[0] * (sd === h0 ? -1 : 1), 0, F.u[1] * (sd === h0 ? -1 : 1)]); }
+      for (let i = 0; i <= 5; i++) { const u = U(0.5 + 2.65 * i) + 0.5, kb = KEYS.iron('#1c1c1c'); for (const s of [-1, 1]) M.tri(kb, P3(F, u + s * 0.03, 0.02, Y(3.2)), P3(F, u + s * 0.03, 1.4, Y(3.2)), P3(F, u + s * 0.03, 0.02, Y(4.45)), [F.u[0] * s, 0, F.u[1] * s]); }
+      for (let i = 0; i < 5; i++) win(M, F, bayC(i), 0.03, Y(1.5), 1.4, 2.4, 'round', gl, frameK, 0.06); }
+    // arch band helper (cut-stone voussoirs)
+    const archBand = (uCtr, ys, r, th, v, key) => {
+      let prev = null;
+      for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8, p = [[uCtr + Math.cos(a) * r, ys + Math.sin(a) * r], [uCtr + Math.cos(a) * (r + th), ys + Math.sin(a) * (r + th)]]; if (prev) M.quad(key, P3(F, prev[0][0], v, Y(prev[0][1])), P3(F, p[0][0], v, Y(p[0][1])), P3(F, p[1][0], v, Y(p[1][1])), P3(F, prev[1][0], v, Y(prev[1][1])), nOf(F)); prev = p; }
+    };
+    // carriageway (bay 6) and main entry (bay 8): dark arched recess, voussoirs; entry gets a glazed door and a projecting stone hood
+    for (const u of gapS) { M.arch(dark, P3(F, u, 0.02, Yd), F.u, F.v, 2.2, 4.1, 'round', 0.04); archBand(u, 3.0, 1.1, 0.3, 0.06, stone); M.box(stone, F, u - 1.4, u - 1.1, 0, 0.1, Y(1.0), Y(3.0)); M.box(stone, F, u + 1.1, u + 1.4, 0, 0.1, Y(1.0), Y(3.0)); }
+    { const u = gapS[1]; M.quad(gl, P3(F, u - 0.7, 0.1, Y(0.1)), P3(F, u + 0.7, 0.1, Y(0.1)), P3(F, u + 0.7, 0.1, Y(2.2)), P3(F, u - 0.7, 0.1, Y(2.2)), nOf(F)); glBars(M, frameK, P3(F, u, 0.1, Y(0.1)), F.u, F.v, 1.4, 2.1, 1, 0, 0.03, 0.05);
+      M.box(stone, F, u - 1.0, u + 1.0, 0, 0.5, Y(2.45), Y(2.7)); M.box(stone, F, u - 0.8, u + 0.8, 0, 0.45, Y(2.7), Y(2.85)); for (const s of [-0.9, 0.9]) M.box(stone, F, u + s - 0.08, u + s + 0.08, 0, 0.42, Y(2.0), Y(2.45)); }
+    M.box(alarm, F, bayC(6) - 0.12, bayC(6) + 0.12, 0, 0.1, Y(2.2), Y(2.5));
+    // upper storeys: windows with sills and hood moulds; top storey round-headed under stone voussoirs
+    for (let i = 0; i < 8; i++) {
+      const u = bayC(i);
+      for (const s of [6.6, 10.2]) {
+        win(M, F, u, 0.04, Y(s + 0.1), 1.4, 2.4, 'flat', gl, frameK, 0.06); glBars(M, frameK, P3(F, u, 0.04, Y(s + 0.1)), F.u, F.v, 1.4, 2.4, 1, 1, 0.075, 0.05, 2.4);
+        M.box(stone, F, u - 0.9, u + 0.9, 0, 0.2, Y(s - 0.02), Y(s + 0.12)); M.box(dstone, F, u - 0.95, u + 0.95, 0, 0.14, Y(s + 2.55), Y(s + 2.9));
+      }
+      win(M, F, u, 0.04, Y(13.9), 1.4, 2.1, 'round', gl, frameK, 0.06); glBars(M, frameK, P3(F, u, 0.04, Y(13.9)), F.u, F.v, 1.4, 2.1, 1, 1, 0.075, 0.05, 1.4);
+      M.box(stone, F, u - 0.9, u + 0.9, 0, 0.2, Y(13.78), Y(13.92)); archBand(u, 15.3, 0.75, 0.45, 0.1, stone);
+    }
+    // giant-order pilasters (6.1 -> 16.6) with stone bases and impost caps
+    for (let j = 0; j <= 8; j++) { const [a, c] = pilU(j);
+      M.box(brick, F, a, c, 0, 0.2, Y(6.5), Y(16.6)); M.box(stone, F, a - 0.06, c + 0.06, 0, 0.26, Y(6.5), Y(6.95)); M.box(stone, F, a - 0.1, c + 0.1, 0, 0.32, Y(15.2), Y(15.6)); }
+    // frieze: brick with buff and dark strips, stone cornice
+    M.box(brick, F, 0, len, 0, 0.1, Y(16.6), Y(17.7));
+    for (const y of [16.75, 17.1, 17.45]) M.box(stone, F, 0, len, 0, 0.14, Y(y), Y(y + 0.1));
+    M.box(dbrick, F, 0, len, 0, 0.12, Y(16.95), Y(17.05));
+    M.box(stone, F, -0.1, len + 0.1, 0, 0.3, Y(17.7), Y(17.95)); M.box(stone, F, -0.1, len + 0.1, 0, 0.5, Y(17.95), Y(18.2));
+    for (let u = U(0.4); u < len - 0.3; u += 0.9) M.box(stone, F, u - 0.12, u + 0.12, 0, 0.4, Y(17.55), Y(17.7));
+    // parapet: four shallow concave curves between the piers
+    const pierTop = { 0: 19.6, 2: 19.0, 4: 19.4, 6: 19.0, 8: 19.6 };
+    for (const j of [0, 2, 4, 6, 8]) { const [a, c] = pilU(j), top = pierTop[j];
+      M.box(brick, F, a + 0.05, c - 0.05, 0.02, 0.4, YR, Y(top - 0.3)); M.box(stone, F, a - 0.08, c + 0.08, -0.05, 0.55, Y(top - 0.32), Y(top));
+      if (j % 4 === 0) M.box(stone, F, a - 0.02, c + 0.02, 0.1, 0.62, Y(top - 0.6), Y(top - 0.32)); }
+    for (const j of [0, 2, 4, 6]) {
+      const a = pilU(j)[1] + 0.03, c = pilU(j + 2)[0] - 0.03, h0 = pierTop[j] - 0.3, h1 = pierTop[j + 2] - 0.3, lo = 18.5, n = 12;
+      const hh = (s) => lo + (h0 + (h1 - h0) * s - lo) * Math.pow(Math.abs(2 * s - 1), 2);
+      for (let q = 0; q < n; q++) {
+        const s0 = q / n, s1 = (q + 1) / n, u0 = a + (c - a) * s0, u1 = a + (c - a) * s1, y0 = hh(s0), y1 = hh(s1), sl = (y1 - y0) / (u1 - u0);
+        M.quad(brick, P3(F, u0, 0.4, YR), P3(F, u1, 0.4, YR), P3(F, u1, 0.4, Y(y1)), P3(F, u0, 0.4, Y(y0)), nOf(F));
+        M.quad(brick, P3(F, u0, 0.02, YR), P3(F, u1, 0.02, YR), P3(F, u1, 0.02, Y(y1)), P3(F, u0, 0.02, Y(y0)), [-F.v[0], 0, -F.v[1]]);
+        M.quad(dstone, P3(F, u0, 0.0, Y(y0)), P3(F, u1, 0.0, Y(y1)), P3(F, u1, 0.45, Y(y1 + 0.07)), P3(F, u0, 0.45, Y(y0 + 0.07)), [-sl * F.u[0], 1, -sl * F.u[1]]);
+      }
+    }
+    // rear tank stand (inferred): two posts, a lintel and a cross brace on the roof, centred at u 11.1 near the rear wall
+    { const cu = U(11.1), v0 = -39.6, ki = KEYS.matte('#4a4640');
+      for (const s of [-2.5, 2.5]) M.box(ki, F, cu + s - 0.2, cu + s + 0.2, v0 - 0.2, v0 + 0.2, YR, Y(18.2 + 4.5));
+      M.box(ki, F, cu - 2.9, cu + 2.9, v0 - 0.25, v0 + 0.25, Y(22.4), Y(22.9)); M.box(ki, F, cu - 2.3, cu + 2.3, v0 - 0.12, v0 + 0.12, Y(20.2), Y(20.45)); }
+  }
+  return { key: 'catholic_centre', name: 'Catholic Centre (149 Edward St)', ids, M };
+}
+
 // ---- Port Office Hotel (Cowlishaw 1876, QHR 600098; 40 Edward St at Margaret St). [S] Wikipedia/QHR + Commons Port_Office_Hotel_Edward_St_and_Margaret_St P1410737 / P1410741: two-storey scribed render
 // with quoin piers between bays, a continuous cantilevered awning (blue-grey top, navy fascia, pale scalloped valance, slim black posts) on both street fronts and the chamfered corner, an enclosed
 // black-framed upper verandah (pale panels over a louvre band), low hipped iron roof, no chimneys (1955). The ring is not straight on Edward St (a set-back 6 m bay, a 1.6 m jog, then the long front), so
@@ -6227,7 +6323,7 @@ function portOfficeHotel(L, byId) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
