@@ -252,6 +252,9 @@ lots[lots.length - 1].height = 14.2;
 // the two glass-and-tile alley-end shops of Shubert Alley (x -121..-112 stays open between the Shubert/Booth and One Astor Plaza)
 for (const [id, z0, z1, f] of [['alley_shop_s', 29, 31, 'S'], ['alley_shop_n', -31, -29, 'N']])
   { addLot({ id, block: 'B4', minX: -121, maxX: -112, minZ: z0, maxZ: z1, fronts: [f], floors: 2, style: 'glass_curtain', groundFloor: 'retail', sign: 'THEATRE', outer: true }); lots[lots.length - 1].height = 8; }
+// Shubert Alley stays a through passage: the two end shops were full-width and sealed it, so they are dropped here and the
+// booth builder (theatres.js) puts narrower kiosks, bollards and paving in their place (splice, so lot rng seeds do not shift)
+for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l) => l.id === id); if (i >= 0) lots.splice(i, 1); }
 // Round 3: One Bryant Park's lot (podium + tower) replaces the random lot that overlapped it.
 { const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
 // Round 7: lot77 (x -213.7..-168.7 north of 42nd) is replaced by the two theatre fronts above.
@@ -299,7 +302,7 @@ for (const [id, z0, z1, f] of [['alley_shop_s', 29, 31, 'S'], ['alley_shop_n', -
   // Round 14: St James-style front on lot66; Hayes sliver and a lower brick lot67
   nar('lot66', { maxX: -178.5, custom: 'st_james', groundFloor: 'custom', sign: null, floors: 5, height: 20.6, style: 'limestone_block', tower: null });
   nar('lot67', { minX: -155.5, floors: 5, height: 4.6 + 4 * 3.5 + 1.1, style: 'brick_commercial', sign: 'RESTAURANT', tower: null });
-  nar('lot57', { minX: -149, maxX: -121, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'limestone_block', marquee: true });
+  nar('lot57', { minX: -149, maxX: -121, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'limestone_block', custom: 'booth', groundFloor: 'custom', sign: null, marquee: false });
   nar('lot47', { maxX: -182 });
   nar('lot46', { floors: 7, height: 4.6 + 6 * 3.5 + 1.1, style: 'brick_commercial' });
 }
@@ -454,6 +457,9 @@ const peds = { count: 420, umbrellas: ['dusk'], lines: [], walkers: [], groups: 
   for (const c of [[-19.5, -136, W], [20, 66, E], [11.6, -26.5, E], [-11.6, 131.5, W], [30, 138, S], [-19, -54, W], [25, 196.2, N]]) {
     const n = r.int(2, 4); for (let i = 0; i < n; i++) stand(c[0] + Math.sin(c[2]) * (1.5 + 0.78 * i) + r.range(-0.08, 0.08), c[1] + Math.cos(c[2]) * (1.5 + 0.78 * i) + r.range(-0.08, 0.08), c[2] + Math.PI + r.range(-0.15, 0.15));
   }
+  // Shubert Alley: a short walking line inside the passage (own rng fork, appended last so no earlier draw shifts)
+  { const al = L({ axis: 'z', lat: -116.5, w: 3.0, min: -26, max: 26, at: -116.5 }), ar = rng.fork('alley_peds');
+    for (let i = 0; i < 6; i++) peds.walkers.push([al, ar.range(-24, 24), ar.chance(0.5) ? 1 : -1]); }
 }
 
 // ---- traffic (read by src/game/traffic.js when a level provides it) ---------------------------
