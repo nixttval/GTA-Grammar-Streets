@@ -312,6 +312,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
 { const st = lots.find((l) => l.id === 'seven_ts'); if (st) st.tower = T(221, 'glass', 0); }
 // 20 Times Square (EDITION hotel, 157 m roof): a ~30 m street wall under a wraparound LED screen; the shaft sets back from the street faces inside the branch (inset 0).
 { const t = lots.find((l) => l.id === 'twenty_ts'); if (t) { t.floors = 8; t.height = 30.5; t.tower = T(157.3, 'glass', 0); t.signs = [{ f: 'W', y0: 6.5, y1: 29, whole: true }, { f: 'S', y0: 6.5, y1: 29, u0: 0, u1: 30, whole: true }]; } }
+// 1568 Broadway (46-storey tower, 177.3 m): wraparound LED screen on the ~33 m podium, sheer shaft in the branch (inset 0).
+{ const t = lots.find((l) => l.id === 'palace'); if (t) { t.tower = T(177.3, 'glass', 0); t.signs = [{ f: 'W', y0: 6.5, y1: 33, whole: true }, { f: 'N', y0: 6.5, y1: 33, u0: 0, u1: 34, whole: true }]; } }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
 // Screens placed outright (src/world/billboards): the store's two blades, standing out over the pavement at each end of
