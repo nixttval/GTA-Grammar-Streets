@@ -5749,10 +5749,60 @@ function treasuryHotel(L, byId) {
   return { key: 'treasury_hotel', name: 'Treasury Hotel (175 George St)', ids, M };
 }
 
+// ---- Hunters Buildings, 179-191 George St (Treasury Chambers / St Francis House / Symons Building, Gailey 1886, QHR). [S] Wikipedia + Commons Treasury_Chambers_George_Street_frontage_(2009) (photo viewed): one cream rendered
+// three-storey front, a pedimented pavilion at the NW end (beside the glass tower), pilasters on the bay lines, tall round-arched windows on the top floor (keystones) over smaller square-headed ones, a rosette string course,
+// a bracketed cornice and a balustraded parapet with piers and ball finials, modern dark shopfronts under a flat awning. Three OSM lots (129998388 + 129998387 + 141002668) share one collinear 29 m frontage (frontage
+// NW end (298.22,863.83), SE end (317.25,885.72), 9 bays of ~3.2 m); the back and party walls are plain. No lettering, no signage.
+function huntersBuildings(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const wall = KEYS.render('#a08a6c'), trim = KEYS.render('#ac9678'), frameK = KEYS.matte('#2c2520'), roofK = KEYS.roofM('#4a4e50'), shop = KEYS.matte('#2a2a2c'), awn = KEYS.matte('#3a3836'), gl = KEYS.glass, dkg = KEYS.dark;
+  const lots = [];
+  for (const id of [129998388, 129998387, 141002668]) for (const b of byId.get(id) || []) { ids.add(b.id); lots.push(b); }
+  if (!lots.length) return { key: 'hunters_buildings', name: 'Hunters Buildings (179-191 George St)', ids, M };
+  const A = [298.22, 863.83], B = [317.25, 885.72], len = Math.hypot(B[0] - A[0], B[1] - A[1]), t = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
+  const c0 = centroid(lots[0].ring); let nn = [-t[1], t[0]]; if ((c0[0] - A[0]) * nn[0] + (c0[1] - A[1]) * nn[1] > 0) nn = [t[1], -t[0]];   // outward = away from the lots
+  const F = foF(A, nn);
+  let gmax = -1e9, gmin = 1e9; for (let u = 0; u <= len; u += 2) { const q = F.w(u, 0), g = G(q[0], q[1]); gmax = Math.max(gmax, g); gmin = Math.min(gmin, g); }
+  const Yd = gmax + 0.1, Y1 = Yd + 4.2, Y2 = Y1 + 4.0, YE = Y2 + 4.0;
+  const base = Math.min(...lots.map((b) => Math.min(...b.ring.map((p) => G(p[0], p[1]))))) - 0.6;
+  for (const b of lots) { M.wallRing(wall, b.ring, base, YE + 0.05); M.cap(roofK, b.ring, YE + 0.05, true); }
+  twoSided(M, roofK);
+  const nb = 9, bw = len / nb, PAV = 3 * bw;
+  // pilasters, capitals, string courses, cornice
+  for (let i = 0; i <= nb; i++) { const u = Math.min(len - 0.23, Math.max(0.23, i * bw)); const g = G(F.w(u, 0)[0], F.w(u, 0)[1]);
+    M.box(trim, F, u - 0.23, u + 0.23, 0, 0.16, g - 0.1, YE - 0.5); M.box(trim, F, u - 0.3, u + 0.3, 0, 0.26, YE - 1.0, YE - 0.5); M.box(trim, F, u - 0.3, u + 0.3, 0, 0.22, Y1 - 0.2, Y1 + 0.15); }
+  M.box(trim, F, 0, len, 0, 0.1, Y2 - 0.18, Y2 + 0.17);                       // string course (rosette band) under the arched storey
+  M.box(trim, F, 0, len, 0, 0.12, Y1 - 0.18, Y1 + 0.1);
+  M.box(trim, F, 0, len, 0, 0.55, YE - 0.5, YE); M.box(trim, F, 0, len, 0, 0.3, YE - 0.75, YE - 0.5);   // bracketed cornice (the brackets are the pilaster capitals)
+  // parapet: solid plinth, balustrade with arcaded openings, piers with ball finials
+  M.box(trim, F, 0, len, 0.05, 0.35, YE, YE + 0.35);
+  balus(M, trim, F, PAV, len - 0.3, 0.2, YE + 0.35, 0.75, 0.3, 0.07); balus(M, trim, F, 0.3, PAV - 0.3, 0.2, YE + 0.35, 0.75, 0.3, 0.07);
+  for (let i = 0; i <= nb; i++) { const u = Math.min(len - 0.28, Math.max(0.28, i * bw)), q = F.w(u, 0.2);
+    M.box(trim, F, u - 0.28, u + 0.28, -0.08, 0.48, YE + 0.35, YE + 1.35); M.box(trim, F, u - 0.34, u + 0.34, -0.14, 0.54, YE + 1.35, YE + 1.5);
+    if (i % 3 !== 0 || i === 0 || i === nb) M.cylinder(trim, q[0], q[1], 0.2, 0.1, YE + 1.5, YE + 1.95, 8, true); }
+  // the pedimented NW pavilion (3 bays): raked cornices on a plain tympanum, a bay oriel on the centre bay
+  { const Fg = F, ya = YE + 0.35, yp = ya + 1.9, um = PAV / 2;
+    M.tri(wall, P3(Fg, 0.1, 0.12, ya), P3(Fg, PAV - 0.1, 0.12, ya), P3(Fg, um, 0.12, yp), nOf(Fg));
+    rake(M, trim, Fg, 0, ya, um, yp + 0.1, 0.32, 0, 0.55); rake(M, trim, Fg, PAV, ya, um, yp + 0.1, 0.32, 0, 0.55);
+    M.arch(trim, P3(Fg, um, 0.15, ya + 0.35), Fg.u, Fg.v, 0.9, 0.9, 'round', 0.0); M.arch(dkg, P3(Fg, um, 0.15, ya + 0.45), Fg.u, Fg.v, 0.6, 0.6, 'round', 0.03);
+    M.box(wall, F, um - 1.0, um + 1.0, 0, 0.7, Y1 + 0.5, Y2 - 0.25); M.box(trim, F, um - 1.15, um + 1.15, 0, 0.82, Y1 + 0.38, Y1 + 0.5); M.box(trim, F, um - 1.15, um + 1.15, 0, 0.82, Y2 - 0.25, Y2 - 0.12);
+    win(M, F, um, 0.7, Y1 + 0.85, 1.0, 2.0, 'flat', gl, null, 0.04); }
+  // windows: small square-headed first floor, tall round-arched top floor with keystones and sills
+  for (let i = 0; i < nb; i++) { const c = (i + 0.5) * bw, gq = F.w(c, 0), g = G(gq[0], gq[1]);
+    if (i !== 1) { win(M, F, c, 0, Y1 + 1.0, 1.0, 1.9, 'flat', gl, trim, 0.06); glBars(M, frameK, P3(F, c, 0, Y1 + 1.0), F.u, F.v, 1.0, 1.9, 1, 1, 0.075, 0.05, 1.9); M.box(trim, F, c - 0.62, c + 0.62, 0, 0.14, Y1 + 0.85, Y1 + 0.95, { bottom: true }); }
+    win(M, F, c, 0, Y2 + 0.8, 1.1, 2.55, 'round', gl, trim, 0.06); glBars(M, frameK, P3(F, c, 0, Y2 + 0.8), F.u, F.v, 1.1, 2.55, 1, 1, 0.075, 0.05, 2.0);
+    M.box(trim, F, c - 0.62, c + 0.62, 0, 0.14, Y2 + 0.65, Y2 + 0.75, { bottom: true }); M.box(trim, F, c - 0.14, c + 0.14, 0, 0.2, Y2 + 3.3, Y2 + 3.62);
+    // modern dark shopfront in the bay
+    panel(M, shop, F, c - bw / 2 + 0.3, c + bw / 2 - 0.3, 0.05, g - 0.1, Yd + 3.3); win(M, F, c, 0.05, g + 0.5, bw - 0.9, 2.5, 'flat', dkg, null, 0.07); M.box(frameK, F, c - bw / 2 + 0.3, c + bw / 2 - 0.3, 0, 0.1, g - 0.1, g + 0.5, { top: false }); }
+  // flat steel awning over the footpath
+  M.box(awn, F, 0, len, 0, 2.5, Yd + 3.15, Yd + 3.4, { bottom: true }); M.box(trim, F, 0, len, 2.5 - 0.05, 2.5 + 0.05, Yd + 2.95, Yd + 3.4, { top: false });
+  return { key: 'hunters_buildings', name: 'Hunters Buildings (179-191 George St)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
