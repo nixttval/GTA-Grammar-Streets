@@ -4316,7 +4316,7 @@ const GLOW_PROFILE = {
   john_mills_himself: ['office', 0.5, 0.95, WARM, 0.2],
   st_lukes: ['church', 0.7],
   smellies_building: ['office', 0.4, 0.95, WARM, 0.2],
-  port_office_hotel: ['office', 0.45, 0.95, WARM, 0.2],
+  port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function litGlass(s) {
@@ -6103,9 +6103,9 @@ function smelliesBuilding(L, byId) {
 // feature: it is rebuilt here on the Margaret frontage (u 18.5..23.8). Sign panel left blank. Heights [I] from the photo +-0.3 m.
 function portOfficeHotel(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const render = KEYS.render('#94845f'), quoin = KEYS.render('#a09068'), scribe = KEYS.render('#7e7050'), plinthK = KEYS.matte('#1c1812'), roofK = KEYS.roofM('#3e5a7c'), awnTop = KEYS.roofM('#566679');
-  const fascia = KEYS.matte('#141a22'), valK = KEYS.matte('#6c695d'), frameK = KEYS.matte('#20262b'), louvre = KEYS.matte('#2e3338'), soff = KEYS.matte('#4a4f55'), party = KEYS.render('#8a8068');
-  const pnlK = 'glass_window|' + snap('#4a4c4a'), glB = 'glass_window|' + snap('#14262f'), glBig = 'glass_window|' + snap('#1c3a4c'), door = KEYS.matte('#241c18'), sign = KEYS.matte('#101214');
+  const render = KEYS.render('#85774f'), quoin = KEYS.render('#8f805c'), scribe = KEYS.render('#7e7050'), plinthK = KEYS.matte('#1c1812'), roofK = KEYS.roofM('#3c4a58'), awnTop = KEYS.roofM('#4a5560');
+  const fascia = KEYS.matte('#141a22'), valK = KEYS.matte('#6c695d'), frameK = KEYS.matte('#0a0d10'), louvre = KEYS.matte('#0e1114'), slatK = KEYS.matte('#07090b'), backK = KEYS.render('#52482f'), ceilK = KEYS.matte('#221e18'), floorK = KEYS.matte('#26231f'), lead = KEYS.matte('#0a0d10'), surK = KEYS.render('#6e6244'), soff = KEYS.matte('#4a4f55'), party = KEYS.render('#8a8068');
+  const pnlK = KEYS.matte('#4d5153'), glB = 'glass_window|' + snap('#14262f'), glBig = 'glass_dark|' + snap('#0e1c26'), door = KEYS.matte('#241c18'), sign = KEYS.matte('#101214');
   for (const b of byId.get(125140110) || []) {
     ids.add(b.id);
     const R = b.ring; if (R.length !== 9) continue;
@@ -6120,39 +6120,56 @@ function portOfficeHotel(L, byId) {
     }
     // street walls to the eave, the E2 -> E jog, plinths, scribed courses
     for (const f of [E2, E, C, Mg]) {
-      const F = f.F; M.box(render, F, 0, f.len, -0.4, 0, base, Y(6.6));
-      M.box(plinthK, F, 0, f.len, 0, 0.08, Y0, Y(0.5));
-      for (const h of [1.0, 2.0, 3.0]) panel(M, scribe, F, 0, f.len, 0.01, Y(h), Y(h + 0.06));
+      const F = f.F, rd = f === C ? 1.5 : 2.0; M.box(render, F, 0, f.len, -0.4, 0, Y(3.8), Y(6.6));
+      // arcade: shaded back wall and floor 2 m behind the pier line (visual only; the colliders stay on the ring)
+      M.box(backK, F, 0, f.len, -rd - 0.15, -rd, base, Y(3.45)); M.box(floorK, F, 0, f.len, -rd, 0, base, Y(0.02));
+      M.quad(ceilK, P3(F, 0, -rd, Y(3.44)), P3(F, f.len, -rd, Y(3.44)), P3(F, f.len, 0, Y(3.44)), P3(F, 0, 0, Y(3.44)), [0, -1, 0]);
     }
     { const a = R[3], c = R[4], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz); M.quad(render, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], Y(6.6), c[1]], [a[0], Y(6.6), a[1]], [-dz / l, 0, dx / l]); }
     // bays: quoin piers, windows / doors, upper verandah (pale panels over louvres), per front
-    const bays = (f, nb, doorBay, wd) => {
-      const F = f.F, bw = f.len / nb;
-      for (let i = 0; i <= nb; i++) { const u = i * bw; M.box(quoin, F, Math.max(0, u - 0.25), Math.min(f.len, u + 0.25), 0, 0.06, Y(0.5), Y(3.8)); }
+    const bays = (f, nb, doorBay, wd, rd = 2.0) => {
+      const F = f.F, bw = f.len / nb, ow = bw - 0.56, hw = ow / 2, rise = 0.3, R = (hw * hw + rise * rise) / (2 * rise), ys = Y(3.15), yt = ys + rise;
+      for (let i = 0; i <= nb; i++) { const u = i * bw, u0 = Math.max(0, u - 0.28), u1 = Math.min(f.len, u + 0.28); M.box(quoin, F, u0, u1, -rd, 0.06, base, Y(3.8)); M.box(plinthK, F, u0, u1, 0.06, 0.1, Y0, Y(0.5)); }
+      M.box(quoin, F, 0, f.len, -rd, 0.06, Y(3.45), Y(3.8), { bottom: true });
       for (let i = 0; i < nb; i++) {
-        const uc = (i + 0.5) * bw;
-        if (i === doorBay) win(M, F, uc, 0.04, Y(0), 1.5, 2.7, 'round', door, quoin, 0.07);
-        else win(M, F, uc, 0.04, Y(1.1), wd, 1.9, 'flat', glB, quoin, 0.06);
+        const uc = (i + 0.5) * bw, ww = Math.max(1.0, Math.min(bw - 1.3, 2.1));
+        // scalloped head: a shallow segmental arc, spandrels to the lintel line
+        const at = (k) => { const x = -hw + ow * k / 8; return [uc + x, ys + Math.sqrt(Math.max(0, R * R - x * x)) - (R - rise)]; };
+        for (let k = 0; k < 8; k++) { const [a, ya] = at(k), [c, yc] = at(k + 1); M.quad(quoin, P3(F, a, 0.07, ya), P3(F, c, 0.07, yc), P3(F, c, 0.07, yt), P3(F, a, 0.07, yt), nOf(F)); }
+        if (i === doorBay) {
+          M.arch(door, P3(F, uc, -rd + 0.04, Y(0.02)), F.u, F.v, 1.5, 2.8, 'round', 0);
+          M.arch(KEYS.dark, P3(F, uc, -rd + 0.04, Y(0.12)), F.u, F.v, 1.1, 2.4, 'round', 0.03);
+          glBars(M, lead, P3(F, uc, -rd + 0.04, Y(0.12)), F.u, F.v, 1.1, 2.4, 2, 3, 0.07, 0.05, 1.6);
+        } else {
+          win(M, F, uc, -rd, Y(0.9), ww, 2.0, 'round', KEYS.dark, surK, 0.04);
+          glBars(M, lead, P3(F, uc, -rd, Y(0.9)), F.u, F.v, ww, 2.0, 3, 2, 0.09, 0.05, 1.4);
+        }
       }
       M.box(frameK, F, 0, f.len, 0, 0.3, Y(3.8), Y(6.6));
-      for (let i = 0; i <= nb; i++) { const u = i * bw; M.box(frameK, F, Math.max(0, u - 0.06), Math.min(f.len, u + 0.06), 0.3, 0.36, Y(3.8), Y(6.6)); }
-      M.box(frameK, F, 0, f.len, 0.3, 0.36, Y(5.1), Y(5.25));
+      for (let i = 0; i <= nb; i++) { const u = i * bw; M.box(frameK, F, Math.max(0, u - 0.07), Math.min(f.len, u + 0.07), 0.3, 0.36, Y(3.8), Y(6.6)); }
+      M.box(frameK, F, 0, f.len, 0.3, 0.36, Y(4.9), Y(5.25)); M.box(frameK, F, 0, f.len, 0, 0.4, Y(6.4), Y(6.62));
       for (let i = 0; i < nb; i++) {
-        const pw = (bw - 0.4) / 3;
-        for (let j = 0; j < 3; j++) { const u0 = i * bw + 0.1 + j * (pw + 0.1); panel(M, pnlK, F, u0, u0 + pw, 0.32, Y(4.05), Y(5.1)); }
+        const pw = (bw - 0.5) / 3;
+        for (let j = 0; j < 3; j++) { const u0 = i * bw + 0.11 + j * (pw + 0.14); panel(M, pnlK, F, u0, u0 + pw, 0.32, Y(4.1), Y(4.9)); }
       }
-      panel(M, louvre, F, 0, f.len, 0.31, Y(5.25), Y(6.5));
-      for (let k = 0; k < 5; k++) { const y = Y(5.32 + 0.23 * k); M.quad(frameK, P3(F, 0, 0.4, y), P3(F, f.len, 0.4, y), P3(F, f.len, 0.31, y + 0.14), P3(F, 0, 0.31, y + 0.14), [F.v[0] * 0.5, 0.8, F.v[1] * 0.5]); }
+      panel(M, louvre, F, 0, f.len, 0.31, Y(5.25), Y(6.4));
+      for (let k = 0; k < 7; k++) { const y = Y(5.30 + 0.17 * k); M.quad(slatK, P3(F, 0, 0.4, y), P3(F, f.len, 0.4, y), P3(F, f.len, 0.31, y + 0.12), P3(F, 0, 0.31, y + 0.12), [F.v[0] * 0.5, 0.8, F.v[1] * 0.5]); }
     };
     bays(E2, 2, -1, 1.1); bays(E, 4, 2, 1.3); bays(Mg, 6, 1, 1.1);
-    // chamfer: piers, recessed dark door, blank sign panel and one big dark glass pane above
-    { const F = C.F, uc = C.len / 2;
-      for (const u of [0, C.len]) M.box(quoin, F, Math.max(0, u - 0.25), Math.min(C.len, u + 0.25), 0, 0.06, Y(0.5), Y(3.8));
-      panel(M, door, F, uc - 0.75, uc + 0.75, 0.04, Y(0), Y(2.7)); M.box(quoin, F, uc - 0.9, uc - 0.75, 0, 0.07, Y(0.5), Y(2.8)); M.box(quoin, F, uc + 0.75, uc + 0.9, 0, 0.07, Y(0.5), Y(2.8)); M.box(quoin, F, uc - 0.9, uc + 0.9, 0, 0.07, Y(2.7), Y(2.85));
+    // chamfer: 1.5 m deep recess with a dark door, blank sign panel and one dark glass pane above
+    { const F = C.F, uc = C.len / 2, rd = 1.5;
+      for (const u of [0, C.len]) { M.box(quoin, F, Math.max(0, u - 0.28), Math.min(C.len, u + 0.28), -rd, 0.06, base, Y(3.8)); M.box(plinthK, F, Math.max(0, u - 0.28), Math.min(C.len, u + 0.28), 0.06, 0.1, Y0, Y(0.5)); }
+      M.box(quoin, F, 0, C.len, -rd, 0.06, Y(3.45), Y(3.8), { bottom: true });
+      { const hw = C.len / 2 - 0.28, rise = 0.3, R = (hw * hw + rise * rise) / (2 * rise), ys = Y(3.15), yt = ys + rise;
+        const at = (k) => { const x = -hw + 2 * hw * k / 8; return [uc + x, ys + Math.sqrt(Math.max(0, R * R - x * x)) - (R - rise)]; };
+        for (let k = 0; k < 8; k++) { const [a, ya] = at(k), [c, yc] = at(k + 1); M.quad(quoin, P3(F, a, 0.07, ya), P3(F, c, 0.07, yc), P3(F, c, 0.07, yt), P3(F, a, 0.07, yt), nOf(F)); } }
+      M.arch(door, P3(F, uc, -rd + 0.04, Y(0.02)), F.u, F.v, 1.5, 2.8, 'round', 0);
+      M.arch(KEYS.dark, P3(F, uc, -rd + 0.04, Y(0.12)), F.u, F.v, 1.1, 2.4, 'round', 0.03);
+      glBars(M, lead, P3(F, uc, -rd + 0.04, Y(0.12)), F.u, F.v, 1.1, 2.4, 2, 3, 0.07, 0.05, 1.6);
       M.box(frameK, F, 0, C.len, 0, 0.3, Y(3.8), Y(6.6));
       panel(M, sign, F, uc - 1.5, uc + 1.5, 0.32, Y(3.9), Y(4.7));
-      panel(M, glBig, F, uc - 1.4, uc + 1.4, 0.32, Y(4.8), Y(6.4));
-      M.box(frameK, F, uc - 1.5, uc + 1.5, 0.3, 0.36, Y(6.4), Y(6.55)); M.box(frameK, F, uc - 1.5, uc + 1.5, 0.3, 0.36, Y(4.7), Y(4.8)); }
+      panel(M, glBig, F, uc - 1.1, uc + 1.1, 0.32, Y(4.9), Y(6.3));
+      M.box(frameK, F, uc - 1.5, uc + 1.5, 0.3, 0.36, Y(6.4), Y(6.55)); M.box(frameK, F, uc - 1.5, uc + 1.5, 0.3, 0.36, Y(4.7), Y(4.9)); }
     // awning: one mitred slab round Edward, the chamfer and Margaret (outer edge d from each front)
     { const d = 1.7, ln = (f, dd) => ({ p: f.F.w(0, dd), t: f.F.u });
       const ix = (A, B) => { const dx = B.p[0] - A.p[0], dz = B.p[1] - A.p[1], det = -A.t[0] * B.t[1] + B.t[0] * A.t[1], a = (-dx * B.t[1] + B.t[0] * dz) / det; return [A.p[0] + A.t[0] * a, A.p[1] + A.t[1] * a]; };
