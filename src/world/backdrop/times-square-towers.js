@@ -296,7 +296,7 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(x1 - 14, H, z, 22, 4.5, d - 10, plant);
     trim(x1 - 10, H + 4.5, z0 + 8, 0.6, 8, 0.6, plant);
     const lit = { style: 6, bW: 100 };
-    box({ ...lit, col: [0.75, 0.85, 1.0], x: x0 + 22, y: 22, z: z1 + 0.3, sx: 14, sy: 20, sz: 0.4 });
+    box({ ...lit, col: [0.3, 0.42, 0.62], x: x0 + 22, y: 22, z: z1 + 0.3, sx: 14, sy: 20, sz: 0.4 });
     box({ ...lit, col: [0.9, 0.6, 0.4], x: x0 - 0.2, y: H - 6, z, sx: 0.4, sy: 3, sz: 13 });
     box({ ...lit, col: [0.9, 0.6, 0.4], x, y: H - 6, z: z0 - 0.2, sx: 13, sy: 3, sz: 0.4 });
     box({ ...lit, col: [0.9, 0.6, 0.4], x: x1 - 18, y: H - 6, z: z1 + 0.2, sx: 13, sy: 3, sz: 0.4 });
