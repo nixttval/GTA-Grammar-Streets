@@ -4317,6 +4317,7 @@ const GLOW_PROFILE = {
   st_lukes: ['church', 0.7],
   smellies_building: ['office', 0.4, 0.95, WARM, 0.2],
   catholic_centre: ['office', 0.4, 0.95, WARM, 0.2],
+  exchange_hotel: ['office', 0.5, 0.95, WARM, 0.2],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -6320,10 +6321,87 @@ function portOfficeHotel(L, byId) {
   return { key: 'port_office_hotel', name: 'Port Office Hotel (40 Edward St)', ids, M };
 }
 
+// ---- Exchange (Stock Exchange) Hotel, 131 Edward St at Charlotte St (Brisbane Heritage Register 2056; facade lettering reads 1863, not a confirmed build date). [S] Commons
+// "Stock Exchange Hotel, Edward Street during the COVID-19 pandemic" (one view of both fronts): two-storey painted render, grey-taupe upper walls over a dusty mauve ground floor on a dark dado, a dark cantilever
+// awning with a pale soffit round both fronts and the corner, a chamfered corner (arched door, narrow upper window, raised pier with a blank panel), a cream parapet band over a moulded cornice, round-headed
+// ground windows near the corner, large dark shopfront panes and recessed doors further along, narrow upper sashes. Sign band and banners left blank. Ring (22 x 40.4 m rectangle): A-B Edward front, B-C Charlotte
+// front, E-A the party wall with the Catholic Centre (it builds that flank), C-D-E rear. Every street front is its own planar wall on its own frame (none is wallRing'd); the chamfer is visual only (collision stays on the
+// ring). Heights [I] from the photo +-0.4 m, colours pre-darkened ~20%.
+function exchangeHotel(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const rUp = KEYS.render('#766b63'), rGr = KEYS.render('#6e5851'), dado = KEYS.matte('#14161f'), cream = KEYS.render('#8f8178'), pier = KEYS.render('#6b625c');
+  const fasc = KEYS.matte('#3c3a3a'), soff = KEYS.matte('#6a665c'), awnTop = KEYS.roofM('#3a3a3a'), frameK = KEYS.matte('#1a1d22'), gl = 'glass_window|' + snap('#2a3640');
+  const dark = KEYS.matte('#1a1612'), paintA = KEYS.render('#b8b2a4'), paintB = KEYS.render('#a8a090'), roofK = KEYS.roofM('#4a4a48'), sign = KEYS.matte('#7a6f66'), tie = KEYS.matte('#c8c4bc'), garden = KEYS.matte('#3e4e32'), screenK = KEYS.timber('#5a4630');
+  for (const b of byId.get(108292994) || []) {
+    ids.add(b.id);
+    const R = b.ring; if (R.length !== 5) continue;
+    const A = R[0], B = R[1], C = R[2], D = R[3], E = R[4], un = (a, c) => { const l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [(c[0] - a[0]) / l, (c[1] - a[1]) / l]; };
+    const lenE = Math.hypot(B[0] - A[0], B[1] - A[1]), lenC = Math.hypot(C[0] - B[0], C[1] - B[1]);
+    const FE = frame(A, un(A, B)), FC = frame(B, un(B, C)), cut = 1.41;
+    const P1 = FE.w(lenE - cut, 0), P2 = FC.w(cut, 0), FH = frame(P1, un(P1, P2)), lenH = Math.hypot(P2[0] - P1[0], P2[1] - P1[1]), uE = lenE - cut;
+    let gmax = -1e9; for (const [F, l] of [[FE, lenE], [FC, lenC]]) for (let u = 0; u <= l; u += 1.5) { const q = F.w(u, 0); gmax = Math.max(gmax, G(q[0], q[1])); }
+    const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...R.map((p) => G(p[0], p[1]))) - 0.6, sg = Math.sign(area2(R));
+    // rear walls (the party wall E-A is built by the Catholic Centre)
+    for (const [a, c] of [[C, D], [D, E]]) { const dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz); if (l < 0.05) continue;
+      M.quad(paintA, [a[0], base, a[1]], [c[0], base, c[1]], [c[0], Y(9.35), c[1]], [a[0], Y(9.35), a[1]], [sg * dz / l, 0, -sg * dx / l]); }
+    const foot = [A, P1, P2, C, D, E]; M.cap(roofK, foot, Y(8.8), true); twoSided(M, roofK);
+    // one planar front: walls, dado, cornice, parapet band, end piers
+    const front = (F, u0, u1, endPier) => {
+      M.box(rGr, F, u0, u1, -0.4, 0, base, Y(3.4)); M.box(rUp, F, u0, u1, -0.4, 0, Y(3.4), Y(8.2));
+      M.box(dado, F, u0, u1, 0, 0.06, Y(-0.4), Y(0.85));
+      M.box(cream, F, u0, u1, 0, 0.2, Y(8.2), Y(8.3)); M.box(cream, F, u0, u1, 0, 0.35, Y(8.3), Y(8.45));
+      M.box(cream, F, u0, u1, -0.4, 0.12, Y(8.45), Y(9.35));
+      for (const [s, e] of endPier) M.box(cream, F, s, e, 0, 0.2, Y(8.45), Y(9.5));
+    };
+    front(FE, 0, uE, [[0, 0.4]]); front(FC, cut, lenC, [[lenC - 0.4, lenC]]); front(FH, 0, lenH, []);
+    // blank sign-band panels (left blank)
+    panel(M, sign, FE, 0.8, uE - 0.6, 0.13, Y(8.7), Y(9.15)); panel(M, sign, FC, cut + 0.6, lenC - 0.8, 0.13, Y(8.7), Y(9.15));
+    // chamfer: arched dark door, narrow upper window, raised pier with a blank panel
+    { const uc = lenH / 2;
+      M.arch(dark, P3(FH, uc, 0.02, Yd), FH.u, FH.v, 1.2, 2.6, 'round', 0.04); M.box(frameK, FH, uc - 0.7, uc + 0.7, 0, 0.08, Y(2.6), Y(2.75));
+      win(M, FH, uc, 0.04, Y(5.0), 0.8, 1.65, 'flat', gl, frameK, 0.06); glBars(M, frameK, P3(FH, uc, 0.1, Y(5.0)), FH.u, FH.v, 0.8, 1.65, 1, 1, 0.0, 0.04);
+      M.box(pier, FH, uc - 1.1, uc + 1.1, 0, 0.15, Y(6.9), Y(9.7)); M.box(cream, FH, uc - 1.2, uc + 1.2, 0, 0.2, Y(9.7), Y(9.82));
+      panel(M, cream, FH, uc - 0.75, uc + 0.75, 0.16, Y(7.4), Y(8.9)); }
+    // upper sashes
+    const upper = (F, u, d = 0.03) => { win(M, F, u, d, Y(5.0), 0.95, 1.6, 'flat', gl, frameK, 0.06); glBars(M, frameK, P3(F, u, d + 0.07, Y(5.0)), F.u, F.v, 0.95, 1.6, 1, 1, 0.0, 0.04); M.box(cream, F, u - 0.65, u + 0.65, 0, 0.1, Y(4.9), Y(5.0)); };
+    for (let i = 0; i < 7; i++) upper(FE, 1.5 + 2.92 * i);
+    for (let i = 0; i < 12; i++) upper(FC, 2.4 + 3.2 * i);
+    // ground floor
+    const rnd = (F, u, w = 1.2, h = 2.3) => { win(M, F, u, 0.03, Y(0.95), w, h, 'round', gl, frameK, 0.06); glBars(M, frameK, P3(F, u, 0.1, Y(0.95)), F.u, F.v, w, h, 1, 2, 0.0, 0.04, h - w / 2); };
+    const rect = (F, u, w, h, sill) => { win(M, F, u, 0.03, Y(sill), w, h, 'flat', gl, frameK, 0.06); glBars(M, frameK, P3(F, u, 0.1, Y(sill)), F.u, F.v, w, h, 1, 1, 0.0, 0.04); };
+    const pane = (F, u, w) => { panel(M, gl, F, u - w / 2, u + w / 2, 0.04, Y(0.5), Y(2.8)); for (const s of [-1, 1]) M.box(frameK, F, u + s * w / 2 - 0.07, u + s * w / 2 + 0.07, 0, 0.09, Y(0.4), Y(2.9)); M.box(frameK, F, u - w / 2, u + w / 2, 0, 0.09, Y(2.8), Y(2.92)); M.box(frameK, F, u - w / 2, u + w / 2, 0, 0.09, Y(0.4), Y(0.5)); glBars(M, frameK, P3(F, u, 0.1, Y(0.5)), F.u, F.v, w, 2.3, 1, 1, 0.0, 0.04); };
+    const recess = (F, u, w, h, arched) => { if (arched) M.arch(dark, P3(F, u, 0.03, Yd), F.u, F.v, w, h, 'round', 0.04); else panel(M, dark, F, u - w / 2, u + w / 2, 0.04, Y(0.05), Y(h)); M.box(frameK, F, u - w / 2 - 0.12, u - w / 2, 0, 0.08, Y(0.0), Y(h)); M.box(frameK, F, u + w / 2, u + w / 2 + 0.12, 0, 0.08, Y(0.0), Y(h)); };
+    rnd(FE, 18.4); rnd(FE, 15.6); pane(FE, 9.5, 2.4); recess(FE, 5.5, 1.1, 2.5, false); rect(FE, 2.0, 1.2, 2.0, 0.95);
+    rnd(FC, 3.2); rnd(FC, 6.2); rect(FC, 10.4, 1.2, 2.0, 0.95); recess(FC, 14.5, 1.3, 2.6, true);
+    panel(M, sign, FC, 16.6, 19.4, 0.04, Y(1.3), Y(2.6)); for (const u of [22, 27, 32]) pane(FC, u, 1.9); recess(FC, 37.5, 1.1, 2.5, false);
+    // awning: one slab round Edward, the corner arc (r 2.4 about B) and Charlotte; dark fascia, pale soffit
+    { const d = 2.4, st = FE.w(0.02, d), en = FC.w(lenC, d), a0 = Math.atan2(FE.v[1], FE.v[0]); let da = Math.atan2(FC.v[1], FC.v[0]) - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const arc = []; for (let j = 0; j <= 6; j++) { const an = a0 + da * j / 6; arc.push([B[0] + Math.cos(an) * d, B[1] + Math.sin(an) * d]); }
+      const chain = [st, ...arc, en], a0w = FE.w(0.02, 0);
+      for (const [k, h, ny] of [[awnTop, 4.0, 1], [soff, 3.4, -1]]) {
+        const w = (q) => [q[0], Y(h), q[1]], up = [0, ny, 0];
+        M.quad(k, w(a0w), w(st), w(arc[0]), w(B), up); for (let j = 0; j < 6; j++) M.tri(k, w(B), w(arc[j]), w(arc[j + 1]), up); M.quad(k, w(B), w(arc[6]), w(en), w(C), up);
+        twoSided(M, k);
+      }
+      for (let i = 0; i + 1 < chain.length; i++) {
+        const a = chain[i], c = chain[i + 1], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz), n = [-dz / l, dx / l];
+        M.quad(fasc, [a[0], Y(3.4), a[1]], [c[0], Y(3.4), c[1]], [c[0], Y(4.0), c[1]], [a[0], Y(4.0), a[1]], [n[0], 0, n[1]]);
+      }
+      M.quad(fasc, [A[0], Y(3.4), A[1]], [st[0], Y(3.4), st[1]], [st[0], Y(4.0), st[1]], [A[0], Y(4.0), A[1]], [-FE.u[0], 0, -FE.u[1]]);
+      M.quad(fasc, [en[0], Y(3.4), en[1]], [C[0], Y(3.4), C[1]], [C[0], Y(4.0), C[1]], [en[0], Y(4.0), en[1]], [FC.u[0], 0, FC.u[1]]);
+      // thin tie-rods up to the wall
+      for (const [F, us] of [[FE, [3, 9, 15]], [FC, [8, 16, 24, 32]]]) for (const u of us) { M.box(tie, F, u - 0.02, u + 0.02, 0.1, d - 0.3, Y(4.0), Y(4.04)); M.box(tie, F, u - 0.02, u + 0.02, 0.0, 0.06, Y(4.0), Y(5.0)); }
+    }
+    // roof: a little rooftop garden and timber screens at the rear
+    M.box(garden, FE, 7, 19, -39.5, -33, Y(8.8), Y(9.1)); M.box(screenK, FE, 4, 6.5, -40, -39.8, Y(8.8), Y(10.3)); M.box(screenK, FE, 7, 9.5, -40, -39.8, Y(8.8), Y(10.3));
+  }
+  return { key: 'exchange_hotel', name: 'Exchange (Stock Exchange) Hotel (131 Edward St)', ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
