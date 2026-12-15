@@ -310,6 +310,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
 // Times Square Tower: a sheer full-block prism (no setbacks), so the shaft takes the whole lot (inset 0).
 { const st = lots.find((l) => l.id === 'seven_ts'); if (st) st.tower = T(221, 'glass', 0); }
+// 20 Times Square (EDITION hotel, 157 m roof): a ~30 m street wall under a wraparound LED screen; the shaft sets back from the street faces inside the branch (inset 0).
+{ const t = lots.find((l) => l.id === 'twenty_ts'); if (t) { t.floors = 8; t.height = 30.5; t.tower = T(157.3, 'glass', 0); t.signs = [{ f: 'W', y0: 6.5, y1: 29, whole: true }, { f: 'S', y0: 6.5, y1: 29, u0: 0, u1: 30, whole: true }]; } }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
 // Screens placed outright (src/world/billboards): the store's two blades, standing out over the pavement at each end of
