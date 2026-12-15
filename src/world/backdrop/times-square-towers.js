@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -34,6 +34,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x3c5a70), style: 2, seed: 15, fH: 4.4, bW: 1.8, lit: 0.2 }
       : id === 'seven_ts'
         ? { col: linear(0x1c3a3c), style: 2, seed: 7, fH: 3.9, bW: 1.7, lit: 0.2 }
+      : id === 'twenty_ts'
+        ? { col: linear(0x2f4c63), style: 2, seed: 20, fH: 3.6, bW: 1.6, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -254,6 +256,30 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(25, R + 5, 236, 6, 3.5, 6, grey);
     trim(32, R + 5, 262, 7, 3, 6, grey);
     trim(21, R + 1, 226, 0.8, 8, 0.8, grey);
+  } else if (id === 'twenty_ts') {
+    // 20 Times Square (hotel, 42 storeys, 157 m roof): a black cantilever over the wraparound screen, a blue gridded shaft set back
+    // ~5 m (7th Ave) and ~4 m (47th St) from the street faces, a dark balcony column on the 47th St face, a cream parapet crown that
+    // steps up over the west half, and a plain roof plant. (The screen's rounded SW corner is not modelled: it is a square wrap.)
+    const dark = linear(0x0c0f14), grey = linear(0x4a5258), balc = linear(0x0b0f14), rail = linear(0x8aa0ad), cream = linear(0xa8a08a), roofD = linear(0x0e1216), plant = linear(0x5a5e62);
+    const R = height - 12, sx0 = x0 + 5, sz1 = z1 - 4, scx = (sx0 + x1) / 2, scz = (z0 + sz1) / 2;
+    trim(x, -0.2, z, w + 0.4, 1.4, d + 0.4, dark);
+    part(scx, 1.2, scz, x1 - sx0, R, sz1 - z0);
+    for (let y = 14.4; y < R - 2; y += 14.4) {
+      trim(sx0, y, scz, 0.5, 0.35, sz1 - z0 + 0.3, grey);
+      trim(scx, y, sz1, x1 - sx0 + 0.3, 0.35, 0.5, grey);
+      trim(x1, y, scz, 0.5, 0.35, sz1 - z0 + 0.3, grey);
+    }
+    // dark recessed balcony column on the 47th St face beside the SW corner, light railing ledges above
+    const bx = sx0 + 9;
+    trim(bx, 40, sz1 + 0.3, 9, 50, 1.2, balc);
+    for (let y = 91, k = 0; k < 8 && y < R - 3; y += 3.6, k++) trim(bx, y, sz1 + 0.35, 9, 1.0, 1.2, rail);
+    // crown: three storeys of cream parapet, higher over the west half
+    trim(scx, R + 1.2, scz, x1 - sx0 + 0.4, 10.8, sz1 - z0 + 0.4, cream);
+    trim(sx0 + 12, R + 12, scz, 20, 3, sz1 - z0 + 0.4, cream);
+    // roof slab, plant enclosure, one thin mast
+    trim(scx, R + 12, scz, x1 - sx0 - 0.8, 0.8, sz1 - z0 - 0.8, roofD);
+    trim(x1 - 10, R + 12.8, scz, 14, 3.5, 10, plant);
+    trim(x1 - 20, R + 12.8, z0 + 6, 0.7, 7, 0.7, plant);
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
