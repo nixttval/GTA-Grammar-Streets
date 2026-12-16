@@ -4402,6 +4402,7 @@ const GLOW_PROFILE = {
   embassy_hotel: ['office', 0.5, 0.95, WARM, 0.2],
   invicta_house: ['office', 0.5, 0.95, WARM, 0.2],
   pioneer_house: ['office', 0.5, 0.95, WARM, 0.2],
+  henry_box_building: ['office', 0.45, 0.95, WARM, 0.2],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -6927,10 +6928,82 @@ function pioneerHouse(L, byId) {
   return { key, name, ids, M };
 }
 
+// ---- L139: Henry Box & Son Coachbuilders Building, former (104 Edward St, OSM 124476474; Brisbane City Council Heritage Register entry 276 per Wikipedia "Edward Street, Brisbane"; no date or architect asserted; the OSM name is a tenant, not used).
+// [P] Commons "104 Edward Street former Henry Box & Son - Coachbuilders Building, Brisbane" and "102-104 Edward Street": a narrow (6.9 m) two-storey rendered Italianate front, ~7.2 m to the parapet, squeezed between a 5-level brick neighbour (106) and a glass tower (100 Edward).
+// Ground storey: three round-arched openings with moulded archivolts and dark keystone brackets between rusticated piers; string course; first floor a central round-headed window in a rusticated archivolt flanked by two architraved flat-headed windows;
+// bracketed frieze and a projecting cornice under a low parapet. [M] heights from the photo (+-0.4 m). [I] the plain side wall (only a thin shaded strip is visible) and its cornice return. No signage, awning or lettering modelled.
+function henryBoxBuilding(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const wall = KEYS.render('#bcb8ae'), trim = KEYS.render('#cac6bb'), rough = KEYS.render('#c3beb1'), soffK = KEYS.matte('#a09c92'), shadK = KEYS.matte('#7a766d');
+  const frameK = KEYS.matte('#2a2622'), gl = 'glass_window|' + snap('#2c363c'), backK = KEYS.matte('#14141a'), roofK = KEYS.roofM('#6a6762');
+  const R = (byId.get(124476474) || [])[0], key = 'henry_box_building', name = 'Henry Box & Son Coachbuilders Building, former (104 Edward St)';
+  if (R) ids.add(R.id);
+  if (!R || R.ring.length !== 5) return { key, name, ids, M };
+  const ring = R.ring, [V0, V1, V2, V3, V4] = ring, dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const FD = frame(V3, norm2([V4[0] - V3[0], V4[1] - V3[1]])), LD = dist(V3, V4);               // Edward front, u from the south end
+  const FS = frame(V2, norm2([V3[0] - V2[0], V3[1] - V2[1]])), LS = dist(V2, V3);               // south side wall (exposed: the tower stands behind the front plane)
+  const gAt = (F, u) => { const q = F.w(u, 0); return G(q[0], q[1]); };
+  const Yd = gAt(FD, LD) + 0.1, Y = (h) => Yd + h, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, TOP = 7.2, g = (u) => gAt(FD, u) + 0.08;
+  // ---- shell: front wall slab, flat roof, side wall
+  M.box(wall, FD, 0, LD, -0.4, 0, base, Y(TOP), { top: false });
+  M.cap(roofK, ring, Y(TOP) - 0.02, true);
+  M.quad(wall, P3(FS, 0, 0, base), P3(FS, LS, 0, base), P3(FS, LS, 0, Y(TOP)), P3(FS, 0, 0, Y(TOP)), nOf(FS));
+  // ---- cornice: shelf, bracketed frieze, projecting cornice with mid-grey soffit, parapet
+  M.box(trim, FD, 0, LD, 0, 0.12, Y(6.3), Y(6.45));
+  M.box(wall, FD, 0, LD, -0.4, 0.05, Y(6.45), Y(6.85), { top: false });
+  for (const u of [0.2, 1.55, 2.8, 4.1, 5.35, 6.7]) {
+    if (u < 0.5 || u > 6.4) M.box(trim, FD, u - 0.07, u + 0.07, 0.05, 0.17, Y(6.5), Y(6.8));
+    else for (const d of [-0.14, 0.14]) M.box(trim, FD, u + d - 0.05, u + d + 0.05, 0.05, 0.17, Y(6.5), Y(6.8));
+  }
+  M.box(trim, FD, -0.1, LD + 0.1, 0, 0.3, Y(6.85), Y(7.05), { top: false });
+  M.quad(soffK, P3(FD, -0.1, 0, Y(6.85) - 0.004), P3(FD, LD + 0.1, 0, Y(6.85) - 0.004), P3(FD, LD + 0.1, 0.3, Y(6.85) - 0.004), P3(FD, -0.1, 0.3, Y(6.85) - 0.004), [0, -1, 0]);
+  M.box(wall, FD, 0, LD, -0.4, 0.05, Y(7.05), Y(TOP));
+  M.box(trim, FS, 0, LS, 0, 0.3, Y(6.85), Y(7.05), { top: false });                              // cornice return along the south wall
+  M.quad(soffK, P3(FS, 0, 0, Y(6.85) - 0.004), P3(FS, LS, 0, Y(6.85) - 0.004), P3(FS, LS, 0.3, Y(6.85) - 0.004), P3(FS, 0, 0.3, Y(6.85) - 0.004), [0, -1, 0]);
+  M.box(trim, FD, 0, LD, 0, 0.1, Y(2.85), Y(3.05));                                              // string course
+  for (const [a, b] of [[0, 0.45], [LD - 0.45, LD]]) M.box(trim, FD, a, b, 0, 0.06, Y(3.05), Y(6.3));   // quoin strips
+  // ---- ground storey: three round arches with archivolt, shadow ring, dark glazed opening, keystone bracket; rusticated piers
+  const arches = [[1.25, 1.2], [3.45, 1.55], [5.65, 1.2]];
+  for (const [uc, w] of arches) {
+    const y0 = g(uc);
+    M.arch(trim, P3(FD, uc, 0, y0 - 0.05), FD.u, FD.v, w + 0.4, 2.6 + w / 2 * 0 + 0.2, 'round', 0.02);
+    M.arch(shadK, P3(FD, uc, 0, y0 - 0.05), FD.u, FD.v, w + 0.24, 2.6 + 0.12, 'round', 0.035);
+    M.arch(backK, P3(FD, uc, 0, y0), FD.u, FD.v, w, 2.6, 'round', 0.05);
+    M.arch(KEYS.dark, P3(FD, uc, 0, y0), FD.u, FD.v, w - 0.16, 2.5, 'round', 0.07);
+    glBars(M, frameK, P3(FD, uc, 0, y0), FD.u, FD.v, w - 0.16, 2.0, 0, 1, 0.09, 0.04, 2.0);
+    M.box(shadK, FD, uc - 0.175, uc + 0.175, 0, 0.1, Y(2.5), Y(2.95));
+  }
+  for (const [a, b] of [[0, 0.45], [2.05, 2.47], [4.43, 4.85], [6.45, LD]]) {
+    for (let h = 0.35; h < 1.9; h += 0.35) M.box(soffK, FD, a, b, 0, 0.03, g((a + b) / 2) + h - 0.02, g((a + b) / 2) + h + 0.03, { top: false });
+    M.box(trim, FD, a, b, 0, 0.05, g((a + b) / 2) + 1.9, g((a + b) / 2) + 2.0);                   // impost
+  }
+  // ---- first floor: central round-headed window in a voussoir archivolt, rough panel under the sill, two architraved flat-headed windows
+  const cu = LD / 2;
+  M.quad(rough, P3(FD, cu - 0.75, 0.012, Y(3.05)), P3(FD, cu + 0.75, 0.012, Y(3.05)), P3(FD, cu + 0.75, 0.012, Y(3.9)), P3(FD, cu - 0.75, 0.012, Y(3.9)), nOf(FD));
+  M.arch(frameK, P3(FD, cu, 0, Y(3.95) - 0.04), FD.u, FD.v, 1.6, 1.84, 'round', 0.03);
+  M.arch(gl, P3(FD, cu, 0, Y(3.95)), FD.u, FD.v, 1.45, 1.8, 'round', 0.06);
+  M.box(frameK, FD, cu - 0.025, cu + 0.025, 0, 0.1, Y(3.95), Y(5.0)); M.box(frameK, FD, cu - 0.75, cu + 0.75, 0, 0.1, Y(4.7), Y(4.76));
+  M.box(trim, FD, cu - 0.8, cu + 0.8, 0, 0.12, Y(3.85), Y(3.95));                                // sill
+  { const yc = Y(5.025), r0 = 0.8, r1 = 1.25, N = 10;
+    for (let i = 0; i < N; i++) { const a0 = Math.PI * i / N, a1 = Math.PI * (i + 1) / N, p = (a, r) => P3(FD, cu + Math.cos(a) * r, 0.03, yc + Math.sin(a) * r);
+      M.quad(i % 2 ? rough : trim, p(a0, r0), p(a0, r1), p(a1, r1), p(a1, r0), nOf(FD)); }
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const y = Y(3.95) + k * 0.36, u0 = cu + s * 0.8, u1 = cu + s * 1.25; M.box(k % 2 ? trim : rough, FD, Math.min(u0, u1), Math.max(u0, u1), 0, 0.05, y, y + (k === 2 ? 0.1 : 0.34)); }
+    M.box(trim, FD, cu - 0.22, cu + 0.22, 0, 0.12, Y(6.0), Y(6.3)); }                              // keystone
+  for (const uc of [1.45, 5.45]) {
+    M.arch(frameK, P3(FD, uc, 0, Y(3.85) - 0.06), FD.u, FD.v, 1.0, 1.42, 'flat', 0.03);
+    M.arch(gl, P3(FD, uc, 0, Y(3.85)), FD.u, FD.v, 0.87, 1.3, 'flat', 0.06);
+    M.box(frameK, FD, uc - 0.02, uc + 0.02, 0, 0.1, Y(3.85), Y(5.15)); M.box(frameK, FD, uc - 0.45, uc + 0.45, 0, 0.1, Y(4.45), Y(4.5));
+    for (const s of [-1, 1]) M.box(trim, FD, uc + s * 0.55 - 0.075, uc + s * 0.55 + 0.075, 0, 0.07, Y(3.7), Y(5.35), { top: false });
+    M.box(trim, FD, uc - 0.7, uc + 0.7, 0, 0.09, Y(5.2), Y(5.4)); M.box(trim, FD, uc - 0.3, uc + 0.3, 0, 0.1, Y(5.4), Y(5.8));
+    M.box(trim, FD, uc - 0.65, uc + 0.65, 0, 0.12, Y(3.7), Y(3.8)); M.box(trim, FD, uc - 0.45, uc + 0.45, 0, 0.08, Y(3.55), Y(3.7));
+  }
+  return { key, name, ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
