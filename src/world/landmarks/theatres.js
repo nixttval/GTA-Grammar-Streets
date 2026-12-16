@@ -735,6 +735,39 @@ export function addTheatres(G, h) {
       for (let f = 0; f < 2; f++) for (let k = 0; k < 7; k++) { const z = f % 2 ? 11.0 - k * 0.4 : 9.0 + k * 0.4; WA('metal_dark', 9.9 + f * 4.5 + k * 0.64, 9.9 + f * 4.5 + k * 0.64 + 0.06, z - 0.2, z + 0.2, 0.55); }
     }
   }
+  // ---- Duffy Square monument: dresses the plain statue block in landmarks/index.js (granite plinth with bronze relief panels,
+  // a broad granite Celtic cross with ring and roundels, a bronze priest in a belted coat with helmet and wreath at his feet). Everything is laid
+  // over the old geometry (granite plinth, 0.7 m shaft, black capsule figure) so it is hidden, not removed. Sizes are estimates.
+  if (level.duffyMonument && level.redSteps) {
+    const RS = level.redSteps, H = level.curbH, sx = (RS.minX + RS.maxX) / 2, sz = RS.maxZ + 13, fz = sz + 0.1;
+    std('dgran', 0x34373b, 0.5); std('dbron', 0x2a2014, 0.5, { metalness: 0.2 }); std('dgroove', 0x1c1e21, 0.7);
+    const G_ = '@th_dgran', B_ = '@th_dbron';
+    // plinth: base course, mouldings, cornice cap and recessed bronze panels on the faces
+    box(G_, sx - 1.46, sx + 1.46, H, H + 0.4, sz - 1.26, sz + 1.26); box(G_, sx - 1.38, sx + 1.38, H + 0.4, H + 0.55, sz - 1.18, sz + 1.18);
+    box(G_, sx - 1.36, sx + 1.36, H + 1.55, H + 1.7, sz - 1.16, sz + 1.16); box(G_, sx - 1.44, sx + 1.44, H + 1.7, H + 2.0, sz - 1.24, sz + 1.24);
+    box(B_, sx - 0.85, sx + 0.85, H + 0.8, H + 1.35, sz + 1.1, sz + 1.17); box(G_, sx - 0.95, sx + 0.95, H + 0.74, H + 0.8, sz + 1.1, sz + 1.2); box(G_, sx - 0.95, sx + 0.95, H + 1.35, H + 1.41, sz + 1.1, sz + 1.2);
+    for (const dx of [-1, 1]) box(B_, sx + dx * 1.3, sx + dx * 1.37, H + 0.8, H + 1.35, sz - 0.55, sz + 0.55);
+    // rough bronze base, the helmet and the wreath at his feet
+    box(B_, sx - 0.85, sx + 0.85, H + 2.0, H + 2.18, fz - 0.45, fz + 0.65); box(B_, sx - 0.6, sx + 0.6, H + 2.18, H + 2.26, fz - 0.3, fz + 0.5);
+    put(B_, new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1.15).translate(sx + 0.95, H + 2.0, sz + 0.75));
+    put(B_, new THREE.TorusGeometry(0.34, 0.06, 6, 16).rotateX(-Math.PI / 2).translate(sx - 0.95, H + 2.07, sz + 0.75));
+    // the figure: a belted trench coat over the old capsule, boots, shoulders, bare head, clasped hands
+    put(B_, new THREE.CylinderGeometry(0.44, 0.55, 2.0, 14).translate(sx, H + 3.15, fz));
+    put(B_, new THREE.SphereGeometry(0.47, 12, 8).translate(sx, H + 4.0, fz)); put(B_, new THREE.SphereGeometry(0.31, 12, 8).translate(sx, H + 4.52, fz));
+    put(B_, new THREE.CylinderGeometry(0.5, 0.5, 0.08, 14).translate(sx, H + 3.15, fz)); box(B_, sx - 0.07, sx + 0.07, H + 3.1, H + 3.2, fz + 0.45, fz + 0.52);
+    box(B_, sx - 0.36, sx + 0.36, H + 3.9, H + 4.05, fz + 0.25, fz + 0.42);
+    box(B_, sx - 0.19, sx + 0.19, H + 3.3, H + 3.5, fz + 0.5, fz + 0.72);
+    for (const dx of [-0.2, 0.2]) box(B_, sx + dx - 0.12, sx + dx + 0.12, H + 2.18, H + 2.5, fz + 0.28, fz + 0.62);
+    for (const dx of [-1, 1]) put(B_, new THREE.CylinderGeometry(0.11, 0.1, 0.95, 8).translate(sx + dx * 0.5, H + 3.5, fz + 0.18));
+    // the granite cross behind him: broad shaft and arms, a ring joining them, round dished roundels, a rounded head
+    const cz0 = sz - 1.08, cz1 = sz - 0.42, cw = cz1 - cz0, cy = H + 4.9;
+    box(G_, sx - 0.55, sx + 0.55, H + 1.9, H + 5.6, cz0, cz1); box(G_, sx - 1.5, sx + 1.5, H + 4.3, H + 5.5, cz0, cz1);
+    put(G_, new THREE.CylinderGeometry(0.55, 0.55, cw, 16).rotateX(Math.PI / 2).translate(sx, H + 5.6, (cz0 + cz1) / 2));
+    put(G_, new THREE.TorusGeometry(1.0, 0.14, 8, 28).translate(sx, cy, cz1 + 0.02));
+    for (const [dx, y, r] of [[-1.25, cy, 0.24], [1.25, cy, 0.24], [0, H + 5.85, 0.24], [0, cy, 0.36]]) put('@th_dgroove', new THREE.CylinderGeometry(r, r, 0.06, 14).rotateX(Math.PI / 2).translate(sx + dx, y, cz1 + 0.03));
+    light({ type: 'point', pos: [sx, H + 3.0, sz + 2.8], color: 0xffd0b0, intensity: 260, distance: 9 });
+    light({ type: 'point', pos: [sx, H + 5.4, sz + 3.2], color: 0xffe0c0, intensity: 200, distance: 9 });
+  }
   if (sIdx.length) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.name = 'theatre_signs';
     const sm = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, side: THREE.DoubleSide }); sm.name = 'theatre_signs';
