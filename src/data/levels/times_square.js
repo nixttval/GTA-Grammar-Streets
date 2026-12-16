@@ -535,6 +535,7 @@ export const level = {
   plazaPaving: true,                    // the Broadway plazas get their own pale paving and street furniture (src/world/street, src/world/props)
   leanMirror: true,                     // the road, what lies flat on it and small furniture are left out of the road's mirror pass
   duffyMonument: true,                 // the Duffy Square statue block is dressed as a granite plinth, Celtic cross and bronze figure (landmarks/theatres.js)
+  tktsBooth: true,                     // the Duffy Square ticket booth is a glass-walled hall with a ticket wall, ribbed ceiling and bollards (landmarks/theatres.js)
   streets, blocks, alleys, lots, intersections, spawn, parked, shots, store,
   anchors, plazas, redSteps, peds, traffic, life, screens, cameos,
   broadway: { slope: BWAY_SLOPE, east: bwayEast, west: bwayWest, mid: bwayMid },

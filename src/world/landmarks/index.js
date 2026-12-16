@@ -123,19 +123,23 @@ export async function createLandmarks(G) {
     // the booth under the high end: glass box, lit counters facing north, a glowing red soffit
     const bz0 = RS.minZ, bz1 = RS.minZ + 6.5, yTop = H + RS.rise - 0.5;
     box('@redglass', RS.minX, RS.maxX, yTop - 0.25, yTop, bz0 - 2.2, bz1);                                       // soffit and canopy over the queue
-    box('@shopglow', RS.minX + 0.6, RS.maxX - 0.6, H + 1.0, H + 2.5, bz0 - 0.05, bz0 + 0.3);                      // the windows
-    box('metal_dark', RS.minX + 0.3, RS.maxX - 0.3, H, H + 1.0, bz0 - 0.1, bz0 + 0.5); box('metal_dark', RS.minX + 0.3, RS.maxX - 0.3, H + 2.5, yTop - 0.25, bz0 - 0.1, bz0 + 0.5);
-    for (let i = 0; i <= 7; i++) { const x = RS.minX + 0.6 + (RS.maxX - RS.minX - 1.2) * i / 7; box('metal_painted_black', x - 0.05, x + 0.05, H + 1.0, H + 2.5, bz0 - 0.12, bz0 + 0.32); }
-    const tix = region(900, 150, (c, w, h) => { c.fillStyle = '#d0101a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; fitText(c, 'TIX  ·  SAME-DAY SEATS  ·  HALF PRICE', '900', HEAVY, w * 0.94, h * 0.6); c.fillText('TIX  ·  SAME-DAY SEATS  ·  HALF PRICE', w / 2, h / 2); });
-    sign(tix, [RS.maxX - 0.4, H + 2.62, bz0 - 0.14], [RS.minX + 0.4, H + 2.62, bz0 - 0.14], [RS.minX + 0.4, H + 3.9, bz0 - 0.14], [RS.maxX - 0.4, H + 3.9, bz0 - 0.14], 3.2);
+    if (!level.tktsBooth) {   // the plain slab booth; levels with tktsBooth get the glass booth built in theatres.js
+      box('@shopglow', RS.minX + 0.6, RS.maxX - 0.6, H + 1.0, H + 2.5, bz0 - 0.05, bz0 + 0.3);                      // the windows
+      box('metal_dark', RS.minX + 0.3, RS.maxX - 0.3, H, H + 1.0, bz0 - 0.1, bz0 + 0.5); box('metal_dark', RS.minX + 0.3, RS.maxX - 0.3, H + 2.5, yTop - 0.25, bz0 - 0.1, bz0 + 0.5);
+      for (let i = 0; i <= 7; i++) { const x = RS.minX + 0.6 + (RS.maxX - RS.minX - 1.2) * i / 7; box('metal_painted_black', x - 0.05, x + 0.05, H + 1.0, H + 2.5, bz0 - 0.12, bz0 + 0.32); }
+      const tix = region(900, 150, (c, w, h) => { c.fillStyle = '#d0101a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; fitText(c, 'TIX  ·  SAME-DAY SEATS  ·  HALF PRICE', '900', HEAVY, w * 0.94, h * 0.6); c.fillText('TIX  ·  SAME-DAY SEATS  ·  HALF PRICE', w / 2, h / 2); });
+      sign(tix, [RS.maxX - 0.4, H + 2.62, bz0 - 0.14], [RS.minX + 0.4, H + 2.62, bz0 - 0.14], [RS.minX + 0.4, H + 3.9, bz0 - 0.14], [RS.maxX - 0.4, H + 3.9, bz0 - 0.14], 3.2);
+    }
     for (let i = 0; i < 3; i++) { const z0 = RS.minZ + (RS.maxZ - RS.minZ) * i / 3, z1 = RS.minZ + (RS.maxZ - RS.minZ) * (i + 1) / 3; G.collision.addBox({ minX: RS.minX, maxX: RS.maxX, minZ: z0, maxZ: z1, y0: 0, y1: H + RS.rise * (3 - i) / 3, tag: 'prop' }); }
     light({ type: 'point', pos: [(RS.minX + RS.maxX) / 2, H + 2.4, RS.maxZ + 3], color: 0xff3020, intensity: 520, distance: 22 });
     light({ type: 'point', pos: [(RS.minX + RS.maxX) / 2, H + 2.2, RS.minZ - 3], color: 0xffd0c0, intensity: 300, distance: 14 });
     // the statue in front of the steps: a figure before a tall stone cross
     const sx = (RS.minX + RS.maxX) / 2, sz = RS.maxZ + 13;
-    box('stone_granite', sx - 1.3, sx + 1.3, H, H + 1.9, sz - 1.1, sz + 1.1); box('stone_granite', sx - 0.35, sx + 0.35, H + 1.9, H + 6.4, sz - 1.0, sz - 0.5); box('stone_granite', sx - 1.2, sx + 1.2, H + 4.6, H + 5.2, sz - 1.0, sz - 0.5);
-    put('metal_dark', new THREE.CapsuleGeometry(0.42, 1.5, 4, 10).translate(sx, H + 3.1, sz + 0.1)); put('metal_dark', new THREE.SphereGeometry(0.26, 10, 8).translate(sx, H + 4.45, sz + 0.1));
-    G.collision.addBox({ minX: sx - 1.3, maxX: sx + 1.3, minZ: sz - 1.1, maxZ: sz + 1.1, y0: 0, y1: 4, tag: 'prop' });
+    if (!level.duffyMonument) {   // the plain block figure; levels with duffyMonument get the dressed statue from theatres.js
+      box('stone_granite', sx - 1.3, sx + 1.3, H, H + 1.9, sz - 1.1, sz + 1.1); box('stone_granite', sx - 0.35, sx + 0.35, H + 1.9, H + 6.4, sz - 1.0, sz - 0.5); box('stone_granite', sx - 1.2, sx + 1.2, H + 4.6, H + 5.2, sz - 1.0, sz - 0.5);
+      put('metal_dark', new THREE.CapsuleGeometry(0.42, 1.5, 4, 10).translate(sx, H + 3.1, sz + 0.1)); put('metal_dark', new THREE.SphereGeometry(0.26, 10, 8).translate(sx, H + 4.45, sz + 0.1));
+      G.collision.addBox({ minX: sx - 1.3, maxX: sx + 1.3, minZ: sz - 1.1, maxZ: sz + 1.1, y0: 0, y1: 4, tag: 'prop' });
+    }
     out.steps = { ...RS, top: H + RS.rise };
   }
 
