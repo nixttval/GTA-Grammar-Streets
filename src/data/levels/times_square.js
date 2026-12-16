@@ -314,6 +314,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
 { const t = lots.find((l) => l.id === 'twenty_ts'); if (t) { t.floors = 8; t.height = 30.5; t.tower = T(157.3, 'glass', 0); t.signs = [{ f: 'W', y0: 6.5, y1: 29, whole: true }, { f: 'S', y0: 6.5, y1: 29, u0: 0, u1: 30, whole: true }]; } }
 // 1568 Broadway (46-storey tower, 177.3 m): wraparound LED screen on the ~33 m podium, sheer shaft in the branch (inset 0).
 { const t = lots.find((l) => l.id === 'palace'); if (t) { t.tower = T(177.3, 'glass', 0); t.signs = [{ f: 'W', y0: 6.5, y1: 33, whole: true }, { f: 'N', y0: 6.5, y1: 33, u0: 0, u1: 34, whole: true }]; } }
+// 1500 Broadway (33 storeys, 119.5 m): a flush bronze glass slab over the full block front; the branch sets back 1.5 m itself (inset 0).
+{ const t = lots.find((l) => l.id === 'fifteen_hundred'); if (t) { t.tower = T(119.5, 'glass', 0); t.signs = [{ f: 'W', y0: 6.5, y1: 33, whole: true }, { f: 'N', y0: 6, y1: 30, u0: -28, u1: -0.01 }, { f: 'S', y0: 6, y1: 30, u0: 0, u1: 28 }]; } }
 const store = lots.find((l) => l.id === 'voltex_store');
 store.door = { x: store.minX, z: -143.5, facing: 'W' };
 // Screens placed outright (src/world/billboards): the store's two blades, standing out over the pavement at each end of
