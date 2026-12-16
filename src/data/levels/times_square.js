@@ -534,6 +534,7 @@ export const level = {
   towerRoofscape: true,                 // T2: crowns, setbacks, penthouses on the backdrop towers (backdrop/city.js)
   plazaPaving: true,                    // the Broadway plazas get their own pale paving and street furniture (src/world/street, src/world/props)
   leanMirror: true,                     // the road, what lies flat on it and small furniture are left out of the road's mirror pass
+  duffyMonument: true,                 // the Duffy Square statue block is dressed as a granite plinth, Celtic cross and bronze figure (landmarks/theatres.js)
   streets, blocks, alleys, lots, intersections, spawn, parked, shots, store,
   anchors, plazas, redSteps, peds, traffic, life, screens, cameos,
   broadway: { slope: BWAY_SLOPE, east: bwayEast, west: bwayWest, mid: bwayMid },
