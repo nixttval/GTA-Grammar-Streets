@@ -6863,7 +6863,7 @@ function invictaHouse(L, byId) {
 // [I] the plain SE party wall (162 Edward St, 2 levels) and the SW rear wall with a few small sashes: no photo shows them. Edward front continues Invicta's front plane (shared vertex), so the awnings meet at the same height.
 function pioneerHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#683c2c'), pierK = KEYS.brick('#70483a'), herr = KEYS.brick('#5c3a2e'), rearK = KEYS.brick('#5f3f31'), dark = KEYS.render('#37383c'), hoodK = KEYS.matte('#2f3135'), hoodU = KEYS.matte('#2a2c2e');
+  const brick = KEYS.brick('#683c2c'), pierK = KEYS.brick('#70483a'), herr = KEYS.brick('#5c3a2e'), rearK = KEYS.brick('#5f3f31'), dark = KEYS.render('#37383c'), hoodK = KEYS.matte('#2f3135');
   const fasc = KEYS.matte('#3a2e28'), awTop = KEYS.roofM('#2e2c2a'), soff = KEYS.matte('#2a2c2e'), gl = 'glass_window|' + snap('#2c363c'), sash = KEYS.matte('#1c1c20'), plinth = KEYS.matte('#3c3a36');
   const shopG = KEYS.dark, shopBack = KEYS.matte('#1c2228'), roofK = KEYS.roofM('#5a5550'), doorK = KEYS.matte('#101418'), pipe = KEYS.matte('#101012');
   const R = (byId.get(140806953) || [])[0], key = 'pioneer_house', name = 'Pioneer House (166 Edward St)';
@@ -6909,7 +6909,6 @@ function pioneerHouse(L, byId) {
   }
   M.quad(KEYS.matte('#3a3c40'), P3(FD, 4.6, 0.06, Y(7.65)), P3(FD, 6.75, 0.06, Y(7.65)), P3(FD, 6.75, 0.06, Y(8.25)), P3(FD, 4.6, 0.06, Y(8.25)), nOf(FD));   // blank plaque
   M.box(dark, FD, 3.7, 7.65, 0, 0.08, Y(16.8), Y(17.3));                                           // blank frieze plaque
-  M.box(hoodK, FD, 3.4, 7.9, 0, 0.5, Y(17.0), Y(17.45)); M.box(hoodU, FD, 3.4, 7.9, 0, 0.5, Y(16.92), Y(17.0), { top: false });
   for (const u of [0.45, 10.3]) { M.box(pipe, FD, u - 0.05, u + 0.05, 0, 0.1, Y(3.4), Y(16.4)); M.box(pipe, FD, u - 0.15, u + 0.15, 0, 0.2, Y(15.9), Y(16.5)); }
   // ---- ground storey: plinth, dark glass, dark mullions, door recess, awning
   { const g = (u) => gAt(FD, u), top = (u) => yaP(u) - 0.1, bays = [[0.3, 4.3], [7.3, 10.4]];
