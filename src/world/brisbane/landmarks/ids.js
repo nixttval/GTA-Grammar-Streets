@@ -77,6 +77,7 @@ export const HERO_IDS = new Set([
   140808685,   // Catholic Centre (Edwards Dunlop Building), 143/149 Edward St (Slatyer & Cosh 1900, QHR 600091): full replacement of the 5-level placeholder
   108292994,   // Exchange (Stock Exchange) Hotel, 131 Edward St at Charlotte St (Brisbane Heritage Register 2056): full replacement of the 2-level placeholder
   49748193,    // Victory Hotel, 127 Edward St (Brisbane City Council Heritage Register; built 1855 per Wikipedia, rebuilt after 2008 fire): full replacement of the 2-level placeholder
+  49748205, 49748206, 49748207, 49748208,   // Youngs Building, 93-103 Edward St at Mary St (1910, repaired 1912, QHR 600102): full replacement of the three red-brick strips and the corner render lot
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 
