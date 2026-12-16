@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -40,6 +40,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x20394d), style: 2, seed: 68, fH: 3.6, bW: 1.5, lit: 0.2 }
       : id === 'fifteen_hundred'
         ? { col: linear(0x2a2320), style: 2, seed: 15, fH: 3.6, bW: 1.5, lit: 0.2 }
+      : id === 'w_hotel'
+        ? { col: linear(0x6a5636), style: 2, seed: 57, fH: 3.5, bW: 1.9, lit: 0.22 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -334,6 +336,32 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     box({ ...lit, col: [0.9, 0.6, 0.4], x: faceX(zA + 14) + 0.5 * cs - 0.1, y: 5.6, z: zA + 14 - 0.5 * sn, sx: 0.4, sy: 0.6, sz: 24, yaw });
     box({ ...lit, col: [0.05, 0.08, 0.15], x: faceX(zA) + 14, y: 1.5, z: zA - 0.25, sx: 18, sy: 4, sz: 0.4 });
     box({ ...lit, col: [0.9, 0.6, 0.4], x: faceX(zA) + 14, y: 5.6, z: zA - 0.35, sx: 18, sy: 0.6, sz: 0.4 });
+  } else if (id === 'w_hotel') {
+    // Corner hotel tower on Broadway (53 storeys, warm tan banded glass shaft): a near-black glazing slot up the east edge, two
+    // setbacks, a roof pedestal carrying twin angled blue-violet screens, a tall narrow screen column on the east face and a stacked
+    // screen wall at the street corner (setback depths, slot width and screen sizes are inferred; screens carry no lettering).
+    const H = height, R = H - 16.6, fin = linear(0x4a3c26), slot = linear(0x161d24);
+    part(x, 0, z, w, 96, d);
+    part(x - 1.5, 96, z, w - 3, 20, d - 2);
+    part(x - 3, 116, z, w - 7, R - 116, d - 5);
+    trim(x - 3, R - 0.8, z, w - 7 + 0.5, 0.9, d - 5 + 0.5, linear(0x4a4034));
+    fins(x, z, w, d, 94, 3.5, fin);
+    for (const by of [21, 42, 63, 84]) trim(x, by, z, w + 0.5, 0.7, d + 0.5, fin);
+    trim(x1 + 0.2, 0, z, 0.5, 96, 4, slot, { style: 3 });
+    trim(x1 - 3 + 0.2, 96, z, 0.5, 20, 4, slot, { style: 3 });
+    trim(x1 - 6.5 + 0.2, 116, z, 0.5, R - 116, 4, slot, { style: 3 });
+    // roof pedestal and twin angled screens
+    trim(x - 3, R, z, 7, 5, 4, linear(0x1a1a1c));
+    const lit = { style: 6, bW: 100 };
+    for (const sg of [-1, 1]) {
+      box({ ...lit, col: [0.1, 0.18, 0.35], x: x - 3 + sg * 3, y: R + 4.5, z, sx: 0.5, sy: H - R - 4.5, sz: 8, yaw: sg * 0.6 });
+      box({ ...lit, col: [0.45, 0.6, 0.9], x: x - 3 + sg * 3, y: R + 6, z, sx: 0.55, sy: 0.7, sz: 7.4, yaw: sg * 0.6 });
+    }
+    // tall narrow screen column up the east face with pale strips, and the stacked corner wall
+    box({ ...lit, col: [0.06, 0.1, 0.22], x: x1 + 0.3, y: 6, z: z1 - 6, sx: 0.4, sy: 60, sz: 6 });
+    for (const sy of [18, 33, 48, 63]) box({ ...lit, col: [0.4, 0.6, 0.9], x: x1 + 0.4, y: sy, z: z1 - 6, sx: 0.45, sy: 0.8, sz: 6.2 });
+    for (const sg of [-1, 1]) box({ ...lit, col: [0.05, 0.1, 0.25], x: x1 + 0.2, y: 6, z: z1 - 4 + sg * 3.5, sx: 0.4, sy: 16, sz: 7, yaw: sg * 0.5 });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x: x1 + 0.45, y: 22, z: z1 - 4, sx: 0.45, sy: 1.0, sz: 14 });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
