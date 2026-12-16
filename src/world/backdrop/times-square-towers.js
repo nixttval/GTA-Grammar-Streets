@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -44,6 +44,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x6a5636), style: 2, seed: 57, fH: 3.5, bW: 1.9, lit: 0.22 }
       : id === 'two_ts'
         ? { col: linear(0x211c1a), style: 2, seed: 2, fH: 3.5, bW: 1.5, lit: 0.18 }
+      : id === 'voco'
+        ? { col: linear(0x34444c), style: 2, seed: 47, fH: 3.3, bW: 1.7, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -387,6 +389,24 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     box({ ...lit, col: [0.35, 0.5, 0.8], x, y: 34.4, z: z1 + 0.45, sx: 12, sy: 0.6, sz: 0.4 });
     box({ ...lit, col: [0.5, 0.15, 0.15], x: x1 + 0.3, y: 2, z: z1 - 2, sx: 0.4, sy: 30, sz: 3 });
     box({ ...lit, col: [0.85, 0.8, 0.78], x: x1 + 0.4, y: 2, z: z1 - 2, sx: 0.45, sy: 30, sz: 0.5 });
+  } else if (id === 'voco') {
+    // Seventh Ave / W 48th hotel tower (32 storeys, about 104.6 m roof, height clamped here): a plain blue-grey glass window-wall slab with
+    // faint floor-group ledges, blank grey panel lot-line walls on the east and south faces (inferred), a dark plant belt under a flat roof slab
+    // with two low plant blocks, and a cantilevered top-floor balcony with a glass rail and a plain unlettered lit bar on the avenue face.
+    const H = Math.min(height, 104.6 - 26.3), spandrel = linear(0x1c2226), grey = linear(0x5a5e60), cap = linear(0x181c1f);
+    const plant = linear(0x3a3e41), rail = linear(0x8a9aa2);
+    part(x, 0, z, w, H - 1, d);
+    trim(x, -0.2, z, w + 0.4, 1.4, d + 0.4, spandrel);
+    trim(x1 + 0.1, 0, z, 0.5, H - 2, d, grey);
+    trim(x, 0, z1 + 0.1, w, H - 2, 0.5, grey);
+    for (let y = 3.3 * 4; y < H - 6; y += 3.3 * 4) trim(x, y, z, w + 0.3, 0.3, d + 0.3, spandrel);
+    trim(x, H - 7, z, w - 0.6, 5, d - 0.6, linear(0x252a2e));
+    trim(x, H - 1, z, w + 0.3, 1.0, d + 0.3, cap);
+    trim(x1 - 6, H, z0 + 8, 8, 3, 8, plant);
+    trim(x0 + 6, H, z1 - 6, 5, 2, 5, plant);
+    trim(x0 - 1.2, H - 12, z0 + 8, 2.4, 0.5, 14, rail);
+    trim(x0 - 1.2, H - 11.6, z0 + 8, 0.2, 1.1, 14, rail);
+    box({ style: 6, bW: 100, col: [0.1, 0.14, 0.2], x: x0 - 0.3, y: H - 8, z: z + 4, sx: 0.4, sy: 3, sz: 10 });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
