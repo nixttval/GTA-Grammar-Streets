@@ -296,10 +296,10 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(x1 - 14, H, z, 22, 4.5, d - 10, plant);
     trim(x1 - 10, H + 4.5, z0 + 8, 0.6, 8, 0.6, plant);
     const lit = { style: 6, bW: 100 };
-    box({ ...lit, col: [0.3, 0.42, 0.62], x: x0 + 22, y: 22, z: z1 + 0.3, sx: 14, sy: 20, sz: 0.4 });
-    box({ ...lit, col: [0.9, 0.6, 0.4], x: x0 - 0.2, y: H - 6, z, sx: 0.4, sy: 3, sz: 13 });
-    box({ ...lit, col: [0.9, 0.6, 0.4], x, y: H - 6, z: z0 - 0.2, sx: 13, sy: 3, sz: 0.4 });
-    box({ ...lit, col: [0.9, 0.6, 0.4], x: x1 - 18, y: H - 6, z: z1 + 0.2, sx: 13, sy: 3, sz: 0.4 });
+    box({ ...lit, col: [0.07, 0.1, 0.2], x: x0 + 22, y: 22, z: z1 + 0.3, sx: 14, sy: 20, sz: 0.4 });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x: x0 - 0.2, y: H - 6.5, z, sx: 0.4, sy: 4, sz: 16 });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x, y: H - 6.5, z: z0 - 0.2, sx: 16, sy: 4, sz: 0.4 });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x: x1 - 18, y: H - 6.5, z: z1 + 0.2, sx: 16, sy: 4, sz: 0.4 });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
