@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -38,6 +38,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x2f4c63), style: 2, seed: 20, fH: 3.6, bW: 1.6, lit: 0.2 }
       : id === 'palace'
         ? { col: linear(0x20394d), style: 2, seed: 68, fH: 3.6, bW: 1.5, lit: 0.2 }
+      : id === 'fifteen_hundred'
+        ? { col: linear(0x2a2320), style: 2, seed: 15, fH: 3.6, bW: 1.5, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -203,7 +205,7 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     // bands, a bronze exterior super-brace of long X diagonals on the 42nd/41st St faces, a 4-storey screen on Broadway, a flat grey
     // crown whose lower edge dips in a V at the south-east corner, and a roof plant screen (tip only 9 m above the roof, no spire).
     // The footprint is the whole lot: a 25.7 m block on the 7th Ave side plus a slab yawed to follow diagonal Broadway.
-    const bronzeB = linear(0x2b2328), grey = linear(0x5a5e62), crownG = linear(0x6a6e72), darkS = linear(0x0e1216), pale = linear(0x7f98a6);
+    const bronzeB = linear(0x2b2328), grey = linear(0x5a5e62), crownG = linear(0x474b4f), roofG = linear(0x40444a), darkS = linear(0x0e1216), pale = linear(0x7f98a6);
     const R = height - 9, W0 = 15.3, XM = 41.0, ZN = 220.2, ZS = 280.8, XS = 55.5;
     const yaw = Math.atan(0.238), cs = Math.cos(yaw), sn = Math.sin(yaw), hw = 8;
     const eX = (zz) => 0.238 * zz - 10.781 - 0.3;   // Broadway face line (the real kerb line less 0.3 m)
@@ -255,9 +257,9 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(wcx, R, wcz, hw * 2 - 0.4, 0.95, 55.6, darkS, { yaw });
     trim((XM + XS) / 2, R, (277 + ZS) / 2, XS - XM - 0.6, 0.9, ZS - 277 - 0.4, darkS);
     trim(29, R + 1, 250.5, 18, 4, 50, crownG);
-    trim(25, R + 5, 236, 6, 3.5, 6, grey);
-    trim(32, R + 5, 262, 7, 3, 6, grey);
-    trim(21, R + 1, 226, 0.8, 8, 0.8, grey);
+    trim(25, R + 5, 236, 6, 3.5, 6, roofG);
+    trim(32, R + 5, 262, 7, 3, 6, roofG);
+    trim(21, R + 1, 226, 0.8, 8, 0.8, roofG);
   } else if (id === 'twenty_ts') {
     // 20 Times Square (hotel, 42 storeys, 157 m roof): a black cantilever over the wraparound screen, a blue gridded shaft set back
     // ~5 m (7th Ave) and ~4 m (47th St) from the street faces, a dark balcony column on the 47th St face, a cream parapet crown that
@@ -300,6 +302,38 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     box({ ...lit, col: [0.9, 0.6, 0.4], x: x0 - 0.2, y: H - 6.5, z, sx: 0.4, sy: 4, sz: 16 });
     box({ ...lit, col: [0.9, 0.6, 0.4], x, y: H - 6.5, z: z0 - 0.2, sx: 16, sy: 4, sz: 0.4 });
     box({ ...lit, col: [0.9, 0.6, 0.4], x: x1 - 18, y: H - 6.5, z: z1 + 0.2, sx: 16, sy: 4, sz: 0.4 });
+  } else if (id === 'fifteen_hundred') {
+    // 1500 Broadway (33 storeys, 119.5 m): a flush, untapered near-black bronze glass slab over the whole block front with fine dark
+    // mullion fins, a top mechanical floor of evenly spaced dark louvre recesses with no parapet or crown, and a curving ticker band
+    // wrapping the north-west corner (setback depth, fin spacing, louvre pitch and screen sizes are inferred).
+    const H = height, ins = 1.5, fin = linear(0x120e0c), belt = linear(0x0c0a09), louv = linear(0x050404), roofC = linear(0x1b1917), plant = linear(0x3a3c3e);
+    const zA = z0 + ins, zB = z1 - ins, xE = x1 - ins, k = 0.238, yaw = Math.atan(k), cs = Math.cos(yaw), sn = Math.sin(yaw), hw = 8;
+    const faceX = (zz) => x0 - 0.3 - k * (z1 - zz);   // the Broadway face line along the lot's diagonal
+    const xW = faceX(zB), zc = (zA + zB) / 2, len = ((zB - zA) / 2 - 2 * hw * sn) * 2 / cs;
+    part((xW + xE) / 2, 0, zc, xE - xW, H - 1, zB - zA);
+    part(faceX(zc) + hw * cs, 0, zc - hw * sn, hw * 2, H - 1.05, len, { yaw });
+    part((faceX(zA + 4) + xW) / 2 + 3, 0, zA + 3, xW - faceX(zA + 4) + 6, H - 1.1, 6);
+    const eT = (zq, y, l, sy, th, o, col, extra) => trim(faceX(zq) + o * cs, y, zq - o * sn, th, sy, l, col, { yaw, ...extra });
+    trim((xW + xE) / 2, -0.2, zc, xE - xW + 0.4, 2.2, zB - zA + 0.4, belt);
+    eT(zc, -0.2, len + 0.4, 2.2, 0.7, 0.2, belt);
+    // mullion fins: main block (N, S, E faces) and along the Broadway slab
+    for (let o = xW + 3; o < xE - 0.8; o += 3) for (const zz of [zA, zB]) trim(o, 0, zz, 0.44, H - 4, 0.75, fin);
+    for (let o = zA + 3; o < zB - 0.8; o += 3) trim(xE, 0, o, 0.75, H - 4, 0.44, fin);
+    for (let q = zc - len / 2 * cs + 1.5; q < zc + len / 2 * cs - 0.8; q += 3) eT(q, 0, 0.44, H - 4, 0.6, 0.15, fin);
+    // top mechanical floor: dark louvre recesses every third bay on each face, flat roof slab, one low plant block, no mast
+    const ly = H - 4.2;
+    for (let o = xW + 2.5; o < xE - 1.5; o += 4.5) for (const [zz, sd] of [[zA, -1], [zB, 1]]) trim(o, ly, zz + sd * 0.15, 2.4, 3.0, 0.3, louv);
+    for (let o = zA + 2.5; o < zB - 1.5; o += 4.5) trim(xE + 0.15, ly, o, 0.3, 3.0, 2.4, louv);
+    for (let q = zc - len / 2 * cs + 2.5; q < zc + len / 2 * cs - 1.5; q += 4.5) eT(q, ly, 2.4, 3.0, 0.3, 0.15, louv);
+    trim((xW + xE) / 2, H - 1, zc, xE - xW - 0.4, 1.0, zB - zA - 0.4, roofC);
+    trim(faceX(zc) + hw * cs, H - 1.05, zc - hw * sn, hw * 2 - 0.4, 1.0, len - 0.4, roofC, { yaw });
+    trim(xE - 12, H, zc, 14, 3.5, 8, plant);
+    // curving news ticker around the north-west corner, just above the setback: two yawed runs, dark blue field with a warm strip
+    const lit = { style: 6, bW: 100 };
+    box({ ...lit, col: [0.05, 0.08, 0.15], x: faceX(zA + 14) + 0.5 * cs, y: 1.5, z: zA + 14 - 0.5 * sn, sx: 0.4, sy: 4, sz: 24, yaw });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x: faceX(zA + 14) + 0.5 * cs - 0.1, y: 5.6, z: zA + 14 - 0.5 * sn, sx: 0.4, sy: 0.6, sz: 24, yaw });
+    box({ ...lit, col: [0.05, 0.08, 0.15], x: faceX(zA) + 14, y: 1.5, z: zA - 0.25, sx: 18, sy: 4, sz: 0.4 });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x: faceX(zA) + 14, y: 5.6, z: zA - 0.35, sx: 18, sy: 0.6, sz: 0.4 });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
