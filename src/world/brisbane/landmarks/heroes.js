@@ -6743,7 +6743,7 @@ function embassyHotel(L, byId) {
     const pts = [u0]; for (const [a, b] of piers) if (a >= u0 && b <= u1) pts.push(a, b); pts.push(u1);
     const gaps = []; for (let i = 0; i + 1 < pts.length; i += 2) gaps.push([pts[i], pts[i + 1]]);
     for (const [a, b] of gaps) { const n = Math.max(1, Math.ceil((b - a) / 3.3)), w = (b - a - 0.5 * (n - 1)) / n;
-      for (let k = 0; k < n; k++) { const s0 = a + k * (w + 0.35), s1 = s0 + w, gl0 = gAt(F, (s0 + s1) / 2), sill = Math.max(Yd + 0.5, gl0 + 0.5), top = topAt((s0 + s1) / 2) - 0.2;
+      for (let k = 0; k < n; k++) { const s0 = a + k * (w + 0.5), s1 = s0 + w, gl0 = gAt(F, (s0 + s1) / 2), sill = Math.max(Yd + 0.5, gl0 + 0.5), top = topAt((s0 + s1) / 2) - 0.2;
         M.quad(shopG, P3(F, s0, 0.03, sill), P3(F, s1, 0.03, sill), P3(F, s1, 0.03, top), P3(F, s0, 0.03, top), nOf(F)); M.box(stoneG, F, s0, s1, 0, 0.1, gl0 - 0.3, sill, { top: false });
         if (k < n - 1) M.box(stoneG, F, s1, s1 + 0.5, 0, 0.14, gl0 - 0.3, topAt(s1) - 0.1); } }
     for (const [a, b] of piers) if (a >= u0 && b <= u1) M.box(stoneG, F, a, b, 0, 0.14, gAt(F, (a + b) / 2) - 0.3, topAt((a + b) / 2) - 0.1); };
@@ -6770,7 +6770,7 @@ function embassyHotel(L, byId) {
 // [I] the plain SE party wall with Pioneer House (168), and the SW end wall above the 2-level neighbour (plain brick with two small windows): no photo shows them.
 function invictaHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#5c3a31'), pierK = KEYS.brick('#633f36'), diap = KEYS.brick('#4a2c27'), terra = KEYS.brick('#8a5a48'), cream = KEYS.render('#a39a7e'), stone = KEYS.render('#8a7a58'), plinth = KEYS.matte('#3c3a36');
+  const brick = KEYS.brick('#5c3a31'), pierK = KEYS.brick('#633f36'), diap = KEYS.brick('#4a2c27'), terra = KEYS.brick('#8a5a48'), cream = KEYS.render('#a39a7e'), stone = KEYS.render('#968d7c'), plinth = KEYS.matte('#3c3a36');
   const fasc = KEYS.matte('#3a2e28'), awTop = KEYS.roofM('#2e2c2a'), soff = KEYS.matte('#2a2c2e'), hood = KEYS.matte('#b8b0a2'), gl = 'glass_window|' + snap('#2c363c'), sash = KEYS.matte('#1c1c20');
   const shopG = KEYS.dark, shopBack = KEYS.matte('#1c2228'), roofK = KEYS.roofM('#5a5550'), doorK = KEYS.matte('#101418');
   const R = (byId.get(140806952) || [])[0], key = 'invicta_house', name = 'Invicta House (172 Edward St)';
@@ -6863,7 +6863,7 @@ function invictaHouse(L, byId) {
 // [I] the plain SE party wall (162 Edward St, 2 levels) and the SW rear wall with a few small sashes: no photo shows them. Edward front continues Invicta's front plane (shared vertex), so the awnings meet at the same height.
 function pioneerHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#684233'), pierK = KEYS.brick('#70483a'), herr = KEYS.brick('#5c3a2e'), rearK = KEYS.brick('#5f3f31'), dark = KEYS.render('#4b4d51'), hoodK = KEYS.matte('#2f3135'), hoodU = KEYS.matte('#2a2c2e');
+  const brick = KEYS.brick('#683c2c'), pierK = KEYS.brick('#70483a'), herr = KEYS.brick('#5c3a2e'), rearK = KEYS.brick('#5f3f31'), dark = KEYS.render('#37383c'), hoodK = KEYS.matte('#2f3135'), hoodU = KEYS.matte('#2a2c2e');
   const fasc = KEYS.matte('#3a2e28'), awTop = KEYS.roofM('#2e2c2a'), soff = KEYS.matte('#2a2c2e'), gl = 'glass_window|' + snap('#2c363c'), sash = KEYS.matte('#1c1c20'), plinth = KEYS.matte('#3c3a36');
   const shopG = KEYS.dark, shopBack = KEYS.matte('#1c2228'), roofK = KEYS.roofM('#5a5550'), doorK = KEYS.matte('#101418'), pipe = KEYS.matte('#101012');
   const R = (byId.get(140806953) || [])[0], key = 'pioneer_house', name = 'Pioneer House (166 Edward St)';
