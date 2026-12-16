@@ -80,6 +80,7 @@ export const HERO_IDS = new Set([
   49748205, 49748206, 49748207, 49748208,   // Youngs Building, 93-103 Edward St at Mary St (1910, repaired 1912, QHR 600102): full replacement of the three red-brick strips and the corner render lot
   140809613,   // Embassy Hotel (Hotel Embassy), 178 Edward St (OSM address 188) at Elizabeth St (BCC Heritage Register 2060): full replacement of the 5-level placeholder
   140806952,   // Invicta House, 172 Edward St at Elizabeth St (BCC Heritage Register 2059): full replacement of the 5-level placeholder
+  140806953,   // Pioneer House, 166 Edward St (listed on the Brisbane heritage register): full replacement of the generic 5-level placeholder
   49748197,    // R Martin & Co Building, 41 Edward St (Wilson 1885-86, QHR 600099): full replacement of the 3-level placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
