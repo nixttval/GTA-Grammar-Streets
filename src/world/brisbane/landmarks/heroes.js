@@ -6588,7 +6588,7 @@ function youngsBuilding(L, byId) {
 // (no photo; QHR: austere, plain openings, string courses continuing in line with the front, side scored to imitate ashlar). Party wall with Spencers on the NW; rear not visible. No signs, name panel left blank.
 function rMartinCo(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const wall = KEYS.render('#d9cdb4'), wallG = KEYS.render('#dacfb8'), trim = KEYS.render('#e1d7c2'), panel = KEYS.render('#8a7f6e'), tymp = KEYS.render('#a89f8e'), joint = KEYS.render('#b3a994'), shade = KEYS.render('#6a6154');
+  const wall = KEYS.render('#e6d3a8'), wallG = KEYS.render('#e6d4ab'), trim = KEYS.render('#ecdfbc'), panel = KEYS.render('#8a7a5c'), tymp = KEYS.render('#b0a384'), joint = KEYS.render('#bba98a'), shade = KEYS.render('#6a5c44');
   const dk = KEYS.matte('#26292e'), glS = KEYS.dark, gl = 'glass_window|' + snap('#2c363c'), plinthK = KEYS.matte('#393436'), capK = KEYS.roofM('#3a4452'), roofK = KEYS.roofM('#5a5a58');
   const R = (byId.get(49748197) || [])[0], key = 'r_martin_co_building', name = 'R Martin & Co Building (41 Edward St)';
   if (R) ids.add(R.id);
@@ -6662,8 +6662,8 @@ function rMartinCo(L, byId) {
 // FH the chamfer between them (wider than the 1.8 m OSM stub). [I] the Edward wing beyond the tall corner block (2-storey brick, ~7.4 m, lowered stepped roof) and the plain SW end wall; NW is a party wall with 190 Edward (not drawn).
 function embassyHotel(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#744538'), pierK = KEYS.brick('#8e5a48'), hdr = KEYS.brick('#5a362c'), diap = KEYS.brick('#a8664c');
-  const grey = KEYS.render('#646a6f'), sash = KEYS.matte('#4a5056'), gl = 'glass_window|' + snap('#2c363c'), iron = KEYS.matte('#1a1a1e');
+  const brick = KEYS.brick('#5c352c'), pierK = KEYS.brick('#6e4538'), hdr = KEYS.brick('#3e231c'), diap = KEYS.brick('#8a5240');
+  const grey = KEYS.render('#4c5156'), greyD = KEYS.render('#363a3e'), sash = KEYS.matte('#4a5056'), gl = 'glass_window|' + snap('#2c363c'), iron = KEYS.matte('#1a1a1e');
   const fasc = KEYS.matte('#262e38'), awTop = KEYS.roofM('#32363c'), soff = KEYS.matte('#2a2c2e'), stoneG = KEYS.render('#827a6c'), shopG = KEYS.dark, shopBack = KEYS.matte('#1c2228'), roofK = KEYS.roofM('#5a5550');
   const R = (byId.get(140809613) || [])[0], key = 'embassy_hotel', name = 'Embassy Hotel (178 Edward St)';
   if (R) ids.add(R.id);
@@ -6678,7 +6678,7 @@ function embassyHotel(L, byId) {
   let gmax = -1e9; const smp = (F, u1) => { for (let u = 0; u <= u1 + 1e-6; u += 1) { const q = F.w(u, 0); gmax = Math.max(gmax, G(q[0], q[1])); } };
   smp(FE, uE); smp(FH, lenH); smp(FD, 2.5);
   const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6;
-  const TOP = 16.2, UT = 4.3, WT = 8.0, DW = 7.0;
+  const TOP = 16.2, UT = 4.3, WT = 8.0, DW = 3.5;
   const gAt = (F, u) => { const q = F.w(u, 0); return G(q[0], q[1]); };
   const kS = (gAt(FD, LD) - gAt(FD, 0)) / LD;           // footpath slope along the Edward wing
   const yaW = (u) => Yd + 3.2 + kS * u;                 // awning soffit on Edward
@@ -6703,7 +6703,9 @@ function embassyHotel(L, byId) {
     for (const [a, b] of ps) { M.box(pierK, F, a, b, 0, 0.1, Y(3.2), Y(TOP), { top: false }); M.box(pierK, F, a, b, -0.05, 0.1, Y(TOP), Y(TOP + 0.5)); bandsOn(F, a, b, 3.2, TOP); }
     M.box(grey, F, u0, u1, 0, 0.13, Y(7.0), Y(7.3));                        // string course
     M.box(grey, F, u0, u1, 0, 0.12, Y(12.9), Y(14.0), { top: false });      // frieze, blank
-    M.box(grey, F, u0 - (u0 === 0 && F === FD ? 0.5 : 0), u1 + (F === FE ? 0.5 : 0), 0, 0.8, Y(14.0), Y(14.5)); // projecting cornice
+    M.quad(greyD, P3(F, u0, 0.13, Y(12.9)), P3(F, u1, 0.13, Y(12.9)), P3(F, u1, 0.13, Y(13.4)), P3(F, u0, 0.13, Y(13.4)), nOf(F));   // shadow band under the cornice
+    M.box(greyD, F, u0, u1, 0, 0.9, Y(13.75), Y(14.0), { top: false });   // deep dark cornice soffit course
+    M.box(grey, F, u0 - (u0 === 0 && F === FD ? 0.5 : 0), u1 + (F === FE ? 0.5 : 0), 0, 1.0, Y(14.0), Y(14.5)); // projecting cornice
     for (let u = u0 + 0.3; u < u1 - 0.1; u += 0.5) M.quad(hdr, P3(F, u, 0.125, Y(13.45)), P3(F, u + 0.22, 0.125, Y(13.45)), P3(F, u + 0.22, 0.125, Y(13.95)), P3(F, u, 0.125, Y(13.95)), nOf(F));   // dentils
     M.box(grey, F, u0, u1, -0.4, 0.15, Y(TOP), Y(TOP + 0.2));              // parapet cap
   }
