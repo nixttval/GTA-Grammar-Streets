@@ -6770,7 +6770,7 @@ function embassyHotel(L, byId) {
 // [I] the plain SE party wall with Pioneer House (168), and the SW end wall above the 2-level neighbour (plain brick with two small windows): no photo shows them.
 function invictaHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#5c3a31'), pierK = KEYS.brick('#633f36'), diap = KEYS.brick('#4a2c27'), terra = KEYS.brick('#8a5a48'), cream = KEYS.render('#a39a7e'), stone = KEYS.render('#968d7c'), plinth = KEYS.matte('#3c3a36');
+  const brick = KEYS.brick('#5c3a31'), pierK = KEYS.brick('#633f36'), diap = KEYS.brick('#4a2c27'), terra = KEYS.brick('#8a5a48'), cream = KEYS.render('#a39a7e'), stone = KEYS.render('#958a70'), plinth = KEYS.matte('#3c3a36');
   const fasc = KEYS.matte('#3a2e28'), awTop = KEYS.roofM('#2e2c2a'), soff = KEYS.matte('#2a2c2e'), hood = KEYS.matte('#b8b0a2'), gl = 'glass_window|' + snap('#2c363c'), sash = KEYS.matte('#1c1c20');
   const shopG = KEYS.dark, shopBack = KEYS.matte('#1c2228'), roofK = KEYS.roofM('#5a5550'), doorK = KEYS.matte('#101418');
   const R = (byId.get(140806952) || [])[0], key = 'invicta_house', name = 'Invicta House (172 Edward St)';
