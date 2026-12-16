@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -42,6 +42,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x2a2320), style: 2, seed: 15, fH: 3.6, bW: 1.5, lit: 0.2 }
       : id === 'w_hotel'
         ? { col: linear(0x6a5636), style: 2, seed: 57, fH: 3.5, bW: 1.9, lit: 0.22 }
+      : id === 'two_ts'
+        ? { col: linear(0x211c1a), style: 2, seed: 2, fH: 3.5, bW: 1.5, lit: 0.18 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -362,6 +364,29 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     for (const sy of [18, 33, 48, 63]) box({ ...lit, col: [0.4, 0.6, 0.9], x: x1 + 0.4, y: sy, z: z1 - 6, sx: 0.45, sy: 0.8, sz: 6.2 });
     for (const sg of [-1, 1]) box({ ...lit, col: [0.05, 0.1, 0.25], x: x1 + 0.2, y: 6, z: z1 - 4 + sg * 3.5, sx: 0.4, sy: 16, sz: 7, yaw: sg * 0.5 });
     box({ ...lit, col: [0.9, 0.6, 0.4], x: x1 + 0.45, y: 22, z: z1 - 4, sx: 0.45, sy: 1.0, sz: 14 });
+  } else if (id === 'two_ts') {
+    // Island hotel tower between 47th and 48th (about 94.5 m roof, height clamped here): a flush near-black bronze glass shaft
+    // with fine dark mullion fins, shallow ledges and tiny pale-stone corner notches on the east face, a louvre band under a flat
+    // roof slab with one low plant block, and a dark portrait screen above the sign stack and a narrow south-east corner strip (setbacks and screen sizes inferred).
+    const H = Math.min(height, 94.5 - 33.3), fin = linear(0x0e0b0a), belt = linear(0x0a0807), ledge = linear(0x2a2420);
+    const lime = linear(0x6a6354), roofC = linear(0x1a1816), plant = linear(0x34363a);
+    part(x, 0, z, w, H - 1, d);
+    trim(x, -0.2, z, w + 0.4, 1.4, d + 0.4, belt);
+    fins(x, z, w, d, H - 3, 3.0, fin);
+    for (let o = -d / 2 + 3; o < d / 2 - 0.8; o += 3) {
+      trim(x1 + 0.1, 0, z + o, 0.75, H - 3, 0.44, fin);
+      trim(x0 - 0.1, 0, z + o, 0.75, H - 3, 0.44, fin);
+    }
+    for (const ly of [0, 14, 38]) trim(x, ly, z, w + (ly ? 0.5 : 1.0), ly ? 0.6 : 0.8, d + (ly ? 0.5 : 1.0), ledge);
+    for (let k = 0; k < 4; k++) trim(x1 + 0.25, 20 + 14 * k, z0 + 12 + 10 * k, 0.5, 3, 1.4, lime);
+    trim(x, H - 6, z, w - 0.8, 5, d - 0.8, linear(0x15110f));
+    trim(x, H - 1, z, w + 0.3, 1.0, d + 0.3, roofC);
+    trim(x1 - 4, H, z + 10, 6, 3, 14, plant);
+    const lit = { style: 6, bW: 100 };
+    box({ ...lit, col: [0.05, 0.12, 0.2], x, y: 35, z: z1 + 0.35, sx: 12, sy: 17, sz: 0.4 });
+    box({ ...lit, col: [0.35, 0.5, 0.8], x, y: 34.4, z: z1 + 0.45, sx: 12, sy: 0.6, sz: 0.4 });
+    box({ ...lit, col: [0.5, 0.15, 0.15], x: x1 + 0.3, y: 2, z: z1 - 2, sx: 0.4, sy: 30, sz: 3 });
+    box({ ...lit, col: [0.85, 0.8, 0.78], x: x1 + 0.4, y: 2, z: z1 - 2, sx: 0.45, sy: 30, sz: 0.5 });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)

@@ -4401,6 +4401,7 @@ const GLOW_PROFILE = {
   r_martin_co_building: ['office', 0.4, 0.95, WARM, 0.2],
   embassy_hotel: ['office', 0.5, 0.95, WARM, 0.2],
   invicta_house: ['office', 0.5, 0.95, WARM, 0.2],
+  pioneer_house: ['office', 0.5, 0.95, WARM, 0.2],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -6742,7 +6743,7 @@ function embassyHotel(L, byId) {
     const pts = [u0]; for (const [a, b] of piers) if (a >= u0 && b <= u1) pts.push(a, b); pts.push(u1);
     const gaps = []; for (let i = 0; i + 1 < pts.length; i += 2) gaps.push([pts[i], pts[i + 1]]);
     for (const [a, b] of gaps) { const n = Math.max(1, Math.ceil((b - a) / 3.3)), w = (b - a - 0.5 * (n - 1)) / n;
-      for (let k = 0; k < n; k++) { const s0 = a + k * (w + 0.5), s1 = s0 + w, gl0 = gAt(F, (s0 + s1) / 2), sill = Math.max(Yd + 0.5, gl0 + 0.5), top = topAt((s0 + s1) / 2) - 0.2;
+      for (let k = 0; k < n; k++) { const s0 = a + k * (w + 0.35), s1 = s0 + w, gl0 = gAt(F, (s0 + s1) / 2), sill = Math.max(Yd + 0.5, gl0 + 0.5), top = topAt((s0 + s1) / 2) - 0.2;
         M.quad(shopG, P3(F, s0, 0.03, sill), P3(F, s1, 0.03, sill), P3(F, s1, 0.03, top), P3(F, s0, 0.03, top), nOf(F)); M.box(stoneG, F, s0, s1, 0, 0.1, gl0 - 0.3, sill, { top: false });
         if (k < n - 1) M.box(stoneG, F, s1, s1 + 0.5, 0, 0.14, gl0 - 0.3, topAt(s1) - 0.1); } }
     for (const [a, b] of piers) if (a >= u0 && b <= u1) M.box(stoneG, F, a, b, 0, 0.14, gAt(F, (a + b) / 2) - 0.3, topAt((a + b) / 2) - 0.1); };
@@ -6769,7 +6770,7 @@ function embassyHotel(L, byId) {
 // [I] the plain SE party wall with Pioneer House (168), and the SW end wall above the 2-level neighbour (plain brick with two small windows): no photo shows them.
 function invictaHouse(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const brick = KEYS.brick('#68392c'), pierK = KEYS.brick('#743f31'), diap = KEYS.brick('#552e25'), terra = KEYS.brick('#9a5a40'), cream = KEYS.render('#a39a86'), stone = KEYS.render('#8f8672'), plinth = KEYS.matte('#3c3a36');
+  const brick = KEYS.brick('#5c3a31'), pierK = KEYS.brick('#633f36'), diap = KEYS.brick('#4a2c27'), terra = KEYS.brick('#8a5a48'), cream = KEYS.render('#a39a7e'), stone = KEYS.render('#8a7a58'), plinth = KEYS.matte('#3c3a36');
   const fasc = KEYS.matte('#3a2e28'), awTop = KEYS.roofM('#2e2c2a'), soff = KEYS.matte('#2a2c2e'), hood = KEYS.matte('#b8b0a2'), gl = 'glass_window|' + snap('#2c363c'), sash = KEYS.matte('#1c1c20');
   const shopG = KEYS.dark, shopBack = KEYS.matte('#1c2228'), roofK = KEYS.roofM('#5a5550'), doorK = KEYS.matte('#101418');
   const R = (byId.get(140806952) || [])[0], key = 'invicta_house', name = 'Invicta House (172 Edward St)';
@@ -6834,13 +6835,14 @@ function invictaHouse(L, byId) {
   // ---- ground storey: stone piers over the upper piers, dark glass between, deep awning
   for (const [F, Lf, ya] of fronts) {
     const { bays, piers } = lay.get(F), top = (u) => ya(u) - 0.1;
-    for (const [a, b] of piers) M.box(stone, F, a, b, 0, 0.14, gAt(F, (a + b) / 2) - 0.3, top((a + b) / 2));
+    const lastP = piers.length - 1;
+    piers.forEach(([a, b], i) => { const e = (i === 0 || i === lastP) ? 0 : 0.2; M.box(stone, F, a + e, b - e, 0, 0.14, gAt(F, (a + b) / 2) - 0.3, top((a + b) / 2)); });   // interior piers narrowed to match the photo
     for (const [a0, b0] of bays) {
-      const a = a0 - 0.0, b = b0 + 0.0, n = 2, w = (b - a - 0.5 * (n - 1)) / n;
-      for (let k = 0; k < n; k++) { const s0 = a + k * (w + 0.5), s1 = s0 + w, g0 = gAt(F, (s0 + s1) / 2), sill = Math.max(Yd + 0.5, g0 + 0.6) - (g0 > Yd ? 0 : 0), tp = ya((s0 + s1) / 2) - 0.2;
+      const a = a0 - (a0 > 0.01 ? 0.2 : 0), b = b0 + (b0 < Lf - 0.01 ? 0.2 : 0), n = 2, w = (b - a - 0.35 * (n - 1)) / n;
+      for (let k = 0; k < n; k++) { const s0 = a + k * (w + 0.35), s1 = s0 + w, g0 = gAt(F, (s0 + s1) / 2), sill = Math.max(Yd + 0.5, g0 + 0.6) - (g0 > Yd ? 0 : 0), tp = ya((s0 + s1) / 2) - 0.2;
         M.quad(shopG, P3(F, s0, 0.03, sill), P3(F, s1, 0.03, sill), P3(F, s1, 0.03, tp), P3(F, s0, 0.03, tp), nOf(F));
         M.box(plinth, F, s0, s1, 0, 0.1, g0 - 0.3, g0 + 0.3, { top: false }); M.box(stone, F, s0, s1, 0, 0.1, g0 + 0.3, sill, { top: false });
-        if (k < n - 1) M.box(stone, F, s1, s1 + 0.5, 0, 0.14, g0 - 0.3, top(s1)); } }
+        if (k < n - 1) M.box(stone, F, s1, s1 + 0.35, 0, 0.14, g0 - 0.3, top(s1)); } }
   }
   { const [a, b] = lay.get(FD).bays[1], c = (a + b) / 2, g0 = gAt(FD, c);   // entrance recess: a dark panel, no signs
     M.quad(doorK, P3(FD, c - 0.9, 0.06, g0 + 0.1), P3(FD, c + 0.9, 0.06, g0 + 0.1), P3(FD, c + 0.9, 0.06, yaD(c) - 0.25), P3(FD, c - 0.9, 0.06, yaD(c) - 0.25), nOf(FD)); }
@@ -6854,10 +6856,82 @@ function invictaHouse(L, byId) {
   return { key, name, ids, M };
 }
 
+// ---- L137: Pioneer House (166 Edward St, OSM 140806953, labelled with a retail name and numbered 168 in OSM; listed on the Brisbane heritage register per Wikipedia "Edward Street, Brisbane"; no date asserted).
+// [P] Commons "Pioneer House at 166 Edward Street, Brisbane, Queensland" 01/02: a five-level face-brick building, narrow (10.7 m) Edward frontage SE of Invicta House. Ground storey of dark shopfronts under a continuous dark awning;
+// above it two narrow windows over herringbone brick panels flank a wide four-light window group per floor with dark spandrel panels between floors; a dark painted parapet with a hood-moulded frieze plaque (left blank) at the top.
+// Heights [M] from the photos (+-1 m): awning soffit 3.4, sills 5.2/8.6/11.9/15.0, parapet top 18.0 above the footpath at the Invicta end (L135's 16 m guess was too low: Invicta's top stands only ~1-1.7 m over it in both photos).
+// [I] the plain SE party wall (162 Edward St, 2 levels) and the SW rear wall with a few small sashes: no photo shows them. Edward front continues Invicta's front plane (shared vertex), so the awnings meet at the same height.
+function pioneerHouse(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const brick = KEYS.brick('#684233'), pierK = KEYS.brick('#70483a'), herr = KEYS.brick('#5c3a2e'), rearK = KEYS.brick('#5f3f31'), dark = KEYS.render('#4b4d51'), hoodK = KEYS.matte('#2f3135'), hoodU = KEYS.matte('#2a2c2e');
+  const fasc = KEYS.matte('#3a2e28'), awTop = KEYS.roofM('#2e2c2a'), soff = KEYS.matte('#2a2c2e'), gl = 'glass_window|' + snap('#2c363c'), sash = KEYS.matte('#1c1c20'), plinth = KEYS.matte('#3c3a36');
+  const shopG = KEYS.dark, shopBack = KEYS.matte('#1c2228'), roofK = KEYS.roofM('#5a5550'), doorK = KEYS.matte('#101418'), pipe = KEYS.matte('#101012');
+  const R = (byId.get(140806953) || [])[0], key = 'pioneer_house', name = 'Pioneer House (166 Edward St)';
+  if (R) ids.add(R.id);
+  if (!R || R.ring.length !== 5) return { key, name, ids, M };
+  const ring = R.ring, [V0, V1, V2, V3, V4] = ring, dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const ud = norm2([V4[0] - V3[0], V4[1] - V3[1]]), FD = frame(V3, ud), LD = dist(V3, V4);      // Edward front, u from the SE end toward Invicta
+  const f0 = norm2([V1[0] - V0[0], V1[1] - V0[1]]), F0 = frame(V0, f0), L0 = dist(V0, V1);       // SW rear wall
+  const f1 = norm2([V2[0] - V1[0], V2[1] - V1[1]]), F1 = frame(V1, f1), L1 = dist(V1, V2);
+  const f2 = norm2([V3[0] - V2[0], V3[1] - V2[1]]), F2 = frame(V2, f2), L2 = dist(V2, V3);       // SE party wall with 162
+  const gAt = (F, u) => { const q = F.w(u, 0); return G(q[0], q[1]); };
+  const Yd = gAt(FD, LD) + 0.1, Y = (h) => Yd + h, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, TOP = 18.0;
+  const kP = (gAt(FD, LD) - gAt(FD, 0)) / LD, yaP = (u) => Yd + 3.4 + kP * (u - LD);              // awning soffit follows the footpath, meets Invicta's at u = LD
+  // ---- shell
+  M.box(shopBack, FD, 0, LD, -0.4, 0, base, Y(3.4) + 0.5, { top: false });
+  M.box(brick, FD, 0, LD, -0.4, 0, Y(3.4) + 0.5, Y(TOP), { top: false });
+  M.cap(roofK, ring, Y(TOP) - 0.02, true);
+  M.quad(rearK, P3(F0, 0, 0, base), P3(F0, L0, 0, base), P3(F0, L0, 0, Y(TOP)), P3(F0, 0, 0, Y(TOP)), nOf(F0));
+  M.quad(rearK, P3(F1, 0, 0, Y(7.4)), P3(F1, L1, 0, Y(7.4)), P3(F1, L1, 0, Y(TOP)), P3(F1, 0, 0, Y(TOP)), nOf(F1));
+  M.quad(rearK, P3(F2, 0, 0, Y(7.4)), P3(F2, L2, 0, Y(7.4)), P3(F2, L2, 0, Y(TOP)), P3(F2, 0, 0, Y(TOP)), nOf(F2));
+  for (const [F, Lf] of [[F0, L0], [F1, L1], [F2, L2]]) M.box(dark, F, 0, Lf, -0.3, 0.1, Y(TOP), Y(TOP + 0.25));
+  for (const u of [1.8, 4.2, 6.6, 9.0]) for (const h of [4.0, 7.4, 10.8, 14.2]) { M.arch(sash, P3(F0, u, 0, Y(h) - 0.04), F0.u, F0.v, 0.94, 1.38, 'flat', 0.02); M.arch(gl, P3(F0, u, 0, Y(h)), F0.u, F0.v, 0.82, 1.3, 'flat', 0.05); }
+  // ---- Edward front above the awning, u from the SE end
+  const S = [5.2, 8.6, 11.9, 15.0], HT = [7.2, 10.4, 13.7, 16.8];
+  M.box(dark, FD, 0, LD, -0.4, 0.05, Y(16.8), Y(TOP), { top: false });                             // dark painted parapet
+  M.box(pierK, FD, 0, 1.4, 0, 0.1, Y(3.9), Y(16.8), { top: false }); M.box(pierK, FD, 2.5, 3.75, 0, 0.1, Y(3.9), Y(16.8), { top: false });
+  M.box(pierK, FD, 7.65, 8.8, 0, 0.1, Y(3.9), Y(16.8), { top: false }); M.box(pierK, FD, 9.8, LD, 0, 0.1, Y(3.9), Y(16.8), { top: false });
+  const win = (u, w, s, hgt, nl) => { const lw = w / nl;
+    for (let i = 0; i < nl; i++) { const c = u - w / 2 + lw * (i + 0.5);
+      M.arch(sash, P3(FD, c, 0, Y(s) - 0.05), FD.u, FD.v, lw + 0.1, hgt + 0.1, 'flat', 0.02);
+      M.arch(gl, P3(FD, c, 0, Y(s)), FD.u, FD.v, lw - 0.04, hgt, 'flat', 0.05);
+      glBars(M, sash, P3(FD, c, 0, Y(s)), FD.u, FD.v, lw - 0.04, hgt, 0, 1, 0.07, 0.04, hgt); } };
+  for (let r = 0; r < 4; r++) {
+    const s = S[r], hgt = HT[r] - s;
+    for (const cu of [1.95, 9.3]) { win(cu, 0.92, s, hgt, 2);
+      M.box(sash, FD, cu - 0.55, cu + 0.55, 0, 0.1, Y(s) - 0.12, Y(s) - 0.05);
+      M.quad(herr, P3(FD, cu - 0.55, 0.012, Y(s - 0.9)), P3(FD, cu + 0.55, 0.012, Y(s - 0.9)), P3(FD, cu + 0.55, 0.012, Y(s - 0.1)), P3(FD, cu - 0.55, 0.012, Y(s - 0.1)), nOf(FD)); }
+    win(5.675, 3.45, s, hgt, 4);
+    M.box(sash, FD, 3.95, 7.4, 0, 0.1, Y(s + hgt * 0.7) - 0.03, Y(s + hgt * 0.7) + 0.05);             // transom
+    if (r < 3) for (const [a, b] of [[3.75, 7.65]]) M.box(hoodK, FD, a, b, 0, 0.2, Y(HT[r] + 0.05), Y(HT[r] + 0.23));
+    if (r < 3) { if (r === 0) { M.quad(dark, P3(FD, 3.75, 0.04, Y(7.4)), P3(FD, 7.65, 0.04, Y(7.4)), P3(FD, 7.65, 0.04, Y(8.5)), P3(FD, 3.75, 0.04, Y(8.5)), nOf(FD)); }
+      else { const lo = r === 1 ? 10.6 : 13.9, hi = r === 1 ? 11.8 : 14.9; M.quad(dark, P3(FD, 3.75, 0.04, Y(lo)), P3(FD, 7.65, 0.04, Y(lo)), P3(FD, 7.65, 0.04, Y(hi)), P3(FD, 3.75, 0.04, Y(hi)), nOf(FD)); } }
+  }
+  M.quad(KEYS.matte('#3a3c40'), P3(FD, 4.6, 0.06, Y(7.65)), P3(FD, 6.75, 0.06, Y(7.65)), P3(FD, 6.75, 0.06, Y(8.25)), P3(FD, 4.6, 0.06, Y(8.25)), nOf(FD));   // blank plaque
+  M.box(dark, FD, 3.7, 7.65, 0, 0.08, Y(16.8), Y(17.3));                                           // blank frieze plaque
+  M.box(hoodK, FD, 3.4, 7.9, 0, 0.5, Y(17.0), Y(17.45)); M.box(hoodU, FD, 3.4, 7.9, 0, 0.5, Y(16.92), Y(17.0), { top: false });
+  for (const u of [0.45, 10.3]) { M.box(pipe, FD, u - 0.05, u + 0.05, 0, 0.1, Y(3.4), Y(16.4)); M.box(pipe, FD, u - 0.15, u + 0.15, 0, 0.2, Y(15.9), Y(16.5)); }
+  // ---- ground storey: plinth, dark glass, dark mullions, door recess, awning
+  { const g = (u) => gAt(FD, u), top = (u) => yaP(u) - 0.1, bays = [[0.3, 4.3], [7.3, 10.4]];
+    for (const [a0, b0] of bays) { const n = 2, w = (b0 - a0 - 0.2 * (n - 1)) / n;
+      for (let k = 0; k < n; k++) { const s0 = a0 + k * (w + 0.2), s1 = s0 + w, g0 = g((s0 + s1) / 2), sill = g0 + 0.45, tp = yaP((s0 + s1) / 2) - 0.2;
+        M.quad(shopG, P3(FD, s0, 0.03, sill), P3(FD, s1, 0.03, sill), P3(FD, s1, 0.03, tp), P3(FD, s0, 0.03, tp), nOf(FD));
+        M.box(plinth, FD, s0, s1, 0, 0.1, g0 - 0.3, sill, { top: false });
+        if (k < n - 1) M.box(sash, FD, s1, s1 + 0.2, 0, 0.1, g0 - 0.3, top(s1)); } }
+    M.box(sash, FD, 0, 0.3, 0, 0.12, g(0) - 0.3, top(0)); M.box(sash, FD, 4.3, 4.6, 0, 0.12, g(4.3) - 0.3, top(4.3)); M.box(sash, FD, 7.0, 7.3, 0, 0.12, g(7.0) - 0.3, top(7.0)); M.box(sash, FD, 10.4, LD, 0, 0.12, g(10.4) - 0.3, top(10.4));
+    M.quad(doorK, P3(FD, 4.6, 0.06, g(4.6) + 0.05), P3(FD, 7.0, 0.06, g(7.0) + 0.05), P3(FD, 7.0, 0.06, yaP(7.0) - 0.25), P3(FD, 4.6, 0.06, yaP(4.6) - 0.25), nOf(FD)); }
+  { const d = 2.8, A0 = FD.w(0, d), A1 = FD.w(LD, d), Q = (p, y) => [p[0], y, p[1]], ya0 = yaP(0), ya1 = yaP(LD);
+    M.quad(fasc, Q(A0, ya0), Q(A1, ya1), Q(A1, ya1 + 1.0), Q(A0, ya0 + 1.0), nOf(FD));
+    M.quad(awTop, Q(V3, ya0 + 1.0), Q(V4, ya1 + 1.0), Q(A1, ya1 + 1.0), Q(A0, ya0 + 1.0), [0, 1, 0]);
+    M.quad(soff, Q(V3, ya0), Q(V4, ya1), Q(A1, ya1), Q(A0, ya0), [0, -1, 0]);
+    M.quad(fasc, Q(V3, ya0), Q(A0, ya0), Q(A0, ya0 + 1.0), Q(V3, ya0 + 1.0), [-ud[0], 0, -ud[1]]); }
+  return { key, name, ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
