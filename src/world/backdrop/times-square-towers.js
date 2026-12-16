@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -36,6 +36,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x1c3a3c), style: 2, seed: 7, fH: 3.9, bW: 1.7, lit: 0.2 }
       : id === 'twenty_ts'
         ? { col: linear(0x2f4c63), style: 2, seed: 20, fH: 3.6, bW: 1.6, lit: 0.2 }
+      : id === 'palace'
+        ? { col: linear(0x20394d), style: 2, seed: 68, fH: 3.6, bW: 1.5, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -280,6 +282,24 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(scx, R + 12, scz, x1 - sx0 - 0.8, 0.8, sz1 - z0 - 0.8, roofD);
     trim(x1 - 10, R + 12.8, scz, 14, 3.5, 10, plant);
     trim(x1 - 20, R + 12.8, z0 + 6, 0.7, 7, 0.7, plant);
+  } else if (id === 'palace') {
+    // 1568 Broadway (46-storey hotel tower over the raised theatre, 177 m): a sheer, flush, untapered blue-black glass shaft over the
+    // full lot with dark vertical fins on the street faces, a louvred mechanical floor, a flat parapet, east-side roof plant, a
+    // plain south-wall screen and three crown signs (positions of the screen and crown signs are inferred).
+    const H = height, fin = linear(0x0a0e14), belt = linear(0x0c0f14), louv = linear(0x2a3036), parap = linear(0x1a2128), plant = linear(0x4a4e52);
+    part(x, 0, z, w, H - 1, d);
+    trim(x, -0.2, z, w + 0.4, 1.4, d + 0.4, belt);
+    fins(x, z, w, d, H - 3, 4.0, fin);
+    for (let o = -d / 2 + 4; o < d / 2 - 1; o += 4) trim(x0 - 0.1, 0, z + o, 0.75, H - 3, 0.44, fin);
+    trim(x, H - 8, z, w - 0.8, 7, d - 0.8, louv);
+    trim(x, H - 1.4, z, w + 0.4, 1.4, d + 0.4, parap);
+    trim(x1 - 14, H, z, 22, 4.5, d - 10, plant);
+    trim(x1 - 10, H + 4.5, z0 + 8, 0.6, 8, 0.6, plant);
+    const lit = { style: 6, bW: 100 };
+    box({ ...lit, col: [0.07, 0.1, 0.2], x: x0 + 22, y: 22, z: z1 + 0.3, sx: 14, sy: 20, sz: 0.4 });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x: x0 - 0.2, y: H - 6.5, z, sx: 0.4, sy: 4, sz: 16 });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x, y: H - 6.5, z: z0 - 0.2, sx: 16, sy: 4, sz: 0.4 });
+    box({ ...lit, col: [0.9, 0.6, 0.4], x: x1 - 18, y: H - 6.5, z: z1 + 0.2, sx: 16, sy: 4, sz: 0.4 });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
