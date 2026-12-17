@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86', 'lot48'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -52,6 +52,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x6e685c), style: 0, seed: 146, fH: 3.4, bW: 2.2, lit: 0.2 }
       : id === 'lot86'
         ? { col: linear(0x2c4658), style: 2, seed: 86, fH: 3.3, bW: 1.7, lit: 0.2 }
+      : id === 'lot48'
+        ? { col: linear(0x5c3f3a), style: 0, seed: 48, fH: 3.9, bW: 2.0, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -479,6 +481,24 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(x1 - 8, H, z0 + 6, 6, 2.5, 6, dark);
     trim(x0 + 8, H, z1 - 9, 4, 1.8, 4, dark);
     trim(x + 2, H, z - 2, 2.6, 3.2, 2.6, dark, { round: true });
+  } else if (id === 'lot48') {
+    // Sixth Ave / W 45th-46th St granite tower (50 storeys, roof ~211 m; the lot's own height is ignored and the shaft built to the real roof):
+    // polished reddish-pink granite with punched windows, three setbacks on the Sixth Ave and street faces, a dark glass slot up the avenue face
+    // and a stepped crown. Tier heights and setback depths are inferred from one photo; all surfaces are plain, no lettering.
+    const H = 211 - 29.8, gran = linear(0x6a4a44), ledge = linear(0x7a5a52), slot = linear(0x1f2a33), dark = linear(0x2a2220);
+    part(x, 0, z, w, 50, d);
+    part(x - 1.5, 50, z, w - 3, 55, d - 6);
+    part(x - 3, 105, z, w - 6, 45, d - 12);
+    part(x - 3, 150, z, w - 10, 22, d - 18);
+    trim(x - 3, 172, z, w - 14, H - 172, d - 22, gran, { taper: 0.35 });
+    trim(x, 49.6, z, w + 0.5, 0.8, d + 0.5, ledge);
+    trim(x - 1.5, 104.6, z, w - 2.5, 0.8, d - 5.5, ledge);
+    trim(x - 3, 149.6, z, w - 5.5, 0.8, d - 11.5, ledge);
+    trim(x - 3, 171.6, z, w - 9.5, 0.8, d - 17.5, ledge);
+    trim(x, -0.2, z, w + 0.4, 1.2, d + 0.4, dark);
+    for (const [ex, y0, h] of [[x1 - 3, 50, 55], [x1 - 6, 105, 45], [x1 - 8, 150, 22]]) trim(ex, y0, z, 0.5, h, 5, slot);
+    for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) trim(px, 0, pz, 0.9, 50, 0.9, gran);
+    trim(x - 3, 172, z, 4, 8, 4, dark);
   } else if (id === 'lot86') {
     // W 42nd St hotel tower over the east part of the 42nd St entertainment complex (about 44 storeys, roof ~135 m, height clamped here): a plain
     // blue-grey glass slab with floor-group spandrel ledges, one step-in near the top, a dark plant belt under a flat roof slab with two low plant
