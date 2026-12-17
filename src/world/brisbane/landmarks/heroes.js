@@ -4381,7 +4381,7 @@ const TARA_INT = KEYS.matte('#171410');   // [L148] Tara House dark matte window
 const MOONEY_INT = KEYS.matte('#15120f');   // [L150] Mooneys Building dark matte window interiors (litGlass lights them dimly via profile[6])
 const PERK_INT = KEYS.matte('#14100d');   // [L152] Perkins storehouse dark matte window interiors (litGlass lights them dimly via profile[6])
 const MARY169_INT = KEYS.matte('#14100d');   // [L154] 169 Mary St dark matte window interiors (litGlass lights them dimly via profile[6])
-const ROWES_INT = KEYS.matte('#14100d');   // [L156] Rowes / Rothwells dark matte window and shopfront interiors (litGlass lights them dimly via profile[6])
+const ROWES_INT = KEYS.matte('#14100d'), ROWES_SHOP = KEYS.matte('#52483c');   // [L156] Rowes / Rothwells dark matte window and shopfront interiors (litGlass lights them dimly via profile[6])
 const GLOW_PROFILE = {
   qld_national_bank: ['office', 0.3], treasury: ['office', 0.22], parliament: ['office', 0.25], customs_house: ['office', 0.5], gpo: ['office', 0.25],
   lands_admin: ['office', 0.25], old_state_library: ['office', 0.25], printing_office: ['office', 0.25], harris_terrace: ['office', 0.2], commissariat: ['office', 0.25],
@@ -7645,6 +7645,7 @@ function rowesRothwells(L, byId) {
   M.box(trim, E, 1.3, 10.0, 0, 0.25, Y(PAR), Y(24.0)); ped(5.65, 4.35, 24.0, 2.9);
   M.box(trim, E, 13.7, 17.2, 0, 0.25, Y(PAR), Y(24.6)); ped(15.45, 1.75, 24.6, 1.6);
   M.box(trim, E, 0, LE, -0.04, 0.1, Y(PAR), Y(PAR + 0.3));   // parapet coping (low) between the pediments
+  const XG = meshSet();   // [L156] night-lit shopfront interiors
   // ---- ground storey: modern shopfronts under a light slab canopy (thin lip, pale soffit)
   M.box(canK, E, 0.2, LE - 0.1, 0.0, 2.4, Y(3.95), Y(4.2), { bottom: false }); M.box(canK, E, 0.2, LE - 0.1, 2.3, 2.4, Y(3.7), Y(4.5), { bottom: false });
   M.quad(soffK, q(0.2, 0, Y(3.95)), q(LE - 0.1, 0, Y(3.95)), q(LE - 0.1, 2.4, Y(3.95)), q(0.2, 2.4, Y(3.95)), [0, -1, 0]);
@@ -7652,7 +7653,8 @@ function rowesRothwells(L, byId) {
     const n = 3, pw = (b - a - 0.25 * (n + 1)) / n;
     for (let i = 0; i < n; i++) {
       const u0 = a + 0.25 + i * (pw + 0.25), c = u0 + pw / 2;
-      M.arch(shade, P3(E, c, 0, Y(0.45)), E.u, E.v, pw + 0.16, 3.1, 'flat', 0.06); M.arch(ROWES_INT, P3(E, c, 0, Y(0.5)), E.u, E.v, pw, 3.0, 'flat', 0.08);
+      M.arch(shade, P3(E, c, 0, Y(0.45)), E.u, E.v, pw + 0.16, 3.1, 'flat', 0.06); M.arch(ROWES_SHOP, P3(E, c, 0, Y(0.5)), E.u, E.v, pw, 3.0, 'flat', 0.08);
+      XG.quad('x', P3(E, c - pw / 2 + 0.05, 0.12, Y(0.55)), P3(E, c + pw / 2 - 0.05, 0.12, Y(0.55)), P3(E, c + pw / 2 - 0.05, 0.12, Y(3.45)), P3(E, c - pw / 2 + 0.05, 0.12, Y(3.45)), nF);   // [L156] warm lit shop interior (always on at night)
       glBars(M, sashK, P3(E, c, 0, Y(0.5)), E.u, E.v, pw, 3.0, 3, 1, 0.17, 0.06);
       M.box(pierK, E, u0 - 0.25, u0, 0, 0.15, Y(0.5), Y(3.7));
     }
@@ -7675,10 +7677,12 @@ function rowesRothwells(L, byId) {
     M.box(trim, S1, c + 1.125 - 0.06, c + 1.125 + 0.06, 0, 0.12, Y(1.2), Y(22.9));
     if (c > 4.0 && !(c > 4.4 && c < 6.2)) { M.arch(shade, P3(S1, c, 0, Y(1.2)), S1.u, S1.v, 1.0, 1.0, 'round', 0.04); }   // blind low niches
   }
-  M.arch(shade, P3(S1, 1.5, 0, Y(0.45)), S1.u, S1.v, 2.4, 3.1, 'flat', 0.05); M.arch(ROWES_INT, P3(S1, 1.5, 0, Y(0.5)), S1.u, S1.v, 2.2, 3.0, 'flat', 0.07);   // corner shopfront
+  M.arch(shade, P3(S1, 1.5, 0, Y(0.45)), S1.u, S1.v, 2.4, 3.1, 'flat', 0.05); M.arch(ROWES_SHOP, P3(S1, 1.5, 0, Y(0.5)), S1.u, S1.v, 2.2, 3.0, 'flat', 0.07);
+  XG.quad('x', P3(S1, 0.45, 0.11, Y(0.55)), P3(S1, 2.55, 0.11, Y(0.55)), P3(S1, 2.55, 0.11, Y(3.45)), P3(S1, 0.45, 0.11, Y(3.45)), nS);   // corner shopfront
   glBars(M, sashK, P3(S1, 1.5, 0, Y(0.5)), S1.u, S1.v, 2.2, 3.0, 3, 1, 0.14, 0.06);
   M.arch(shade, P3(S1, 5.4, 0, Y(0.1)), S1.u, S1.v, 1.3, 2.5, 'flat', 0.05); M.box(sashK, S1, 4.8, 6.0, 0.06, 0.1, Y(0.1), Y(2.5));   // plain service door
-  return { key, name, ids, M };
+  const xp = XG.out.get('x').pos.slice();
+  return { key, name, ids, M, xglow: { pos: xp, col: xp.map((_, i) => [0.5, 0.33, 0.16][i % 3]) } };
 }
 
 export function buildHeroes(L) {
