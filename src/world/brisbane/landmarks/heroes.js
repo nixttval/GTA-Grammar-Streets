@@ -4380,6 +4380,7 @@ const HECK_INT = KEYS.matte('#0f0d0b'), BOX_INT = KEYS.matte('#171210');   // [L
 const TARA_INT = KEYS.matte('#171410');   // [L148] Tara House dark matte window / shopfront interiors (litGlass lights them dimly via profile[6])
 const MOONEY_INT = KEYS.matte('#15120f');   // [L150] Mooneys Building dark matte window interiors (litGlass lights them dimly via profile[6])
 const PERK_INT = KEYS.matte('#14100d');   // [L152] Perkins storehouse dark matte window interiors (litGlass lights them dimly via profile[6])
+const MARY169_INT = KEYS.matte('#14100d');   // [L154] 169 Mary St dark matte window interiors (litGlass lights them dimly via profile[6])
 const GLOW_PROFILE = {
   qld_national_bank: ['office', 0.3], treasury: ['office', 0.22], parliament: ['office', 0.25], customs_house: ['office', 0.5], gpo: ['office', 0.25],
   lands_admin: ['office', 0.25], old_state_library: ['office', 0.25], printing_office: ['office', 0.25], harris_terrace: ['office', 0.2], commissariat: ['office', 0.25],
@@ -4411,6 +4412,7 @@ const GLOW_PROFILE = {
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
   perkins_storehouse_138: ['office', 0.5, 0.95, WARM, 0.2, undefined, [PERK_INT, 0.32]],
+  mary_169_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MARY169_INT, 0.3]],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -7435,10 +7437,136 @@ function perkinsStorehouse(L, byId) {
   return { key, name, ids, M };
 }
 
+function maryStreet169(L, byId) {
+  // [L154] 169 Mary St (Coal Board Building), QHR 600132: Richard Gailey, builder T Game, tenders Jan 1887, completed 1888 for William Allan and William Graham.
+  // Three-storeyed rendered masonry warehouse over a basement on the Edward / Mary corner. Mary St: two equal portions of three bays between pilasters, cornices between floors,
+  // solid parapet with a central triangular pediment flanked by globe finials, one street door in the middle bay of the corner portion, big ground sashes, twin shallow-arched
+  // first-floor sashes over concrete balustrades, twin round-headed second-floor sashes. Edward St: four bays treated the same without pediments. Rear / SE wall plain brick.
+  // Proportions are inferred from one Commons oblique (2021) plus the QHR bay counts; the pediments are drawn a little tall so they read from the street. Name panels left blank.
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const wallK = KEYS.render('#c4a66c'), trim = KEYS.render('#d0b886'), lite = KEYS.render('#d9c698'), plinK = KEYS.render('#b79e68'), shade = KEYS.matte('#8f7f5c');
+  const sashK = KEYS.matte('#2a2018'), doorK = KEYS.matte('#2c2018'), darkK = KEYS.matte('#1a1511'), awnK = KEYS.matte('#4a4a46'), brick = KEYS.render('#6e4a3a'), roofK = KEYS.roofM('#6a6e70');
+  const R = (byId.get(49748203) || [])[0], key = 'mary_169_warehouse', name = '169 Mary St (Coal Board Building)';
+  if (R) ids.add(R.id);
+  if (!R || R.ring.length < 5) return { key, name, ids, M };
+  const ring = R.ring, dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const fr = (i) => { const a = ring[i], b = ring[(i + 1) % ring.length]; return [frame(a, norm2([b[0] - a[0], b[1] - a[1]])), dist(a, b)]; };
+  const [F, LF] = fr(4), [E, LE] = fr(0), [S1, LS] = fr(1), [S2, L2] = fr(2), [S3, L3] = fr(3);   // Mary front, Edward front, SE wall, party walls
+  const gAt = (Fr, u) => { const q = Fr.w(u, 0); return G(q[0], q[1]); };
+  let gmax = -1e9; for (const [Fr, Lf] of [[F, LF], [E, LE]]) for (let u = 0; u <= Lf + 1e-6; u += 1) gmax = Math.max(gmax, gAt(Fr, u));
+  const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, PAR = 15.3;
+  // ---- shell
+  M.box(wallK, F, 0, LF, -0.4, 0, base, Y(PAR), { top: false });
+  M.cap(roofK, ring, Y(14.9), true);
+  const wallQuad = (Fr, Lf, k) => M.quad(k, P3(Fr, 0, -0.03, base), P3(Fr, Lf, -0.03, base), P3(Fr, Lf, -0.03, Y(PAR)), P3(Fr, 0, -0.03, Y(PAR)), nOf(Fr));
+  wallQuad(E, LE, wallK); wallQuad(S1, LS, brick); wallQuad(S2, L2, brick); wallQuad(S3, L3, brick);
+  M.box(trim, S1, 0, LS, -0.2, 0.14, Y(PAR), Y(PAR + 0.14));                                              // coping round the SE return
+  for (const u of [2.6, 6.4, 10.2]) for (const [s0, h] of [[1.6, 2.2], [5.9, 2.4], [10.8, 2.4]]) M.arch(darkK, P3(S1, u, 0, Y(s0)), S1.u, S1.v, 1.0, h, 'round', 0.05);
+  // segmental-headed flat shape (window, hood, fanlight) on a front, sill..crown, arc rise
+  const seg = (k, Fr, uc, w, sill, crown, rise, off) => {
+    const hw = w / 2, Rr = (hw * hw + rise * rise) / (2 * rise), cy = crown - Rr, ys = crown - rise;
+    const pts = [P3(Fr, uc - hw, off, Y(sill)), P3(Fr, uc + hw, off, Y(sill)), P3(Fr, uc + hw, off, Y(ys))];
+    for (let i = 1; i < 6; i++) { const x = hw - w * i / 6; pts.push(P3(Fr, uc + x, off, Y(cy + Math.sqrt(Math.max(0, Rr * Rr - x * x))))); }
+    pts.push(P3(Fr, uc - hw, off, Y(ys))); M.fan(k, pts, nOf(Fr));
+  };
+  const facade = (Fr, Lf, o) => {
+    const nF = nOf(Fr), q = (u, v, y) => P3(Fr, u, v, y);
+    const keep = (u0, u1) => o.door === undefined ? [[u0, u1]] : [[u0, Math.min(u1, o.door - 0.95)], [Math.max(u0, o.door + 0.95), u1]].filter(([a, b]) => b > a);
+    const bnd = (k, d, y0, y1) => { const a = o.corner === 'left' ? 0 : -0.04, b = o.corner === 'right' ? Lf + d : Lf + 0.04; M.box(k, Fr, a, b, 0, d, y0, y1); };
+    // plinth following the footpath, string course on top
+    for (let a = 0; a < Lf - 1e-6; a += 1) { const b = Math.min(Lf, a + 1), m = (a + b) / 2; if (o.door !== undefined && Math.abs(m - o.door) < 0.95) continue; M.box(plinK, Fr, a, b, 0, 0.08, gAt(Fr, m) - 0.3, Y(0.95)); }
+    for (const [a, b] of keep(0, Lf)) M.box(trim, Fr, a, b, 0, 0.12, Y(0.95), Y(1.07));
+    // piers and pilasters with scribed joints on the ground storey
+    for (const [uc, hw] of o.piers) {
+      M.box(trim, Fr, uc - hw, uc + hw, 0, 0.12, Y(1.07), Y(13.2), { top: false });
+      M.box(lite, Fr, uc - hw - 0.07, uc + hw + 0.07, 0, 0.2, Y(12.95), Y(13.2));
+      for (let y = 1.67; y < 4.5; y += 0.6) M.quad(shade, q(uc - hw, 0.125, Y(y)), q(uc + hw, 0.125, Y(y)), q(uc + hw, 0.125, Y(y + 0.04)), q(uc - hw, 0.125, Y(y + 0.04)), nF);
+    }
+    // string courses
+    bnd(trim, 0.25, Y(4.6), Y(5.15)); bnd(trim, 0.25, Y(9.4), Y(9.95));
+    for (const { c, bw } of o.bays) {
+      const ww = bw * 0.37, col = bw > 3 ? 0.2 : 0.15, uL = c - bw / 2 + 0.05, uR = c + bw / 2 - 0.05, isDoor = c === o.door;
+      // balustrades under the first and second floor windows
+      for (const y0 of [5.15, 9.95]) {
+        M.box(lite, Fr, uL, uR, 0, 0.12, Y(y0), Y(y0 + 0.12)); M.box(lite, Fr, uL, uR, 0, 0.14, Y(y0 + 0.62), Y(y0 + 0.75));
+        M.quad(shade, q(uL, 0.05, Y(y0 + 0.12)), q(uR, 0.05, Y(y0 + 0.12)), q(uR, 0.05, Y(y0 + 0.62)), q(uL, 0.05, Y(y0 + 0.62)), nF);
+        const n = Math.round((uR - uL) / 0.3), p = (uR - uL) / n;
+        for (let i = 0; i <= n; i++) { const u = uL + i * p; M.quad(lite, q(u - 0.05, 0.1, Y(y0 + 0.12)), q(u + 0.05, 0.1, Y(y0 + 0.12)), q(u + 0.05, 0.1, Y(y0 + 0.62)), q(u - 0.05, 0.1, Y(y0 + 0.62)), nF); }
+      }
+      // twin windows: shallow segmental heads on the first floor, round heads on the second; full-width archivolts
+      for (const [sill, crown, kind] of [[5.9, 8.1, 'seg'], [10.7, 13.1, 'round']]) {
+        const rise = kind === 'seg' ? 0.4 : ww / 2, hR = crown - rise - sill;
+        for (const s of [-1, 1]) {
+          const u = c + s * (ww / 2 + col / 2);
+          if (kind === 'seg') { seg(trim, Fr, u, ww + 0.34, sill - 0.1, crown + 0.2, rise + 0.05, 0.03); seg(shade, Fr, u, ww + 0.12, sill - 0.02, crown + 0.05, rise + 0.01, 0.06); seg(MARY169_INT, Fr, u, ww, sill, crown, rise, 0.08); }
+          else { M.arch(trim, P3(Fr, u, 0, Y(sill) - 0.1), Fr.u, Fr.v, ww + 0.34, crown - sill + 0.3, 'round', 0.03); M.arch(shade, P3(Fr, u, 0, Y(sill) - 0.02), Fr.u, Fr.v, ww + 0.12, crown - sill + 0.06, 'round', 0.06); M.arch(MARY169_INT, P3(Fr, u, 0, Y(sill)), Fr.u, Fr.v, ww, crown - sill, 'round', 0.08); }
+          glBars(M, sashK, P3(Fr, u, 0, Y(sill)), Fr.u, Fr.v, ww, crown - sill, 1, 2, 0.17, 0.05, hR);
+          M.box(trim, Fr, u - ww / 2 - 0.12, u + ww / 2 + 0.12, 0, 0.17, Y(sill) - 0.12, Y(sill));
+        }
+        M.box(trim, Fr, c - col / 2, c + col / 2, 0, 0.13, Y(sill), Y(crown - rise + 0.1));                       // colonette between the twins
+      }
+      // ground storey: one big sash per bay (or the door), basement vent below
+      if (isDoor) {
+        const w = 1.5;
+        seg(trim, Fr, c, w + 0.46, 0.1, 3.78, 0.5, 0.03); seg(shade, Fr, c, w + 0.14, 0.1, 3.62, 0.46, 0.06);
+        M.box(doorK, Fr, c - w / 2, c + w / 2, 0.08, 0.12, Y(0.1), Y(2.75));
+        M.box(sashK, Fr, c - 0.04, c + 0.04, 0.12, 0.16, Y(0.1), Y(2.75));
+        for (const y of [0.9, 1.9]) M.box(sashK, Fr, c - w / 2 + 0.1, c + w / 2 - 0.1, 0.12, 0.16, Y(y), Y(y + 0.1));
+        M.box(sashK, Fr, c - w / 2, c + w / 2, 0.08, 0.14, Y(2.75), Y(2.85));
+        seg(MARY169_INT, Fr, c, w, 2.85, 3.5, 0.4, 0.1); glBars(M, sashK, P3(Fr, c, 0, Y(2.85)), Fr.u, Fr.v, w, 0.65, 3, 0, 0.17, 0.05);
+        M.box(plinK, Fr, c - w / 2 - 0.3, c + w / 2 + 0.3, 0, 0.55, gAt(Fr, c) - 0.3, Y(0.06));                // stone step
+        M.box(awnK, Fr, c - 1.1, c + 1.1, 0, 1.0, Y(3.8), Y(3.92));                                           // plain small awning, no stripes or text
+      } else {
+        const w = bw > 3 ? 2.0 : 1.6;
+        M.arch(shade, P3(Fr, c, 0, Y(1.1)), Fr.u, Fr.v, w + 0.14, 2.57, 'flat', 0.06);
+        M.arch(MARY169_INT, P3(Fr, c, 0, Y(1.17)), Fr.u, Fr.v, w, 2.43, 'flat', 0.08);
+        glBars(M, sashK, P3(Fr, c, 0, Y(1.17)), Fr.u, Fr.v, w, 2.43, 3, 1, 0.17, 0.05);
+        M.box(trim, Fr, c - w / 2 - 0.2, c + w / 2 + 0.2, 0, 0.14, Y(3.67), Y(3.9)); M.box(trim, Fr, c - w / 2 - 0.12, c + w / 2 + 0.12, 0, 0.17, Y(0.98), Y(1.12));
+        const vw = 1.0; M.arch(shade, P3(Fr, c, 0, Y(0.12)), Fr.u, Fr.v, vw + 0.16, 0.7, 'round', 0.06); M.arch(MARY169_INT, P3(Fr, c, 0, Y(0.17)), Fr.u, Fr.v, vw, 0.6, 'round', 0.08);
+        glBars(M, sashK, P3(Fr, c, 0, Y(0.17)), Fr.u, Fr.v, vw, 0.6, 4, 0, 0.14, 0.04);
+      }
+      // parapet panel
+      M.quad(shade, q(c - bw / 2 + 0.4, 0.045, Y(14.5)), q(c + bw / 2 - 0.4, 0.045, Y(14.5)), q(c + bw / 2 - 0.4, 0.045, Y(15.05)), q(c - bw / 2 + 0.4, 0.045, Y(15.05)), nF);
+    }
+    // segmental pediments over the central ground-floor bay of each portion
+    for (const c of o.hoods || []) {
+      M.box(trim, Fr, c - 1.6, c + 1.6, 0, 0.3, Y(3.9), Y(4.05));
+      seg(trim, Fr, c, 3.2, 4.05, 4.58, 0.5, 0.24); seg(shade, Fr, c, 2.3, 4.1, 4.4, 0.3, 0.27);
+    }
+    // entablature: frieze, dentil band, cornice, parapet, coping
+    bnd(trim, 0.08, Y(13.2), Y(13.6)); bnd(lite, 0.2, Y(13.6), Y(13.82));
+    for (let u = 0.2; u < Lf - 0.1; u += 0.36) M.quad(shade, q(u, 0.205, Y(13.64)), q(u + 0.16, 0.205, Y(13.64)), q(u + 0.16, 0.205, Y(13.78)), q(u, 0.205, Y(13.78)), nF);
+    bnd(trim, 0.45, Y(13.82), Y(14.2)); bnd(trim, 0.1, Y(PAR), Y(PAR + 0.15));
+    // globe finials on plinths
+    for (const u of o.finials) { M.box(lite, Fr, u - 0.26, u + 0.26, -0.3, 0.2, Y(PAR + 0.15), Y(PAR + 0.5)); const c2 = Fr.w(u, -0.05); M.dome(lite, c2[0], c2[1], 0.3, Y(PAR + 0.5), 0.6, 8, 3); }
+    // big triangular pediments
+    for (const c of o.peds || []) {
+      const hw = 1.55, y0 = Y(PAR + 0.15), apex = Y(PAR + 2.6);
+      M.box(trim, Fr, c - hw - 0.1, c + hw + 0.1, 0, 0.3, y0 - 0.0, y0 + 0.2);
+      M.tri(shade, q(c - hw + 0.3, 0.14, y0 + 0.26), q(c + hw - 0.3, 0.14, y0 + 0.26), q(c, 0.14, apex - 0.4), nF);
+      for (const s of [-1, 1]) { const y1 = y0 + 0.2, o0 = q(c + s * (hw + 0.1), 0.3, y1), o1 = q(c, 0.3, apex + 0.05), i0 = q(c + s * (hw - 0.3), 0.3, y1), i1 = q(c, 0.3, apex - 0.4);
+        M.quad(trim, o0, o1, i1, i0, nF);
+        M.quad(lite, q(c + s * (hw + 0.1), 0, y1), q(c, 0, apex + 0.05), o1, o0, [-s * (apex - y1) * Fr.u[0] * 0.3, 1, -s * (apex - y1) * Fr.u[1] * 0.3]); }
+      const o2 = []; for (let j = 0; j < 12; j++) { const a = j / 12 * Math.PI * 2; o2.push(q(c + Math.cos(a) * 0.3, 0.2, y0 + 0.95 + Math.sin(a) * 0.3)); } M.fan(lite, o2, nF);
+      M.box(trim, Fr, c - 0.22, c + 0.22, 0.05, 0.3, apex - 0.05, apex + 0.3);
+    }
+  };
+  facade(F, LF, { corner: 'right', door: 14.6, hoods: [4.94, 14.6], peds: [4.94, 14.6],
+    bays: [1.90, 4.94, 7.98, 11.56, 14.60, 17.64].map((c) => ({ c, bw: 2.59 })),
+    piers: [[0.3, 0.3], [3.42, 0.225], [6.46, 0.225], [9.76, 0.5], [13.08, 0.225], [16.12, 0.225], [19.57, 0.65]], finials: [0.3, 2.94, 6.94, 9.76, 12.6, 16.6] });
+  facade(E, LE, { corner: 'left',
+    bays: [3.02, 6.91, 10.80, 14.69].map((c) => ({ c, bw: 3.44 })),
+    piers: [[0.65, 0.65], [4.965, 0.225], [8.855, 0.225], [12.745, 0.225], [16.8, 0.4]], finials: [4.965, 8.855, 12.745, 16.8] });
+  // raised corner block with a large globe
+  M.box(trim, F, LF - 1.0, LF, -1.0, 0.0, Y(PAR + 0.15), Y(PAR + 0.75));
+  { const c2 = F.w(LF - 0.5, -0.5); M.dome(lite, c2[0], c2[1], 0.5, Y(PAR + 0.75), 0.95, 10, 4); }
+  return { key, name, ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
