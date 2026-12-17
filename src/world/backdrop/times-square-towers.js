@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -46,6 +46,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x211c1a), style: 2, seed: 2, fH: 3.5, bW: 1.5, lit: 0.18 }
       : id === 'voco'
         ? { col: linear(0x34444c), style: 2, seed: 47, fH: 3.3, bW: 1.7, lit: 0.2 }
+      : id === 'five_ts'
+        ? { col: linear(0x1b2f3d), style: 2, seed: 5, fH: 3.5, bW: 1.5, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -407,6 +409,52 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(x0 - 1.2, H - 12, z0 + 8, 2.4, 0.5, 14, rail);
     trim(x0 - 1.2, H - 11.6, z0 + 8, 0.2, 1.1, 14, rail);
     box({ style: 6, bW: 100, col: [0.1, 0.14, 0.2], x: x0 - 0.3, y: H - 8, z: z + 4, sx: 0.4, sy: 3, sz: 10 });
+  } else if (id === 'five_ts') {
+    // Seventh Ave / W 41st-42nd office tower (38 storeys, 575 ft ~ 175 m): a reflective blue-grey glass slab on an L-shaped lot, the south
+    // end narrower than the north, a sheer upper block stepped in on the north and east faces with its north-east corner cut on the
+    // diagonal, silver louvre bands stepping down the east and north faces, a dark recessed stripe on the east face, a tall unlettered lit
+    // sign column at the north-east corner, lit cornice lines on the north and south faces and a flat plant roof (details inferred from one photo).
+    const H = Math.min(height, 175 - 33.3), Hb = H * 0.55;
+    const xw = x1 - 46, xs = x1 - 38, zs = z1 - 14, ux = x1 - 4, uz = z0 + 3, ch = 6;
+    const louvre = linear(0x70808a), recess = linear(0x0c1218), cap = linear(0x151b20), plant = linear(0x34383c), dark = linear(0x0a0a0c);
+    const cxn = (xw + x1) / 2, cxs = (xs + x1) / 2;
+    part(cxn, 0, (z0 + zs) / 2, x1 - xw, Hb, zs - z0 + 0.1);
+    part(cxs, 0, (zs + z1) / 2, x1 - xs, Hb, z1 - zs);
+    trim(cxn, -0.2, (z0 + zs) / 2, x1 - xw + 0.4, 1.4, zs - z0 + 0.4, recess);
+    trim(cxs, -0.2, (zs + z1) / 2, x1 - xs + 0.4, 1.4, z1 - zs + 0.4, recess);
+    // upper sheer block: stepped in 3 m on the north face and 4 m on the east face, north-east corner cut on the diagonal
+    const upper = [
+      [(xw + ux - ch) / 2, (uz + zs) / 2, ux - ch - xw, zs - uz + 0.1],
+      [(ux - ch + ux) / 2, (uz + ch + zs) / 2, ch, zs - uz - ch + 0.1],
+      [(xs + ux) / 2, (zs + z1) / 2, ux - xs, z1 - zs]
+    ];
+    for (const [cx, cz, sx, sz] of upper) part(cx, Hb, cz, sx, H - 1 - Hb, sz);
+    part(ux - ch / 2, Hb, uz + ch / 2, 0.8, H - 1 - Hb, ch * Math.SQRT2, { yaw: -Math.PI / 4 });
+    for (const [cx, cz, sx, sz] of upper) trim(cx, Hb - 0.5, cz, sx + 0.5, 0.6, sz + 0.5, louvre);
+    // silver louvre slice: floor-group bands stepping down the east and north faces
+    for (let k = 0; k < 6; k++) {
+      const y = 3.3 + 13.2 * k;
+      trim(x1 + 0.12, y, z0 + 10 + 6 * k, 0.3, 1.3, 16, louvre);
+      trim(xw + 6 + 5 * k, y + 6.6, z0 - 0.12, 14, 1.3, 0.3, louvre);
+    }
+    trim(x1 + 0.14, 0, zs + 1, 0.3, Hb, 2, recess);
+    // roof: parapet, plant blocks, mast
+    for (const [cx, cz, sx, sz] of upper) trim(cx, H - 1, cz, sx + 0.3, 1.0, sz + 0.3, cap);
+    trim(ux - ch / 2, H - 1, uz + ch / 2, 0.8, 1.0, ch * Math.SQRT2, cap, { yaw: -Math.PI / 4 });
+    trim(ux - 8, H, uz + 12, 14, 6, 18, plant);
+    trim(xw + 10, H, zs - 8, 8, 3, 8, plant);
+    trim(xw + 24, H, zs - 4, 0.5, 14, 0.5, plant);
+    const lit = { style: 6, bW: 100 };
+    // cornice lines on the north and south faces
+    box({ ...lit, col: [0.45, 0.4, 0.28], x: cxn, y: Hb - 0.2, z: z0 - 0.15, sx: x1 - xw, sy: 0.5, sz: 0.3 });
+    box({ ...lit, col: [0.45, 0.4, 0.28], x: (xw + ux - ch) / 2, y: H - 3, z: uz - 0.15, sx: ux - ch - xw, sy: 0.5, sz: 0.3 });
+    for (const ly of [Hb * 0.5, Hb - 0.2, H - 3]) box({ ...lit, col: [0.45, 0.4, 0.28], x: cxs, y: ly, z: z1 + 0.15, sx: x1 - xs, sy: 0.5, sz: 0.3 });
+    // north-east corner sign column: dark frame, plain dim red-orange bar, pale rungs (no lettering)
+    const sxc = x1 + 0.8, szc = z0 + 2;
+    trim(sxc, -0.5, szc, 1.8, 70, 3.4, dark);
+    box({ ...lit, col: [0.45, 0.12, 0.1], x: sxc + 0.95, y: 1, z: szc, sx: 0.2, sy: 66, sz: 2.2 });
+    for (let k = 0; k < 4; k++) box({ ...lit, col: [0.85, 0.8, 0.78], x: sxc + 1.0, y: 6 + k * 16, z: szc, sx: 0.2, sy: 0.6, sz: 2.4 });
+    box({ ...lit, col: [0.4, 0.1, 0.1], x: ux - 6, y: H + 0.5, z: uz + 8, sx: 6, sy: 1.6, sz: 0.4 });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
