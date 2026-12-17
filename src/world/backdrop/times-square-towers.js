@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -48,6 +48,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x34444c), style: 2, seed: 47, fH: 3.3, bW: 1.7, lit: 0.2 }
       : id === 'five_ts'
         ? { col: linear(0x1b2f3d), style: 2, seed: 5, fH: 3.5, bW: 1.5, lit: 0.2 }
+      : id === 'equity'
+        ? { col: linear(0x6e685c), style: 0, seed: 146, fH: 3.4, bW: 2.2, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -455,6 +457,26 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     box({ ...lit, col: [0.45, 0.12, 0.1], x: sxc + 0.95, y: 1, z: szc, sx: 0.2, sy: 66, sz: 2.2 });
     for (let k = 0; k < 4; k++) box({ ...lit, col: [0.85, 0.8, 0.78], x: sxc + 1.0, y: 6 + k * 16, z: szc, sx: 0.2, sy: 0.6, sz: 2.4 });
     box({ ...lit, col: [0.4, 0.1, 0.1], x: ux - 6, y: H + 0.5, z: uz + 8, sx: 6, sy: 1.6, sz: 0.4 });
+  } else if (id === 'equity') {
+    // Broadway / W 46th office block (about 17 storeys, roof ~57 m, height clamped here): warm buff-grey brick with regular punched windows,
+    // limestone quoin piers at the corners, a limestone belt course and heavy cornice, the crown stepped back 3 m on the 46th St (south) face
+    // and 1.5 m on the west face, and a flat roof with dark plant blocks and a tank (setbacks and storey count inferred from one up-angle photo).
+    const H = Math.min(height, 57 - 43.8), Hb = H * 0.55, lime = linear(0x7a7466), dark = linear(0x2a2c2e);
+    const cx2 = x + 0.75, cz2 = z - 1.5; // crown centre after the setbacks
+    const w2 = w - 1.5, d2 = d - 3;
+    part(x, 0, z, w, Hb, d);
+    part(cx2, Hb, cz2, w2, H - 1 - Hb, d2);
+    trim(x, -0.2, z, w + 0.4, 1.0, d + 0.4, dark);
+    trim(x, 1.6, z, w + 0.5, 0.6, d + 0.5, lime);
+    trim(x, Hb - 0.5, z, w + 0.5, 0.8, d + 0.5, lime);
+    trim(cx2, H - 1.4, cz2, w2 + 0.6, 1.0, d2 + 0.6, lime);
+    trim(cx2, H - 0.4, cz2, w2 + 0.3, 1.0, d2 + 0.3, linear(0x5c574d));
+    for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) trim(px, 0, pz, 0.9, Hb, 0.9, lime);
+    for (const [px, pz] of [[cx2 - w2 / 2, cz2 - d2 / 2], [cx2 + w2 / 2, cz2 - d2 / 2], [cx2 - w2 / 2, cz2 + d2 / 2], [cx2 + w2 / 2, cz2 + d2 / 2]])
+      trim(px, Hb, pz, 0.9, H - 1 - Hb, 0.9, lime);
+    trim(x1 - 8, H, z0 + 6, 6, 2.5, 6, dark);
+    trim(x0 + 8, H, z1 - 9, 4, 1.8, 4, dark);
+    trim(x + 2, H, z - 2, 2.6, 3.2, 2.6, dark, { round: true });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
