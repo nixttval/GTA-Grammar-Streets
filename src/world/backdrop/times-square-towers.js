@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -50,6 +50,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x1b2f3d), style: 2, seed: 5, fH: 3.5, bW: 1.5, lit: 0.2 }
       : id === 'equity'
         ? { col: linear(0x6e685c), style: 0, seed: 146, fH: 3.4, bW: 2.2, lit: 0.2 }
+      : id === 'lot86'
+        ? { col: linear(0x2c4658), style: 2, seed: 86, fH: 3.3, bW: 1.7, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -477,6 +479,21 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(x1 - 8, H, z0 + 6, 6, 2.5, 6, dark);
     trim(x0 + 8, H, z1 - 9, 4, 1.8, 4, dark);
     trim(x + 2, H, z - 2, 2.6, 3.2, 2.6, dark, { round: true });
+  } else if (id === 'lot86') {
+    // W 42nd St hotel tower over the east part of the 42nd St entertainment complex (about 44 storeys, roof ~135 m, height clamped here): a plain
+    // blue-grey glass slab with floor-group spandrel ledges, one step-in near the top, a dark plant belt under a flat roof slab with two low plant
+    // blocks and a small tank. Facade, step-in and crown are inferred (no tower photo); no signage on the shaft.
+    const H = Math.min(height, 135 - 33.6), Hl = H * 0.8, spandrel = linear(0x1c2226), cap = linear(0x181c1f), plant = linear(0x3a3e41);
+    part(x, 0, z, w, Hl, d);
+    part(x, Hl, z, w - 2, H - 1 - Hl, d - 2);
+    trim(x, -0.2, z, w + 0.4, 1.4, d + 0.4, spandrel);
+    for (let y = 3.3 * 6; y < Hl - 4; y += 3.3 * 6) trim(x, y, z, w + 0.3, 0.3, d + 0.3, spandrel);
+    trim(x, Hl - 0.4, z, w + 0.5, 0.8, d + 0.5, spandrel);
+    trim(x, H - 7, z, w - 2.6, 5, d - 2.6, linear(0x252a2e));
+    trim(x, H - 1, z, w - 1.7, 1.0, d - 1.7, cap);
+    trim(x1 - 8, H, z0 + 6, 8, 3, 7, plant);
+    trim(x0 + 6, H, z1 - 6, 5, 2, 5, plant);
+    trim(x + 2, H, z + 1, 3, 3.2, 3, plant, { round: true });
   } else if (id === 'lot54') {
     // 8th Ave hotel (27 storeys, gold-coloured Roman brick, about 96 m on the avenue): a 30 m-deep shaft along the avenue, a terracotta
     // cornice under a plain parapet, and a small roof tank. (Lot's brick podium below is the modelled retail floors.)
