@@ -87,6 +87,7 @@ export const HERO_IDS = new Set([
   49748167,    // Mooneys Building, 130-132 Mary St (Stanley 1883, QHR 600130): full replacement of the glass-slab placeholder
   49748188,    // Perkins & Co wine and spirit store, 138 Mary St (c1901, QHR 600131): full replacement of the glass-slab placeholder
   49748203,    // 169 Mary St (Coal Board Building; Gailey 1887-88, QHR 600132): full replacement of the 5-level placeholder
+  1153872936,  // Rothwells (237) and Rowes (235) Buildings, Edward St (1885, QHR 600094 / 600095): one OSM way, full replacement of the 12-level glass placeholder
   49748197,    // R Martin & Co Building, 41 Edward St (Wilson 1885-86, QHR 600099): full replacement of the 3-level placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);

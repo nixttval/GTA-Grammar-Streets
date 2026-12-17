@@ -4381,6 +4381,7 @@ const TARA_INT = KEYS.matte('#171410');   // [L148] Tara House dark matte window
 const MOONEY_INT = KEYS.matte('#15120f');   // [L150] Mooneys Building dark matte window interiors (litGlass lights them dimly via profile[6])
 const PERK_INT = KEYS.matte('#14100d');   // [L152] Perkins storehouse dark matte window interiors (litGlass lights them dimly via profile[6])
 const MARY169_INT = KEYS.matte('#14100d');   // [L154] 169 Mary St dark matte window interiors (litGlass lights them dimly via profile[6])
+const ROWES_INT = KEYS.matte('#14100d'), ROWES_SHOP = KEYS.matte('#52483c');   // [L156] Rowes / Rothwells dark matte window and shopfront interiors (litGlass lights them dimly via profile[6])
 const GLOW_PROFILE = {
   qld_national_bank: ['office', 0.3], treasury: ['office', 0.22], parliament: ['office', 0.25], customs_house: ['office', 0.5], gpo: ['office', 0.25],
   lands_admin: ['office', 0.25], old_state_library: ['office', 0.25], printing_office: ['office', 0.25], harris_terrace: ['office', 0.2], commissariat: ['office', 0.25],
@@ -4413,6 +4414,7 @@ const GLOW_PROFILE = {
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
   perkins_storehouse_138: ['office', 0.5, 0.95, WARM, 0.2, undefined, [PERK_INT, 0.32]],
   mary_169_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MARY169_INT, 0.3]],
+  rowes_rothwells: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ROWES_INT, 0.3]],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -7563,10 +7565,130 @@ function maryStreet169(L, byId) {
   return { key, name, ids, M };
 }
 
+function rowesRothwells(L, byId) {
+  // [L156] Rothwells Building (237 Edward St, QHR 600094) and Rowes Building (235 Edward St, QHR 600095, listed 21 Oct 1992): one OSM way (1153872936) covers both.
+  // Built together in 1885 (W Macfarlane): five storeys over a basement, wide segmental-headed windows between engaged columns on levels 1-2, round-headed keystoned windows on
+  // levels 3-4, bracketed cornice, a triangular pediment over Rothwells and a small gable tablet over Rowes (both name panels left blank). Ground storey is a modern refit under a
+  // slab canopy. The Rowes Lane wall is a simplified round-headed version of the front. Heights are +-1 m, measured from one rectified Commons photo (2021); pediments drawn tall to read.
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
+  const wallK = KEYS.render('#c5c2b8'), trim = KEYS.render('#d2cfc4'), lite = KEYS.render('#dedbd0'), pierK = KEYS.render('#aaa49d'), laneK = KEYS.render('#a8a498'), laneBase = KEYS.render('#6c6b64');
+  const shade = KEYS.matte('#8f8b80'), sashK = KEYS.matte('#2b3232'), canK = KEYS.matte('#6a6050'), soffK = KEYS.matte('#5e4a32'), brick = KEYS.render('#6e4a3a'), roofK = KEYS.roofM('#6a6e70');
+  const R = (byId.get(1153872936) || [])[0], key = 'rowes_rothwells', name = 'Rothwells and Rowes Buildings (235-237 Edward St)';
+  if (R) ids.add(R.id);
+  if (!R || R.ring.length < 4) return { key, name, ids, M };
+  const ring = R.ring, dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const fr = (i) => { const a = ring[i], b = ring[(i + 1) % ring.length]; return [frame(a, norm2([b[0] - a[0], b[1] - a[1]])), dist(a, b)]; };
+  const [E, LE] = fr(0), [S1, LS] = fr(1), [S2, L2] = fr(2), [S3, L3] = fr(3);   // Edward front (u from the Rothwells end), Rowes Lane wall, back wall, NW party wall
+  const gAt = (Fr, u) => { const q = Fr.w(u, 0); return G(q[0], q[1]); };
+  let gmax = -1e9; for (const [Fr, Lf] of [[E, LE], [S1, LS]]) for (let u = 0; u <= Lf + 1e-6; u += 1) gmax = Math.max(gmax, gAt(Fr, u));
+  const Yd = gmax + 0.1, Y = (h) => Yd + h, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6, PAR = 23.4;
+  M.cap(roofK, ring, Y(23.0), true);
+  const wallQuad = (Fr, Lf, k) => M.quad(k, P3(Fr, 0, -0.03, base), P3(Fr, Lf, -0.03, base), P3(Fr, Lf, -0.03, Y(PAR)), P3(Fr, 0, -0.03, Y(PAR)), nOf(Fr));
+  wallQuad(E, LE, wallK); wallQuad(S1, LS, laneK); wallQuad(S2, L2, brick); wallQuad(S3, L3, brick);   // NW wall: hidden against the 50 m neighbour, inset so it cannot z-fight
+  const seg = (k, Fr, uc, w, sill, crown, rise, off) => {
+    const hw = w / 2, Rr = (hw * hw + rise * rise) / (2 * rise), cy = crown - Rr, ys = crown - rise;
+    const pts = [P3(Fr, uc - hw, off, Y(sill)), P3(Fr, uc + hw, off, Y(sill)), P3(Fr, uc + hw, off, Y(ys))];
+    for (let i = 1; i < 6; i++) { const x = hw - w * i / 6; pts.push(P3(Fr, uc + x, off, Y(cy + Math.sqrt(Math.max(0, Rr * Rr - x * x))))); }
+    pts.push(P3(Fr, uc - hw, off, Y(ys))); M.fan(k, pts, nOf(Fr));
+  };
+  const nF = nOf(E), q = (u, v, y) => P3(E, u, v, y);
+  // plinth following the footpath, string course on top
+  for (let a = 0; a < LE - 1e-6; a += 1) { const b = Math.min(LE, a + 1); M.box(laneBase, E, a, b, 0, 0.08, gAt(E, (a + b) / 2) - 0.3, Y(0.5)); }
+  // ---- quoin piers (rusticated) up to the pier caps
+  const piers = [[0, 1.15, 25.6], [10.23, 11.42, 25.6], [20.1, LE + 0.1, 24.8]];
+  for (const [u0, u1, top] of piers) {
+    M.box(pierK, E, u0, u1, 0, 0.18, Y(0.5), Y(top), { top: false });
+    M.box(lite, E, u0 - 0.1, u1 + 0.1, 0, 0.4, Y(top - 0.4), Y(top));
+    for (let y = 0.56; y < top - 0.5; y += 0.56) M.quad(shade, q(u0, 0.185, Y(y)), q(u1, 0.185, Y(y)), q(u1, 0.185, Y(y + 0.05)), q(u0, 0.185, Y(y + 0.05)), nF);
+  }
+  M.box(pierK, E, 11.42, 12.4, 0, 0.18, Y(0.5), Y(4.5));   // wider stone pier beside the Rowes shopfront
+  // ---- string courses
+  M.box(trim, E, 1.15, 10.23, 0, 0.3, Y(6.2), Y(6.7)); M.box(trim, E, 11.42, 20.1, 0, 0.3, Y(6.2), Y(6.7));
+  for (const [y0, y1, d] of [[10.7, 10.95, 0.16], [18.7, 19.2, 0.3], [14.3, 14.6, 0.2], [14.6, 15.3, 0.12]]) for (const [a, b] of [[1.15, 10.23], [11.42, 20.1]]) M.box(y0 === 14.3 ? lite : trim, E, a, b, 0, d, Y(y0), Y(y1));
+  for (const [a, b] of [[1.6, 9.8]]) M.quad(shade, q(a, 0.13, Y(14.72)), q(b, 0.13, Y(14.72)), q(b, 0.13, Y(15.18)), q(a, 0.13, Y(15.18)), nF);   // blank name frieze
+  // ---- levels 1-2: wide segmental windows between engaged columns
+  for (const uc of [2.77, 5.81, 8.83, 12.9, 15.67, 18.49]) {
+    for (const [sill, crown] of [[6.7, 8.95], [11.0, 13.25]]) {
+      seg(trim, E, uc, 2.5, sill - 0.12, crown + 0.3, 0.45, 0.03); seg(shade, E, uc, 2.28, sill - 0.04, crown + 0.08, 0.4, 0.06); seg(ROWES_INT, E, uc, 2.1, sill, crown, 0.35, 0.08);
+      glBars(M, sashK, P3(E, uc, 0, Y(sill)), E.u, E.v, 2.1, crown - sill - 0.35, 3, 1, 0.17, 0.05);
+      M.box(trim, E, uc - 1.25, uc + 1.25, 0, 0.2, Y(sill) - 0.2, Y(sill) - 0.05);
+      M.box(lite, E, uc - 0.12, uc + 0.12, 0, 0.18, Y(crown + 0.25), Y(crown + 0.55));   // keystone
+    }
+  }
+  for (const uc of [1.4, 4.3, 7.3, 14.3, 17.0, 19.76]) for (const [y0, y1] of [[6.7, 9.2], [11.0, 13.5]]) {
+    M.box(trim, E, uc - 0.14, uc + 0.14, 0, 0.17, Y(y0), Y(y1)); M.box(lite, E, uc - 0.24, uc + 0.24, 0, 0.24, Y(y1 - 0.2), Y(y1 + 0.1));
+  }
+  // ---- levels 3-4: round-headed keystoned windows, full-bay hoods
+  const arches = [2.05, 3.5, 4.98, 6.46, 7.97, 9.45, 12.03, 13.43, 14.8, 16.2, 17.55, 18.85];
+  for (const [sill, crown] of [[15.3, 17.2], [19.4, 20.7]]) for (const uc of arches) {
+    const ww = 0.9, hh = crown - sill;
+    M.arch(trim, P3(E, uc, 0, Y(sill) - 0.1), E.u, E.v, ww + 0.5, hh + 0.4, 'round', 0.03); M.arch(shade, P3(E, uc, 0, Y(sill) - 0.03), E.u, E.v, ww + 0.2, hh + 0.12, 'round', 0.06);
+    M.arch(ROWES_INT, P3(E, uc, 0, Y(sill)), E.u, E.v, ww, hh, 'round', 0.08);
+    glBars(M, sashK, P3(E, uc, 0, Y(sill)), E.u, E.v, ww, hh, 1, 1, 0.17, 0.05, hh - ww / 2);
+    M.box(lite, E, uc - 0.1, uc + 0.1, 0, 0.17, Y(crown) + 0.08, Y(crown) + 0.3);
+    M.box(trim, E, uc - ww / 2 - 0.25, uc + ww / 2 + 0.25, 0, 0.16, Y(sill) - 0.14, Y(sill) - 0.04);
+  }
+  for (const uc of [2.78, 4.24, 5.72, 7.22, 8.71, 12.73, 14.11, 15.5, 16.88, 18.2]) for (const [y0, y1] of [[15.3, 17.0], [19.4, 20.5]]) M.box(trim, E, uc - 0.07, uc + 0.07, 0, 0.14, Y(y0), Y(y1));
+  // ---- bracketed cornice, bracket band, parapet
+  M.box(trim, E, 0.9, LE, 0, 0.12, Y(21.9), Y(22.9)); M.box(trim, E, 0.9, LE, 0, 0.5, Y(22.9), Y(PAR - 0.0));
+  for (let u = 1.3; u < LE - 0.3; u += 0.62) M.box(lite, E, u - 0.1, u + 0.1, 0, 0.42, Y(22.1), Y(22.9));
+  // ---- Rothwells triangular pediment (blank tympanum) and Rowes gable tablet
+  const ped = (c, hw, y0, rise, o) => {
+    const apex = Y(y0 + rise), yb = Y(y0);
+    M.box(trim, E, c - hw - 0.1, c + hw + 0.1, 0, 0.3, yb - 0.0, yb + 0.25);
+    M.tri(shade, q(c - hw + 0.3, 0.14, yb + 0.3), q(c + hw - 0.3, 0.14, yb + 0.3), q(c, 0.14, apex - 0.45), nF);
+    for (const s of [-1, 1]) { const o0 = q(c + s * (hw + 0.1), 0.3, yb + 0.25), o1 = q(c, 0.3, apex + 0.05), i0 = q(c + s * (hw - 0.3), 0.3, yb + 0.25), i1 = q(c, 0.3, apex - 0.45);
+      M.quad(trim, o0, o1, i1, i0, nF);
+      M.quad(lite, q(c + s * (hw + 0.1), 0, yb + 0.25), q(c, 0, apex + 0.05), o1, o0, [-s * (apex - yb) * E.u[0] * 0.3, 1, -s * (apex - yb) * E.u[1] * 0.3]); }
+    M.box(lite, E, c - 0.25, c + 0.25, 0.05, 0.3, apex - 0.05, apex + 0.35);
+  };
+  M.box(trim, E, 1.3, 10.0, 0, 0.25, Y(PAR), Y(24.0)); ped(5.65, 4.35, 24.0, 2.9);
+  M.box(trim, E, 13.7, 17.2, 0, 0.25, Y(PAR), Y(24.6)); ped(15.45, 1.75, 24.6, 1.6);
+  M.box(trim, E, 0, LE, -0.04, 0.1, Y(PAR), Y(PAR + 0.3));   // parapet coping (low) between the pediments
+  const XG = meshSet();   // [L156] night-lit shopfront interiors
+  // ---- ground storey: modern shopfronts under a light slab canopy (thin lip, pale soffit)
+  M.box(canK, E, 0.2, LE - 0.1, 0.0, 2.4, Y(3.95), Y(4.2), { bottom: false }); M.box(canK, E, 0.2, LE - 0.1, 2.3, 2.4, Y(3.7), Y(4.5), { bottom: false });
+  M.quad(soffK, q(0.2, 0, Y(3.95)), q(LE - 0.1, 0, Y(3.95)), q(LE - 0.1, 2.4, Y(3.95)), q(0.2, 2.4, Y(3.95)), [0, -1, 0]);
+  for (const [a, b] of [[1.15, 10.23], [12.4, 20.1]]) {
+    const n = 3, pw = (b - a - 0.25 * (n + 1)) / n;
+    for (let i = 0; i < n; i++) {
+      const u0 = a + 0.25 + i * (pw + 0.25), c = u0 + pw / 2;
+      M.arch(shade, P3(E, c, 0, Y(0.45)), E.u, E.v, pw + 0.16, 3.1, 'flat', 0.06); M.arch(ROWES_SHOP, P3(E, c, 0, Y(0.5)), E.u, E.v, pw, 3.0, 'flat', 0.08);
+      XG.quad('x', P3(E, c - pw / 2 + 0.05, 0.12, Y(0.55)), P3(E, c + pw / 2 - 0.05, 0.12, Y(0.55)), P3(E, c + pw / 2 - 0.05, 0.12, Y(3.45)), P3(E, c - pw / 2 + 0.05, 0.12, Y(3.45)), nF);   // [L156] warm lit shop interior (always on at night)
+      glBars(M, sashK, P3(E, c, 0, Y(0.5)), E.u, E.v, pw, 3.0, 3, 1, 0.17, 0.06);
+      M.box(pierK, E, u0 - 0.25, u0, 0, 0.15, Y(0.5), Y(3.7));
+    }
+    M.box(pierK, E, b - 0.25, b, 0, 0.15, Y(0.5), Y(3.7));
+    M.quad(shade, q(a + 0.3, 0.05, Y(4.7)), q(b - 0.3, 0.05, Y(4.7)), q(b - 0.3, 0.05, Y(6.1)), q(a + 0.3, 0.05, Y(6.1)), nF);   // blank fascia panel above the canopy
+  }
+  // ---- Rowes Lane wall: simplified round-headed bays between flat pilasters
+  const nS = nOf(S1), s1 = (u, v, y) => P3(S1, u, v, y);
+  M.box(laneBase, S1, 0, LS, 0, 0.06, base + 0.6 - 0.3, Y(1.2));
+  M.box(pierK, S1, 0, 1.0, 0, 0.18, Y(0.5), Y(24.8));
+  M.box(trim, S1, 0, LS, 0, 0.35, Y(22.9), Y(PAR));
+  for (let u = 0.6; u < 3.6; u += 0.62) M.box(lite, S1, u - 0.1, u + 0.1, 0, 0.3, Y(22.1), Y(22.9));
+  M.box(trim, S1, 0, LS, 0, 0.14, Y(6.35), Y(6.55)); M.box(trim, S1, 0, LS, 0, 0.14, Y(10.65), Y(10.85)); M.box(trim, S1, 0, LS, 0, 0.14, Y(14.9), Y(15.1)); M.box(trim, S1, 0, LS, 0, 0.14, Y(18.9), Y(19.1));
+  const bays = []; for (let c = 2.2; c < LS - 1.0; c += 2.25) bays.push(c);
+  for (const c of bays) {
+    for (const [sill, h] of [[6.7, 2.1], [11.0, 2.1], [15.3, 1.9], [19.4, 1.4]]) {
+      M.arch(trim, P3(S1, c, 0, Y(sill) - 0.1), S1.u, S1.v, 1.3, h + 0.3, 'round', 0.03); M.arch(ROWES_INT, P3(S1, c, 0, Y(sill)), S1.u, S1.v, 0.95, h, 'round', 0.07);
+      glBars(M, sashK, P3(S1, c, 0, Y(sill)), S1.u, S1.v, 0.95, h, 1, 1, 0.14, 0.05, h - 0.475);
+    }
+    M.box(trim, S1, c + 1.125 - 0.06, c + 1.125 + 0.06, 0, 0.12, Y(1.2), Y(22.9));
+    if (c > 4.0 && !(c > 4.4 && c < 6.2)) { M.arch(shade, P3(S1, c, 0, Y(1.2)), S1.u, S1.v, 1.0, 1.0, 'round', 0.04); }   // blind low niches
+  }
+  M.arch(shade, P3(S1, 1.5, 0, Y(0.45)), S1.u, S1.v, 2.4, 3.1, 'flat', 0.05); M.arch(ROWES_SHOP, P3(S1, 1.5, 0, Y(0.5)), S1.u, S1.v, 2.2, 3.0, 'flat', 0.07);
+  XG.quad('x', P3(S1, 0.45, 0.11, Y(0.55)), P3(S1, 2.55, 0.11, Y(0.55)), P3(S1, 2.55, 0.11, Y(3.45)), P3(S1, 0.45, 0.11, Y(3.45)), nS);   // corner shopfront
+  glBars(M, sashK, P3(S1, 1.5, 0, Y(0.5)), S1.u, S1.v, 2.2, 3.0, 3, 1, 0.14, 0.06);
+  M.arch(shade, P3(S1, 5.4, 0, Y(0.1)), S1.u, S1.v, 1.3, 2.5, 'flat', 0.05); M.box(sashK, S1, 4.8, 6.0, 0.06, 0.1, Y(0.1), Y(2.5));   // plain service door
+  const xp = XG.out.get('x').pos.slice();
+  return { key, name, ids, M, xglow: { pos: xp, col: xp.map((_, i) => [0.5, 0.33, 0.16][i % 3]) } };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
