@@ -4376,6 +4376,7 @@ const STAINED = [[1.0, 0.66, 0.3], [0.86, 0.46, 0.34], [0.5, 0.56, 0.82], [0.46,
 const AMBER = [1.0, 0.68, 0.32];
 const ORIENT_WARM = [[1.0, 0.58, 0.22], [0.95, 0.5, 0.2], [1.0, 0.7, 0.36], [0.9, 0.42, 0.16], [1.0, 0.78, 0.5]];
 const WARM = [[1.0, 0.58, 0.22], [0.95, 0.52, 0.18], [1.0, 0.64, 0.28]];   // deep amber palette for the large panes of the Edward St heroes (no clipping to cream)
+const HECK_INT = KEYS.matte('#0f0d0b'), BOX_INT = KEYS.matte('#171210');   // [L144] dark warm interior panes of the ground arches: matte so they read dark by day (glass reflected the sky mid-grey); litGlass lights them dimly at night via profile[6]
 const GLOW_PROFILE = {
   qld_national_bank: ['office', 0.3], treasury: ['office', 0.22], parliament: ['office', 0.25], customs_house: ['office', 0.5], gpo: ['office', 0.25],
   lands_admin: ['office', 0.25], old_state_library: ['office', 0.25], printing_office: ['office', 0.25], harris_terrace: ['office', 0.2], commissariat: ['office', 0.25],
@@ -4402,8 +4403,8 @@ const GLOW_PROFILE = {
   embassy_hotel: ['office', 0.5, 0.95, WARM, 0.2],
   invicta_house: ['office', 0.5, 0.95, WARM, 0.2],
   pioneer_house: ['office', 0.5, 0.95, WARM, 0.2],
-  heckelmanns_building: ['office', 0.5, 0.95, WARM, 0.2],
-  henry_box_building: ['office', 0.45, 0.95, WARM, 0.2],
+  heckelmanns_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [HECK_INT, 0.12]],
+  henry_box_building: ['office', 0.45, 0.95, WARM, 0.2, undefined, [BOX_INT, 0.35]],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -4411,7 +4412,7 @@ function litGlass(s) {
   const prof = GLOW_PROFILE[s.key]; if (!prof) return;
   const [kind, p] = prof, pos = [], col = [];
   for (const [key, b] of s.M.out) {
-    if (!/^glass/.test(key)) continue;
+    if (!/^glass/.test(key) && !(prof[6] && key === prof[6][0])) continue;
     const P = b.pos, n = P.length / 9, vk = (i) => P[i * 3].toFixed(2) + ',' + P[i * 3 + 1].toFixed(2) + ',' + P[i * 3 + 2].toFixed(2);
     let i = 0;
     while (i < n) {
@@ -4429,6 +4430,7 @@ function litGlass(s) {
           let g = kind === 'church' ? 0.9 : (prof[2] ?? 1.7), cc = c; const off = 0.05;
           if (kind === 'church') { const mix = 0.45 + 0.2 * hash01(s.key + 'm', cx - cz, y0), vary = 0.72 + 0.28 * hash01(s.key + 'v', cx + cz, y0 * 1.3); cc = [c[0] + (AMBER[0] - c[0]) * mix, c[1] + (AMBER[1] - c[1]) * mix, c[2] + (AMBER[2] - c[2]) * mix]; g *= vary; }
           if (kind !== 'church' && prof[5]) g *= (1 - prof[5]) + prof[5] * 2 * hash01(s.key + 'g', cx * 0.7 + cz, y0 * 1.7);
+          if (prof[6] && key === prof[6][0]) g *= prof[6][1];
           for (let k = i * 9; k < j * 9; k += 3) {
             const t = Math.floor(k / 9);
             pos.push(P[k] + nm[t * 9] * off, P[k + 1] + nm[t * 9 + 1] * off, P[k + 2] + nm[t * 9 + 2] * off);
@@ -4439,6 +4441,7 @@ function litGlass(s) {
       i = j;
     }
   }
+  if (s.xglow) { pos.push(...s.xglow.pos); col.push(...s.xglow.col); }   // [L144] a site's own faint extra glow (plain arrays)
   if (pos.length) s.glow = { pos, col };
 }
 
@@ -6937,6 +6940,7 @@ function henryBoxBuilding(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const wall = KEYS.render('#bcb8ae'), trim = KEYS.render('#cac6bb'), rough = KEYS.render('#c3beb1'), soffK = KEYS.matte('#a09c92'), shadK = KEYS.matte('#7a766d');
   const frameK = KEYS.matte('#2a2622'), gl = 'glass_window|' + snap('#2c363c'), backK = KEYS.matte('#14141a'), roofK = KEYS.roofM('#6a6762');
+  const archK = KEYS.render('#d9d5c9'), ringK = KEYS.matte('#4e4a42'), grooveK = KEYS.matte('#6a665c'), barK = KEYS.matte('#55504a');   // [L144] stronger archivolt / shadow ring / pier groove contrast
   const R = (byId.get(124476474) || [])[0], key = 'henry_box_building', name = 'Henry Box & Son Coachbuilders Building, former (104 Edward St)';
   if (R) ids.add(R.id);
   if (!R || R.ring.length !== 5) return { key, name, ids, M };
@@ -6967,15 +6971,15 @@ function henryBoxBuilding(L, byId) {
   const arches = [[1.25, 1.2], [3.45, 1.55], [5.65, 1.2]];
   for (const [uc, w] of arches) {
     const y0 = g(uc);
-    M.arch(trim, P3(FD, uc, 0, y0 - 0.05), FD.u, FD.v, w + 0.4, 2.6 + w / 2 * 0 + 0.2, 'round', 0.02);
-    M.arch(shadK, P3(FD, uc, 0, y0 - 0.05), FD.u, FD.v, w + 0.24, 2.6 + 0.12, 'round', 0.035);
+    M.arch(archK, P3(FD, uc, 0, y0 - 0.05), FD.u, FD.v, w + 0.5, 2.6 + 0.3, 'round', 0.02);
+    M.arch(ringK, P3(FD, uc, 0, y0 - 0.05), FD.u, FD.v, w + 0.26, 2.6 + 0.12, 'round', 0.035);
     M.arch(backK, P3(FD, uc, 0, y0), FD.u, FD.v, w, 2.6, 'round', 0.05);
-    M.arch(KEYS.dark, P3(FD, uc, 0, y0), FD.u, FD.v, w - 0.16, 2.5, 'round', 0.07);
-    glBars(M, frameK, P3(FD, uc, 0, y0), FD.u, FD.v, w - 0.16, 2.0, 0, 1, 0.09, 0.04, 2.0);
+    M.arch(BOX_INT, P3(FD, uc, 0, y0), FD.u, FD.v, w - 0.16, 2.5, 'round', 0.07);
+    glBars(M, barK, P3(FD, uc, 0, y0), FD.u, FD.v, w - 0.16, 2.0, 1, 1, 0.14, 0.05, 2.0);   // off 0.14 clears the night glow overlay (0.12)
     M.box(shadK, FD, uc - 0.175, uc + 0.175, 0, 0.1, Y(2.5), Y(2.95));
   }
   for (const [a, b] of [[0, 0.45], [2.05, 2.47], [4.43, 4.85], [6.45, LD]]) {
-    for (let h = 0.35; h < 1.9; h += 0.35) M.box(soffK, FD, a, b, 0, 0.03, g((a + b) / 2) + h - 0.02, g((a + b) / 2) + h + 0.03, { top: false });
+    for (let h = 0.35; h < 1.9; h += 0.35) M.box(grooveK, FD, a, b, 0, 0.04, g((a + b) / 2) + h - 0.03, g((a + b) / 2) + h + 0.04, { top: false });
     M.box(trim, FD, a, b, 0, 0.05, g((a + b) / 2) + 1.9, g((a + b) / 2) + 2.0);                   // impost
   }
   // ---- first floor: central round-headed window in a voussoir archivolt, rough panel under the sill, two architraved flat-headed windows
@@ -7008,7 +7012,7 @@ function henryBoxBuilding(L, byId) {
 function heckelmannsBuilding(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const wallK = KEYS.render('#b0a78a'), trim = KEYS.render('#bcb398'), shade = KEYS.matte('#8e8468'), lite = KEYS.render('#c4bb9c'), gnd = KEYS.render('#a8a08a');
-  const fasc = KEYS.matte('#1c201e'), plinth = KEYS.matte('#2c2c30'), doorK = KEYS.matte('#101418'), roofK = KEYS.roofM('#5a5550'), warm = KEYS.matte('#4a3a28');
+  const fasc = KEYS.matte('#262e2a'), plinth = KEYS.matte('#2c2c30'), doorK = KEYS.matte('#101418'), roofK = KEYS.roofM('#5a5550'), warm = KEYS.matte('#4a3a28');
   const gl = 'glass_window|' + snap('#2c363c'), sash = KEYS.matte('#1c1c20');
   const R = (byId.get(128686899) || [])[0], key = 'heckelmanns_building', name = 'Heckelmanns Building (171 Elizabeth St)';
   if (R) ids.add(R.id);
@@ -7035,7 +7039,7 @@ function heckelmannsBuilding(L, byId) {
     M.arch(trim, P3(F, uc, 0, Y(sill) - 0.1), F.u, F.v, w + 0.34, h + 0.3, 'flat', 0.02);
     M.arch(warm, P3(F, uc, 0, Y(sill)), F.u, F.v, w, h, 'flat', 0.04);
     M.arch(gl, P3(F, uc, 0, Y(sill)), F.u, F.v, w, h, 'flat', 0.07);
-    glBars(M, trim, P3(F, uc, 0, Y(sill)), F.u, F.v, w, h, 1, 1, 0.1, 0.06, h);
+    glBars(M, trim, P3(F, uc, 0, Y(sill)), F.u, F.v, w, h, 1, 1, 0.17, 0.06, h);   // off 0.17: above the 0.12 night glow overlay so the mullions stay visible
     M.box(trim, F, uc - w / 2 - 0.2, uc + w / 2 + 0.2, 0, 0.15, Y(sill) - 0.14, Y(sill));
     M.box(trim, F, uc - w / 2 - 0.2, uc + w / 2 + 0.2, 0, 0.16, Y(sill + h) + 0.1, Y(sill + h) + 0.3);
   };
@@ -7046,6 +7050,9 @@ function heckelmannsBuilding(L, byId) {
     M.box(gnd, F, a - 0.08, b + 0.08, 0, 0.24, Y(5.0), Y(5.4)); });
   // dark fascia, cream baluster zone
   M.box(fasc, F, 0, LF, -0.3, 0.1, Y(5.4), Y(6.6));
+  const XG = meshSet(), XC = [0.02, 0.026, 0.022];                                                          // [L144] faint night tint so the dark fascia reads dark green-grey, not pitch black (street-light spill)
+  XG.quad('x', P3(F, 0.02, 0.118, Y(5.45)), P3(F, LF - 0.02, 0.118, Y(5.45)), P3(F, LF - 0.02, 0.118, Y(6.55)), P3(F, 0.02, 0.118, Y(6.55)), nF);
+  const xglow = { pos: XG.out.get('x').pos.slice(), col: XG.out.get('x').pos.map((_, i) => XC[i % 3]) };
   M.box(trim, F, 0, LF, 0, 0.1, Y(6.6), Y(7.6));
   M.box(trim, F, 0, LF, 0, 0.22, Y(7.5), Y(7.6));
   for (let i = 0; i < PU.length - 1; i++) {
@@ -7060,15 +7067,15 @@ function heckelmannsBuilding(L, byId) {
       M.arch(gnd, P3(F, c, 0, y0 - 0.05), F.u, F.v, w + 0.5, top - y0 + 0.2, 'round', 0.03);
       M.arch(warm, P3(F, c, 0, y0), F.u, F.v, w, top - y0, 'round', 0.05);
       M.arch(doorK, P3(F, c, 0, y0), F.u, F.v, w - 0.1, Y(3.2) - y0, 'flat', 0.08);
-      M.arch(KEYS.dark, P3(F, c, 0, Y(3.25)), F.u, F.v, w - 0.1, top - Y(3.25) - 0.05, 'round', 0.08);
-      glBars(M, trim, P3(F, c, 0, Y(3.25)), F.u, F.v, w - 0.1, top - Y(3.25) - 0.05, 0, 1, 0.11, 0.05, 0.55);
+      M.arch(HECK_INT, P3(F, c, 0, Y(3.25)), F.u, F.v, w - 0.1, top - Y(3.25) - 0.05, 'round', 0.08);
+      glBars(M, trim, P3(F, c, 0, Y(3.25)), F.u, F.v, w - 0.1, top - Y(3.25) - 0.05, 3, 1, 0.17, 0.05, 0.55);
       M.box(plinth, F, c - w / 2 - 0.1, c + w / 2 + 0.1, 0, 0.12, g - 0.3, g + 0.1);
     } else for (const s of [-1, 1]) {                                                                    // two arched windows; glazed to the ground in the SW half
       const uc = c + s * 0.82, g = gAt(F, uc), w = 1.2, y0 = (c < 9.9) ? g + 0.9 : g + 0.15;
       M.arch(gnd, P3(F, uc, 0, y0 - 0.1), F.u, F.v, w + 0.4, top - y0 + 0.3, 'round', 0.03);
       M.arch(warm, P3(F, uc, 0, y0), F.u, F.v, w, top - y0, 'round', 0.05);
-      M.arch(KEYS.dark, P3(F, uc, 0, y0), F.u, F.v, w - 0.04, top - y0 - 0.04, 'round', 0.08);
-      glBars(M, trim, P3(F, uc, 0, y0), F.u, F.v, w - 0.04, top - y0 - 0.04, 1, 1, 0.11, 0.05, top - y0 - 0.04 - w / 2);
+      M.arch(HECK_INT, P3(F, uc, 0, y0), F.u, F.v, w - 0.04, top - y0 - 0.04, 'round', 0.08);
+      glBars(M, trim, P3(F, uc, 0, y0), F.u, F.v, w - 0.04, top - y0 - 0.04, 1, 2, 0.17, 0.05, top - y0 - 0.04 - w / 2);
       M.box(plinth, F, uc - w / 2 - 0.2, uc + w / 2 + 0.2, 0, 0.12, g - 0.3, (c < 9.9) ? g + 0.5 : g + 0.06);
       if (c < 9.9) M.box(gnd, F, uc - w / 2 - 0.15, uc + w / 2 + 0.15, 0, 0.14, g + 0.5, y0);
     }
@@ -7088,6 +7095,11 @@ function heckelmannsBuilding(L, byId) {
   // string course between the floors
   M.box(trim, F, 0, LF, 0, 0.28, Y(10.3), Y(10.65));
   M.box(shade, F, 0, LF, 0, 0.1, Y(9.85), Y(10.3), { top: false });
+  // [L144] relief: lozenge panels on the mid-height frieze, a console bracket over each pilaster in the entablature frieze, a raised lower-floor architrave band
+  for (let i = 0; i < PU.length - 1; i++) { const a = PU[i] + 0.4, b = PU[i + 1] - 0.4, n = Math.max(2, Math.round((b - a) / 0.55));
+    for (let k = 0; k < n; k++) { const u = a + (b - a) * (k + 0.5) / n, y = Y(10.075); M.fan(lite, [P3(F, u - 0.17, 0.115, y), P3(F, u, 0.115, y - 0.13), P3(F, u + 0.17, 0.115, y), P3(F, u, 0.115, y + 0.13)], nF); } }
+  PU.forEach((uc) => { M.box(lite, F, uc - 0.15, uc + 0.15, 0.06, 0.17, Y(13.8), Y(14.28)); M.box(trim, F, uc - 0.2, uc + 0.2, 0.06, 0.2, Y(14.22), Y(14.3)); });
+  M.box(lite, F, 0, LF, 0.1, 0.18, Y(7.6), Y(7.72));
   // entablature: architrave, frieze with foliage panels, dentils, projecting cornice, parapet
   M.box(trim, F, 0, LF, 0, 0.14, Y(13.4), Y(13.75));
   M.box(wallK, F, 0, LF, 0, 0.06, Y(13.75), Y(14.3));
@@ -7100,17 +7112,39 @@ function heckelmannsBuilding(L, byId) {
   M.box(trim, F, 0, LF, 0, 0.12, Y(14.9), Y(TOP + 0.2));
   for (let i = 0; i < PU.length - 1; i++) { const a = PU[i] + 0.4, b = PU[i + 1] - 0.4; if (NARROW.has(i)) continue;
     M.quad(shade, P3(F, a, 0.125, Y(15.0)), P3(F, b, 0.125, Y(15.0)), P3(F, b, 0.125, Y(15.3)), P3(F, a, 0.125, Y(15.3)), nF); }
-  // pediments over the central bays: segmental, cream rim, blank shaded tympanum; urns at the ends and centre
-  for (const [c, hw] of [[4.95, 1.6], [14.85, 1.6]]) {
-    const yb = Y(TOP + 0.2), rise = 1.0, N = 8, arc = (s, h, v) => { const o = []; for (let j = 0; j <= N; j++) { const x = -hw * s + 2 * hw * s * j / N; o.push(P3(F, c + x, v, yb + (h === 0 ? 0 : h * (1 - (x / hw) * (x / hw))))); } return o; };
-    M.box(trim, F, c - hw - 0.1, c + hw + 0.1, 0, 0.22, Y(TOP), yb);
-    M.fan(trim, arc(1, rise, 0.2), nF);
-    { const o = arc(0.82, rise * 0.7, 0.215).map((p) => [p[0], p[1] + 0.2, p[2]]); M.fan(shade, o, nF); }
-    for (let j = 0; j < N; j++) { const p0 = arc(1, rise, 0.2)[j], p1 = arc(1, rise, 0.2)[j + 1], q0 = arc(1, rise, 0)[j], q1 = arc(1, rise, 0)[j + 1]; M.quad(trim, p0, p1, q1, q0, [0, 1, 0]); }
+  // pediments over the central bays [L144, Commons 2019/2015 photos]: a tall attic block with a blank cartouche panel and console wings, a moulded segmental hood and an urn finial,
+  // rising ~2 m over the parapet; plus an urn at each end and at the party-wall break. Initials/date in the real tympanum are left blank.
+  const P0 = Y(TOP + 0.2);
+  const urn = (u, y, k = 1) => {                                                                          // stepped urn: foot, belly, neck, lip, finial
+    M.box(trim, F, u - 0.26 * k, u + 0.26 * k, 0.02, 0.34, y, y + 0.22 * k); M.box(trim, F, u - 0.17 * k, u + 0.17 * k, 0.08, 0.28, y + 0.22 * k, y + 0.42 * k);
+    M.box(trim, F, u - 0.27 * k, u + 0.27 * k, 0.03, 0.33, y + 0.42 * k, y + 0.7 * k); M.box(trim, F, u - 0.12 * k, u + 0.12 * k, 0.1, 0.26, y + 0.7 * k, y + 0.86 * k);
+    M.box(trim, F, u - 0.22 * k, u + 0.22 * k, 0.05, 0.31, y + 0.86 * k, y + 0.98 * k); M.box(trim, F, u - 0.08 * k, u + 0.08 * k, 0.12, 0.24, y + 0.98 * k, y + 1.2 * k); };
+  for (const [c, hw] of [[4.95, 1.95], [14.85, 1.95]]) {
+    const yb = P0 + 1.0, rise = 1.05, N = 10;                                                             // block top / hood spring, hood rise
+    const arc = (k, d, v, y0 = yb) => { const o = []; for (let j = 0; j <= N; j++) { const x = -hw * k + 2 * hw * k * j / N; o.push(P3(F, c + x, v, y0 + d * (1 - (x / (hw * k)) * (x / (hw * k))))); } return o; };
+    M.box(trim, F, c - hw - 0.15, c + hw + 0.15, 0, 0.3, Y(TOP), P0 + 0.1);                                  // base plinth on the parapet
+    M.box(wallK, F, c - hw, c + hw, 0, 0.26, P0 + 0.1, yb);                                                // attic block
+    M.box(trim, F, c - hw - 0.08, c + hw + 0.08, 0, 0.33, yb - 0.14, yb);                                  // block cornice / hood springing
+    M.quad(shade, P3(F, c - hw + 0.3, 0.265, P0 + 0.25), P3(F, c + hw - 0.3, 0.265, P0 + 0.25), P3(F, c + hw - 0.3, 0.265, yb - 0.25), P3(F, c - hw + 0.3, 0.265, yb - 0.25), nF);   // recessed panel
+    M.box(trim, F, c - hw + 0.22, c - hw + 0.34, 0.26, 0.31, P0 + 0.2, yb - 0.2); M.box(trim, F, c + hw - 0.34, c + hw - 0.22, 0.26, 0.31, P0 + 0.2, yb - 0.2);   // panel jambs
+    { const o = []; for (let j = 0; j < 12; j++) { const a = j / 12 * Math.PI * 2; o.push(P3(F, c + Math.cos(a) * 0.62, 0.3, (P0 + yb) / 2 + 0.04 + Math.sin(a) * 0.3)); } M.fan(lite, o, nF);   // blank oval cartouche
+      const o2 = []; for (let j = 0; j < 12; j++) { const a = j / 12 * Math.PI * 2; o2.push(P3(F, c + Math.cos(a) * 0.4, 0.315, (P0 + yb) / 2 + 0.04 + Math.sin(a) * 0.17)); } M.fan(shade, o2, nF); }
+    for (const sg of [-1, 1]) { const u0 = c + sg * (hw + 0.08), u1 = c + sg * (hw + 0.85), q = (u, y, v = 0.22) => P3(F, u, v, y);                  // console wing: sloped scroll to the parapet
+      M.fan(trim, [q(u0, P0), q(u1, P0), q(u1 - sg * 0.12, P0 + 0.22), q(u0 + sg * 0.12, yb - 0.1), q(u0, yb - 0.1)], nF);
+      M.quad(trim, q(u0, yb - 0.1, 0.22), q(u0 + sg * 0.12, yb - 0.1, 0.22), q(u0 + sg * 0.12, yb - 0.1, 0), q(u0, yb - 0.1, 0), [0, 1, 0]);
+      M.quad(trim, q(u1 - sg * 0.12, P0 + 0.22, 0.22), q(u0 + sg * 0.12, yb - 0.1, 0.22), q(u0 + sg * 0.12, yb - 0.1, 0.02), q(u1 - sg * 0.12, P0 + 0.22, 0.02), [0, 1, 0.3]);
+      M.box(lite, F, Math.min(u0, u1) + 0.15, Math.max(u0, u1) - 0.15, 0.22, 0.26, P0, P0 + 0.12);
+      urn(c + sg * (hw + 0.62), P0 + 0.12, 0.62); }
+    const rimO = arc(1.0, rise, 0.33), rimI = arc(0.86, rise * 0.8, 0.33, yb + 0.06), bk = arc(1.0, rise, 0.0);                       // hood rim (moulded) and tympanum
+    for (let j = 0; j < N; j++) { M.quad(trim, rimO[j], rimO[j + 1], rimI[j + 1], rimI[j], nF); M.quad(trim, rimO[j], rimO[j + 1], bk[j + 1], bk[j], [0, 1, 0]); }
+    M.fan(shade, rimI.map((p) => [p[0], p[1], p[2] - 0.04]), nF);
+    { const sh = []; for (let j = 0; j <= 8; j++) { const a = Math.PI * j / 8; sh.push(P3(F, c + Math.cos(a) * 0.62, 0.31, yb + 0.12 + Math.sin(a) * 0.5)); } M.fan(lite, sh, nF);             // blank scallop relief
+      for (let j = 1; j < 8; j++) { const a = Math.PI * j / 8; M.quad(shade, P3(F, c, 0.318, yb + 0.12), P3(F, c + Math.cos(a) * 0.6 + 0.015, 0.318, yb + 0.12 + Math.sin(a) * 0.48), P3(F, c + Math.cos(a) * 0.6 - 0.015, 0.318, yb + 0.12 + Math.sin(a) * 0.48), P3(F, c, 0.318, yb + 0.14), nF); } }
+    M.box(trim, F, c - 0.3, c + 0.3, 0.08, 0.33, yb + rise - 0.02, yb + rise + 0.2);                          // crest block
+    urn(c, yb + rise + 0.18, 0.8);
   }
-  for (const u of [0.35, 9.9, LF - 0.35]) { const y = Y(TOP + 0.2);
-    M.box(trim, F, u - 0.25, u + 0.25, 0, 0.35, y, y + 0.25); M.box(trim, F, u - 0.17, u + 0.17, 0.08, 0.27, y + 0.25, y + 0.75); M.box(trim, F, u - 0.24, u + 0.24, 0.02, 0.33, y + 0.55, y + 0.7); M.box(trim, F, u - 0.09, u + 0.09, 0.14, 0.2, y + 0.75, y + 0.95); }
-  return { key, name, ids, M };
+  for (const u of [0.35, 9.9, LF - 0.35]) urn(u, Y(TOP + 0.2), 1.0);
+  return { key, name, ids, M, xglow };
 }
 
 export function buildHeroes(L) {
