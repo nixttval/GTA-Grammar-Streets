@@ -20,6 +20,13 @@ const skins = {
   silver: 0x84999e,
   sandstone: 0x977b6c,
   roof: 0x515256,
+  wcrown: 0x1c2a28,
+  wteal: 0x1d5560,
+  wviolet: 0x282c70,
+  wbrown: 0x4a2a28,
+  wband: 0x5c8fb0,
+  wcream: 0x8f8a74,
+  wmaroon: 0x58232d,
 };
 const signBase = 10.05,
   signHeight = 12.573,
@@ -50,12 +57,34 @@ function textSign(text, bg, fg) {
   });
 }
 
+function punchedSkin() {
+  const tex = canvasTexture(512, 384, (c, w, h) => {
+    const rng = makeRng(5151);
+    c.fillStyle = '#4d2e2c';
+    c.fillRect(0, 0, w, h);
+    for (let y = 0; y < 4; y++)
+      for (let x = 0; x < 8; x++) {
+        const u = x * 64, v = y * 96;
+        c.fillStyle = '#252a33';
+        c.fillRect(u + 21, v + 28, 22, 40);
+        if (rng() > 0.75) {
+          c.fillStyle = 'rgba(226,214,176,.7)';
+          c.fillRect(u + 22, v + 29, 20, 14);
+        }
+      }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 function windowSkin(style) {
+  if (style === 'punched') return punchedSkin();
   const palette = {
     terminal: ['#393c41', '#5a5251', '#7b716b'],
     hotel: ['#455c6d', '#86929e', '#a78b84'],
     office: ['#354e5e', '#708b9b', '#8b9fa8'],
     warm: ['#825e58', '#c0987e', '#b87866'],
+    blue: ['#24517c', '#4382b0', '#76a8c6'],
   }[style];
   const rng = makeRng(501 + style.charCodeAt(0));
   const tex = canvasTexture(512, 384, (c, w, h) => {
@@ -160,7 +189,7 @@ function materials(G) {
     }),
     0.4
   );
-  for (const style of ['terminal', 'hotel', 'office', 'warm']) add('windows-' + style, windowSkin(style), 0.22);
+  for (const style of ['terminal', 'hotel', 'office', 'warm', 'blue', 'punched']) add('windows-' + style, windowSkin(style), 0.22);
   for (const [key, label, bg, fg] of [
     ['terminal-sign', 'Port Authority Bus Terminal', '#263338', '#efeee5'],
     ['subway', 'Subway   42 St – Port Authority', '#15191b', '#faf9f4'],
@@ -325,6 +354,81 @@ function inset(lot, x, z = x) {
   return { ...lot, minX: lot.minX + x, maxX: lot.maxX - x, minZ: lot.minZ + z, maxZ: lot.maxZ - z };
 }
 
+// Harbor hotel: a blue-glass prism with irregular full-height stripes beside a lower, stepped brown punched-window
+// prism with thin horizontal bands, under a dark flat crown with masts. All rngs are local to this function.
+function harborTower(batch, lot, P) {
+  const W = worldFrame(batch);
+  const ROOF = lot.height,
+    BLUE_TOP = P + 35 * 3.7,
+    BROWN_TOP = P + 33 * 3.7,
+    BROWN_STEP = P + 31 * 3.7,
+    SEAM = -233.5,
+    STEP_X = -224;
+  const B = { ...lot, minX: lot.minX + 1.2, maxX: SEAM, minZ: lot.minZ + 1.5, maxZ: lot.maxZ - 1.5 };
+  const M = { ...lot, minX: SEAM, maxX: lot.maxX - 2, minZ: lot.minZ + 2, maxZ: lot.maxZ - 2.5 };
+  cladding(batch, B, P, BLUE_TOP, 'windows-blue', 2.1, 3.7);
+  cladding(batch, { ...M, maxX: STEP_X }, P, BROWN_TOP, 'windows-punched', 2.1, 3.7);
+  cladding(batch, { ...M, minX: STEP_X }, P, BROWN_STEP, 'windows-punched', 2.1, 3.7);
+  // Blue stripes: teal and violet, 1-3 bays wide, full height, tapering slightly at the top.
+  const rs = makeRng(5151);
+  for (const side of ['N', 'S', 'W']) {
+    const f = faceFrame(batch, B, side);
+    let u = 2.1 * Math.floor(rs() * 3);
+    while (u < f.len - 2.1) {
+      const w = 2.1 * (1 + Math.floor(rs() * rs() * 3));
+      const skin = rs() < 0.6 ? 'wteal' : 'wviolet';
+      const top = BLUE_TOP - rs() * 6;
+      f.faceD(skin, 0.05, u, Math.min(u + w, f.len), P, top, 1);
+      u += w + 2.1 * (2 + Math.floor(rs() * 4));
+    }
+  }
+  // Brown bands: thin light-blue, cream and maroon strips on the upper floors.
+  const rb = makeRng(5252);
+  const parts = [
+    { x0: SEAM, x1: STEP_X, top: BROWN_TOP },
+    { x0: STEP_X, x1: M.maxX, top: BROWN_STEP },
+  ];
+  for (const part of parts) {
+    for (const side of ['N', 'S']) {
+      const f = faceFrame(batch, M, side);
+      for (let k = 0; k < 4; k++) {
+        const len = 4 + rb() * 8,
+          span = part.x1 - part.x0,
+          l = Math.min(len, span - 0.4),
+          x = part.x0 + 0.2 + rb() * (span - l - 0.4);
+        const r = rb(),
+          skin = r < 0.5 ? 'wband' : r < 0.8 ? 'wcream' : 'wmaroon';
+        const y = P + 3.7 * (16 + Math.floor(rb() * ((part.top - P) / 3.7 - 18)));
+        const u0 = side === 'S' ? x - M.minX : M.maxX - (x + l);
+        f.faceD(skin, 0.04, u0, u0 + l, y, y + 0.45, 1);
+      }
+    }
+  }
+  const fe = faceFrame(batch, M, 'E');
+  for (let k = 0; k < 4; k++) {
+    const l = 4 + rb() * 8,
+      u0 = 0.5 + rb() * (fe.len - l - 1);
+    const r = rb(),
+      skin = r < 0.5 ? 'wband' : r < 0.8 ? 'wcream' : 'wmaroon';
+    const y = P + 3.7 * (16 + Math.floor(rb() * 13));
+    fe.faceD(skin, 0.04, u0, u0 + l, y, y + 0.45, 1);
+  }
+  // Dark charcoal-green crown with fine vertical mullions, a plant box and corner masts.
+  const C = inset(B, 0.5, 0.5);
+  cladding(batch, C, BLUE_TOP, ROOF, 'wcrown');
+  for (const side of ['N', 'S', 'W']) {
+    const f = faceFrame(batch, C, side);
+    for (let u = 1.05; u < f.len - 0.5; u += 2.1) f.faceD('iron', 0.08, u, u + 0.12, BLUE_TOP, ROOF, 1);
+  }
+  const cx = (C.minX + C.maxX) / 2,
+    cz = (C.minZ + C.maxZ) / 2;
+  W.box('roof', cx - 2.5, cx + 2.5, ROOF, ROOF + 2, cz - 2, cz + 2, '');
+  bar(batch, 'steel', [C.minX + 1, ROOF, C.minZ + 1], [C.minX + 1, ROOF + 8, C.minZ + 1], 0.12);
+  bar(batch, 'steel', [C.maxX - 1, ROOF, C.minZ + 1], [C.maxX - 1, ROOF + 5.5, C.minZ + 1], 0.1);
+  bar(batch, 'steel', [C.minX + 1, ROOF, C.maxZ - 1], [C.minX + 1, ROOF + 6.5, C.maxZ - 1], 0.1);
+  bar(batch, 'steel', [cx, ROOF + 2, cz], [cx, ROOF + 7, cz], 0.08);
+}
+
 function neighbours(batch, lot) {
   const w = worldFrame(batch),
     id = lot.custom;
@@ -372,7 +476,7 @@ function neighbours(batch, lot) {
   const hotel = id === 'westin',
     retail = id === '661_eighth';
   const podium = retail ? 11 : hotel ? 18 : 20;
-  cladding(batch, lot, 0.15, podium, 'windows-' + (retail ? 'terminal' : 'office'));
+  cladding(batch, lot, 0.15, podium, 'windows-' + (retail || hotel ? 'terminal' : 'office'));
   for (const side of sides) {
     const f = faceFrame(batch, lot, side);
     for (let u = 0.2; u < f.len; u += 3.55) f.box('silver', u, u + 0.12, 0.18, podium, 0, 0.12);
@@ -381,31 +485,18 @@ function neighbours(batch, lot) {
     f.box('iron', 0.05, f.len - 0.05, 3.52, 3.67, 0.06, 0.55);
   }
   if (retail) return;
-  let body = inset(lot, hotel ? 2 : 1.6, hotel ? 3 : 2.2);
-  cladding(batch, body, podium, lot.height - 18, 'windows-' + (hotel ? 'warm' : 'office'));
   if (hotel) {
-    // The hotel's west and south walls change from blue glass to warm panels across a sweeping diagonal.
-    for (const side of ['W', 'S']) {
-      const f = faceFrame(batch, body, side);
-      for (let y = podium; y < lot.height - 18; y += 3.7) {
-        const u = f.len * (0.12 + 0.73 * ((y - podium) / (lot.height - 18 - podium)) ** 0.72);
-        f.faceD('windows-hotel', 0.04, 0, u, y, Math.min(y + 3.7, lot.height - 18), 1, [
-          0,
-          y / 14.8,
-          u / 16,
-          (y + 3.7) / 14.8,
-        ]);
-        f.box('silver', u, u + 0.1, y, Math.min(y + 3.7, lot.height - 18), 0.05, 0.14);
-      }
-    }
-  } else {
-    for (const side of ['N', 'W']) {
-      const f = faceFrame(batch, body, side);
-      for (let u = 0; u < f.len; u += 2.7) f.box('silver', u, u + 0.1, podium, lot.height - 18, 0, 0.17);
-    }
+    harborTower(batch, lot, podium);
+    return;
+  }
+  let body = inset(lot, 1.6, 2.2);
+  cladding(batch, body, podium, lot.height - 18, 'windows-office');
+  for (const side of ['N', 'W']) {
+    const f = faceFrame(batch, body, side);
+    for (let u = 0; u < f.len; u += 2.7) f.box('silver', u, u + 0.1, podium, lot.height - 18, 0, 0.17);
   }
   body = inset(body, 1.4, 2.2);
-  cladding(batch, body, lot.height - 18, lot.height, 'windows-' + (hotel ? 'hotel' : 'office'));
+  cladding(batch, body, lot.height - 18, lot.height, 'windows-office');
 }
 
 export function addPortAuthority(G, parent) {

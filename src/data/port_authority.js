@@ -39,7 +39,7 @@ export function terminalLots(lots, blocks, alleys) {
       return false;
     }
     if (l.block === ne.id && l.minX === ne.minX && l.maxZ === ne.maxZ) {
-      landmark(l, 'westin', l, 155);
+      landmark(l, 'westin', l, 162);
       return false;
     }
     if (l.block === se.id && l.minX === se.minX && l.minZ === se.minZ) {
