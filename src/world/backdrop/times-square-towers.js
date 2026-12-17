@@ -12,7 +12,7 @@ const bronze = linear(0x383b40),
   stoneDuct = linear(0x8f8878);
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86', 'lot48', 'lot59'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86', 'lot48', 'lot59', 'lot36'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -56,6 +56,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x5c3f3a), style: 0, seed: 48, fH: 3.9, bW: 2.0, lit: 0.2 }
       : id === 'lot59'
         ? { col: linear(0x34393e), style: 0, seed: 59, fH: 3.45, bW: 2.0, lit: 0.18 }
+      : id === 'lot36'
+        ? { col: linear(0x7b7568), style: 0, seed: 36, fH: 3.3, bW: 2.2, lit: 0.2 }
       : id === 'marquis'
         ? { col: linear(0x8d9296), style: 2, seed: 35, fH: 3.5, bW: 1.9, lit: 0.2 }
       : id === 'astor'
@@ -515,6 +517,53 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(x, H - 1.5, z, W + 0.4, 1.5, D + 0.4, cap);
     trim(x0 + 2, H, z - 4, 9, 3.5, 12, plant);
     trim(x + 4, H, z + 4, 7, 2.5, 8, over);
+  } else if (id === 'lot36') {
+    // Hotel on W 46th St (19 storeys, roof ~62 m; the lot's own 79 m height is ignored and the tower clamped to the real roof): grey-buff brick
+    // and stone on an H-plan 46x30.6 m site with light courts in the west and east ends, setbacks at the 12th/14th/16th storeys on the north and
+    // south faces, a verdigris mansard over the outer bays and a hip over the centre pavilion. Position inside the lot is approximate. Plain surfaces.
+    const H = Math.min(height, 62 - 29.8);
+    const lime = linear(0x6f695b), cop = linear(0x2f5448), dark = linear(0x2a2c2e);
+    const PW = 46, PD = 30.6, px0 = x1 - PW, pz0 = z1 - PD, pcx = x1 - PW / 2;
+    const ey = (v) => Math.min(H, v);
+    // seg: x range (offsets from px0), insets from the north / south faces, optional light-court side at an end bay
+    const seg = (xa, xb, nIn, sIn, y0, y1, court) => {
+      const a = px0 + xa, b = px0 + xb, za = pz0 + nIn, zb = z1 - sIn, h = ey(y1) - y0;
+      if (h <= 0) return;
+      if (!court) return part((a + b) / 2, y0, (za + zb) / 2, b - a, h, zb - za);
+      const sp = court === 'w' ? [a + 6, b] : [a, b - 6];
+      part((a + b) / 2, y0, (za + za + 10.5) / 2, b - a, h, 10.5);
+      part((a + b) / 2, y0, (zb + zb - 10.5) / 2, b - a, h, 10.5);
+      part((sp[0] + sp[1]) / 2, y0, (za + zb) / 2, sp[1] - sp[0], h, zb - za);
+    };
+    const cornice = (xa, xb, nIn, sIn, y) => {
+      if (y > H) return;
+      trim(px0 + (xa + xb) / 2, y - 0.5, (pz0 + nIn + z1 - sIn) / 2, xb - xa + 0.5, 1.0, z1 - sIn - pz0 - nIn + 0.5, lime);
+    };
+    const E = 7.7, O = (PW - 15.3) / 2, M0 = O, M1 = PW - O;
+    // tier A, storeys 10-11: full H-plan
+    seg(0, E, 0, 0, 0, 8, 'w'); seg(E, PW - E, 0, 0, 0, 8); seg(PW - E, PW, 0, 0, 0, 8, 'e');
+    // tier B, storeys 12-13: centre bays pulled back on the south face
+    seg(0, E, 0, 0, 8, 14.5, 'w'); seg(E, PW - E, 0, 2, 8, 14.5); seg(PW - E, PW, 0, 0, 8, 14.5, 'e');
+    cornice(0, E, 0, 0, 14.5); cornice(E, PW - E, 0, 2, 14.5); cornice(PW - E, PW, 0, 0, 14.5);
+    // tier C, storeys 14-15: all bays set back, centre further
+    seg(0, E, 2, 2, 14.5, 21); seg(E, PW - E, 3.2, 3.2, 14.5, 21); seg(PW - E, PW, 2, 2, 14.5, 21);
+    cornice(0, E, 2, 2, 21); cornice(E, PW - E, 3.2, 3.2, 21);  cornice(PW - E, PW, 2, 2, 21);
+    // tier D, storeys 16-17: centre pavilion carries on, outer bays strongly recessed with stepped links
+    seg(M0, M1, 3.2, 3.2, 21, 27.5);
+    for (const [a, b] of [[0, M0], [M1, PW]]) seg(a, b, 5, 5, 21, 27.5);
+    for (const [a, b] of [[M0 - 3, M0], [M1, M1 + 3]]) seg(a, b, 4.1, 4.1, 21, 27.5);
+    cornice(M0, M1, 3.2, 3.2, 27.5); cornice(0, M0 - 3, 5, 5, 27.5); cornice(M1 + 3, PW, 5, 5, 27.5);
+    // roof: verdigris mansards over the outer bays, hip over the centre pavilion, dormers
+    for (const [a, b] of [[0, M0 - 3], [M1 + 3, PW]]) trim(px0 + (a + b) / 2, 27.5, (pz0 + z1) / 2, b - a - 0.4, ey(31) - 27.5, PD - 10.4, cop, { taper: 0.15 });
+    trim(pcx, 27.5, (pz0 + z1) / 2, M1 - M0 - 0.4, H - 27.5, PD - 6.8, cop, { taper: 0.35 });
+    for (const off of [2.2, 6.9, 11.0, PW - 11.0, PW - 6.9, PW - 2.2])
+      for (const sg of [-1, 1]) part(px0 + off, 27.6, sg < 0 ? pz0 + 5.1 : z1 - 5.1, 1.2, 1.7, 1.0);
+    // plinth, setback balustrades, quoin piers on the full-height corners, rooftop plant on the spare podium roof
+    trim(pcx, -0.2, (pz0 + z1) / 2, PW + 0.4, 0.8, PD + 0.4, dark);
+    for (const [a, b, y, n] of [[E, PW - E, 14.5, 2], [E, PW - E, 21, 3.2]]) trim(px0 + (a + b) / 2, y + 0.5, z1 - n - 0.3, b - a, 0.6, 0.3, lime);
+    for (const cx of [px0 + 0.35, x1 - 0.35]) for (const cz of [pz0 + 0.35, z1 - 0.35]) trim(cx, 0, cz, 0.7, ey(14.5), 0.7, lime);
+    trim(x0 + 3, 0, z0 + 6, 3, 2, 3, dark);
+    trim(x0 + 3, 0, z0 + 16, 3, 2, 3, dark);
   } else if (id === 'lot86') {
     // W 42nd St hotel tower over the east part of the 42nd St entertainment complex (about 44 storeys, roof ~135 m, height clamped here): a plain
     // blue-grey glass slab with floor-group spandrel ledges, one step-in near the top, a dark plant belt under a flat roof slab with two low plant
