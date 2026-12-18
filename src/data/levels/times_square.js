@@ -249,6 +249,12 @@ lots[lots.length - 1].height = 17.5;
 // Round 14: Hayes-style brick front between the St James-style lot (lot66) and lot67 on W 44th (appended: no rng shift)
 addLot({ id: 'hayes', custom: 'hayes', block: 'B5', minX: -178.5, maxX: -155.5, minZ: 49, maxZ: 110, fronts: ['N'], floors: 3, groundFloor: 'custom', style: 'prewar_brick', sign: null, outer: true });
 lots[lots.length - 1].height = 14.2;
+// Round 15 (L169): the Lambs Club Building (128-132 W 44th, 1905, six-storey Georgian front; 76 ft frontage) takes the east 23.2 m of lot73
+// plus its 30.6 m depth; the Town Hall-height block behind it is the rear lot. Appended so no earlier rng draw shifts.
+addLot({ id: 'lambs', custom: 'lambs', block: 'C5', minX: 147, maxX: 170.21085411310196, minZ: 49, maxZ: 79.6, fronts: ['N'], floors: 10, groundFloor: 'custom', style: 'prewar_brick', sign: null, outer: true });
+lots[lots.length - 1].height = 40.5;
+addLot({ id: 'lambs_rear', block: 'C5', minX: 147, maxX: 170.21085411310196, minZ: 79.6, maxZ: 110, fronts: ['S'], floors: 5, style: 'limestone_block', groundFloor: 'lobby', sign: null, outer: true });
+lots[lots.length - 1].height = 4.6 + 4 * 3.5 + 1.1;
 // the two glass-and-tile alley-end shops of Shubert Alley (x -121..-112 stays open between the Shubert/Booth and One Astor Plaza)
 for (const [id, z0, z1, f] of [['alley_shop_s', 29, 31, 'S'], ['alley_shop_n', -31, -29, 'N']])
   { addLot({ id, block: 'B4', minX: -121, maxX: -112, minZ: z0, maxZ: z1, fronts: [f], floors: 2, style: 'glass_curtain', groundFloor: 'retail', sign: 'THEATRE', outer: true }); lots[lots.length - 1].height = 8; }
@@ -305,6 +311,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot57', { minX: -149, maxX: -121, floors: 6, height: 4.6 + 5 * 3.5 + 1.1, style: 'limestone_block', custom: 'booth', groundFloor: 'custom', sign: null, marquee: false });
   nar('lot47', { maxX: -182 });
   nar('lot46', { floors: 7, height: 4.6 + 6 * 3.5 + 1.1, style: 'brick_commercial' });
+  // Round 15 (L169): lot73 keeps the west 16 m as a cream-masonry tower stand-in; the Lambs Club Building takes the east end ('lambs').
+  nar('lot73', { maxX: 147, floors: 17, height: 4.6 + 16 * 3.5 + 1.1, style: 'limestone_block', sign: null, tower: null });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
