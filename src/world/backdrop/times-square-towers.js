@@ -545,7 +545,7 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     // shaft built to the real roof): near-black blue-green glass slab with a fine mullion grid, a pale tan stone base of seven storeys with a glazed
     // step above it, a dark vertical recess up the street face and a flat roof with one crown step on the north half. Inferred from photos; no lettering.
     const H = 147 - 29.8, W = w + 4, D = d + 6, hd = D / 2, ys = -29.8, yg = -0.4;
-    const stone = linear(0x6a645b), stoneL = linear(0x7b756c), band = linear(0x05090a), jamb = linear(0x0b1214), cap = linear(0x1c2528), plant = linear(0x2d3436);
+    const stone = linear(0x68655f), stoneL = linear(0x7a7872), band = linear(0x05090a), jamb = linear(0x0b1214), cap = linear(0x1c2528), plant = linear(0x2d3436);
     const rx = x - W * 0.25, rw = 2.6, rd = 3, rTop = H - 20, zf = z + hd;
     const xl = x - W / 2, xr = x + W / 2, a0 = rx - rw / 2, a1 = rx + rw / 2;
     part((xl + a0) / 2, yg, z + D * 0.25, a0 - xl, H - 1.5 - yg, D * 0.5); // south half to full height, either side of the recess
