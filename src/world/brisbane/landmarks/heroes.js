@@ -4423,7 +4423,7 @@ const GLOW_PROFILE = {
   telecommunications_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TELECOM_INT, 0.14]],
   charlotte_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [CHARL_INT, 0.14]],
   watson_brothers_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [WATSON_INT, 0.12]],
-  acme_engineering_works: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.2]],
+  acme_engineering_works: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.38]],
   faulding_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [FAULD_INT, 0.26]],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
@@ -8117,7 +8117,7 @@ function acmeEngineeringWorks(L, byId) {
   // and the building steps down the 3.5 m fall to the rear. Abuts the SW wall of Watson Brothers (party wall not drawn); all front projections start 0.2 m clear of it. No lettering.
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const render = KEYS.render('#bc9564'), lite = KEYS.render('#c4a070'), trim = KEYS.render('#c09a6a'), shade = KEYS.matte('#8a7c66'), paint = KEYS.render('#c4aa7e'), plinK = KEYS.render('#8a7860');
-  const awnK = KEYS.matte('#ad9a7c'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
+  const awnK = KEYS.matte('#b09a74'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
   const voidWall = KEYS.matte('#8c7e64'), voidFloor = KEYS.matte('#706048'), voidCeil = KEYS.matte('#94866e'), stepK = KEYS.render('#908468');
   const R = (byId.get(125718781) || [])[0], key = 'acme_engineering_works', name = 'Acme Engineering Works / HB Sales, 125 Margaret St';
   if (R) ids.add(R.id);

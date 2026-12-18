@@ -58,9 +58,9 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
       : id === 'lot59'
         ? { col: linear(0x34393e), style: 0, seed: 59, fH: 3.45, bW: 2.0, lit: 0.18 }
       : id === 'lot39'
-        ? { col: linear(0x1a2227), style: 2, seed: 39, fH: 4.0, bW: 1.9, lit: 0.2 }
+        ? { col: linear(0x0c0d0f), style: 1, seed: 39, fH: 4.2, bW: 1.52, lit: 0.2 }
       : id === 'lot60'
-        ? { col: linear(0x0b161a), style: 2, seed: 60, fH: 3.05, bW: 1.5, lit: 0.2 }
+        ? { col: linear(0x081114), style: 1, seed: 60, fH: 3.05, bW: 1.5, lit: 0.2 }
       : id === 'lot36'
         ? { col: linear(0x7b7568), style: 0, seed: 36, fH: 3.3, bW: 2.2, lit: 0.2 }
       : id === 'marquis'
@@ -527,30 +527,40 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     // roof): a plain dark bronze-glass slab wrapped in pale full-height stone piers with wider corner piers, a dark two-floor plant band under a notched
     // parapet, and a recessed dark glass base. Plan widened to the real ~61 m avenue frontage. Piers, band and crown are inferred from two photos; no lettering.
     const H = 177 - 36.8, W = w + 9.7, D = d + 9.7, hw = W / 2, hd = D / 2, yg = -36.8;
-    const pier = linear(0x6f6a5c), band = linear(0x14181b), cap = linear(0x23282c), plant = linear(0x3a3e41);
+    const pier = linear(0x66645e), band = linear(0x14181b), cap = linear(0x23282c), plant = linear(0x3a3e41);
     part(x, 0, z, W, H - 2, D);
     part(x, yg, z, W + 0.4, 36.8, D + 0.4); // skin over the lot's brick podium (world y 0..36.8)
     trim(x, H - 9, z, W + 0.3, 7, D + 0.3, band);
     trim(x, H - 2, z, W + 0.4, 2, D + 0.4, cap);
     trim(x, yg, z, W + 0.8, 3.8, D + 0.8, band); // lobby and shop base
     const top = H - 2 - yg;
-    for (let o = -hw + 3.9; o < hw - 2.4; o += 3.9) for (const sg of [-1, 1]) trim(x + o, yg, z + sg * (hd + 0.25), 0.9, top, 0.5, pier);
-    for (let o = -hd + 3.9; o < hd - 2.4; o += 3.9) for (const sg of [-1, 1]) trim(x + sg * (hw + 0.25), yg, z + o, 0.5, top, 0.9, pier);
+    for (let o = -hw + 6.1; o < hw - 3.2; o += 6.1) for (const sg of [-1, 1]) trim(x + o, yg, z + sg * (hd + 0.25), 0.9, top, 0.5, pier);
+    for (let o = -hd + 6.1; o < hd - 3.2; o += 6.1) for (const sg of [-1, 1]) trim(x + sg * (hw + 0.25), yg, z + o, 0.5, top, 0.9, pier);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) trim(x + sx * (hw - 0.8), yg, z + sz * (hd - 0.8), 1.8, top, 1.8, pier);
-    for (const sg of [-1, 1]) for (let o = -hw + 2.6; o < hw - 2; o += 3.9) trim(x + o, H - 4, z + sg * (hd + 0.5), 0.9, 2, 0.7, pier); // notched pier stubs at the crown
+    for (const sg of [-1, 1]) for (let o = -hw + 3.1; o < hw - 2; o += 6.1) trim(x + o, H - 4, z + sg * (hd + 0.5), 0.9, 2, 0.7, pier); // notched pier stubs at the crown
     trim(x - 6, H, z - 4, 20, 4, 14, plant);
     trim(x + 8, H, z + 12, 5, 2.2, 6, plant);
   } else if (id === 'lot60') {
     // W 44th-45th St dark glass tower on a stone base, between Seventh and Sixth Ave (48 storeys, roof ~147 m; the lot's own 63.8 m is ignored and the
     // shaft built to the real roof): near-black blue-green glass slab with a fine mullion grid, a pale tan stone base of seven storeys with a glazed
     // step above it, a dark vertical recess up the street face and a flat roof with one crown step on the north half. Inferred from photos; no lettering.
-    const H = 147 - 29.8, W = w + 4, D = d + 6, hd = D / 2, ys = -29.8, yg = -7.6;
-    const stone = linear(0x6e5f46), band = linear(0x0f171a), cap = linear(0x1c2528), plant = linear(0x2d3436);
-    part(x, yg, z + D * 0.25, W, H - 1.5 - yg, D * 0.5); // south half to full height
+    const H = 147 - 29.8, W = w + 4, D = d + 6, hd = D / 2, ys = -29.8, yg = -0.4;
+    const stone = linear(0x6a645b), stoneL = linear(0x7b756c), band = linear(0x05090a), jamb = linear(0x0b1214), cap = linear(0x1c2528), plant = linear(0x2d3436);
+    const rx = x - W * 0.25, rw = 2.6, rd = 3, rTop = H - 20, zf = z + hd;
+    const xl = x - W / 2, xr = x + W / 2, a0 = rx - rw / 2, a1 = rx + rw / 2;
+    part((xl + a0) / 2, yg, z + D * 0.25, a0 - xl, H - 1.5 - yg, D * 0.5); // south half to full height, either side of the recess
+    part((a1 + xr) / 2, yg, z + D * 0.25, xr - a1, H - 1.5 - yg, D * 0.5);
+    part(rx, yg, z + D * 0.25, rw, 4 - yg, D * 0.5); // recess starts above the base
+    part(rx, 4, z + (hd - rd) / 2, rw, rTop - 4, hd - rd);
+    part(rx, rTop, z + D * 0.25, rw, H - 1.5 - rTop, D * 0.5);
     part(x, yg, z - D * 0.25, W, H - 12 - yg, D * 0.5); // north half stops a few floors lower
-    trim(x, ys, z, W + 0.5, 22, D + 0.5, stone); // stone base over the lot's own podium
-    trim(x, yg - 0.3, z, W + 0.6, 0.6, D + 0.6, stone); // base cornice
-    trim(x - W * 0.25, 25, z + hd + 0.2, 3, H - 70, 0.5, band); // dark vertical recess on the street face
+    // stone base wraps the lot's own pale podium (lot x 96..140.29, z -31..31, roof 30.2 m): storeys 2-8, over the shopfront storey
+    const lx = (96 + 140.289) / 2, yb = ys + 4.8;
+    part(lx, yb, 0, 45.1, 25.9, 62.8, { style: 0, col: stone, fH: 3.5, bW: 3.1, seed: 61 });
+    trim(lx, yb - 0.3, 0, 45.7, 0.6, 63.4, stoneL);
+    trim(lx, yb + 25.6, 0, 45.7, 0.8, 63.4, stoneL);
+    trim(rx, 4, zf - rd + 0.06, rw, rTop - 4, 0.12, band); // recess back wall
+    for (const sg of [-1, 1]) trim(rx + sg * (rw / 2 - 0.06), 4, zf - rd / 2, 0.12, rTop - 4, rd, jamb);
     trim(x, H - 1.5, z + D * 0.25, W + 0.4, 1.5, D * 0.5 + 0.4, cap);
     trim(x, H - 12 - 0.3, z - D * 0.25, W + 0.4, 1.2, D * 0.5 + 0.4, cap);
     trim(x - 4, H - 1.5, z + 4, 12, 4, 10, plant);
