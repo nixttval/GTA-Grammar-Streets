@@ -4384,6 +4384,7 @@ const MARY169_INT = KEYS.matte('#14100d');   // [L154] 169 Mary St dark matte wi
 const CHARL_INT = KEYS.matte('#2a2622');   // [L159] Charlotte House dark matte window interiors (dim night glow via profile[6])
 const WATSON_INT = KEYS.matte('#2a2622');   // [L161] Watson Brothers Building dark matte window interiors (dim night glow via profile[6])
 const ACME_INT = KEYS.matte('#9c9078');   // [L162] Acme Engineering Works dark matte window interiors (dim night glow via profile[6])
+const TC_INT = KEYS.matte('#8a8e92');   // [L168] Transcontinental Hotel mid-dark grey ground-floor openings (dim night glow via profile[6])
 const FAULD_INT = KEYS.matte('#5a5446');   // [L164] Faulding warehouse mid-tone matte window interiors (dim night glow via profile[6])
 const TELECOM_INT = KEYS.matte('#14100d');   // [L158] Telecommunications House dark matte window interiors (litGlass lights them dimly via profile[6])
 const ROWES_INT = KEYS.matte('#14100d'), ROWES_SHOP = KEYS.matte('#52483c');   // [L156] Rowes / Rothwells dark matte window and shopfront interiors (litGlass lights them dimly via profile[6])
@@ -4425,6 +4426,7 @@ const GLOW_PROFILE = {
   watson_brothers_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [WATSON_INT, 0.12]],
   acme_engineering_works: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.38]],
   faulding_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [FAULD_INT, 0.26]],
+  transcontinental_hotel: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TC_INT, 0.12]],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -8372,10 +8374,129 @@ function faulding(L, byId) {
   return { key, name, ids, M };
 }
 
+// ---- Transcontinental Hotel, 462-468 George St (F. D. G. Stanley 1883-84, QHR 600122). [S] Wikipedia/QHR text + Commons Transcontinental_Hotel_Brisbane_2021 / from_North-East_2016 / Roma_St P1220543:
+// a three-storey rendered hotel block (74 ft = 22.5 m, eight bays of French lights) with two cast-iron filigree balconies (1.4 m deep, post-supported, curved sheet-iron roof over the top one), a post-supported curved
+// awning over the footpath, a bracketed cornice and balustraded parapet with end piers and a central segmental gable holding a plain disc (the 1884 date and the name are not modelled), standing beside a lower
+// two-storey annex (arched first-floor windows, cornice, balustrade, flat shop awning). The whole building is painted off-white (2021 photos). OSM way 153774395 (36.9 x 14.0 m): front on the long SE side
+// (ring edge 1, u from the annex end at 0 to the hotel end at W), annex u 0..14.4, hotel u 14.4..W. The end and rear walls are plain render with sashes [I]. Heights [I] +-0.3 m from the photo: first floor 4.2,
+// second floor 8.1, cornice 12.3, parapet 13.0, gable disc 14.7, annex parapet 9.6. No lettering, no signs.
+function transcontinentalHotel(L, byId) {
+  const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z), key = 'transcontinental_hotel', name = 'Transcontinental Hotel (George St)';
+  const wall = KEYS.render('#b8b8b0'), trim = KEYS.render('#c0c0b8'), annW = KEYS.render('#bababa'), slab = KEYS.render('#b0b0aa'), sashK = KEYS.render('#d0d0c8'), bal = KEYS.iron('#d0d0c8'), post = KEYS.iron('#c8c8c0');
+  const roofK = KEYS.roofM('#6a6e70'), balRoof = KEYS.roofM('#5e6264'), awnK = KEYS.roofM('#6a6e70'), discK = KEYS.render('#a4a49c'), gl = 'glass_window|' + snap('#7c8890');
+  const R = (byId.get(153774395) || [])[0];
+  if (R) ids.add(R.id);
+  if (!R || R.ring.length !== 5) return { key, name, ids, M };
+  const ring = R.ring, E = edgesOf(ring); if (E.length !== 5) return { key, name, ids, M };
+  const F = foF(ring[1], E[1].n), W = Math.hypot(ring[2][0] - ring[1][0], ring[2][1] - ring[1][1]), D = 14.0, UA = 14.4, UH = W - UA;
+  { const m = F.w(W / 2, -D / 2); if (!inRing(ring, m[0], m[1])) return { key, name, ids, M }; }   // unexpected winding: keep the placeholder
+  const Gf = (u, v = 0) => { const q = F.w(u, v); return G(q[0], q[1]); };
+  let gmax = -1e9; for (let u = 0; u <= W; u += 1.5) gmax = Math.max(gmax, Gf(u, 0));
+  const Yd = gmax + 0.2, Y = (h) => Yd + h, base = Math.min(...ring.map((p) => G(p[0], p[1]))) - 0.6;
+  const Y1 = Y(4.2), Y2 = Y(8.1), YE = Y(12.3), YPT = Y(13.0), YA = Y(8.75);
+  const Fe = foF(F.w(W, 0), F.u), Fs = foF(F.w(0, 0), [-F.u[0], -F.u[1]]), Fr = foF(F.w(W, -D), [-F.v[0], -F.v[1]]), Fh = foF(F.w(UA, 0), [-F.u[0], -F.u[1]]);
+  const q3 = (Fo, s, v, y) => P3(Fo, s, v, y), wq = (k, Fo, s0, s1, y0, y1, v = 0) => { if (s1 - s0 > 1e-4 && y1 - y0 > 1e-4) M.quad(k, q3(Fo, s0, v, y0), q3(Fo, s1, v, y0), q3(Fo, s1, v, y1), q3(Fo, s0, v, y1), nOf(Fo)); };
+  // ---- plain wall planes: rear (NW), SW end, hotel party wall above the annex, hotel roof and annex roof
+  wq(wall, Fr, 0, UH, base, YPT); wq(annW, Fr, UH, W, base, YA);
+  wq(annW, Fs, -D, 0, base, YA); wq(wall, Fh, -D, 0, YA, YPT);
+  M.cap(roofK, [F.w(UA, 0), F.w(W, 0), F.w(W, -D), F.w(UA, -D)], YE, true); M.cap(roofK, [F.w(0, 0), F.w(UA, 0), F.w(UA, -D), F.w(0, -D)], YA - 0.05, true); twoSided(M, roofK);
+  // ---- opening helper: a ground-floor wall plane (v = 0) in frame Fo from s0..s1 up to yz, with real reveals to a back panel at depth.
+  // op = [a, b, sill, apex, kind, depth]; the pieces between openings, under sills and over heads are separate quads.
+  const ground = (Fo, s0, s1, ops, yz, wk) => {
+    const cuts = [s0, ...ops.flatMap((o) => [o[0], o[1]]), s1];
+    for (let i = 0; i + 1 < cuts.length; i += 2) wq(wk, Fo, cuts[i], cuts[i + 1], base, yz);
+    for (const [a, b, y0, top, kind, d] of ops) {
+      const uc = (a + b) / 2, w = b - a, hw = w / 2, ys = kind === 'round' ? top - hw : top;
+      wq(wk, Fo, a, b, base, y0);
+      if (kind === 'round') archSpan(M, wk, trim, Fo, a, b, 0, ys, yz, d); else { wq(wk, Fo, a, b, top, yz); M.quad(trim, q3(Fo, a, 0, top), q3(Fo, b, 0, top), q3(Fo, b, -d, top), q3(Fo, a, -d, top), [0, -1, 0]); }
+      M.quad(trim, q3(Fo, a, 0, y0), q3(Fo, b, 0, y0), q3(Fo, b, -d, y0), q3(Fo, a, -d, y0), [0, 1, 0]);
+      M.quad(trim, q3(Fo, a, 0, y0), q3(Fo, a, -d, y0), q3(Fo, a, -d, ys), q3(Fo, a, 0, ys), [Fo.u[0], 0, Fo.u[1]]);
+      M.quad(trim, q3(Fo, b, 0, y0), q3(Fo, b, -d, y0), q3(Fo, b, -d, ys), q3(Fo, b, 0, ys), [-Fo.u[0], 0, -Fo.u[1]]);
+      M.arch(TC_INT, q3(Fo, uc, -d, y0), Fo.u, Fo.v, w, top - y0, kind, 0);
+      glBars(M, sashK, q3(Fo, uc, -d, y0), Fo.u, Fo.v, w, top - y0, 1, 1, 0.05, 0.05, kind === 'round' ? top - y0 - hw : top - y0);
+    }
+  };
+  // ---- front: hotel block ground floor (8 bays), annex ground floor (5 shop bays)
+  const BW = UH / 8, bc = (i) => UA + BW * (i + 0.5);
+  { const ops = []; for (let i = 0; i < 8; i++) { if (i === 4) ops.push([bc(i) - 0.9, bc(i) + 0.9, Y(0.15), Y(3.45), 'round', 0.6]); else if (i === 7) ops.push([bc(i) - 0.65, bc(i) + 0.65, Y(0.15), Y(3.2), 'round', 0.5]); else ops.push([bc(i) - 0.55, bc(i) + 0.55, Y(0.9), Y(3.4), 'round', 0.35]); }
+    ground(F, UA, W, ops, Y(3.5), wall); }
+  { const AW = UA / 5, ops = []; for (let i = 0; i < 5; i++) ops.push([AW * (i + 0.5) - 1.1, AW * (i + 0.5) + 1.1, Y(0.45), Y(3.0), 'flat', 0.35]);
+    ground(F, 0, UA, ops, Y(3.3), annW); }
+  wq(wall, F, UA, W, Y(3.5), YE); wq(annW, F, 0, UA, Y(3.3), YA);
+  // French lights: eight bays per floor onto the balconies
+  for (let i = 0; i < 8; i++) for (const yb of [Y1 + 0.15, Y2 + 0.15]) { win(M, F, bc(i), 0, yb, 1.3, 2.3, 'flat', gl, trim, 0.05); glBars(M, sashK, q3(F, bc(i), 0, yb), F.u, F.v, 1.3, 2.3, 2, 2, 0.075, 0.05, 2.3); }
+  // ---- NE end (George St side) of the hotel block: plain, two arched ground openings, two sashes per floor
+  { ground(Fe, 0, D, [[3.5 - 0.55, 3.5 + 0.55, Y(0.9), Y(3.4), 'round', 0.35], [10.5 - 0.7, 10.5 + 0.7, Y(0.15), Y(3.3), 'round', 0.45]], Y(3.5), wall);
+    wq(wall, Fe, 0, D, Y(3.5), YE);
+    for (const s of [3.5, 10.5]) { for (const [yb, h] of [[Y1 + 0.4, 2.1], [Y2 + 0.6, 2.1]]) { win(M, Fe, s, 0, yb, 1.1, h, 'flat', gl, trim, 0.05); glBars(M, sashK, q3(Fe, s, 0, yb), Fe.u, Fe.v, 1.1, h, 2, 2, 0.075, 0.05, h); } }
+    M.box(trim, F, W, W + 0.08, -D, 0, Y1 - 0.12, Y1 + 0.12); M.box(trim, F, W, W + 0.08, -D, 0, Y2 - 0.12, Y2 + 0.12); }
+  // ---- rear (NW): hotel part and annex part, sashes only
+  for (const s of [2.4, 6.8, 11.2, 15.6, 20.0]) for (const [yb, h] of [[Y(0.9), 1.6], [Y1 + 0.4, 2.1], [Y2 + 0.6, 2.1]]) { if (s > UH - 0.8) continue; win(M, Fr, s, 0, yb, 1.0, h, 'flat', gl, trim, 0.05); glBars(M, sashK, q3(Fr, s, 0, yb), Fr.u, Fr.v, 1.0, h, 2, 2, 0.075, 0.05, h); }
+  for (const s of [UH + 3.0, UH + 7.2, UH + 11.4]) for (const yb of [Y(0.9), Y(4.9)]) { win(M, Fr, s, 0, yb, 1.0, yb === Y(0.9) ? 1.6 : 2.1, yb === Y(0.9) ? 'flat' : 'round', gl, trim, 0.05); }
+  // ---- annex SW end wall: two arched first-floor windows and a door-less plain ground storey
+  for (const s of [-3.5, -10.5]) { win(M, Fs, s, 0, Y(4.9), 1.1, 2.1, 'round', gl, trim, 0.05); glBars(M, sashK, q3(Fs, s, 0, Y(4.9)), Fs.u, Fs.v, 1.1, 2.1, 1, 1, 0.075, 0.05, 1.55); }
+  // ---- annex front: arched windows with keystones, pilasters, string course, cornice, balustrade
+  { const AW = UA / 5;
+    for (let i = 0; i <= 5; i++) { const u = Math.min(UA - 0.2, Math.max(0.2, i * AW)); M.box(trim, F, u - 0.2, u + 0.2, 0, 0.1, Y(3.3), Y(8.3)); }
+    for (let i = 0; i < 5; i++) { const c = AW * (i + 0.5); win(M, F, c, 0, Y(4.9), 1.1, 2.15, 'round', gl, trim, 0.05); glBars(M, sashK, q3(F, c, 0, Y(4.9)), F.u, F.v, 1.1, 2.15, 1, 1, 0.075, 0.05, 1.6); M.box(trim, F, c - 0.14, c + 0.14, 0, 0.12, Y(4.9 + 2.15 + 0.05), Y(4.9 + 2.15 + 0.4)); M.box(trim, F, c - 0.7, c + 0.7, 0, 0.1, Y(4.78), Y(4.9)); }
+    M.box(trim, F, 0, UA, 0, 0.1, Y(4.05), Y(4.4));
+    M.box(trim, F, 0, UA, 0, 0.3, Y(8.2), Y(8.55)); M.box(trim, F, -0.05, UA, 0, 0.36, Y(8.55), Y(8.75), { bottom: true });
+    balus(M, trim, F, 0.3, UA - 0.3, 0.15, Y(8.75), 0.85, 0.42, 0.07);
+    M.box(trim, F, -0.05, 0.3, -0.02, 0.36, Y(8.75), Y(9.6)); M.box(trim, F, UA - 0.3, UA, -0.02, 0.36, Y(8.75), Y(9.6));
+    M.box(trim, Fs, -D, 0, 0, 0.3, Y(8.2), Y(8.55));   // SW end cornice
+  }
+  // flat shop awning over the annex
+  M.box(awnK, F, 0.1, UA - 0.1, 0.06, 2.3, Y(3.4), Y(3.58), { bottom: true });
+  // ---- hotel front: corner piers, bracketed cornice, balustraded parapet with piers and ball finials, central segmental gable with a plain disc
+  for (const u of [UA + 0.05, W - 0.45]) M.box(trim, F, u, u + 0.4, 0, 0.1, Y(3.5), YE - 0.55);
+  M.box(trim, F, UA, W, 0, 0.06, Y(11.35), Y(11.5));
+  M.box(trim, F, UA, W + 0.35, 0, 0.35, YE - 0.55, YE, { bottom: true });
+  for (let u = UA + 0.4; u < W - 0.2; u += 0.8) M.box(trim, F, u, u + 0.2, 0.35, 0.45, YE - 0.5, YE - 0.1);   // modillions
+  M.box(trim, F, UA, W + 0.35, -0.05, 0.4, YE, YE + 0.18);
+  balus(M, trim, F, UA + 0.55, W - 0.55, 0.2, YE + 0.18, 0.62, 0.42, 0.07);
+  M.box(trim, F, W, W + 0.35, -D, 0, YE - 0.55, YE);
+  balus(M, trim, Fe, 0.55, D - 0.55, 0.2, YE + 0.18, 0.62, 0.42, 0.07);
+  for (const u of [UA + 0.35, W - 0.35]) { M.box(trim, F, u - 0.28, u + 0.28, -0.05, 0.5, YE, YE + 0.9); M.box(trim, F, u - 0.34, u + 0.34, -0.1, 0.56, YE + 0.9, YE + 1.0); const p = F.w(u, 0.22); M.cylinder(trim, p[0], p[1], 0.17, 0.1, YE + 1.0, YE + 1.34, 8, true); }
+  { const uc = UA + UH / 2 - 0.1, hw = 3.1, prof = [], top = (du) => { const a = Math.abs(du); if (a <= 2.0) return 13.9 + 0.8 * Math.cos(Math.PI / 2 * a / 2.0); return 13.0 + 0.9 * (hw - a) / (hw - 2.0); };
+    for (let i = 0; i <= 24; i++) { const du = -hw + 2 * hw * i / 24; prof.push([uc + du, top(du)]); }
+    const fp = (v) => [q3(F, uc - hw, v, YPT - 0.05), q3(F, uc + hw, v, YPT - 0.05), ...prof.slice().reverse().map(([u, h]) => q3(F, u, v, Yd + h))];
+    M.fan(wall, fp(0.1), nOf(F)); M.fan(wall, fp(-0.2), [-nOf(F)[0], 0, -nOf(F)[2]]);
+    for (let i = 0; i + 1 < prof.length; i++) { const [u0, h0] = prof[i], [u1, h1] = prof[i + 1]; M.quad(trim, q3(F, u0, 0.1, Yd + h0), q3(F, u1, 0.1, Yd + h1), q3(F, u1, -0.2, Yd + h1), q3(F, u0, -0.2, Yd + h0), [0, 1, 0]); }
+    const dc = F.w(uc, 0.16), disc = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; disc.push(q3(F, uc + Math.cos(a) * 0.62, 0.16, Yd + 14.05 + Math.sin(a) * 0.62)); }
+    M.fan(discK, disc, nOf(F));
+    const ring2 = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; ring2.push(q3(F, uc + Math.cos(a) * 0.8, 0.14, Yd + 14.05 + Math.sin(a) * 0.8)); }
+    M.fan(trim, ring2, nOf(F));
+    M.cylinder(trim, F.w(uc, 0)[0] + F.v[0] * 0.0, F.w(uc, 0)[1], 0.07, 0.03, Yd + 14.85, Yd + 15.5, 6, true); void dc; }
+  // ---- two cast-iron balconies (1.4 m deep) and the post-supported curved awning, over the hotel block
+  const VD = 1.4, AD = 2.6;
+  for (const [yy, ysn] of [[Y1, 0], [Y2, 1]]) {
+    M.box(slab, F, UA, W, 0.06, VD, yy - 0.2, yy, { bottom: true });
+    M.box(slab, F, UA, W, VD - 0.04, VD + 0.04, yy - 0.45, yy - 0.2, { top: false });   // filigree frieze under the slab edge (flat band)
+    balus(M, bal, F, UA + 0.05, W - 0.05, VD - 0.1, yy, 1.0, 0.4, 0.05);
+    balus(M, bal, Fe, -VD + 0.1, -0.1, -0.1, yy, 1.0, 0.4, 0.05); balus(M, bal, Fh, 0.1, VD - 0.1, -0.1, yy, 1.0, 0.4, 0.05); void ysn;
+  }
+  // iron posts every two bays, ground to the top-balcony roof
+  for (let k = 0; k <= 4; k++) { const u = UA + 0.3 + k * (UH - 0.6) / 4; M.box(post, F, u - 0.06, u + 0.06, VD - 0.16, VD - 0.04, Y1, Y2 - 0.2); M.box(post, F, u - 0.06, u + 0.06, VD - 0.16, VD - 0.04, Y2, Y(10.6)); }
+  // curved top-balcony roof (sheet iron): eave 10.5 at the rail, rising to 11.5 at the wall
+  { const pr = [[VD + 0.1, 10.5], [VD * 0.62, 10.95], [0.4, 11.3], [0.08, 11.5]], u0 = UA - 0.05, u1 = W + 0.05;
+    for (let i = 0; i + 1 < pr.length; i++) M.quad(balRoof, q3(F, u0, pr[i][0], Yd + pr[i][1]), q3(F, u1, pr[i][0], Yd + pr[i][1]), q3(F, u1, pr[i + 1][0], Yd + pr[i + 1][1]), q3(F, u0, pr[i + 1][0], Yd + pr[i + 1][1]), [F.v[0] * 0.4, 0.9, F.v[1] * 0.4]);
+    M.quad(trim, q3(F, u0, VD + 0.1, Y(10.2)), q3(F, u1, VD + 0.1, Y(10.2)), q3(F, u1, VD + 0.1, Y(10.55)), q3(F, u0, VD + 0.1, Y(10.55)), nOf(F));   // valance
+    for (const [uu, sg] of [[u0, -1], [u1, 1]]) M.fan(trim, [...pr.map(([v, h]) => q3(F, uu, v, Yd + h)), q3(F, uu, 0.08, Y(10.5))], [sg * F.u[0], 0, sg * F.u[1]]); }
+  twoSided(M, balRoof);
+  // curved footpath awning on posts: 4.0 at the wall to a 3.55 fascia at 2.6 m
+  { const pr = [[0.1, 4.02], [1.3, 3.96], [2.0, 3.8], [AD, 3.58]], u0 = UA - 0.15, u1 = W + 0.15;
+    for (let i = 0; i + 1 < pr.length; i++) M.quad(roofK, q3(F, u0, pr[i][0], Yd + pr[i][1]), q3(F, u1, pr[i][0], Yd + pr[i][1]), q3(F, u1, pr[i + 1][0], Yd + pr[i + 1][1]), q3(F, u0, pr[i + 1][0], Yd + pr[i + 1][1]), [F.v[0] * 0.3, 0.95, F.v[1] * 0.3]);
+    M.quad(slab, q3(F, u0, AD, Y(3.25)), q3(F, u1, AD, Y(3.25)), q3(F, u1, AD, Y(3.62)), q3(F, u0, AD, Y(3.62)), nOf(F));   // fascia
+    M.quad(roofK, q3(F, u0, 0.1, Y(3.98)), q3(F, u0, AD, Y(3.58)), q3(F, u1, AD, Y(3.58)), q3(F, u1, 0.1, Y(3.98)), [0, -1, 0]);
+    for (let k = 0; k <= 4; k++) { const u = UA + 0.3 + k * (UH - 0.6) / 4, g = Gf(u, AD - 0.1); M.box(post, F, u - 0.06, u + 0.06, AD - 0.16, AD - 0.04, g - 0.3, Y(3.25)); } }
+  twoSided(M, roofK);
+  return { key, name, ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
