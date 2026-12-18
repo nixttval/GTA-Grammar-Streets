@@ -13,7 +13,7 @@ const bronze = linear(0x383b40),
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   if (id === 'lot36') buildEdison(box); // lot37 has no `tower` entry of its own; lot36's call (same podium roof height) carries it
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86', 'lot48', 'lot59', 'lot36', 'lot39'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86', 'lot48', 'lot59', 'lot36', 'lot39', 'lot60'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -59,6 +59,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x34393e), style: 0, seed: 59, fH: 3.45, bW: 2.0, lit: 0.18 }
       : id === 'lot39'
         ? { col: linear(0x1a2227), style: 2, seed: 39, fH: 4.0, bW: 1.9, lit: 0.2 }
+      : id === 'lot60'
+        ? { col: linear(0x0b161a), style: 2, seed: 60, fH: 3.05, bW: 1.5, lit: 0.2 }
       : id === 'lot36'
         ? { col: linear(0x7b7568), style: 0, seed: 36, fH: 3.3, bW: 2.2, lit: 0.2 }
       : id === 'marquis'
@@ -538,6 +540,20 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     for (const sg of [-1, 1]) for (let o = -hw + 2.6; o < hw - 2; o += 3.9) trim(x + o, H - 4, z + sg * (hd + 0.5), 0.9, 2, 0.7, pier); // notched pier stubs at the crown
     trim(x - 6, H, z - 4, 20, 4, 14, plant);
     trim(x + 8, H, z + 12, 5, 2.2, 6, plant);
+  } else if (id === 'lot60') {
+    // W 44th-45th St dark glass tower on a stone base, between Seventh and Sixth Ave (48 storeys, roof ~147 m; the lot's own 63.8 m is ignored and the
+    // shaft built to the real roof): near-black blue-green glass slab with a fine mullion grid, a pale tan stone base of seven storeys with a glazed
+    // step above it, a dark vertical recess up the street face and a flat roof with one crown step on the north half. Inferred from photos; no lettering.
+    const H = 147 - 29.8, W = w + 4, D = d + 6, hd = D / 2, ys = -29.8, yg = -7.6;
+    const stone = linear(0x6e5f46), band = linear(0x0f171a), cap = linear(0x1c2528), plant = linear(0x2d3436);
+    part(x, yg, z + D * 0.25, W, H - 1.5 - yg, D * 0.5); // south half to full height
+    part(x, yg, z - D * 0.25, W, H - 12 - yg, D * 0.5); // north half stops a few floors lower
+    trim(x, ys, z, W + 0.5, 22, D + 0.5, stone); // stone base over the lot's own podium
+    trim(x, yg - 0.3, z, W + 0.6, 0.6, D + 0.6, stone); // base cornice
+    trim(x - W * 0.25, 25, z + hd + 0.2, 3, H - 70, 0.5, band); // dark vertical recess on the street face
+    trim(x, H - 1.5, z + D * 0.25, W + 0.4, 1.5, D * 0.5 + 0.4, cap);
+    trim(x, H - 12 - 0.3, z - D * 0.25, W + 0.4, 1.2, D * 0.5 + 0.4, cap);
+    trim(x - 4, H - 1.5, z + 4, 12, 4, 10, plant);
   } else if (id === 'lot36') {
     // Hotel on W 46th St (19 storeys, roof ~62 m; the lot's own 79 m height is ignored and the tower clamped to the real roof): grey-buff brick
     // and stone on an H-plan 46x30.6 m site with light courts in the west and east ends, setbacks at the 12th/14th/16th storeys on the north and
