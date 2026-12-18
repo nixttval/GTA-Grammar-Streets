@@ -631,23 +631,29 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
 // Called from the lot36 branch because lot37 has no tower entry. Cream brick piers on a stone base, stepped shoulders and a narrow flat crown.
 // Setbacks and crown are inferred from photos; plain surfaces, no lettering or roof sign. Absolute x/z, y relative to the podium roof.
 function buildEdison(box) {
-  const fac = { col: linear(0x8a8070), style: 0, seed: 160, fH: 3.1, bW: 2.0, lit: 0.2 };
+  const fac = { col: linear(0xdcd0b2), style: 0, seed: 160, fH: 3.1, bW: 2.0, lit: 0.2 };
   const part = (cx, y, cz, sx, sy, sz) => box({ ...fac, x: cx, y, z: cz, sx, sy, sz });
   const trim = (cx, y, cz, sx, sy, sz, color) => box({ ...fac, style: 3, col: color, x: cx, y, z: cz, sx, sy, sz });
-  const stone = linear(0x6f695b), dark = linear(0x2a2c2e), HR = 76 - 29.8, yb = -25.2;
+  const cap = linear(0xc4b99f), base = linear(0xc2ae8c), dark = linear(0x2a2c2e), pierC = linear(0xece3cd), HR = 76 - 29.8, yb = -25.2;
   const X0 = -165.36, X1 = -99, Z0 = -190, Z1 = -159;
   const tier = (xa, xb, za, zb, ya, yc) => {
     part((xa + xb) / 2, ya, (za + zb) / 2, xb - xa, yc - ya, zb - za);
-    trim((xa + xb) / 2, yc - 0.8, (za + zb) / 2, xb - xa + 0.5, 0.8, zb - za + 0.5, stone);
+    trim((xa + xb) / 2, yc - 0.8, (za + zb) / 2, xb - xa + 0.5, 0.8, zb - za + 0.5, cap);
+    // stepped deco pier caps along the street frontage of each setback
+    for (let px = xa + 2; px < xb - 1; px += 5.5) trim(px, yc, za + 0.9, 1.4, 2.4, 1.0, cap);
   };
+  // full-width lower mass, then the tall slab at the west end stepping down eastward
   tier(X0 - 0.25, X1 + 0.25, Z0 - 0.25, Z1 + 0.25, yb, 14);
-  tier(X0 + 2, X1 - 4, Z0 + 3, Z1 - 3, 14, 28);
-  tier(X0 + 2, X1 - 8, Z0 + 6, Z1 - 6, 28, 39);
-  tier(-153, -127, -185, -167, 39, HR);
-  // stone base, bronze cornice band above it, entrance canopy, plant block on the east shoulder
-  trim((X0 + X1) / 2, yb, (Z0 + Z1) / 2, X1 - X0 + 0.7, 10.2, Z1 - Z0 + 0.7, stone);
-  trim((X0 + X1) / 2, -15.4, (Z0 + Z1) / 2, X1 - X0 + 1.5, 0.8, Z1 - Z0 + 1.5, dark);
+  tier(X0 + 1, -128, Z0 + 2, Z1 - 3, 14, 30);
+  tier(X0 + 1, -139, Z0 + 3, Z1 - 5, 30, 40);
+  tier(X0 + 1, -147, Z0 + 4, Z1 - 7, 40, HR);
+  tier(-128, -116, Z0 + 2.5, Z1 - 4, 14, 24);
+  tier(-116, -106, Z0 + 3, Z1 - 5, 14, 19);
+  tier(-139, -128, Z0 + 3, Z1 - 4, 30, 35);
+  // tan stone base, thin bronze cornice band above it, entrance canopy, plant block on the east shoulder
+  trim((X0 + X1) / 2, yb, (Z0 + Z1) / 2, X1 - X0 + 0.7, 10.2, Z1 - Z0 + 0.7, base);
+  trim((X0 + X1) / 2, -15.2, (Z0 + Z1) / 2, X1 - X0 + 1.5, 0.5, Z1 - Z0 + 1.5, dark);
   trim(-132, -23, Z0 - 1.6, 14, 1, 3, dark);
-  for (let px = X0 + 3; px < X1 - 2; px += 6) trim(px, -15, Z0 - 0.25, 1.0, 29, 0.5, linear(0x7b7568));
-  trim(-111, 28, -176, 6, 3, 6, dark);
+  for (let px = X0 + 3; px < X1 - 2; px += 6) trim(px, -15, Z0 - 0.25, 1.0, 29, 0.5, pierC);
+  trim(-111, 19, -176, 6, 3, 6, dark);
 }
