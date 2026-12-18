@@ -13,7 +13,7 @@ const bronze = linear(0x383b40),
 
 export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
   if (id === 'lot36') buildEdison(box); // lot37 has no `tower` entry of its own; lot36's call (same podium roof height) carries it
-  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86', 'lot48', 'lot59', 'lot36'].includes(id)) return false;
+  if (!['bertelsmann', 'astor', 'paramount', 'one_bryant', 'four_ts', 'three_ts', 'lot118', 'lot88', 'bush', 'lot54', 'tsq_hotel', 'marquis', 'bank_tower', 'seven_ts', 'twenty_ts', 'palace', 'fifteen_hundred', 'w_hotel', 'two_ts', 'voco', 'five_ts', 'equity', 'lot86', 'lot48', 'lot59', 'lot36', 'lot39'].includes(id)) return false;
   if (id === 'four_ts') z0 -= 10; // the podium lot starts at the drum; the shaft keeps the full original footprint
   if (id === 'three_ts') z1 += 10;
   const w = x1 - x0,
@@ -57,6 +57,8 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
         ? { col: linear(0x5c3f3a), style: 0, seed: 48, fH: 3.9, bW: 2.0, lit: 0.2 }
       : id === 'lot59'
         ? { col: linear(0x34393e), style: 0, seed: 59, fH: 3.45, bW: 2.0, lit: 0.18 }
+      : id === 'lot39'
+        ? { col: linear(0x1a2227), style: 2, seed: 39, fH: 4.0, bW: 1.9, lit: 0.2 }
       : id === 'lot36'
         ? { col: linear(0x7b7568), style: 0, seed: 36, fH: 3.3, bW: 2.2, lit: 0.2 }
       : id === 'marquis'
@@ -518,6 +520,24 @@ export function buildTimesSquareTower(id, box, x0, x1, z0, z1, height) {
     trim(x, H - 1.5, z, W + 0.4, 1.5, D + 0.4, cap);
     trim(x0 + 2, H, z - 4, 9, 3.5, 12, plant);
     trim(x + 4, H, z + 4, 7, 2.5, 8, over);
+  } else if (id === 'lot39') {
+    // 1185 Avenue of the Americas, Sixth Ave / W 46th-47th St (42 storeys, roof ~177 m; the lot's own 52.6 m is ignored and the shaft built to the real
+    // roof): a plain dark bronze-glass slab wrapped in pale full-height stone piers with wider corner piers, a dark two-floor plant band under a notched
+    // parapet, and a recessed dark glass base. Plan widened to the real ~61 m avenue frontage. Piers, band and crown are inferred from two photos; no lettering.
+    const H = 177 - 36.8, W = w + 9.7, D = d + 9.7, hw = W / 2, hd = D / 2, yg = -36.8;
+    const pier = linear(0x6f6a5c), band = linear(0x14181b), cap = linear(0x23282c), plant = linear(0x3a3e41);
+    part(x, 0, z, W, H - 2, D);
+    part(x, yg, z, W + 0.4, 36.8, D + 0.4); // skin over the lot's brick podium (world y 0..36.8)
+    trim(x, H - 9, z, W + 0.3, 7, D + 0.3, band);
+    trim(x, H - 2, z, W + 0.4, 2, D + 0.4, cap);
+    trim(x, yg, z, W + 0.8, 3.8, D + 0.8, band); // lobby and shop base
+    const top = H - 2 - yg;
+    for (let o = -hw + 3.9; o < hw - 2.4; o += 3.9) for (const sg of [-1, 1]) trim(x + o, yg, z + sg * (hd + 0.25), 0.9, top, 0.5, pier);
+    for (let o = -hd + 3.9; o < hd - 2.4; o += 3.9) for (const sg of [-1, 1]) trim(x + sg * (hw + 0.25), yg, z + o, 0.5, top, 0.9, pier);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) trim(x + sx * (hw - 0.8), yg, z + sz * (hd - 0.8), 1.8, top, 1.8, pier);
+    for (const sg of [-1, 1]) for (let o = -hw + 2.6; o < hw - 2; o += 3.9) trim(x + o, H - 4, z + sg * (hd + 0.5), 0.9, 2, 0.7, pier); // notched pier stubs at the crown
+    trim(x - 6, H, z - 4, 20, 4, 14, plant);
+    trim(x + 8, H, z + 12, 5, 2.2, 6, plant);
   } else if (id === 'lot36') {
     // Hotel on W 46th St (19 storeys, roof ~62 m; the lot's own 79 m height is ignored and the tower clamped to the real roof): grey-buff brick
     // and stone on an H-plan 46x30.6 m site with light courts in the west and east ends, setbacks at the 12th/14th/16th storeys on the north and
