@@ -90,6 +90,7 @@ export const HERO_IDS = new Set([
   1153872936,  // Rothwells (237) and Rowes (235) Buildings, Edward St (1885, QHR 600094 / 600095): one OSM way, full replacement of the 12-level glass placeholder
   108179952,   // Telecommunications House (Corbett Chambers), 283 Elizabeth St (Chambers 1906-07, QHR 600110): full replacement of the 5-level placeholder
   141195653,   // Charlotte House, 139-145 Charlotte St (Lough 1888-89, QHR 600082): full replacement of the 5-level brick placeholder
+  125718781,   // Acme Engineering Works / HB Sales, 125 Margaret St (Longland 1912, QHR): full replacement of the 13-level glass placeholder (abuts Watson)
   125442484,   // Watson Brothers Building, 129 Margaret St (Gailey 1887, QHR 600126): full replacement of the glass-tower placeholder
   49748197,    // R Martin & Co Building, 41 Edward St (Wilson 1885-86, QHR 600099): full replacement of the 3-level placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
