@@ -4383,7 +4383,7 @@ const PERK_INT = KEYS.matte('#14100d');   // [L152] Perkins storehouse dark matt
 const MARY169_INT = KEYS.matte('#14100d');   // [L154] 169 Mary St dark matte window interiors (litGlass lights them dimly via profile[6])
 const CHARL_INT = KEYS.matte('#2a2622');   // [L159] Charlotte House dark matte window interiors (dim night glow via profile[6])
 const WATSON_INT = KEYS.matte('#2a2622');   // [L161] Watson Brothers Building dark matte window interiors (dim night glow via profile[6])
-const ACME_INT = KEYS.matte('#70624a');   // [L162] Acme Engineering Works dark matte window interiors (dim night glow via profile[6])
+const ACME_INT = KEYS.matte('#9c9078');   // [L162] Acme Engineering Works dark matte window interiors (dim night glow via profile[6])
 const TELECOM_INT = KEYS.matte('#14100d');   // [L158] Telecommunications House dark matte window interiors (litGlass lights them dimly via profile[6])
 const ROWES_INT = KEYS.matte('#14100d'), ROWES_SHOP = KEYS.matte('#52483c');   // [L156] Rowes / Rothwells dark matte window and shopfront interiors (litGlass lights them dimly via profile[6])
 const GLOW_PROFILE = {
@@ -4422,7 +4422,7 @@ const GLOW_PROFILE = {
   telecommunications_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TELECOM_INT, 0.14]],
   charlotte_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [CHARL_INT, 0.14]],
   watson_brothers_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [WATSON_INT, 0.12]],
-  acme_engineering_works: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.11]],
+  acme_engineering_works: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.13]],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -8114,9 +8114,9 @@ function acmeEngineeringWorks(L, byId) {
   // curved-top triangular pediment, and a gable roof behind. Rear: galvanised-iron extension and a water closet (extant 1913). One Commons photo (+/-0.7 m); the SW flank and rear are inferred (low confidence)
   // and the building steps down the 3.5 m fall to the rear. Abuts the SW wall of Watson Brothers (party wall not drawn); all front projections start 0.2 m clear of it. No lettering.
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const render = KEYS.render('#a89070'), lite = KEYS.render('#b09878'), trim = KEYS.render('#a89070'), shade = KEYS.matte('#605040'), paint = KEYS.brick('#a88c68'), plinK = KEYS.render('#706050');
+  const render = KEYS.render('#a89070'), lite = KEYS.render('#b09878'), trim = KEYS.render('#a89070'), shade = KEYS.matte('#8a7c66'), paint = KEYS.brick('#a88c68'), plinK = KEYS.render('#706050');
   const awnK = KEYS.matte('#a89070'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
-  const voidWall = KEYS.matte('#706048'), voidFloor = KEYS.matte('#605038'), voidCeil = KEYS.matte('#806e58'), stepK = KEYS.render('#908468');
+  const voidWall = KEYS.matte('#8c7e64'), voidFloor = KEYS.matte('#706048'), voidCeil = KEYS.matte('#94866e'), stepK = KEYS.render('#908468');
   const R = (byId.get(125718781) || [])[0], key = 'acme_engineering_works', name = 'Acme Engineering Works / HB Sales, 125 Margaret St';
   if (R) ids.add(R.id);
   if (!R || R.ring.length !== 5) return { key, name, ids, M };
@@ -8168,10 +8168,11 @@ function acmeEngineeringWorks(L, byId) {
   // ---- dentilled cornice and curved-top pediment over the centrepiece
   M.box(trim, F, 2.2, 7.5, -0.03, 0.24, Y(7.0), Y(7.2));
   for (let u = 2.3; u < 7.4; u += 0.26) M.quad(shade, q(u, 0.245, Y(7.0)), q(u + 0.12, 0.245, Y(7.0)), q(u + 0.12, 0.245, Y(7.1)), q(u, 0.245, Y(7.1)), nF);
-  const PC = W / 2, PS = 1.7 / 2.45, pp = (du, y) => q(PC + du, 0.12, y);
-  const ped = [pp(-2.45, Y(7.2)), pp(2.45, Y(7.2)), pp(0.7, Y(7.2 + PS * 1.75)), pp(0.35, Y(8.72)), pp(0, Y(8.8)), pp(-0.35, Y(8.72)), pp(-0.7, Y(7.2 + PS * 1.75))];
+  const PC = W / 2, PS = 0.5 / 1.45, pp = (du, y) => q(PC + du, 0.12, y);
+  const PH = 0.5;   // shoulder height; apex 0.75 m above the base (low curved-top pediment)
+  const ped = [pp(-2.45, Y(7.2)), pp(2.45, Y(7.2)), pp(1.0, Y(7.2 + PH)), pp(0.5, Y(7.2 + PH + 0.17)), pp(0, Y(7.2 + PH + 0.25)), pp(-0.5, Y(7.2 + PH + 0.17)), pp(-1.0, Y(7.2 + PH))];
   M.fan(lite, ped, nF);
-  for (const sd of [-1, 1]) { const o0 = q(PC + sd * 2.5, 0.16, Y(7.2)), o1 = q(PC + sd * 0.75, 0.16, Y(7.2 + PS * 1.75 + 0.06)), i0 = q(PC + sd * 2.1, 0.16, Y(7.2)), i1 = q(PC + sd * 0.62, 0.16, Y(7.2 + PS * 1.75 - 0.2)); M.quad(trim, o0, o1, i1, i0, nF); }
+  for (const sd of [-1, 1]) { const o0 = q(PC + sd * 2.5, 0.16, Y(7.2)), o1 = q(PC + sd * 1.0, 0.16, Y(7.2 + PH + 0.06)), i0 = q(PC + sd * 2.1, 0.16, Y(7.2)), i1 = q(PC + sd * 0.9, 0.16, Y(7.2 + PH - 0.12)); M.quad(trim, o0, o1, i1, i0, nF); }
   M.box(trim, F, PC - 2.5, PC + 2.5, 0.0, 0.16, Y(7.2), Y(7.26));
   // gable end closing the roof behind the pediment (set back so it never fights the wall)
   const gb = (a, y) => bp(a, T0, y);
@@ -8190,11 +8191,11 @@ function acmeEngineeringWorks(L, byId) {
   M.box(sashK, F, 4.85 - 0.04, 4.85 + 0.04, -0.55, -0.45, CF, Y(2.55));
   // flanking double-hung sashes in 0.5 m reveals
   for (const c of WIN) {
-    const g0 = D(c, SILL), g1 = D(c, HEAD), a = c - WW / 2, b = c + WW / 2, RV = 0.5;
+    const g0 = D(c, SILL), g1 = D(c, HEAD), a = c - WW / 2, b = c + WW / 2, RV = 0.3;
     M.quad(trim, q(a, -0.03, g0), q(b, -0.03, g0), q(b, -RV, g0), q(a, -RV, g0), [0, 1, 0]); M.quad(trim, q(a, -0.03, g1), q(b, -0.03, g1), q(b, -RV, g1), q(a, -RV, g1), [0, -1, 0]);
     M.quad(trim, q(a, -0.03, g0), q(a, -RV, g0), q(a, -RV, g1), q(a, -0.03, g1), [F.u[0], 0, F.u[1]]); M.quad(trim, q(b, -0.03, g0), q(b, -RV, g0), q(b, -RV, g1), q(b, -0.03, g1), [-F.u[0], 0, -F.u[1]]);
     M.arch(ACME_INT, q(c, -RV, g0), F.u, F.v, WW, g1 - g0, 'flat', 0);
-    glBars(M, sashK, q(c, -0.03, g0), F.u, F.v, WW, g1 - g0, 1, 2, -0.3, 0.06); M.box(sashK, F, a, b, -0.34, -0.26, g0, g0 + 0.07); M.box(sashK, F, a, b, -0.34, -0.26, g1 - 0.07, g1);
+    glBars(M, sashK, q(c, -0.03, g0), F.u, F.v, WW, g1 - g0, 2, 2, -0.2, 0.08); M.box(sashK, F, a, b, -0.24, -0.16, (g0 + g1) / 2 - 0.05, (g0 + g1) / 2 + 0.05); M.box(sashK, F, a, b, -0.24, -0.16, g0, g0 + 0.09); M.box(sashK, F, a, b, -0.24, -0.16, g1 - 0.09, g1);
     M.box(trim, F, a - 0.08, b + 0.08, -0.03, 0.1, g0 - 0.07, g0);   // sill
   }
   // corbels at each jamb (start clear of the left pilaster)
@@ -8203,7 +8204,7 @@ function acmeEngineeringWorks(L, byId) {
   // ---- canvas awnings: ruled surface from the arch arc on the wall to a bowed front edge at 3.5 m, valance below
   const awning = (c, w, apex) => {
     const N = 10, rise = apex - IMP, pts = [];
-    for (let i = 0; i <= N; i++) { const s = -1 + 2 * i / N, k = Math.sqrt(Math.max(0, 1 - s * s)); pts.push([q(c + s * w / 2, 0.0, Y(IMP) + rise * k), q(c + s * w / 2, 0.85 * k + 0.0, Y(3.5) + 0.0 * k), q(c + s * w / 2, 0.85 * k, Y(3.34))]); }
+    for (let i = 0; i <= N; i++) { const s = -1 + 2 * i / N, k = Math.sqrt(Math.max(0, 1 - s * s)); pts.push([q(c + s * w / 2, 0.0, Y(IMP) + rise * k), q(c + s * w / 2, 0.4 * k + 0.0, Y(3.5) + 0.0 * k), q(c + s * w / 2, 0.4 * k, Y(3.3))]); }
     for (let i = 0; i < N; i++) {
       const a = pts[i], b = pts[i + 1];
       for (const sd of [1, -1]) {
