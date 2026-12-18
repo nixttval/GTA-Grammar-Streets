@@ -4384,7 +4384,7 @@ const MARY169_INT = KEYS.matte('#14100d');   // [L154] 169 Mary St dark matte wi
 const CHARL_INT = KEYS.matte('#2a2622');   // [L159] Charlotte House dark matte window interiors (dim night glow via profile[6])
 const WATSON_INT = KEYS.matte('#2a2622');   // [L161] Watson Brothers Building dark matte window interiors (dim night glow via profile[6])
 const ACME_INT = KEYS.matte('#9c9078');   // [L162] Acme Engineering Works dark matte window interiors (dim night glow via profile[6])
-const FAULD_INT = KEYS.matte('#9a9078');   // [L164] Faulding warehouse mid-tone matte window interiors (dim night glow via profile[6])
+const FAULD_INT = KEYS.matte('#5a5446');   // [L164] Faulding warehouse mid-tone matte window interiors (dim night glow via profile[6])
 const TELECOM_INT = KEYS.matte('#14100d');   // [L158] Telecommunications House dark matte window interiors (litGlass lights them dimly via profile[6])
 const ROWES_INT = KEYS.matte('#14100d'), ROWES_SHOP = KEYS.matte('#52483c');   // [L156] Rowes / Rothwells dark matte window and shopfront interiors (litGlass lights them dimly via profile[6])
 const GLOW_PROFILE = {
@@ -4423,8 +4423,8 @@ const GLOW_PROFILE = {
   telecommunications_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TELECOM_INT, 0.14]],
   charlotte_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [CHARL_INT, 0.14]],
   watson_brothers_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [WATSON_INT, 0.12]],
-  acme_engineering_works: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.13]],
-  faulding_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [FAULD_INT, 0.14]],
+  acme_engineering_works: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.2]],
+  faulding_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [FAULD_INT, 0.26]],
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -8117,7 +8117,7 @@ function acmeEngineeringWorks(L, byId) {
   // and the building steps down the 3.5 m fall to the rear. Abuts the SW wall of Watson Brothers (party wall not drawn); all front projections start 0.2 m clear of it. No lettering.
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const render = KEYS.render('#bc9564'), lite = KEYS.render('#c4a070'), trim = KEYS.render('#c09a6a'), shade = KEYS.matte('#8a7c66'), paint = KEYS.render('#c4aa7e'), plinK = KEYS.render('#8a7860');
-  const awnK = KEYS.matte('#b89268'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
+  const awnK = KEYS.matte('#ad9a7c'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
   const voidWall = KEYS.matte('#8c7e64'), voidFloor = KEYS.matte('#706048'), voidCeil = KEYS.matte('#94866e'), stepK = KEYS.render('#908468');
   const R = (byId.get(125718781) || [])[0], key = 'acme_engineering_works', name = 'Acme Engineering Works / HB Sales, 125 Margaret St';
   if (R) ids.add(R.id);
@@ -8269,7 +8269,7 @@ function faulding(L, byId) {
   // two blue-grey glass-block panels flanking a timber door with lattice transom, a wide 3-light window over a recessed panel, a blank notice window, a khaki head course, frieze, cornice, plain parapet and a
   // raised centre parapet with low curved slopes, a central rib and urn finial. One Commons photo (+/-0.2 m); the NE flank, rear and roof are inferred. No lettering, no awning.
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
-  const wall = KEYS.render('#cdbc9e'), flk = KEYS.render('#c4b8a0'), trim = KEYS.render('#bca884'), plin = KEYS.render('#98604c'), doorK = KEYS.matte('#c4aa78'), blockK = KEYS.matte('#706e6c'), mortar = KEYS.matte('#a4a8a6');
+  const wall = KEYS.render('#cdbc9e'), flk = KEYS.render('#c4b8a0'), trim = KEYS.render('#bca884'), plin = KEYS.render('#7c4c3c'), doorK = KEYS.matte('#c4aa78'), blockK = KEYS.matte('#706e6c'), mortar = KEYS.matte('#a4a8a6');
   const roofK = KEYS.roofM('#6a6e6e'), voidFloor = KEYS.matte('#b4a688'), voidCeil = KEYS.matte('#c0b498'), voidWall = KEYS.matte('#c4b898'), rearK = KEYS.render('#c4b8a0');
   const R = (byId.get(108180190) || [])[0], key = 'faulding_warehouse', name = 'F. H. Faulding & Co Warehouse, 168 Charlotte St';
   if (R) ids.add(R.id);
