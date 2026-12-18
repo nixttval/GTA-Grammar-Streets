@@ -520,62 +520,6 @@ export function addTheatres(G, h) {
     solid(l, 13); light({ type: 'point', pos: F.P(8.5, 3.2, 1.8), color: 0xffd8a0, intensity: 90, distance: 7 });
   }
 
-  // =========== Lambs Club Building-style front (128-132 W 44th, south side; faces north): six-storey Georgian palazzo, white marble ground storey with
-  // two Doric entrances, recessed columned loggia, red Flemish-bond brick storeys with round-arched windows, modillion cornice, attic and
-  // balustrade, quoins at both ends; the upper hotel floors sit back behind the balustrade. All plaques and panels are left blank. ===========
-  for (const l of lots.filter((o) => o.custom === 'lambs')) {
-    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), P = W / 6, bay = (k) => (k + 0.5) * P, HB = 28.6, HT = 40.5;
-    std('lbrick', 0x5a3a2c, 0.92); std('lmarble', 0x8a8478, 0.7); std('lterra', 0x908a78, 0.85); std('lbal', 0x8e8a7c, 0.85); std('lroof', 0x77706a, 0.9);
-    F.b('@th_lbrick', 0, W, 0, 5.2, 0, -depth); F.b('@th_lbrick', 0, W, 5.2, 10.4, -0.8, -depth); F.b('@th_lbrick', 0, W, 10.4, HB, 0, -depth);
-    // ground storey: marble plate on a water table, meander band, two Doric entrances (bays 1 and 4), small barred windows in the others
-    F.b('@th_lmarble', 0, W, 1.0, 4.6, 0, 0.3); F.b('@th_lterra', -0.05, W + 0.05, 0, 1.0, 0, 0.4); F.b('@th_lterra', -0.05, W + 0.05, 1.0, 1.1, 0, 0.45);
-    F.b('@th_lterra', -0.05, W + 0.05, 4.6, 5.0, 0, 0.45);
-    for (let u = 0.4; u < W - 0.3; u += 0.8) F.b('@th_lroof', u, u + 0.4, 4.7, 4.9, 0.45, 0.5);   // meander (key-pattern) band
-    for (const k of [1, 4]) {
-      const u = bay(k);
-      F.b('@th_dark', u - 0.95, u + 0.95, 0.4, 3.7, 0.3, 0.34); F.b('@th_winlit', u - 0.75, u + 0.75, 0.5, 3.5, 0.34, 0.37);
-      F.b('@th_iron', u - 0.04, u + 0.04, 0.5, 3.5, 0.37, 0.42); F.b('@th_iron', u - 0.75, u + 0.75, 2.4, 2.46, 0.37, 0.42);
-      for (const s of [-1, 1]) { F.b('@th_lterra', s > 0 ? u + 1.0 : u - 1.3, s > 0 ? u + 1.3 : u - 1.0, 0.4, 3.9, 0.3, 0.7); F.b('@th_lterra', s > 0 ? u + 0.95 : u - 1.35, s > 0 ? u + 1.35 : u - 0.95, 0.4, 0.6, 0.3, 0.75); }
-      F.b('@th_lterra', u - 1.55, u + 1.55, 3.9, 4.5, 0.3, 0.75); F.b('@th_lterra', u - 1.65, u + 1.65, 4.5, 4.6, 0.3, 0.85);
-    }
-    for (const k of [0, 2, 3, 5]) { const u = bay(k); win(F, u, 1.5, 1.7, 3.7, 0.3, false, '@th_lterra', 0.25); for (let g = -0.6; g <= 0.61; g += 0.3) F.b('@th_iron', u + g - 0.02, u + g + 0.02, 1.7, 3.7, 0.37, 0.41); }
-    // 2nd storey: recessed loggia with free columns, pilasters, French windows and wrought-iron balconies
-    F.b('@th_lterra', -0.05, W + 0.05, 5.0, 5.2, 0, 0.5);
-    for (let k = 0; k < 6; k++) {
-      const u = bay(k); F.b('@th_dark', u - 1.2, u + 1.2, 5.2, 10.2, -0.82, -0.8); win(F, u, 1.5, 5.5, 9.5, -0.8, false, null, 0.35);
-      F.b('@th_iron', u - 1.5, u + 1.5, 5.45, 5.5, 0.3, 0.34); F.b('@th_iron', u - 1.5, u + 1.5, 6.4, 6.46, 0.3, 0.34);
-      for (let g = -1.4; g <= 1.41; g += 0.35) F.b('@th_iron', u + g - 0.02, u + g + 0.02, 5.5, 6.4, 0.3, 0.34);
-    }
-    for (let k = 0; k <= 6; k++) { const u = k * P; F.b('@th_lterra', Math.max(0, u - 0.25), Math.min(W, u + 0.25), 5.2, 10.4, 0, 0.45); }
-    F.b('@th_lterra', -0.05, W + 0.05, 10.2, 11.4, 0, 0.35);
-    for (let u = 0.5; u < W - 0.3; u += 1.0) F.b('@th_lbal', u, u + 0.4, 10.5, 11.2, 0.35, 0.4);   // foliate frieze
-    // 3rd storey: red brick with round-arched windows, terracotta keystones and imposts
-    for (let k = 0; k < 6; k++) {
-      const u = bay(k); win(F, u, 1.6, 11.9, 14.2, 0, true, '@th_lterra', 0.3);
-      F.b('@th_lterra', u - 0.2, u + 0.2, 15.0, 15.4, 0, 0.35);
-      for (const s of [-1, 1]) F.b('@th_lterra', u + s * 0.8 - 0.2, u + s * 0.8 + 0.2, 14.2, 14.4, 0, 0.3);
-    }
-    F.b('@th_lterra', -0.05, W + 0.05, 15.4, 15.8, 0, 0.3);
-    F.b('@th_lterra', P * 2 - 0.9, P * 2 + 0.9, 16.2, 17.8, 0, 0.18); F.b('@th_dark', P * 2 - 0.65, P * 2 + 0.65, 16.4, 17.6, 0.18, 0.2);   // blank plaque and cartouche
-    // 4th storey: flat terracotta lintels with keystones; 5th: six plain windows
-    for (let k = 0; k < 6; k++) {
-      const u = bay(k); win(F, u, 1.5, 16.5, 18.6, 0, false, '@th_lterra', 0.3);
-      F.b('@th_lterra', u - 0.95, u + 0.95, 18.6, 18.95, 0, 0.3); F.b('@th_lterra', u - 0.2, u + 0.2, 18.6, 19.15, 0, 0.36);
-      win(F, u, 1.5, 20.2, 22.2, 0, false, '@th_lterra', 0.3);
-    }
-    F.b('@th_lterra', -0.05, W + 0.05, 19.2, 19.6, 0, 0.3);
-    // projecting modillion cornice, attic with small windows, stone balustrade
-    F.b('@th_lbal', -0.1, W + 0.1, 23.5, 24.4, 0, 1.2); for (let u = 0.2; u < W - 0.1; u += 0.55) F.b('@th_lbal', u, u + 0.28, 22.8, 23.5, 0, 0.75);
-    for (let k = 0; k < 6; k++) win(F, bay(k), 1.0, 25.4, 26.9, 0, false, '@th_lterra', 0.25);
-    F.b('@th_lbal', -0.05, W + 0.05, 27.6, 27.9, 0, 0.45); F.b('@th_lbal', -0.05, W + 0.05, 28.4, 28.6, 0, 0.45);
-    for (let u = 0.3; u < W - 0.1; u += 0.5) F.b('@th_lbal', u, u + 0.2, 27.9, 28.4, 0.05, 0.3);
-    for (const s of [0, 1]) for (let y = 5.0, i = 0; y < 22.8; y += 0.75, i++) { const w = i % 2 ? 0.6 : 1.0; F.b('@th_lterra', s ? W - w : 0, s ? W : w, y, y + 0.7, 0, 0.15); }   // quoins
-    // the upper hotel floors, set back 9 m behind the balustrade
-    F.b('@th_lroof', 0, W, HB, HT, -9, -depth); F.b('@th_lbal', 0, W, HT, HT + 0.4, -8.8, -depth + 0.2);
-    for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { const u = bay(k); F.b(q() < 0.3 ? '@th_winlit' : '@th_win', u - 0.8, u + 0.8, 29.6 + r * 2.95, 31.8 + r * 2.95, -8.94, -9 + 0.0 + 0.0); }
-    solid(l, HT); light({ type: 'point', pos: F.P(W / 2, 3.4, 2.0), color: 0xffdca8, intensity: 140, distance: 8 });
-  }
-
   // =========== Music Box-style front (239 W 45th, north side; faces south): limestone, double-height colonnade of four fluted Corinthian columns,
   // Palladian outer bays, slate roof with balustrade and dormers, marquee at the east end ===========
   for (const l of lots.filter((o) => o.custom === 'music_box')) {
@@ -791,6 +735,62 @@ export function addTheatres(G, h) {
       for (let f = 0; f < 2; f++) for (let k = 0; k < 7; k++) { const z = f % 2 ? 11.0 - k * 0.4 : 9.0 + k * 0.4; WA('metal_dark', 9.9 + f * 4.5 + k * 0.64, 9.9 + f * 4.5 + k * 0.64 + 0.06, z - 0.2, z + 0.2, 0.55); }
     }
   }
+  // =========== Lambs Club Building-style front (128-132 W 44th, south side; faces north): six-storey Georgian palazzo, white marble ground storey with
+  // two Doric entrances, recessed columned loggia, red Flemish-bond brick storeys with round-arched windows, modillion cornice, attic and
+  // balustrade, quoins at both ends; the upper hotel floors sit back behind the balustrade. All plaques and panels are left blank. ===========
+  for (const l of lots.filter((o) => o.custom === 'lambs')) {
+    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), P = W / 6, bay = (k) => (k + 0.5) * P, HB = 28.6, HT = 40.5;
+    std('lbrick', 0x5a3a2c, 0.92); std('lmarble', 0x8a8478, 0.7); std('lterra', 0x908a78, 0.85); std('lbal', 0x8e8a7c, 0.85); std('lroof', 0x77706a, 0.9);
+    F.b('@th_lbrick', 0, W, 0, 5.2, 0, -depth); F.b('@th_lbrick', 0, W, 5.2, 10.4, -0.8, -depth); F.b('@th_lbrick', 0, W, 10.4, HB, 0, -depth);
+    // ground storey: marble plate on a water table, meander band, two Doric entrances (bays 1 and 4), small barred windows in the others
+    F.b('@th_lmarble', 0, W, 1.0, 4.6, 0, 0.3); F.b('@th_lterra', -0.05, W + 0.05, 0, 1.0, 0, 0.4); F.b('@th_lterra', -0.05, W + 0.05, 1.0, 1.1, 0, 0.45);
+    F.b('@th_lterra', -0.05, W + 0.05, 4.6, 5.0, 0, 0.45);
+    for (let u = 0.4; u < W - 0.3; u += 0.8) F.b('@th_lroof', u, u + 0.4, 4.7, 4.9, 0.45, 0.5);   // meander (key-pattern) band
+    for (const k of [1, 4]) {
+      const u = bay(k);
+      F.b('@th_dark', u - 0.95, u + 0.95, 0.4, 3.7, 0.3, 0.34); F.b('@th_winlit', u - 0.75, u + 0.75, 0.5, 3.5, 0.34, 0.37);
+      F.b('@th_iron', u - 0.04, u + 0.04, 0.5, 3.5, 0.37, 0.42); F.b('@th_iron', u - 0.75, u + 0.75, 2.4, 2.46, 0.37, 0.42);
+      for (const s of [-1, 1]) { F.b('@th_lterra', s > 0 ? u + 1.0 : u - 1.3, s > 0 ? u + 1.3 : u - 1.0, 0.4, 3.9, 0.3, 0.7); F.b('@th_lterra', s > 0 ? u + 0.95 : u - 1.35, s > 0 ? u + 1.35 : u - 0.95, 0.4, 0.6, 0.3, 0.75); }
+      F.b('@th_lterra', u - 1.55, u + 1.55, 3.9, 4.5, 0.3, 0.75); F.b('@th_lterra', u - 1.65, u + 1.65, 4.5, 4.6, 0.3, 0.85);
+    }
+    for (const k of [0, 2, 3, 5]) { const u = bay(k); win(F, u, 1.5, 1.7, 3.7, 0.3, false, '@th_lterra', 0.25); for (let g = -0.6; g <= 0.61; g += 0.3) F.b('@th_iron', u + g - 0.02, u + g + 0.02, 1.7, 3.7, 0.37, 0.41); }
+    // 2nd storey: recessed loggia with free columns, pilasters, French windows and wrought-iron balconies
+    F.b('@th_lterra', -0.05, W + 0.05, 5.0, 5.2, 0, 0.5);
+    for (let k = 0; k < 6; k++) {
+      const u = bay(k); F.b('@th_dark', u - 1.2, u + 1.2, 5.2, 10.2, -0.82, -0.8); win(F, u, 1.5, 5.5, 9.5, -0.8, false, null, 0.35);
+      F.b('@th_iron', u - 1.5, u + 1.5, 5.45, 5.5, 0.3, 0.34); F.b('@th_iron', u - 1.5, u + 1.5, 6.4, 6.46, 0.3, 0.34);
+      for (let g = -1.4; g <= 1.41; g += 0.35) F.b('@th_iron', u + g - 0.02, u + g + 0.02, 5.5, 6.4, 0.3, 0.34);
+    }
+    for (let k = 0; k <= 6; k++) { const u = k * P; F.b('@th_lterra', Math.max(0, u - 0.25), Math.min(W, u + 0.25), 5.2, 10.4, 0, 0.45); }
+    F.b('@th_lterra', -0.05, W + 0.05, 10.2, 11.4, 0, 0.35);
+    for (let u = 0.5; u < W - 0.3; u += 1.0) F.b('@th_lbal', u, u + 0.4, 10.5, 11.2, 0.35, 0.4);   // foliate frieze
+    // 3rd storey: red brick with round-arched windows, terracotta keystones and imposts
+    for (let k = 0; k < 6; k++) {
+      const u = bay(k); win(F, u, 1.6, 11.9, 14.2, 0, true, '@th_lterra', 0.3);
+      F.b('@th_lterra', u - 0.2, u + 0.2, 15.0, 15.4, 0, 0.35);
+      for (const s of [-1, 1]) F.b('@th_lterra', u + s * 0.8 - 0.2, u + s * 0.8 + 0.2, 14.2, 14.4, 0, 0.3);
+    }
+    F.b('@th_lterra', -0.05, W + 0.05, 15.4, 15.8, 0, 0.3);
+    F.b('@th_lterra', P * 2 - 0.9, P * 2 + 0.9, 16.2, 17.8, 0, 0.18); F.b('@th_dark', P * 2 - 0.65, P * 2 + 0.65, 16.4, 17.6, 0.18, 0.2);   // blank plaque and cartouche
+    // 4th storey: flat terracotta lintels with keystones; 5th: six plain windows
+    for (let k = 0; k < 6; k++) {
+      const u = bay(k); win(F, u, 1.5, 16.5, 18.6, 0, false, '@th_lterra', 0.3);
+      F.b('@th_lterra', u - 0.95, u + 0.95, 18.6, 18.95, 0, 0.3); F.b('@th_lterra', u - 0.2, u + 0.2, 18.6, 19.15, 0, 0.36);
+      win(F, u, 1.5, 20.2, 22.2, 0, false, '@th_lterra', 0.3);
+    }
+    F.b('@th_lterra', -0.05, W + 0.05, 19.2, 19.6, 0, 0.3);
+    // projecting modillion cornice, attic with small windows, stone balustrade
+    F.b('@th_lbal', -0.1, W + 0.1, 23.5, 24.4, 0, 1.2); for (let u = 0.2; u < W - 0.1; u += 0.55) F.b('@th_lbal', u, u + 0.28, 22.8, 23.5, 0, 0.75);
+    for (let k = 0; k < 6; k++) win(F, bay(k), 1.0, 25.4, 26.9, 0, false, '@th_lterra', 0.25);
+    F.b('@th_lbal', -0.05, W + 0.05, 27.6, 27.9, 0, 0.45); F.b('@th_lbal', -0.05, W + 0.05, 28.4, 28.6, 0, 0.45);
+    for (let u = 0.3; u < W - 0.1; u += 0.5) F.b('@th_lbal', u, u + 0.2, 27.9, 28.4, 0.05, 0.3);
+    for (const s of [0, 1]) for (let y = 5.0, i = 0; y < 22.8; y += 0.75, i++) { const w = i % 2 ? 0.6 : 1.0; F.b('@th_lterra', s ? W - w : 0, s ? W : w, y, y + 0.7, 0, 0.15); }   // quoins
+    // the upper hotel floors, set back 9 m behind the balustrade
+    F.b('@th_lroof', 0, W, HB, HT, -9, -depth); F.b('@th_lbal', 0, W, HT, HT + 0.4, -8.8, -depth + 0.2);
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { const u = bay(k); F.b(q() < 0.3 ? '@th_winlit' : '@th_win', u - 0.8, u + 0.8, 29.6 + r * 2.95, 31.8 + r * 2.95, -8.94, -9 + 0.0 + 0.0); }
+    solid(l, HT); light({ type: 'point', pos: F.P(W / 2, 3.4, 2.0), color: 0xffdca8, intensity: 140, distance: 8 });
+  }
+
   // ---- Duffy Square monument: a low granite plinth with a rough bronze base, a slim bronze priest in a belted knee-length coat with
   // puttees, clasped hands and a small book, the helmet and wreath at his feet, before a broad granite Celtic cross (square arms, disc
   // behind the crossing, four dished roundels). Replaces the plain block in landmarks/index.js (guarded by level.duffyMonument). Sizes are estimates.
