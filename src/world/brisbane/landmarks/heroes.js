@@ -4426,7 +4426,7 @@ const GLOW_PROFILE = {
   watson_brothers_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [WATSON_INT, 0.12]],
   acme_engineering_works: ['office', 1.0, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.8]],   // [L170] single-storey: every opening lit, matte interiors brighter
   faulding_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [FAULD_INT, 0.26]],
-  transcontinental_hotel: ['office', 0.5, 0.55, WARM, 0.2, undefined, [TC_INT, 0.22]],   // [L170] French lights dimmer; matte interiors (annex arches + ground openings) share the old dim level (0.55*0.22 ~ 0.12)
+  transcontinental_hotel: ['office', 0.5, 0.55, WARM, 0.2, undefined, [TC_INT, 0.4]],   // [L170] French lights dimmer; matte interiors (annex arches + ground openings) share the old dim level (0.55*0.22 ~ 0.12)
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -8170,13 +8170,13 @@ function acmeEngineeringWorks(L, byId) {
     M.box(shade, F, a + 0.15, b - 0.15, 0.12, 0.28, Y(5.5), Y(5.78));
   }
   // ---- dentilled cornice and curved-top pediment over the centrepiece
-  M.box(trim, F, 2.2, 7.5, -0.03, 0.24, Y(7.0), Y(7.2));
-  for (let u = 2.3; u < 7.4; u += 0.26) M.box(lite, F, u, u + 0.12, 0.24, 0.3, Y(7.0), Y(7.1));
-  const PC = W / 2, PS = 0.5 / 1.45, pp = (du, y) => q(PC + du, 0.0, y);   // [L170] pediment flattened onto the wall (no deep coplanar gap for SSAO)
+  M.box(trim, F, 2.2, 7.5, -0.03, 0.14, Y(7.0), Y(7.2));
+  for (let u = 2.3; u < 7.4; u += 0.26) M.box(lite, F, u, u + 0.12, 0.14, 0.18, Y(7.0), Y(7.1));
+  const PC = W / 2, PS = 0.5 / 1.45, pp = (du, y) => q(PC + du, 0.05, y);   // [L170] pediment flattened onto the wall (no deep coplanar gap for SSAO)
   const PH = 0.5;   // shoulder height; apex 0.75 m above the base (low curved-top pediment)
   const ped = [pp(-2.45, Y(7.2)), pp(2.45, Y(7.2)), pp(1.0, Y(7.2 + PH)), pp(0.5, Y(7.2 + PH + 0.17)), pp(0, Y(7.2 + PH + 0.25)), pp(-0.5, Y(7.2 + PH + 0.17)), pp(-1.0, Y(7.2 + PH))];
   M.fan(lite, ped, nF);
-  for (const sd of [-1, 1]) { const o0 = q(PC + sd * 2.5, 0.03, Y(7.2)), o1 = q(PC + sd * 1.0, 0.03, Y(7.2 + PH + 0.06)), i0 = q(PC + sd * 2.1, 0.03, Y(7.2)), i1 = q(PC + sd * 0.9, 0.03, Y(7.2 + PH - 0.12)); M.quad(trim, o0, o1, i1, i0, nF); }
+  for (const sd of [-1, 1]) { const o0 = q(PC + sd * 2.5, 0.08, Y(7.2)), o1 = q(PC + sd * 1.0, 0.08, Y(7.2 + PH + 0.06)), i0 = q(PC + sd * 2.1, 0.08, Y(7.2)), i1 = q(PC + sd * 0.9, 0.08, Y(7.2 + PH - 0.12)); M.quad(trim, o0, o1, i1, i0, nF); }
   M.box(trim, F, PC - 2.5, PC + 2.5, -0.03, 0.08, Y(7.2), Y(7.26));
   // gable end closing the roof behind the pediment (set back so it never fights the wall)
   const gb = (a, y) => bp(a, T0, y);
@@ -8208,7 +8208,7 @@ function acmeEngineeringWorks(L, byId) {
   // ---- canvas awnings [L170]: a real sloped canopy (wall arc at the impost, bowed front edge ~1 m out and lower) with a thin valance, so there is a clear lit gap instead of a coplanar skirt
   const awning = (c, w, apex) => {
     const N = 10, rise = apex - IMP, pts = [];
-    for (let i = 0; i <= N; i++) { const s = -1 + 2 * i / N, k = Math.sqrt(Math.max(0, 1 - s * s)); pts.push([q(c + s * w / 2, 0.06, Y(IMP) + rise * k), q(c + s * w / 2, 0.15 + 0.85 * k, Y(3.45)), q(c + s * w / 2, 0.15 + 0.85 * k, Y(3.25))]); }
+    for (let i = 0; i <= N; i++) { const s = -1 + 2 * i / N, k = Math.sqrt(Math.max(0, 1 - s * s)); pts.push([q(c + s * w / 2, 0.045, Y(IMP) + rise * k), q(c + s * w / 2, 0.07 + 0.04 * k, Y(3.5)), q(c + s * w / 2, 0.07 + 0.04 * k, Y(3.3))]); }
     for (let i = 0; i < N; i++) {
       const a = pts[i], b = pts[i + 1];
       for (const sd of [1, -1]) {
