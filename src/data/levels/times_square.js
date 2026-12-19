@@ -268,6 +268,9 @@ for (const [id, z0, z1, f] of [['alley_shop_s', 29, 31, 'S'], ['alley_shop_n', -
 // Round 18 (L176): 1903 Beaux-Arts theatre at 149-157 W 45th (26.8 m frontage) takes the west of lot50
 addLot({ id: 'lyceum', custom: 'lyceum', block: 'C3', minX: 82, maxX: 108.8, minZ: -80, maxZ: -49, fronts: ['S'], floors: 5, groundFloor: 'custom', style: 'limestone_block', sign: null, outer: true });
 lots[lots.length - 1].height = 26.5;
+// Round 20 (L180): 1910 Beaux-Arts theatre at 205 W 46th (42.4 m frontage) takes the west of lot38, flush against the hotel stand-in lot36
+addLot({ id: 'lunt', custom: 'lunt', block: 'B2', minX: -165.36, maxX: -122.98, minZ: -159, maxZ: -129, fronts: ['S'], floors: 4, groundFloor: 'custom', style: 'limestone_block', sign: null, outer: true });
+lots[lots.length - 1].height = 22;
 // Shubert Alley stays a through passage: the two end shops were full-width and sealed it, so they are dropped here and the
 // booth builder (theatres.js) puts narrower kiosks, bollards and paving in their place (splice, so lot rng seeds do not shift)
 for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l) => l.id === id); if (i >= 0) lots.splice(i, 1); }
@@ -332,6 +335,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot50', { minX: 108.8 });
   // Round 19 (L178): Krapp-style neoclassical theatre front on the schoenfeld lot
   nar('schoenfeld', { custom: 'schoenfeld', groundFloor: 'custom', sign: null, marquee: false, floors: 6, height: 23.2, style: 'brick_commercial' });
+  // Round 20 (L180): lot38 keeps the east 24 m as a plausible five-storey Broadway-corner block beside the theatre
+  nar('lot38', { minX: -122.98, floors: 5, height: 19.7, style: 'brick_commercial', groundFloor: 'retail', sign: null });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
