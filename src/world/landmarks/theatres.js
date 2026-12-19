@@ -796,7 +796,7 @@ export function addTheatres(G, h) {
   // pediments, name tablet (blank), modillion cornice, quoined top storey, denticulated cornice, balustrade with piers and a blank cartouche. No names anywhere. ===========
   for (const l of lots.filter((o) => o.custom === 'hudson')) {
     const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX), HB = 16.0, HT = 16.9;
-    std('hdbuff', 0x7c6c52, 0.92); std('hdlime', 0x82765f, 0.85); std('hdtrim', 0x92876c, 0.85); std('hdgran', 0x3a3c3f, 0.6); std('hdrod', 0x1c1e1c, 0.5);
+    std('hdbuff', 0xa68e62, 0.92); std('hdlime', 0xa09578, 0.85); std('hdtrim', 0xada284, 0.85); std('hdgran', 0x3a3c3f, 0.6); std('hdrod', 0x1c1e1c, 0.5); std('hdgreen', 0x143a24, 0.45, { metalness: 0.35 }); std('hdcream', 0xe8dcb8, 0.8); lit('hdbulb', 0xffc060, 1.6, 0xfff0c8); lit('hdglass', 0xffb060, 0.5, 0x2a1c10);
     const T = '@th_hdtrim', B = '@th_hdbuff', IR = '@th_iron', SK = W / 13;   // SK: scale of the survey measures (13.0 m frontage)
     const u = (x) => x * SK;
     F.b(B, 0, W, 0, HB, 0, -depth);
@@ -807,7 +807,8 @@ export function addTheatres(G, h) {
       F.b(T, u(a) - 0.3, u(z) + 0.3, 2.9, 3.2, 0, 0.5); for (const e of [a - 0.15, z - 0.05]) F.b(T, u(e), u(e) + 0.2, 2.5, 2.9, 0.1, 0.4);   // bracketed cornice
       F.b(T, u(uc) - 0.6, u(uc) + 0.6, 3.5, 4.5, 0, 0.1); disc(F, u(uc), 4.0, 0.45, 0.1, '@th_win');                                           // bull's-eye
     }
-    F.b('@th_dark', u(2.5), u(10.6), 0.1, 3.7, 0, 0.15); leaves(F, u(2.7), u(10.3), 6, 3.6, true, 0.15, [2, 4]);
+    F.b('@th_dark', u(2.5), u(10.6), 0.1, 3.7, 0, 0.15); leaves(F, u(2.7), u(10.3), 6, 3.6, false, 0.15, [2, 4]);
+    for (let i = 0; i < 6; i++) F.b('@th_hdglass', u(2.7) + (i + 0.2) * (u(7.6) / 6), u(2.7) + (i + 0.8) * (u(7.6) / 6), 1.0, 2.6, 0.2, 0.22);
     F.b(T, u(2.45), u(10.55), 3.6, 4.6, 0, 0.2); F.b('@th_win', u(5.4), u(7.6), 3.75, 4.45, 0.2, 0.26); disc(F, u(6.5), 4.1, 0.3, 0.2, '@th_winlit');
     // belt course with dentils
     F.b(T, -0.05, W + 0.05, 4.6, 4.95, 0, 0.45); for (let x = 0.2; x < W - 0.1; x += 0.5) F.b(T, x, x + 0.25, 4.45, 4.6, 0.3, 0.45);
@@ -840,8 +841,11 @@ export function addTheatres(G, h) {
     for (const x of [1.2, 11.7]) F.b(T, u(x) - 0.4, u(x) + 0.4, 16.0, 17.1, 0.15, 0.55);
     F.b(T, u(5.15), u(7.85), 16.7, 17.7, 0.2, 0.32); F.b('@th_dark', u(5.5), u(7.5), 16.9, 17.5, 0.32, 0.35);
     // marquee on tie rods: blank fascia, bulbs under it, no text
-    F.b('metal_dark', u(1.1), u(12.7), 3.7, 4.8, 0, 2.7); F.b('@bulbs', u(1.3), u(12.5), 3.65, 3.7, 0.2, 2.5);
-    F.b('@th_hdrod', u(1.1), u(12.7), 3.7, 4.8, 2.7, 2.75); F.b('@th_winlit', u(1.4), u(12.4), 4.0, 4.5, 2.75, 2.8);
+    F.b('@th_hdgreen', u(1.1), u(12.7), 3.7, 4.8, 0, 2.7); F.b('@bulbs', u(1.3), u(12.5), 3.65, 3.7, 0.2, 2.5);
+    F.b('@th_hdgreen', u(1.0), u(12.8), 4.8, 4.95, -0.05, 2.78);
+    for (let x = u(1.2); x < u(12.6); x += 0.5) F.b('@th_hdgreen', x, x + 0.25, 4.95, 5.15, 2.5, 2.7);
+    for (let x = u(1.3); x < u(12.5); x += 0.45) for (const y of [4.02, 4.42]) F.b('@th_hdbulb', x, x + 0.16, y, y + 0.16, 2.7, 2.76);
+    F.b('@th_hdcream', u(5.1), u(7.9), 3.9, 4.6, 2.7, 2.77);
     for (const x of [2.4, 5.2, 7.7, 10.4]) for (let k = 0; k < 4; k++) F.b(IR, u(x) - 0.03, u(x) + 0.03, 4.8 + k * 1.2, 5.4 + k * 1.2, 2.45 - k * 0.7, 2.5 - k * 0.7 + 0.06);
     solid(l, HT); light({ type: 'point', pos: F.P(W / 2, 3.4, 2.2), color: 0xffd8a0, intensity: 120, distance: 8 });
   }

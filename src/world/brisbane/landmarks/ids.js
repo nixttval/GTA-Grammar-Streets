@@ -95,6 +95,7 @@ export const HERO_IDS = new Set([
   125442484,   // Watson Brothers Building, 129 Margaret St (Gailey 1887, QHR 600126): full replacement of the glass-tower placeholder
   49748197,    // R Martin & Co Building, 41 Edward St (Wilson 1885-86, QHR 600099): full replacement of the 3-level placeholder
   153774395,   // Transcontinental Hotel, 462-468 George St (Stanley 1883-84, QHR 600122): full replacement of the 5-level placeholder
+  141281678,   // Palings Building, 86 Queen St (Gailey 1885, QHR): full replacement of the 4-level placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 
