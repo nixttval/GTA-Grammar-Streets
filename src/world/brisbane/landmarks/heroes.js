@@ -4751,6 +4751,124 @@ function ballowChambers(L, byId) {
   return { key, name, ids, M };
 }
 
+// ---- Lister House (Raymond C Nowland for J I Green & Son 1930, QHR 600171-class; 79 Wickham Tce, the Brisbane Clinic). [S] QHR/Wikipedia + Commons "Lister House, Wickham Terrace, 2015" (landscape and portrait):
+// a two-storey face-brick building (plus basement) between Inchcolm (east, front 2.4 m further forward) and a party wall to the west. Front = ring edge 1 (10.32 m, bearing ~174), frame Fo at ring[1], u runs east.
+// Dark maroon face brick with cream-rendered alternating quoins at both corners, an arched entry in a stepped keyed render surround (crest above, a lamp each side, a deeply recessed timber door under a fanlight),
+// two arched ground windows with exaggerated keystones and iron grilles, three upper windows in moulded render frames, a heavy rendered cornice and a hipped tile roof behind. No awning, no lettering.
+// Flanks are party walls (west) / Inchcolm's wall (east), so only the front and the (enclosed) back are drawn. Datum Yd = the pavement at the front centre (the map y0 is a DEM mean with building bumps in it).
+function listerHouse(L, byId) {
+  const M = meshSet(), ids = new Set(), key = 'lister_house', name = 'Lister House (79 Wickham Tce)';
+  const R0 = (byId.get(186994808) || [])[0];
+  if (!R0 || R0.ring.length !== 4) return { key, name, ids, M };
+  const ring = R0.ring, E = edgesOf(ring); if (E.length !== 4) return { key, name, ids, M };
+  const WF = E[1].l; if (Math.abs(WF - 10.32) > 0.3 || E[1].n[1] < 0.8) return { key, name, ids, M };   // unexpected outline / winding: keep the placeholder
+  ids.add(R0.id);
+  const brick = KEYS.brick('#744a48'), cream = KEYS.render('#e6e0cc'), crest = KEYS.render('#d2c8a6'), tileK = KEYS.roofT('#9c5038'), flatK = KEYS.roofM('#8c8a86'), gl = KEYS.glass;
+  const sash = KEYS.matte('#4a6a58'), blind = KEYS.matte('#9ab8a0'), lampK = KEYS.matte('#5a8068'), backK = KEYS.matte('#78685a'), leafK = KEYS.timber('#7a5438'), panK = KEYS.timber('#664630'), revK = KEYS.render('#a89878'), floorK = KEYS.granite('#8a8680');
+  const Yd = 41.02, Y = (h) => Yd + h, base = Yd - 1.0, Fo = foF(ring[1], E[1].n), nn = nOf(Fo);
+  const Q = (k, a, b, c, d, n) => {   // a quad wound to match its normal
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    if (cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0) M.quad(k, d, c, b, a, n); else M.quad(k, a, b, c, d, n);
+  };
+  const U = [Fo.u[0], 0, Fo.u[1]], mU = [-Fo.u[0], 0, -Fo.u[1]];
+  // reveal of a hole [u0,u1] x [y0,y1] (heights above Yd), depth d: both jambs, sill, and the lintel when flat
+  const reveal = (k, u0, u1, y0, y1, d, lintel) => {
+    Q(k, P3(Fo, u0, 0, Y(y0)), P3(Fo, u0, -d, Y(y0)), P3(Fo, u0, -d, Y(y1)), P3(Fo, u0, 0, Y(y1)), U);
+    Q(k, P3(Fo, u1, 0, Y(y0)), P3(Fo, u1, -d, Y(y0)), P3(Fo, u1, -d, Y(y1)), P3(Fo, u1, 0, Y(y1)), mU);
+    Q(k, P3(Fo, u0, 0, Y(y0)), P3(Fo, u1, 0, Y(y0)), P3(Fo, u1, -d, Y(y0)), P3(Fo, u0, -d, Y(y0)), [0, 1, 0]);
+    if (lintel) Q(k, P3(Fo, u0, 0, Y(y1)), P3(Fo, u1, 0, Y(y1)), P3(Fo, u1, -d, Y(y1)), P3(Fo, u0, -d, Y(y1)), [0, -1, 0]);
+  };
+  // the front wall: brick below the cornice with rectangular holes (u0,u1,y0,y1)
+  const upW = [2.42, 5.16, 7.90], grW = [2.31, 8.01], dC = 5.2;
+  const holes = [[dC - 0.73, dC + 0.73, 0.44, 3.69]];
+  for (const c of upW) holes.push([c - 0.53, c + 0.53, 5.5, 7.2]);
+  for (const c of grW) holes.push([c - 0.555, c + 0.555, 1.38, 3.53]);
+  {
+    const ys = new Set([-1.0, 8.0]); for (const h of holes) { ys.add(h[2]); ys.add(h[3]); }
+    const yy = [...ys].sort((a, b) => a - b);
+    for (let i = 0; i + 1 < yy.length; i++) {
+      const a = yy[i], b = yy[i + 1], m = (a + b) / 2; let u = 0;
+      for (const h of holes.filter((q) => m > q[2] && m < q[3]).sort((p, q) => p[0] - q[0])) { if (h[0] > u) panel(M, brick, Fo, u, h[0], 0, Y(a), Y(b)); u = h[1]; }
+      if (u < WF) panel(M, brick, Fo, u, WF, 0, Y(a), Y(b));
+    }
+  }
+  // back wall (edge 3) plain, roof deck behind the cornice, tile hip over the middle
+  { const e = E[3], n3 = [e.n[0], 0, e.n[1]]; M.quad(brick, [e.a[0], base, e.a[1]], [e.b[0], base, e.b[1]], [e.b[0], Y(9.3), e.b[1]], [e.a[0], Y(9.3), e.a[1]], n3); }
+  M.cap(flatK, ring, Y(9.3), true);
+  {   // hip with true slope normals (M.hip lights every face as flat-up and washes the tile pale)
+    const u0 = 1.0, u1 = 9.3, v0 = -7.0, v1 = -0.2, vm = (v0 + v1) / 2, run = Math.min((v1 - v0) / 2, (u1 - u0) / 2), ye = Y(9.42), yr = Y(12.0);
+    const c = [P3(Fo, u0, v0, ye), P3(Fo, u1, v0, ye), P3(Fo, u1, v1, ye), P3(Fo, u0, v1, ye)], ra = P3(Fo, u0 + run, vm, yr), rb = P3(Fo, u1 - run, vm, yr);
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cro = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const face = (pts) => { let n = cro(sub(pts[1], pts[0]), sub(pts[2], pts[0])); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); n = n.map((x) => x / l); Q(tileK, pts[0], pts[1], pts[2], pts[pts.length - 1], n); };
+    face([c[0], c[1], rb, ra]); face([c[2], c[3], ra, rb]);
+    for (const t of [[c[1], c[2], rb], [c[3], c[0], ra]]) { let n = cro(sub(t[1], t[0]), sub(t[2], t[0])); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); M.tri(tileK, t[0], t[1], t[2], n.map((x) => x / l)); }
+  }
+  // plinth, cornice bed, cornice, frieze and cap band across the whole front (flush at both ends, no returns)
+  M.box(cream, Fo, 0, WF, 0, 0.06, Y(-0.2), Y(0.44));
+  M.box(cream, Fo, 0, WF, 0, 0.12, Y(7.82), Y(8.0), { top: false });
+  M.box(cream, Fo, 0, WF, 0, 0.28, Y(8.0), Y(8.35));
+  M.box(cream, Fo, 0, WF, 0, 0.08, Y(8.35), Y(9.2), { top: false });
+  M.box(cream, Fo, 0, WF, 0, 0.17, Y(9.2), Y(9.42));
+  // alternating quoins at both corners
+  for (let k = 0; k < 9; k++) {
+    const y = 0.44 + k * 0.82, w = k % 2 ? 0.85 : 1.05, w2 = k % 2 ? 1.05 : 0.85;
+    M.box(cream, Fo, 0, w, 0, 0.04, Y(y), Y(y + 0.72), { top: false }); M.box(cream, Fo, WF - w2, WF, 0, 0.04, Y(y), Y(y + 0.72), { top: false });
+  }
+  // upper windows: moulded render frame, sill, glass set back 0.1 with lattice head bars and louvre blinds below
+  for (const c of upW) {
+    reveal(brick, c - 0.53, c + 0.53, 5.5, 7.2, 0.10, true);
+    M.box(cream, Fo, c - 0.73, c - 0.53, 0, 0.06, Y(5.4), Y(7.45), { top: false }); M.box(cream, Fo, c + 0.53, c + 0.73, 0, 0.06, Y(5.4), Y(7.45), { top: false });
+    M.box(cream, Fo, c - 0.73, c + 0.73, 0, 0.06, Y(7.2), Y(7.45)); M.box(cream, Fo, c - 0.53, c + 0.53, 0, 0.06, Y(5.4), Y(5.5), { top: false });
+    M.box(cream, Fo, c - 0.85, c + 0.85, 0, 0.12, Y(5.26), Y(5.4));
+    panel(M, gl, Fo, c - 0.53, c + 0.53, -0.1, Y(6.63), Y(7.2));
+    panel(M, blind, Fo, c - 0.53, c + 0.53, -0.1, Y(5.5), Y(6.63));
+    for (let y = 5.62; y < 6.6; y += 0.16) panel(M, sash, Fo, c - 0.53, c + 0.53, -0.07, Y(y), Y(y + 0.035));
+    for (let i = -2; i <= 2; i++) panel(M, sash, Fo, c + i * 0.2 - 0.02, c + i * 0.2 + 0.02, -0.07, Y(6.63), Y(7.2));
+    panel(M, sash, Fo, c - 0.53, c + 0.53, -0.07, Y(6.9), Y(6.94)); panel(M, sash, Fo, c - 0.53, c + 0.53, -0.07, Y(6.6), Y(6.7));
+  }
+  // ground arched windows: render surround with a round head, exaggerated keystone, grille over a dark green back
+  const ringArch = (k, uc, ysp, r0, r1, v, seg = 8) => {
+    for (let i = 0; i < seg; i++) {
+      const a0 = Math.PI - i / seg * Math.PI, a1 = Math.PI - (i + 1) / seg * Math.PI, q = (r, a) => P3(Fo, uc + r * Math.cos(a), v, Y(ysp + r * Math.sin(a)));
+      Q(k, q(r0, a0), q(r1, a0), q(r1, a1), q(r0, a1), nn);
+    }
+  };
+  for (const c of grW) {
+    const ysp = 3.53 - 0.555, hw = 0.555;
+    reveal(brick, c - hw, c + hw, 1.38, ysp, 0.10, false);
+    archSpan(M, brick, brick, Fo, c - hw, c + hw, 0, Y(ysp), Y(3.53), 0.10, 6);
+    M.arch(LISTER_INT, P3(Fo, c, -0.1, Y(1.38)), Fo.u, Fo.v, 1.11, 2.15, 'round', 0, 6);
+    glBars(M, sash, P3(Fo, c, 0, Y(1.38)), Fo.u, Fo.v, 1.11, 2.15, 3, 3, -0.04, 0.04, ysp - 1.38);
+    for (const sg of [-1, 1]) panel(M, cream, Fo, c + sg * hw, c + sg * 0.825, 0.05, Y(1.16), Y(ysp));
+    panel(M, cream, Fo, c - 0.825, c + 0.825, 0.05, Y(1.16), Y(1.38)); M.box(cream, Fo, c - 0.9, c + 0.9, 0, 0.1, Y(1.06), Y(1.16), { top: false });
+    ringArch(cream, c, ysp, hw, 0.825, 0.05);
+    Q(cream, P3(Fo, c - 0.15, 0.08, Y(3.53)), P3(Fo, c + 0.15, 0.08, Y(3.53)), P3(Fo, c + 0.25, 0.08, Y(4.27)), P3(Fo, c - 0.25, 0.08, Y(4.27)), nn);
+  }
+  // entry: recessed 0.9 m (reveals, soffit, floor, back wall, timber leaf, fanlight), stepped keyed surround, crest and lamps
+  {
+    const hw = 0.73, c = dC, ysp = 3.69 - hw;
+    reveal(revK, c - hw, c + hw, 0.44, ysp, 0.9, false);
+    archSpan(M, brick, revK, Fo, c - hw, c + hw, 0, Y(ysp), Y(3.69), 0.9, 8);
+    Q(floorK, P3(Fo, c - hw, 0, Y(0.44)), P3(Fo, c + hw, 0, Y(0.44)), P3(Fo, c + hw, -0.9, Y(0.44)), P3(Fo, c - hw, -0.9, Y(0.44)), [0, 1, 0]);
+    M.arch(backK, P3(Fo, c, -0.9, Y(0.44)), Fo.u, Fo.v, 1.46, 3.25, 'round', 0, 8);
+    panel(M, leafK, Fo, c - 0.62, c + 0.62, -0.8, Y(0.44), Y(2.75));
+    for (const [a, b] of [[-0.54, -0.04], [0.04, 0.54]]) for (const [y0, y1] of [[0.62, 1.5], [1.62, 2.6]]) panel(M, panK, Fo, c + a, c + b, -0.76, Y(y0), Y(y1));
+    M.arch(gl, P3(Fo, c, -0.8, Y(2.75)), Fo.u, Fo.v, 1.24, 0.8, 'round', 0, 6);
+    glBars(M, sash, P3(Fo, c, -0.8, Y(2.75)), Fo.u, Fo.v, 1.24, 0.8, 3, 0, 0.03, 0.04, 0.2);
+    for (let k = 0; k < 6; k++) {   // alternating long/short jamb blocks
+      const y = 0.44 + k * 0.5, w = k % 2 ? 0.45 : 0.63;
+      M.box(cream, Fo, c - hw - w, c - hw, 0, 0.09, Y(y), Y(y + 0.46), { top: false }); M.box(cream, Fo, c + hw, c + hw + w, 0, 0.09, Y(y), Y(y + 0.46), { top: false });
+    }
+    ringArch(cream, c, ysp, hw, 1.36, 0.09, 10);
+    M.box(cream, Fo, c - 0.27, c + 0.27, 0, 0.13, Y(3.69), Y(4.5), { top: false });
+    M.tri(crest, P3(Fo, c - 0.25, 0.08, Y(5.05)), P3(Fo, c + 0.25, 0.08, Y(4.85)), P3(Fo, c + 0.25, 0.08, Y(5.05)), nn); M.fan(crest, [P3(Fo, c - 0.25, 0.08, Y(5.05)), P3(Fo, c - 0.25, 0.08, Y(4.85)), P3(Fo, c, 0.08, Y(4.62)), P3(Fo, c + 0.25, 0.08, Y(4.85)), P3(Fo, c + 0.25, 0.08, Y(5.05))], nn);
+    for (const s of [3.5, 7.0]) { M.box(lampK, Fo, s - 0.05, s + 0.05, 0, 0.07, Y(1.85), Y(3.1), { top: false }); M.box(lampK, Fo, s - 0.14, s + 0.14, 0.07, 0.3, Y(2.55), Y(3.05)); }
+  }
+  return { key, name, ids, M };
+}
+
+const LISTER_INT = KEYS.matte('#5a6e62');   // [L181] Lister House lifted dark-green window backing (dim night glow via profile[6])
 const BALLOW_INT = KEYS.matte('#6a5f55');   // [L179] Ballow Chambers mid-tone matte flank / fanlight interiors (dim night glow via profile[6])
 const MARTIN_INT = KEYS.matte('#6a6e72');   // [L175] St Martin's House mid-tone matte interiors (dim night glow via profile[6])
 const TARA_INT = KEYS.matte('#171410');   // [L148] Tara House dark matte window / shopfront interiors (litGlass lights them dimly via profile[6])
@@ -4795,6 +4913,7 @@ const GLOW_PROFILE = {
   henry_box_building: ['office', 0.45, 0.95, WARM, 0.2, undefined, [BOX_INT, 0.35]],
   palings_building: ['office', 0.3, 0.22, WARM, 0.2, 0.8, [PAL_INT, 0.12]],   // [L177] lunettes dimmer + varied (were flat saturated yellow); shopfront lit via xglow
   ballow_chambers: ['office', 0.4, 0.7, WARM, 0.2, undefined, [BALLOW_INT, 0.1]],   // [L179]
+  lister_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [LISTER_INT, 0.12]],   // [L181]
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
@@ -8886,7 +9005,7 @@ function transcontinentalHotel(L, byId) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
