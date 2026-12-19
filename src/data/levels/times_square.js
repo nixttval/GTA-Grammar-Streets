@@ -323,6 +323,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   // Round 16 (L171): Hudson-style theatre + auditorium wall take the west of lot62/lot61; lot62 keeps the 22-storey annex slice (x 153.29-171.65)
   nar('lot62', { minX: 153.29, maxX: 171.65, floors: 20, height: 4.6 + 19 * 3.5 + 1.1 });
   nar('lot61', { minX: 165.7 });
+  // Round 17 (L174): Belasco-style front on lot64
+  nar('lot64', { custom: 'belasco', groundFloor: 'custom', sign: null, marquee: false, floors: 5, height: 21.8, style: 'prewar_brick', tower: null });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
