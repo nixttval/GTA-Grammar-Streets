@@ -4424,9 +4424,9 @@ const GLOW_PROFILE = {
   telecommunications_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TELECOM_INT, 0.14]],
   charlotte_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [CHARL_INT, 0.14]],
   watson_brothers_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [WATSON_INT, 0.12]],
-  acme_engineering_works: ['office', 0.5, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.38]],
+  acme_engineering_works: ['office', 1.0, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.8]],   // [L170] single-storey: every opening lit, matte interiors brighter
   faulding_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [FAULD_INT, 0.26]],
-  transcontinental_hotel: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TC_INT, 0.12]],
+  transcontinental_hotel: ['office', 0.5, 0.55, WARM, 0.2, undefined, [TC_INT, 0.4]],   // [L170] French lights dimmer; matte interiors (annex arches + ground openings) share the old dim level (0.55*0.22 ~ 0.12)
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -8120,7 +8120,7 @@ function acmeEngineeringWorks(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const render = KEYS.render('#bc9564'), lite = KEYS.render('#c4a070'), trim = KEYS.render('#c09a6a'), shade = KEYS.matte('#8a7c66'), paint = KEYS.render('#c4aa7e'), plinK = KEYS.render('#8a7860');
   const awnK = KEYS.matte('#b09a74'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
-  const voidWall = KEYS.matte('#8c7e64'), voidFloor = KEYS.matte('#706048'), voidCeil = KEYS.matte('#94866e'), stepK = KEYS.render('#908468');
+  const voidWall = KEYS.matte('#b0a488'), voidFloor = KEYS.matte('#988a70'), voidCeil = KEYS.matte('#b8aa90'), stepK = KEYS.render('#908468');
   const R = (byId.get(125718781) || [])[0], key = 'acme_engineering_works', name = 'Acme Engineering Works / HB Sales, 125 Margaret St';
   if (R) ids.add(R.id);
   if (!R || R.ring.length !== 5) return { key, name, ids, M };
@@ -8170,14 +8170,14 @@ function acmeEngineeringWorks(L, byId) {
     M.box(shade, F, a + 0.15, b - 0.15, 0.12, 0.28, Y(5.5), Y(5.78));
   }
   // ---- dentilled cornice and curved-top pediment over the centrepiece
-  M.box(trim, F, 2.2, 7.5, -0.03, 0.24, Y(7.0), Y(7.2));
-  for (let u = 2.3; u < 7.4; u += 0.26) M.quad(shade, q(u, 0.245, Y(7.0)), q(u + 0.12, 0.245, Y(7.0)), q(u + 0.12, 0.245, Y(7.1)), q(u, 0.245, Y(7.1)), nF);
-  const PC = W / 2, PS = 0.5 / 1.45, pp = (du, y) => q(PC + du, 0.16, y);
+  M.box(trim, F, 2.2, 7.5, -0.03, 0.14, Y(7.0), Y(7.2));
+  for (let u = 2.3; u < 7.4; u += 0.26) M.box(lite, F, u, u + 0.12, 0.14, 0.18, Y(7.0), Y(7.1));
+  const PC = W / 2, PS = 0.5 / 1.45, pp = (du, y) => q(PC + du, 0.05, y);   // [L170] pediment flattened onto the wall (no deep coplanar gap for SSAO)
   const PH = 0.5;   // shoulder height; apex 0.75 m above the base (low curved-top pediment)
   const ped = [pp(-2.45, Y(7.2)), pp(2.45, Y(7.2)), pp(1.0, Y(7.2 + PH)), pp(0.5, Y(7.2 + PH + 0.17)), pp(0, Y(7.2 + PH + 0.25)), pp(-0.5, Y(7.2 + PH + 0.17)), pp(-1.0, Y(7.2 + PH))];
   M.fan(lite, ped, nF);
-  for (const sd of [-1, 1]) { const o0 = q(PC + sd * 2.5, 0.20, Y(7.2)), o1 = q(PC + sd * 1.0, 0.20, Y(7.2 + PH + 0.06)), i0 = q(PC + sd * 2.1, 0.20, Y(7.2)), i1 = q(PC + sd * 0.9, 0.20, Y(7.2 + PH - 0.12)); M.quad(trim, o0, o1, i1, i0, nF); }
-  M.box(trim, F, PC - 2.5, PC + 2.5, 0.0, 0.16, Y(7.2), Y(7.26));
+  for (const sd of [-1, 1]) { const o0 = q(PC + sd * 2.5, 0.08, Y(7.2)), o1 = q(PC + sd * 1.0, 0.08, Y(7.2 + PH + 0.06)), i0 = q(PC + sd * 2.1, 0.08, Y(7.2)), i1 = q(PC + sd * 0.9, 0.08, Y(7.2 + PH - 0.12)); M.quad(trim, o0, o1, i1, i0, nF); }
+  M.box(trim, F, PC - 2.5, PC + 2.5, -0.03, 0.08, Y(7.2), Y(7.26));
   // gable end closing the roof behind the pediment (set back so it never fights the wall)
   const gb = (a, y) => bp(a, T0, y);
   M.tri(render, gb(0, Y(EAVE)), gb(1, Y(EAVE)), gb(0.5, Y(RIDGE)), nF);
@@ -8195,20 +8195,20 @@ function acmeEngineeringWorks(L, byId) {
   M.box(sashK, F, 4.85 - 0.04, 4.85 + 0.04, -0.55, -0.45, CF, Y(2.55));
   // flanking double-hung sashes in 0.5 m reveals
   for (const c of WIN) {
-    const g0 = D(c, SILL), g1 = D(c, HEAD), a = c - WW / 2, b = c + WW / 2, RV = 0.3;
+    const g0 = D(c, SILL), g1 = D(c, HEAD), a = c - WW / 2, b = c + WW / 2, RV = 0.14;
     M.quad(trim, q(a, -0.03, g0), q(b, -0.03, g0), q(b, -RV, g0), q(a, -RV, g0), [0, 1, 0]); M.quad(trim, q(a, -0.03, g1), q(b, -0.03, g1), q(b, -RV, g1), q(a, -RV, g1), [0, -1, 0]);
     M.quad(trim, q(a, -0.03, g0), q(a, -RV, g0), q(a, -RV, g1), q(a, -0.03, g1), [F.u[0], 0, F.u[1]]); M.quad(trim, q(b, -0.03, g0), q(b, -RV, g0), q(b, -RV, g1), q(b, -0.03, g1), [-F.u[0], 0, -F.u[1]]);
     M.arch(ACME_INT, q(c, -RV, g0), F.u, F.v, WW, g1 - g0, 'flat', 0);
-    glBars(M, sashK, q(c, -0.03, g0), F.u, F.v, WW, g1 - g0, 2, 2, -0.2, 0.08); M.box(sashK, F, a, b, -0.24, -0.16, (g0 + g1) / 2 - 0.05, (g0 + g1) / 2 + 0.05); M.box(sashK, F, a, b, -0.24, -0.16, g0, g0 + 0.09); M.box(sashK, F, a, b, -0.24, -0.16, g1 - 0.09, g1);
+    glBars(M, sashK, q(c, -0.03, g0), F.u, F.v, WW, g1 - g0, 2, 2, -0.08, 0.06); M.box(sashK, F, a, b, -0.11, -0.07, (g0 + g1) / 2 - 0.05, (g0 + g1) / 2 + 0.05); M.box(sashK, F, a, b, -0.11, -0.07, g0, g0 + 0.09); M.box(sashK, F, a, b, -0.11, -0.07, g1 - 0.09, g1);
     M.box(trim, F, a - 0.08, b + 0.08, -0.03, 0.1, g0 - 0.07, g0);   // sill
   }
   // corbels at each jamb (start clear of the left pilaster)
   for (const [a, b] of [[0.78, WIN[0] - WW / 2], [WIN[0] + WW / 2, WIN[0] + WW / 2 + 0.28], [CO[0] - 0.28, CO[0]], [CO[1], CO[1] + 0.28], [WIN[1] - WW / 2 - 0.28, WIN[1] - WW / 2], [WIN[1] + WW / 2, W - 0.55]])
     M.box(trim, F, a, b, -0.03, 0.08, Y(2.7), Y(3.5));
-  // ---- canvas awnings: ruled surface from the arch arc on the wall to a bowed front edge at 3.5 m, valance below
+  // ---- canvas awnings [L170]: a real sloped canopy (wall arc at the impost, bowed front edge ~1 m out and lower) with a thin valance, so there is a clear lit gap instead of a coplanar skirt
   const awning = (c, w, apex) => {
     const N = 10, rise = apex - IMP, pts = [];
-    for (let i = 0; i <= N; i++) { const s = -1 + 2 * i / N, k = Math.sqrt(Math.max(0, 1 - s * s)); pts.push([q(c + s * w / 2, 0.06, Y(IMP) + rise * k), q(c + s * w / 2, 0.4 * k + 0.0, Y(3.5) + 0.0 * k), q(c + s * w / 2, 0.4 * k, Y(3.3))]); }
+    for (let i = 0; i <= N; i++) { const s = -1 + 2 * i / N, k = Math.sqrt(Math.max(0, 1 - s * s)); pts.push([q(c + s * w / 2, 0.045, Y(IMP) + rise * k), q(c + s * w / 2, 0.07 + 0.04 * k, Y(3.5)), q(c + s * w / 2, 0.07 + 0.04 * k, Y(3.3))]); }
     for (let i = 0; i < N; i++) {
       const a = pts[i], b = pts[i + 1];
       for (const sd of [1, -1]) {
@@ -8420,25 +8420,35 @@ function transcontinentalHotel(L, byId) {
   const BW = UH / 8, bc = (i) => UA + BW * (i + 0.5);
   { const ops = []; for (let i = 0; i < 8; i++) { if (i === 4) ops.push([bc(i) - 0.9, bc(i) + 0.9, Y(0.15), Y(3.45), 'round', 0.6]); else if (i === 7) ops.push([bc(i) - 0.65, bc(i) + 0.65, Y(0.15), Y(3.2), 'round', 0.5]); else ops.push([bc(i) - 0.55, bc(i) + 0.55, Y(0.9), Y(3.4), 'round', 0.35]); }
     ground(F, UA, W, ops, Y(3.5), wall); }
-  { const AW = UA / 5, ops = []; for (let i = 0; i < 5; i++) ops.push([AW * (i + 0.5) - 1.1, AW * (i + 0.5) + 1.1, Y(0.45), Y(3.0), 'flat', 0.35]);
+  { const AW = UA / 5, ops = []; for (let i = 0; i < 5; i++) ops.push([AW * (i + 0.5) - 1.1, AW * (i + 0.5) + 1.1, Y(0.45), Y(3.0), 'flat', 0.07]);
     ground(F, 0, UA, ops, Y(3.3), annW); }
   wq(wall, F, UA, W, Y(3.5), YE); wq(annW, F, 0, UA, Y(3.3), YA);
   // French lights: eight bays per floor onto the balconies
   for (let i = 0; i < 8; i++) for (const yb of [Y1 + 0.15, Y2 + 0.15]) { win(M, F, bc(i), 0, yb, 1.3, 2.3, 'flat', gl, trim, 0.05); glBars(M, sashK, q3(F, bc(i), 0, yb), F.u, F.v, 1.3, 2.3, 2, 2, 0.075, 0.05, 2.3); }
-  // ---- NE end (George St side) of the hotel block: plain, two arched ground openings, two sashes per floor
-  { ground(Fe, 0, D, [[3.5 - 0.55, 3.5 + 0.55, Y(0.9), Y(3.4), 'round', 0.35], [10.5 - 0.7, 10.5 + 0.7, Y(0.15), Y(3.3), 'round', 0.45]], Y(3.5), wall);
+  // ---- NE end (George St side) of the hotel block: painted rendered end elevation. [L170] Three bays: ground arched openings, first-floor arched sashes with keystones, second-floor sashes
+  // with flat hoods, corner pilasters, frieze, bracketed cornice and a raised central parapet; all flat trim at >= 0.1 m relief.
+  { ground(Fe, 0, D, [[3.5 - 0.55, 3.5 + 0.55, Y(0.9), Y(3.4), 'round', 0.35], [7 - 0.55, 7 + 0.55, Y(0.9), Y(3.4), 'round', 0.35], [10.5 - 0.7, 10.5 + 0.7, Y(0.15), Y(3.3), 'round', 0.45]], Y(3.5), wall);
     wq(wall, Fe, 0, D, Y(3.5), YE);
-    for (const s of [3.5, 10.5]) { for (const [yb, h] of [[Y1 + 0.4, 2.1], [Y2 + 0.6, 2.1]]) { win(M, Fe, s, 0, yb, 1.1, h, 'flat', gl, trim, 0.05); glBars(M, sashK, q3(Fe, s, 0, yb), Fe.u, Fe.v, 1.1, h, 2, 2, 0.075, 0.05, h); } }
+    for (const s of [3.5, 7, 10.5]) {
+      { const yb = Y1 + 0.4, h = 2.1; win(M, Fe, s, 0, yb, 1.1, h, 'round', TC_INT, trim, 0.05); glBars(M, sashK, q3(Fe, s, 0, yb), Fe.u, Fe.v, 1.1, h, 1, 1, 0.075, 0.05, h - 0.55); M.box(trim, Fe, s - 0.14, s + 0.14, 0, 0.12, yb + h + 0.02, yb + h + 0.34); }
+      { const yb = Y2 + 0.6, h = 2.1; win(M, Fe, s, 0, yb, 1.1, h, 'flat', TC_INT, trim, 0.05); glBars(M, sashK, q3(Fe, s, 0, yb), Fe.u, Fe.v, 1.1, h, 2, 2, 0.075, 0.05, h); M.box(trim, Fe, s - 0.8, s + 0.8, 0, 0.12, yb + h + 0.13, yb + h + 0.3); M.box(trim, Fe, s - 0.8, s + 0.8, 0, 0.12, yb - 0.2, yb - 0.1); }
+    }
+    for (const [a, b] of [[0.0, 0.45], [D - 0.45, D]]) M.box(trim, Fe, a, b, 0, 0.1, base, YE - 0.55);
+    M.box(trim, Fe, 0, D, 0, 0.1, Y(3.5), Y(3.7));
+    M.box(trim, Fe, 0.45, D - 0.45, 0, 0.08, YE - 1.05, YE - 0.55);
+    for (let u = 0.6; u < D - 0.4; u += 0.8) M.box(trim, Fe, u, u + 0.2, 0.35, 0.45, YE - 0.5, YE - 0.1);
+    M.box(trim, Fe, 0, D, -0.05, 0.4, YE, YE + 0.18);
+    M.box(trim, Fe, 5.0, 9.0, 0, 0.3, YE + 0.18, YE + 0.75); M.box(trim, Fe, 4.85, 9.15, -0.05, 0.36, YE + 0.75, YE + 0.9);
     M.box(trim, F, W, W + 0.08, -D, 0, Y1 - 0.12, Y1 + 0.12); M.box(trim, F, W, W + 0.08, -D, 0, Y2 - 0.12, Y2 + 0.12); }
   // ---- rear (NW): hotel part and annex part, sashes only
   for (const s of [2.4, 6.8, 11.2, 15.6, 20.0]) for (const [yb, h] of [[Y(0.9), 1.6], [Y1 + 0.4, 2.1], [Y2 + 0.6, 2.1]]) { if (s > UH - 0.8) continue; win(M, Fr, s, 0, yb, 1.0, h, 'flat', gl, trim, 0.05); glBars(M, sashK, q3(Fr, s, 0, yb), Fr.u, Fr.v, 1.0, h, 2, 2, 0.075, 0.05, h); }
   for (const s of [UH + 3.0, UH + 7.2, UH + 11.4]) for (const yb of [Y(0.9), Y(4.9)]) { win(M, Fr, s, 0, yb, 1.0, yb === Y(0.9) ? 1.6 : 2.1, yb === Y(0.9) ? 'flat' : 'round', gl, trim, 0.05); }
   // ---- annex SW end wall: two arched first-floor windows and a door-less plain ground storey
-  for (const s of [-3.5, -10.5]) { win(M, Fs, s, 0, Y(4.9), 1.1, 2.1, 'round', gl, trim, 0.05); glBars(M, sashK, q3(Fs, s, 0, Y(4.9)), Fs.u, Fs.v, 1.1, 2.1, 1, 1, 0.075, 0.05, 1.55); }
+  for (const s of [-3.5, -10.5]) { win(M, Fs, s, 0, Y(4.9), 1.1, 2.1, 'round', TC_INT, trim, 0.05); glBars(M, sashK, q3(Fs, s, 0, Y(4.9)), Fs.u, Fs.v, 1.1, 2.1, 1, 1, 0.075, 0.05, 1.55); }
   // ---- annex front: arched windows with keystones, pilasters, string course, cornice, balustrade
   { const AW = UA / 5;
     for (let i = 0; i <= 5; i++) { const u = Math.min(UA - 0.2, Math.max(0.2, i * AW)); M.box(trim, F, u - 0.2, u + 0.2, 0, 0.1, Y(3.3), Y(8.3)); }
-    for (let i = 0; i < 5; i++) { const c = AW * (i + 0.5); win(M, F, c, 0, Y(4.9), 1.1, 2.15, 'round', gl, trim, 0.05); glBars(M, sashK, q3(F, c, 0, Y(4.9)), F.u, F.v, 1.1, 2.15, 1, 1, 0.075, 0.05, 1.6); M.box(trim, F, c - 0.14, c + 0.14, 0, 0.12, Y(4.9 + 2.15 + 0.05), Y(4.9 + 2.15 + 0.4)); M.box(trim, F, c - 0.7, c + 0.7, 0, 0.1, Y(4.78), Y(4.9)); }
+    for (let i = 0; i < 5; i++) { const c = AW * (i + 0.5); win(M, F, c, 0, Y(4.9), 1.1, 2.15, 'round', TC_INT, trim, 0.05); glBars(M, sashK, q3(F, c, 0, Y(4.9)), F.u, F.v, 1.1, 2.15, 1, 1, 0.075, 0.05, 1.6); M.box(trim, F, c - 0.14, c + 0.14, 0, 0.12, Y(4.9 + 2.15 + 0.05), Y(4.9 + 2.15 + 0.4)); M.box(trim, F, c - 0.7, c + 0.7, 0, 0.1, Y(4.78), Y(4.9)); }
     M.box(trim, F, 0, UA, 0, 0.1, Y(4.05), Y(4.4));
     M.box(trim, F, 0, UA, 0, 0.3, Y(8.2), Y(8.55)); M.box(trim, F, -0.05, UA, 0, 0.36, Y(8.55), Y(8.75), { bottom: true });
     balus(M, trim, F, 0.3, UA - 0.3, 0.15, Y(8.75), 0.85, 0.42, 0.07);
