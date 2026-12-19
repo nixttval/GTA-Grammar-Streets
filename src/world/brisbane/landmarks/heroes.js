@@ -4383,7 +4383,7 @@ const HECK_INT = KEYS.matte('#0f0d0b'), BOX_INT = KEYS.matte('#171210');   // [L
 // rear have no photo [I]. Front = ring edge 1 (SE onto the Queen St Mall), rear = edge 4 (Burnett Lane), party walls both sides. Heights are relative to the pavement (L.terrainY), not map y0.
 function palingsBuilding(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z), key = 'palings_building', name = 'Palings Building (Queen St Mall)';
-  const wall = KEYS.render('#e4e4d2'), pier = KEYS.render('#eeeedc'), mint = KEYS.render('#a2e2c4'), rev = KEYS.render('#8a9c94'), rearK = KEYS.render('#d6d6ca'), sideK = KEYS.render('#dcdccf');
+  const wall = KEYS.render('#d9d3d6'), pier = KEYS.render('#e2dde0'), mint = KEYS.render('#acdcae'), rev = KEYS.render('#8a9c94'), rearK = KEYS.render('#d6d6ca'), sideK = KEYS.render('#dcdccf');
   const roofK = KEYS.roofM('#9ea4a8'), awnT = KEYS.render('#c8cabf'), gl = 'glass_window|' + snap('#7c8890'), glR = 'glass_window|' + snap('#445468'), rearDoor = KEYS.matte('#5c6064');
   const R = (byId.get(141281678) || [])[0];
   if (R) ids.add(R.id);
@@ -4423,15 +4423,33 @@ function palingsBuilding(L, byId) {
     }
   };
   const C = [W / 2 - 1.76, W / 2, W / 2 + 1.76], PW = 0.75, B0 = PW, B1 = W - PW;
-  // ---- ground floor: four glazed shop bays (matte mid-grey interiors) under a fascia, stall riser 0.3 m
-  { const ops = []; for (let i = 0; i < 4; i++) ops.push({ a: 0.9 + i * 1.3, b: 0.9 + i * 1.3 + 1.1, sill: Y(0.3), top: Y(3.7), kind: 'flat', d: 0.11, g: PAL_INT });
+  // ---- ground floor [L177]: two glazed shop windows either side of a recessed door, mullions + transoms, mint stall risers, flush mint fascia band (no lettering); xglow = lit shop interior at night
+  const xgp = [], xgc = [];
+  { const s0 = 0.9, s1 = W - 0.9, dw = 1.0, gap = 0.14, ww = (s1 - s0 - dw - 2 * gap) / 2, dA = s0 + ww + gap, dB = dA + dw, sillW = Y(0.7), topW = Y(3.7);
+    const ops = [{ a: s0, b: s0 + ww, sill: sillW, top: topW, kind: 'flat', d: 0.11, g: PAL_INT }, { a: dA, b: dB, sill: Y(0.0), top: Y(2.7), kind: 'flat', d: 0.55, g: PAL_INT }, { a: s1 - ww, b: s1, sill: sillW, top: topW, kind: 'flat', d: 0.11, g: PAL_INT }];
     bays(B0, B1, base, Y(4.6), ops);
-    for (const o of ops) M.box(pier, F, o.a, o.b, -0.11, -0.02, Y(2.75), Y(2.9), { top: false });
-    M.box(pier, F, B0, B1, 0, 0.1, Y(4.3), Y(4.6)); }
+    for (const o of [ops[0], ops[2]]) {
+      const uc = (o.a + o.b) / 2, w = o.b - o.a;
+      M.box(pier, F, o.a, o.b, -0.11, -0.02, Y(2.75), Y(2.9), { top: false });                                       // transom
+      glBars(M, pier, q3(F, uc, -0.11, o.sill), F.u, F.v, w, 3.0, 2, 0, 0.1, 0.06, 3.0);                           // two mullions
+      M.box(mint, F, o.a - 0.1, o.b + 0.1, 0, 0.1, base, Y(0.62));                                                   // stall riser panel
+      for (let k = 0; k < 4; k++) { const u0 = o.a + 0.08 + k * (w - 0.16) / 4, u1 = u0 + (w - 0.16) / 4 - 0.06; const A = q3(F, u0, -0.05, o.sill + 0.1), B = q3(F, u1, -0.05, o.sill + 0.1), C2 = q3(F, u1, -0.05, o.top - 0.1), D2 = q3(F, u0, -0.05, o.top - 0.1);
+        xgp.push(...A, ...B, ...C2, ...A, ...C2, ...D2); for (let i = 0; i < 6; i++) xgc.push(...[0.5, 0.33, 0.16].map((v) => v * (0.7 + 0.3 * ((k + i) % 2)))); } }
+    // recessed door: transom bar, leaf frame bars and a lit interior behind
+    { const o = ops[1], uc = (o.a + o.b) / 2, d = o.d;
+      M.box(pier, F, o.a, o.b, -d, -d + 0.09, Y(2.05), Y(2.17), { top: false });
+      glBars(M, pier, q3(F, uc, -d, o.sill + 0.1), F.u, F.v, dw, 1.95, 2, 0, 0.1, 0.06, 1.95);
+      M.box(mint, F, o.a - 0.1, o.b + 0.1, 0, 0.1, Y(2.7), Y(2.9));                                                  // lintel band over the door
+      for (let k = 0; k < 2; k++) { const u0 = o.a + 0.1 + k * 0.45, u1 = u0 + 0.35; const A = q3(F, u0, -d + 0.06, o.sill + 0.2), B = q3(F, u1, -d + 0.06, o.sill + 0.2), C2 = q3(F, u1, -d + 0.06, Y(2.0)), D2 = q3(F, u0, -d + 0.06, Y(2.0));
+        xgp.push(...A, ...B, ...C2, ...A, ...C2, ...D2); for (let i = 0; i < 6; i++) xgc.push(...[0.5, 0.33, 0.16].map((v) => v * 0.8)); } }
+    // fascia: the wall band Y3.7-4.3 becomes a flush mint band in a pier-coloured frame (0.1 m)
+    M.box(pier, F, B0, B1, 0, 0.1, Y(4.3), Y(4.6));
+    M.box(pier, F, 0.9, W - 0.9, 0, 0.1, Y(3.75), Y(3.85)); M.box(pier, F, 0.9, W - 0.9, 0, 0.1, Y(4.15), Y(4.25));
+    M.box(mint, F, 0.9, W - 0.9, 0, 0.1, Y(3.85), Y(4.15), { top: false, bottom: false }); }
   // ---- first floor: three rectangular sashes with mint architraves
   { const ops = C.map((c) => ({ a: c - 0.5, b: c + 0.5, sill: Y(5.2), top: Y(7.5), kind: 'flat', d: 0.11, g: gl }));
     bays(B0, B1, Y(4.6), Y(8.5), ops);
-    for (const c of C) { glBars(M, pier, q3(F, c, -0.11, Y(5.2)), F.u, F.v, 1.0, 2.3, 1, 2, 0.04, 0.05, 2.3);
+    for (const c of C) { glBars(M, pier, q3(F, c, -0.11, Y(5.2)), F.u, F.v, 1.0, 2.3, 1, 2, 0.1, 0.05, 2.3);
       M.box(mint, F, c - 0.62, c - 0.5, 0, 0.1, Y(5.2), Y(7.5)); M.box(mint, F, c + 0.5, c + 0.62, 0, 0.1, Y(5.2), Y(7.5));
       M.box(mint, F, c - 0.66, c + 0.66, 0, 0.12, Y(7.5), Y(7.72)); M.box(mint, F, c - 0.62, c + 0.62, 0, 0.14, Y(5.04), Y(5.2), { bottom: true }); } }
   // first-floor cornice: mint frieze then a pale bracket cornice
@@ -4439,7 +4457,7 @@ function palingsBuilding(L, byId) {
   // ---- second floor: three round-headed windows, hood mouldings with keystones, paired pilaster shafts
   { const ops = C.map((c) => ({ a: c - 0.6, b: c + 0.6, sill: Y(10.0), top: Y(12.5), kind: 'round', d: 0.11, g: gl }));
     bays(B0, B1, Y(9.2), Y(13.1), ops);
-    for (const c of C) { glBars(M, pier, q3(F, c, -0.11, Y(10.0)), F.u, F.v, 1.2, 2.5, 1, 2, 0.04, 0.05, 1.9);
+    for (const c of C) { glBars(M, pier, q3(F, c, -0.11, Y(10.0)), F.u, F.v, 1.2, 2.5, 2, 1, 0.1, 0.06, 1.9);
       const inn = [], out = []; for (let i = 0; i <= 10; i++) { const a = Math.PI - i / 10 * Math.PI, cs = Math.cos(a), sn = Math.sin(a); inn.push([c + cs * 0.66, Y(11.9) + sn * 0.66]); out.push([c + cs * 0.8, Y(11.9) + sn * 0.8]); }
       ribbon(mint, inn, out, 0.1);
       for (const sg of [-1, 1]) M.box(mint, F, c + sg * 0.66 - (sg > 0 ? 0 : 0.14), c + sg * 0.66 + (sg > 0 ? 0.14 : 0), 0, 0.1, Y(10.0), Y(11.9));
@@ -4452,7 +4470,7 @@ function palingsBuilding(L, byId) {
   // ---- third storey: five narrow lights inside a segmental arch, mint panels between, mint arch moulding
   { const tops = [15.6, 16.0, 16.2, 16.0, 15.6], ops = []; for (let i = 0; i < 5; i++) { const c = W / 2 + (i - 2) * 0.98; ops.push({ a: c - 0.275, b: c + 0.275, sill: Y(14.25), top: Y(tops[i]), kind: 'round', d: 0.11, g: gl }); }
     bays(B0, B1, Y(14.0), Y(16.5), ops);
-    for (const o of ops) glBars(M, pier, q3(F, (o.a + o.b) / 2, -0.11, o.sill), F.u, F.v, 0.55, o.top - o.sill, 1, 1, 0.04, 0.04, o.top - o.sill - 0.275);
+    for (const o of ops) glBars(M, pier, q3(F, (o.a + o.b) / 2, -0.11, o.sill), F.u, F.v, 0.55, o.top - o.sill, 1, 2, 0.1, 0.045, o.top - o.sill - 0.275);
     for (let i = 0; i < 4; i++) { const u0 = ops[i].b + 0.1, u1 = ops[i + 1].a - 0.1; M.box(mint, F, u0, u1, 0, 0.1, Y(14.25), Y(Math.min(tops[i], tops[i + 1]) - 0.3)); }
     const arcY = (u) => { const t = (u - W / 2) / 2.55; return 15.3 + 1.2 * (1 - t * t); }, inn = [], out = [];
     for (let i = 0; i <= 14; i++) { const u = W / 2 - 2.55 + 5.1 * i / 14; inn.push([u, Y(arcY(u) - 0.17)]); out.push([u, Y(arcY(u))]); }
@@ -4470,7 +4488,7 @@ function palingsBuilding(L, byId) {
   // ---- rear (Burnett Lane): plain rendered concrete, two window columns x four levels, service door
   for (const s of [1.7, W - 1.7]) for (const [yb, h] of [[1.2, 1.3], [5.4, 1.3], [9.7, 1.3], [14.3, 1.3]]) win(M, Fr, s, 0, Y(yb), 1.0, h, 'flat', glR, awnT, 0.05);
   win(M, Fr, W / 2, 0, Y(0.1), 1.8, 2.5, 'flat', rearDoor, awnT, 0.05);
-  return { key, name, ids, M };
+  return { key, name, ids, M, xglow: { pos: xgp, col: xgc } };
 }
 
 // ---- St Martin's House (Lange Powell 1922, QHR; 373 Ann St): former St Martin's War Memorial Hospital, now Anglican Diocese offices. [S] Wikipedia/QHR + Commons category photos
@@ -4484,8 +4502,8 @@ function stMartinsHouse(L, byId) {
   if (R0) ids.add(R0.id);
   if (!R0 || R0.ring.length !== 12) return { key, name, ids, M };
   const ring = R0.ring, E = edgesOf(ring); if (E.length !== 12) return { key, name, ids, M };
-  const stone = KEYS.stone('#d4aa78'), belt = KEYS.stone('#dcb888'), plinthK = KEYS.stone('#a08c6e'), brick = KEYS.brick('#b0724c'), brickD = KEYS.brick('#a0623e'), carve = KEYS.stone('#c8a672');
-  const roofK = KEYS.roofT('#6c4034'), soff = KEYS.matte('#8a5a44'), white = KEYS.matte('#eeeadf'), timb = KEYS.timber('#6e4e34'), panelK = KEYS.render('#f0eadc'), door = KEYS.matte('#702c28');
+  const stone = KEYS.stone('#d2b078'), belt = KEYS.stone('#d8bc84'), plinthK = KEYS.stone('#a08c6e'), brick = KEYS.brick('#a86a46'), brickD = KEYS.brick('#a0623e'), carve = KEYS.stone('#c8a672');
+  const roofK = KEYS.roofT('#685040'), soff = KEYS.matte('#8a5a44'), white = KEYS.matte('#eeeadf'), timb = KEYS.timber('#6e4e34'), panelK = KEYS.render('#f0eadc'), door = KEYS.matte('#702c28');
   const canopy = KEYS.roofM('#8a4a3a'), iron = KEYS.matte('#5e4e40'), gutter = KEYS.matte('#7a4228'), hood = KEYS.stone('#e4c898');
   const flatK = KEYS.roofM('#8c8a86'), gl = 'glass_window|' + snap('#6a7c8c'), glD = KEYS.matte('#52565a');
   const F = foF(ring[0], E[0].n);
@@ -4529,13 +4547,24 @@ function stMartinsHouse(L, byId) {
   { const l = E[11].l; wallFace(Fnw, 0, l, EV, { gutter: false });
     sash(Fnw, 3.0, 1.3, 1.5, 1.7, 'flat', hood); sash(Fnw, l - 3.0, 1.3, 1.5, 1.7, 'flat', hood); sash(Fnw, l / 2, 0.9, 0.9, 2.5, 'round', hood);
     sash(Fnw, 3.0, 5.2, 0.9, 1.5); sash(Fnw, l - 3.0, 5.2, 0.9, 1.5); sash(Fnw, l / 2, 5.2, 1.0, 1.5);
-    const hw = l / 2, ya = EV, yr = 11.8;
-    M.tri(brick, P3(Fnw, 0, 0, Y(ya)), P3(Fnw, l, 0, Y(ya)), P3(Fnw, hw, 0, Y(yr)), nOf(Fnw));
+    const hw = l / 2, ya = EV, yr = 14.0, rs = (yr - ya) / hw, gu = (y) => (y - ya) / rs;   // [L177] tall brick gable (apex 14 m) standing as a parapet above the 11.8 m ridge; gu = half-width of the gable's clear brick at height y
+    const gv = (u, y, d) => P3(Fnw, u, d, Y(y));
+    M.tri(brick, gv(0, ya, 0), gv(l, ya, 0), gv(hw, yr, 0), nOf(Fnw));
+    M.tri(brickD, gv(0, ya, -0.3), gv(hw, yr, -0.3), gv(l, ya, -0.3), [-nOf(Fnw)[0], 0, -nOf(Fnw)[2]]);   // back-fill so the parapet is not hollow
     M.box(belt, Fnw, 0, l, 0, 0.1, Y(ya - 0.18), Y(ya), { top: false });
-    rake(M, belt, Fnw, 0, Y(ya), hw, Y(yr), 0.24, -0.06, 0.12); rake(M, belt, Fnw, l, Y(ya), hw, Y(yr), 0.24, -0.06, 0.12);
-    // the statue niche: a sandstone corbel, a darker carved panel and a small canopy, all well proud (0.1 m)
-    M.box(belt, Fnw, hw - 0.3, hw + 0.3, 0, 0.14, Y(8.3), Y(8.55)); M.quad(carve, P3(Fnw, hw - 0.28, 0.1, Y(8.55)), P3(Fnw, hw + 0.28, 0.1, Y(8.55)), P3(Fnw, hw + 0.28, 0.1, Y(9.85)), P3(Fnw, hw - 0.28, 0.1, Y(9.85)), nOf(Fnw));
-    M.box(belt, Fnw, hw - 0.4, hw + 0.4, 0, 0.16, Y(9.85), Y(10.1)); }
+    rake(M, belt, Fnw, 0, Y(ya), hw, Y(yr), 0.24, -0.3, 0.12); rake(M, belt, Fnw, l, Y(ya), hw, Y(yr), 0.24, -0.3, 0.12);
+    M.box(belt, Fnw, hw - 0.22, hw + 0.22, -0.3, 0.16, Y(yr - 0.02), Y(yr + 0.3));   // apex cap
+    // sandstone string courses across the gable (broken at the niche)
+    for (const y of [ya + 1.3, ya + 2.6]) { const e = gu(y) - 0.3; if (e > 0.5) for (const [a, b] of [[hw - e, hw - 0.85], [hw + 0.85, hw + e]]) if (b - a > 0.2) M.box(belt, Fnw, a, b, 0, 0.1, Y(y), Y(y + 0.14), { top: false }); }
+    // the statue niche [L177]: stone surround (two quoin posts + lintel), recessed-looking carved panel, pointed hood with a corbel below, no figure
+    const nc = ya + 3.0;
+    M.box(belt, Fnw, hw - 0.3, hw + 0.3, 0, 0.14, Y(nc - 1.05), Y(nc - 0.8));                                    // corbel
+    M.box(belt, Fnw, hw - 0.62, hw - 0.44, 0, 0.1, Y(nc - 0.8), Y(nc + 0.6)); M.box(belt, Fnw, hw + 0.44, hw + 0.62, 0, 0.1, Y(nc - 0.8), Y(nc + 0.6));   // quoins
+    M.quad(carve, gv(hw - 0.35, nc - 0.75, 0.1), gv(hw + 0.35, nc - 0.75, 0.1), gv(hw + 0.35, nc + 0.45, 0.1), gv(hw - 0.35, nc + 0.45, 0.1), nOf(Fnw));
+    M.box(hood, Fnw, hw - 0.7, hw + 0.7, 0, 0.16, Y(nc + 0.6), Y(nc + 0.78));                                       // hood lintel
+    rake(M, hood, Fnw, hw - 0.62, Y(nc + 0.78), hw, Y(nc + 1.3), 0.17, 0.0, 0.16); rake(M, hood, Fnw, hw + 0.62, Y(nc + 0.78), hw, Y(nc + 1.3), 0.17, 0.0, 0.16);
+    M.box(hood, Fnw, hw - 0.07, hw + 0.07, 0, 0.18, Y(nc + 1.3), Y(nc + 1.5));                                      // finial
+    M.quad(glD, gv(hw - 0.05, yr - 1.5, 0.1), gv(hw + 0.05, yr - 1.5, 0.1), gv(hw + 0.05, yr - 0.7, 0.1), gv(hw - 0.05, yr - 0.7, 0.1), nOf(Fnw)); }
   // ---- NE face of the long wing (courtyard): sandstone sashes and a big arched window, brick storey with half-timbered boxes
   { const l = E[10].l; wallFace(Fne, 0, l, EV);
     for (const c of [3.4, 7.4, 16.8, 21.0, 25.2]) sash(Fne, c, 1.0, 1.1, 2.3, 'flat', hood);
@@ -4595,7 +4624,7 @@ function stMartinsHouse(L, byId) {
     M.quad(brick, P3(F, 40.5, -0.05, Y(EV)), P3(F, 40.5, -13.3, Y(EV)), P3(F, 40.5, -13.3, Y(12.0)), P3(F, 40.5, -0.05, Y(12.0)), [F.u[0], 0, F.u[1]]);
   }
   // ---- roofs: tile; wing 1 gabled to the Ann St end, wing 2 hipped, the arm gabled behind the rotunda
-  gabSolid(M, roofK, soff, belt, F, 0, 30.1, -14.1, 0, Y(EV), Y(11.8), 0.3);
+  gabSolid(M, roofK, soff, belt, F, 0.3, 30.1, -14.1, 0, Y(EV), Y(11.8), 0.3);
   hipSolid(M, roofK, soff, F, 40.5, 70.4, -13.4, 0, Y(EV), Y(11.8), 0.35);
   const Fa = frame(F.w(66.0, 0), [-F.v[0], -F.v[1]]);
   { const gt = gabSolid(M, roofK, soff, belt, Fa, 7.5, 20.8, -4.4, 4.4, Y(7.5), Y(11.0), 0.35);
@@ -4662,7 +4691,7 @@ const GLOW_PROFILE = {
   pioneer_house: ['office', 0.5, 0.95, WARM, 0.2],
   heckelmanns_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [HECK_INT, 0.12]],
   henry_box_building: ['office', 0.45, 0.95, WARM, 0.2, undefined, [BOX_INT, 0.35]],
-  palings_building: ['office', 0.3, 0.95, WARM, 0.2, undefined, [PAL_INT, 0.12]],
+  palings_building: ['office', 0.3, 0.22, WARM, 0.2, 0.8, [PAL_INT, 0.12]],   // [L177] lunettes dimmer + varied (were flat saturated yellow); shopfront lit via xglow
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
@@ -4674,7 +4703,7 @@ const GLOW_PROFILE = {
   watson_brothers_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [WATSON_INT, 0.12]],
   acme_engineering_works: ['office', 1.0, 0.95, WARM, 0.2, undefined, [ACME_INT, 0.8]],   // [L170] single-storey: every opening lit, matte interiors brighter
   faulding_warehouse: ['office', 0.5, 0.95, WARM, 0.2, undefined, [FAULD_INT, 0.26]],
-  transcontinental_hotel: ['office', 0.5, 0.55, WARM, 0.2, undefined, [TC_INT, 0.4]],   // [L170] French lights dimmer; matte interiors (annex arches + ground openings) share the old dim level (0.55*0.22 ~ 0.12)
+  transcontinental_hotel: ['office', 0.45, 0.5, ORIENT_WARM, 0.1, 0.8, [TC_INT, 0.3]],   // [L170] French lights dimmer; matte interiors (annex arches + ground openings) share the old dim level (0.55*0.22 ~ 0.12)
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -8367,7 +8396,7 @@ function acmeEngineeringWorks(L, byId) {
   // and the building steps down the 3.5 m fall to the rear. Abuts the SW wall of Watson Brothers (party wall not drawn); all front projections start 0.2 m clear of it. No lettering.
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const render = KEYS.render('#bc9564'), lite = KEYS.render('#c4a070'), trim = KEYS.render('#c09a6a'), shade = KEYS.matte('#8a7c66'), paint = KEYS.render('#c4aa7e'), plinK = KEYS.render('#8a7860');
-  const awnK = KEYS.matte('#b09a74'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
+  const awnK = KEYS.matte('#a0805a'), valK = KEYS.matte('#8a6a46'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
   const voidWall = KEYS.matte('#b0a488'), voidFloor = KEYS.matte('#988a70'), voidCeil = KEYS.matte('#b8aa90'), stepK = KEYS.render('#908468');
   const R = (byId.get(125718781) || [])[0], key = 'acme_engineering_works', name = 'Acme Engineering Works / HB Sales, 125 Margaret St';
   if (R) ids.add(R.id);
@@ -8460,7 +8489,7 @@ function acmeEngineeringWorks(L, byId) {
     for (let i = 0; i < N; i++) {
       const a = pts[i], b = pts[i + 1];
       for (const sd of [1, -1]) {
-        M.quad(awnK, a[0], b[0], b[1], a[1], [0, sd, 0]); M.quad(awnK, a[1], b[1], b[2], a[2], [sd * F.v[0], 0, sd * F.v[1]]);
+        M.quad(awnK, a[0], b[0], b[1], a[1], [0, sd, 0]); M.quad(valK, a[1], b[1], b[2], a[2], [sd * F.v[0], 0, sd * F.v[1]]);
       }
     }
   };
