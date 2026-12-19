@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -789,6 +789,61 @@ export function addTheatres(G, h) {
     F.b('@th_lroof', 0, W, HB, HT, -9, -depth); F.b('@th_lbal', 0, W, HT, HT + 0.4, -8.8, -depth + 0.2);
     for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { const u = bay(k); F.b(q() < 0.3 ? '@th_winlit' : '@th_win', u - 0.8, u + 0.8, 29.6 + r * 2.95, 31.8 + r * 2.95, -8.94, -9 + 0.0 + 0.0); }
     solid(l, HT); light({ type: 'point', pos: F.P(W / 2, 3.4, 2.0), color: 0xffdca8, intensity: 140, distance: 8 });
+  }
+
+  // =========== Hudson-style front (139-141 W 44th, north side; faces south): 1903 Beaux-Arts, four storeys by five bays, tan brick and limestone: rusticated
+  // ground storey with deep door recesses and bull's-eyes, a three-bay pavilion with a marquee, double-height pilasters, French windows with iron balconies and
+  // pediments, name tablet (blank), modillion cornice, quoined top storey, denticulated cornice, balustrade with piers and a blank cartouche. No names anywhere. ===========
+  for (const l of lots.filter((o) => o.custom === 'hudson')) {
+    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX), HB = 16.0, HT = 16.9;
+    std('hdbuff', 0x7c6c52, 0.92); std('hdlime', 0x82765f, 0.85); std('hdtrim', 0x92876c, 0.85); std('hdgran', 0x3a3c3f, 0.6); std('hdrod', 0x1c1e1c, 0.5);
+    const T = '@th_hdtrim', B = '@th_hdbuff', IR = '@th_iron', SK = W / 13;   // SK: scale of the survey measures (13.0 m frontage)
+    const u = (x) => x * SK;
+    F.b(B, 0, W, 0, HB, 0, -depth);
+    // ground storey
+    rustBase(F, W, '@th_hdlime', [[u(0.3), u(2.1), 3.0], [u(2.55), u(10.45), 4.6], [u(10.9), u(12.7), 3.0]], '@th_hdgran');
+    for (const [a, z, uc] of [[0.4, 2.0, 1.2], [11.0, 12.6, 11.8]]) {
+      leaves(F, u(a), u(z), 2, 2.9, false, 0.15);
+      F.b(T, u(a) - 0.3, u(z) + 0.3, 2.9, 3.2, 0, 0.5); for (const e of [a - 0.15, z - 0.05]) F.b(T, u(e), u(e) + 0.2, 2.5, 2.9, 0.1, 0.4);   // bracketed cornice
+      F.b(T, u(uc) - 0.6, u(uc) + 0.6, 3.5, 4.5, 0, 0.1); disc(F, u(uc), 4.0, 0.45, 0.1, '@th_win');                                           // bull's-eye
+    }
+    F.b('@th_dark', u(2.5), u(10.6), 0.1, 3.7, 0, 0.15); leaves(F, u(2.7), u(10.3), 6, 3.6, true, 0.15, [2, 4]);
+    F.b(T, u(2.45), u(10.55), 3.6, 4.6, 0, 0.2); F.b('@th_win', u(5.4), u(7.6), 3.75, 4.45, 0.2, 0.26); disc(F, u(6.5), 4.1, 0.3, 0.2, '@th_winlit');
+    // belt course with dentils
+    F.b(T, -0.05, W + 0.05, 4.6, 4.95, 0, 0.45); for (let x = 0.2; x < W - 0.1; x += 0.5) F.b(T, x, x + 0.25, 4.45, 4.6, 0.3, 0.45);
+    // pavilion: the centre three bays project a little; four double-height pilasters with capitals
+    F.b(B, u(2.45), u(10.55), 4.95, 12.4, 0, 0.3);
+    for (const x of [2.4, 5.2, 7.7, 10.4]) { F.b(T, u(x) - 0.2, u(x) + 0.2, 5.0, 12.2, 0, 0.45); F.b(T, u(x) - 0.3, u(x) + 0.3, 11.6, 12.4, 0, 0.5); F.b(T, u(x) - 0.28, u(x) + 0.28, 4.95, 5.2, 0, 0.5); }
+    // 2nd storey: French doors, iron balconies, pediments
+    for (const x of [4.0, 6.5, 9.0]) {
+      win(F, u(x), 1.5 * SK, 5.4, 8.0, 0.3, false, T, 0.08);
+      F.b(IR, u(x) - 0.85, u(x) + 0.85, 5.4, 5.48, 0.3, 0.62); F.b(IR, u(x) - 0.85, u(x) + 0.85, 6.1, 6.16, 0.55, 0.62);
+      for (let g = -0.8; g <= 0.81; g += 0.27) F.b(IR, u(x) + g - 0.02, u(x) + g + 0.02, 5.48, 6.1, 0.55, 0.6);
+      const big = x === 6.5, ps = big ? 4 : 3, pw = (big ? 1.2 : 1.05);
+      for (let k = 0; k < ps; k++) { const hw = pw * Math.cos((k + 0.5) / ps * Math.PI / 2 * 0.95); F.b(T, u(x) - hw, u(x) + hw, 8.15 + k * 0.28, 8.15 + (k + 1) * 0.28, 0.2, 0.55); }
+      if (big) F.b(T, u(x) - 0.25, u(x) + 0.25, 9.3, 9.9, 0.2, 0.5);
+    }
+    for (const x of [1.2, 11.7]) win(F, u(x), 1.1, 5.3, 7.6, 0.15, false, T, 0.1);
+    // 3rd storey: smaller windows on corbelled sills, string course with keys, blank name tablet, modillion cornice
+    for (const x of [1.2, 4.0, 6.5, 9.0, 11.7]) { win(F, u(x), 1.1, 9.4, 11.2, x === 1.2 || x === 11.7 ? 0.1 : 0.3, false, T, 0.1); F.b(T, u(x) - 0.45, u(x) + 0.45, 9.0, 9.2, 0.1, 0.45); F.b(T, u(x) - 0.12, u(x) + 0.12, 11.3, 11.6, 0.1, 0.4); }
+    F.b(T, -0.05, W + 0.05, 11.55, 11.8, 0, 0.45);
+    F.b(T, u(4.9), u(8.1), 11.8, 12.4, 0, 0.3); F.b('@th_dark', u(5.1), u(7.9), 11.9, 12.3, 0.3, 0.33);
+    F.b(T, -0.1, W + 0.1, 12.4, 12.9, 0, 0.75); for (let x = 0.2; x < W - 0.15; x += 0.45) F.b(T, x, x + 0.22, 12.0, 12.4, 0, 0.55);
+    // 4th storey: sash windows, quoins flanking the middle three, then the denticulated cornice
+    for (const x of [1.2, 4.0, 6.5, 9.0, 11.7]) win(F, u(x), 1.0, 13.1, 14.6, 0.1, false, T, 0.1);
+    for (const x of [2.65, 5.25, 7.75, 10.35]) for (let y = 13.0, i = 0; y < 14.6; y += 0.4, i++) F.b(T, u(x) - (i % 2 ? 0.14 : 0.24), u(x) + (i % 2 ? 0.14 : 0.24), y, y + 0.36, 0, 0.14);
+    F.b(T, -0.1, W + 0.1, 15.2, 15.7, 0, 0.8); for (let x = 0.15; x < W - 0.1; x += 0.4) F.b(T, x, x + 0.2, 14.9, 15.2, 0, 0.5);
+    F.b(T, -0.15, W + 0.15, 15.7, 16.0, 0, 0.85);
+    // parapet: balustrade, piers over the outer bays, blank centre cartouche
+    for (let x = 0.5; x < W - 0.3; x += 0.34) F.b(T, x, x + 0.14, 16.0, 16.7, 0.25, 0.4);
+    F.b(T, 0, W, 16.7, 16.9, 0.2, 0.5);
+    for (const x of [1.2, 11.7]) F.b(T, u(x) - 0.4, u(x) + 0.4, 16.0, 17.1, 0.15, 0.55);
+    F.b(T, u(5.15), u(7.85), 16.7, 17.7, 0.2, 0.32); F.b('@th_dark', u(5.5), u(7.5), 16.9, 17.5, 0.32, 0.35);
+    // marquee on tie rods: blank fascia, bulbs under it, no text
+    F.b('metal_dark', u(1.1), u(12.7), 3.7, 4.8, 0, 2.7); F.b('@bulbs', u(1.3), u(12.5), 3.65, 3.7, 0.2, 2.5);
+    F.b('@th_hdrod', u(1.1), u(12.7), 3.7, 4.8, 2.7, 2.75); F.b('@th_winlit', u(1.4), u(12.4), 4.0, 4.5, 2.75, 2.8);
+    for (const x of [2.4, 5.2, 7.7, 10.4]) for (let k = 0; k < 4; k++) F.b(IR, u(x) - 0.03, u(x) + 0.03, 4.8 + k * 1.2, 5.4 + k * 1.2, 2.45 - k * 0.7, 2.5 - k * 0.7 + 0.06);
+    solid(l, HT); light({ type: 'point', pos: F.P(W / 2, 3.4, 2.2), color: 0xffd8a0, intensity: 120, distance: 8 });
   }
 
   // ---- Duffy Square monument: a low granite plinth with a rough bronze base, a slim bronze priest in a belted knee-length coat with

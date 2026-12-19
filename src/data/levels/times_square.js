@@ -255,6 +255,13 @@ addLot({ id: 'lambs', custom: 'lambs', block: 'C5', minX: 147, maxX: 170.2108541
 lots[lots.length - 1].height = 40.5;
 addLot({ id: 'lambs_rear', block: 'C5', minX: 147, maxX: 170.21085411310196, minZ: 79.6, maxZ: 110, fronts: ['S'], floors: 5, style: 'limestone_block', groundFloor: 'lobby', sign: null, outer: true });
 lots[lots.length - 1].height = 4.6 + 4 * 3.5 + 1.1;
+// Round 16 (L171): the 1903 Beaux-Arts theatre at 139-141 W 44th (13 m frontage) takes the west end of lot62 and is lowered to its real four storeys;
+// its 45th St auditorium block (lot61's west end) is a five-storey tan-brick wall; the 22-storey annex stands east of it; the rest of lot62 keeps its old look.
+addLot({ id: 'hudson', custom: 'hudson', block: 'C4', minX: 140.29, maxX: 153.29, minZ: 0, maxZ: 31, fronts: ['S'], floors: 4, groundFloor: 'custom', style: 'limestone_block', sign: null, outer: true });
+lots[lots.length - 1].height = 16.9;
+addLot({ id: 'hudson_aud', block: 'C4', minX: 140.29, maxX: 165.7, minZ: -31, maxZ: 0, fronts: ['N'], floors: 5, style: 'prewar_brick', groundFloor: 'lobby', sign: null, outer: true });
+lots[lots.length - 1].height = 22;
+addLot({ id: 'hudson_e', block: 'C4', minX: 171.65, maxX: 183.4, minZ: 0, maxZ: 31, fronts: ['S'], floors: 12, style: 'curtain_blue', groundFloor: 'lobby', sign: null, outer: true });
 // the two glass-and-tile alley-end shops of Shubert Alley (x -121..-112 stays open between the Shubert/Booth and One Astor Plaza)
 for (const [id, z0, z1, f] of [['alley_shop_s', 29, 31, 'S'], ['alley_shop_n', -31, -29, 'N']])
   { addLot({ id, block: 'B4', minX: -121, maxX: -112, minZ: z0, maxZ: z1, fronts: [f], floors: 2, style: 'glass_curtain', groundFloor: 'retail', sign: 'THEATRE', outer: true }); lots[lots.length - 1].height = 8; }
@@ -313,6 +320,9 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot46', { floors: 7, height: 4.6 + 6 * 3.5 + 1.1, style: 'brick_commercial' });
   // Round 15 (L169): lot73 keeps the west 16 m as a cream-masonry tower stand-in; the Lambs Club Building takes the east end ('lambs').
   nar('lot73', { maxX: 147, floors: 17, height: 4.6 + 16 * 3.5 + 1.1, style: 'limestone_block', sign: null, tower: null });
+  // Round 16 (L171): Hudson-style theatre + auditorium wall take the west of lot62/lot61; lot62 keeps the 22-storey annex slice (x 153.29-171.65)
+  nar('lot62', { minX: 153.29, maxX: 171.65, floors: 20, height: 4.6 + 19 * 3.5 + 1.1 });
+  nar('lot61', { minX: 165.7 });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
