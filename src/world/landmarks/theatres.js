@@ -1153,8 +1153,9 @@ export function addTheatres(G, h) {
   // stage house to the west and a red tile roof. No names, blank signboards. Sizes are estimates from photographs. ===========
   for (const l of lots.filter((o) => o.custom === 'lunt')) {
     const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, ZF = l.maxZ, U0 = 10.58, U1 = 15.98, U2 = 36.98, HT = 22;
-    std('luw', 0xa39a82, 0.9); std('lut', 0xada284, 0.85); std('lur', 0x8f8a78, 0.9); std('lubrick', 0xa68e62, 0.92);
-    const WL = '@th_luw', T = '@th_lut', R = '@th_lur', GR = '@th_groove', IR = '@th_iron', BR = '@th_lubrick';
+    std('luw', 0xa39a82, 0.9); std('lut', 0xada284, 0.85); std('lur', 0x7b7868, 0.9); std('lubrick', 0xa68e62, 0.92);
+    std('lumq', 0x7c5a22, 0.5, { metalness: 0.3 }); std('lutile', 0x5a2a20, 0.8); std('luo', 0x8f8b7c, 0.92); std('lub2', 0x7a6c5a, 0.93);
+    const WL = '@th_luw', T = '@th_lut', R = '@th_lur', GR = '@th_groove', IR = '@th_iron', BR = '@th_lubrick', BS = '@th_lub2', WO = '@th_luo';
     const F = mk(ZF, +1, l.minX, l.maxX);                                   // whole lot
     const Fc = mk(ZF, +1, l.minX + U1, l.minX + U2);                        // central pavilion, 21 m, face at the building line
     const Fw = mk(ZF - 0.6, +1, l.minX + U0, l.minX + U1);                  // west outer pavilion, recessed 0.6 m
@@ -1163,9 +1164,11 @@ export function addTheatres(G, h) {
     const CW = U2 - U1, CX = [2.1, 6.3, 10.5, 14.7, 18.9], BD = [0, 4.2, 8.4, 12.6, 16.8, 21], PW = U1 - U0;
     // massing: central front shell, outer pavilions, auditorium body, tall brick stage house
     Fc.b(WL, 0, CW, 0, 20.4, 0, -7.2);
-    Fw.b(WL, 0, PW, 0, 19.2, 0, -6.6); Fe.b(WL, 0, l.maxX - l.minX - U2, 0, 19.2, 0, -6.6);
+    Fw.b(WO, 0, PW, 0, 19.2, 0, -6.6); Fe.b(WO, 0, l.maxX - l.minX - U2, 0, 19.2, 0, -6.6);
     F.b(BR, U0, W, 0, 17.6, -7.2, -depth); F.b('@th_slate', U0 - 0.05, W + 0.05, 17.6, 17.8, -7.2, -depth);
-    Fs.b(BR, 0, U0, 0, 21.8, 0, -(depth - 2.5)); Fs.b(T, -0.05, U0 + 0.05, 21.8, 22.0, 0.15, -(depth - 2.5));
+    Fs.b(BS, 0, U0, 0, 21.8, 0, -(depth - 2.5));
+    for (let y = 1.4; y < 21.4; y += 1.2) Fs.b(GR, 0, U0, y, y + 0.05, 0, 0.04);   // brick bed joints
+    Fs.b(T, -0.05, U0 + 0.05, 21.8, 22.0, 0.15, -(depth - 2.5));
     Fs.b(BR, U0, U0 + 0.01, 0, 1, 0, -0.01);
     rows(Fs, 1.3, U0 - 1.3, 7.5, 3, 3, 0, '@th_win');
     // stage house: granite plinth, a plain dark stage door with iron leaves
@@ -1177,11 +1180,11 @@ export function addTheatres(G, h) {
       rustBase(Fo, Wo, R, [], '@th_granite'); Fo.b(R, 0, Wo, 4.6, 5.2, 0.08, 0.2); Fo.b(T, -0.05, Wo + 0.05, 5.2, 5.45, 0, 0.45);
       Fo.b('@th_dark', c - 0.7, c + 0.7, 1.3, 3.2, 0.2, 0.26);
       win(Fo, c, 2.0, 6.8, 12.2, 0.04, false, T, 0.25); Fo.b(T, c - 1.35, c + 1.35, 12.2, 12.55, 0, 0.4); Fo.b(T, c - 1.5, c + 1.5, 12.55, 12.8, 0, 0.5);
-      Fo.b(R, c - 1.0, c + 1.0, 13.0, 14.2, 0, 0.06);
+      Fo.b(R, c - 1.0, c + 1.0, 13.0, 14.2, 0, 0.12);
       disc(Fo, c, 16.2, 0.9, 0.0, '@th_win'); for (const s of [-1, 1]) Fo.b(T, c + s * 1.05 - 0.1, c + s * 1.05 + 0.1, 15.5, 16.9, 0, 0.12); Fo.b(T, c - 1.0, c + 1.0, 17.0, 17.15, 0, 0.12); Fo.b(T, c - 1.0, c + 1.0, 15.25, 15.4, 0, 0.12);
-      Fo.b(R, 0.4, Wo - 0.4, 17.9, 18.7, 0, 0.05);
+      Fo.b(R, 0.4, Wo - 0.4, 17.9, 18.7, 0, 0.12);
       for (let u = 0.2; u < Wo - 0.3; u += 0.4) Fo.b(T, u, u + 0.2, 17.5, 17.85, 0, 0.25);
-      Fo.b(T, -0.05, Wo + 0.05, 18.7, 19.0, 0, 1.0); Fo.b(T, -0.05, Wo + 0.05, 19.0, 19.3, 0, 1.9); Fo.b(WL, 0, Wo, 19.3, 20.0, 0, 0.6); Fo.b(T, -0.05, Wo + 0.05, 20.0, 20.15, 0, 0.75);
+      Fo.b(T, -0.05, Wo + 0.05, 18.7, 19.0, 0, 1.0); Fo.b(T, -0.05, Wo + 0.05, 19.0, 19.3, 0, 1.9); Fo.b(WO, 0, Wo, 19.3, 20.0, 0, 0.6); Fo.b(T, -0.05, Wo + 0.05, 20.0, 20.15, 0, 0.75);
     }
     // central ground storey: rusticated base with five arched doorways, a plain course, a belt course
     const gaps = CX.map((c) => [c - 1.2, c + 1.2, 4.0]);
@@ -1212,31 +1215,44 @@ export function addTheatres(G, h) {
       Fc.b(T, pc - 0.25, pc + 0.25, 15.0, 17.5, 0, 0.3); Fc.b(R, pc - 0.2, pc + 0.2, 17.2, 17.5, 0.3, 0.34);   // plain caryatid slab with a head block
     }
     for (const c of CX) {
-      win(Fc, c, 2.4, 6.8, 12.2, 0.05, true, T, 0.25);
-      for (let k = 0; k < 3; k++) { const hw = 1.45 - 0.2 * k; Fc.b(T, c - hw, c + hw, 12.4 + k * 0.3 + 0.55, 12.7 + k * 0.3 + 0.55, 0, 0.3); }
-      Fc.b(T, c - 0.45, c + 0.45, 13.2, 14.0, 0, 0.22); Fc.b(R, c - 0.3, c + 0.3, 13.35, 13.85, 0.22, 0.26);      // cartouche
-      for (const s of [-1.45, 1.45]) { Fc.b(R, c + s - 0.25, c + s + 0.25, 8.3, 9.6, 0, 0.05); Fc.b(R, c + s - 0.25, c + s + 0.25, 10.3, 11.6, 0, 0.05); }   // blank spandrel reliefs
+      {   // round-headed window: glass to the springing line, an 8-slice half-disc head, posts and an archivolt; one rng draw
+        const wk = q() < 0.25 ? '@th_winlit' : '@th_win';
+        Fc.b(wk, c - 1.2, c + 1.2, 6.8, 11.0, 0.05, 0.11);
+        for (let k = 0; k < 8; k++) {
+          const a0 = k / 8 * Math.PI / 2, a1 = (k + 1) / 8 * Math.PI / 2, am = (a0 + a1) / 2, hw = 1.2 * Math.cos(a0);
+          Fc.b(wk, c - hw, c + hw, 11.0 + 1.2 * Math.sin(a0), 11.0 + 1.2 * Math.sin(a1), 0.05, 0.11);
+          const ya = 11.0 + 1.2 * Math.sin(a0), yb = 11.0 + 1.2 * Math.sin(a1) + 0.02, hi = 1.2 * Math.cos(am), ho = 1.45 * Math.cos(am);
+          Fc.b(T, c - ho, c - hi, ya, yb, -0.02, 0.22); Fc.b(T, c + hi, c + ho, ya, yb, -0.02, 0.22);
+        }
+        Fc.b(T, c - 0.3, c + 0.3, 12.2, 12.45, -0.02, 0.22);
+        for (const s of [-1, 1]) Fc.b(T, c + (s < 0 ? -1.45 : 1.2), c + (s < 0 ? -1.2 : 1.45), 5.7, 11.0, -0.02, 0.22);
+        Fc.b(T, c - 1.5, c + 1.5, 6.58, 6.8, -0.02, 0.35);   // sill
+      }
+      for (let k = 0; k < 3; k++) { const hw = 1.45 - 0.2 * k; Fc.b(T, c - hw, c + hw, 12.5 + k * 0.3 + 0.55, 12.8 + k * 0.3 + 0.55, 0, 0.3); }
+      Fc.b(T, c - 0.45, c + 0.45, 13.5, 14.0, 0, 0.22); Fc.b(R, c - 0.3, c + 0.3, 13.55, 13.85, 0.22, 0.26);      // cartouche
+      for (const s of [-1.45, 1.45]) { Fc.b(R, c + s - 0.25, c + s + 0.25, 8.3, 9.6, 0, 0.12); Fc.b(R, c + s - 0.25, c + s + 0.25, 10.3, 11.6, 0, 0.12); }   // blank spandrel reliefs
       Fc.b(T, c - 1.3, c + 1.3, 6.8, 6.95, 0.05, 0.3);
-      win(Fc, c, 1.1, 15.2, 17.1, 0.03, false, T, 0.25); for (const s of [-0.75, 0.75]) Fc.b(T, c + s - 0.08, c + s + 0.08, 15.2, 17.1, 0.03, 0.22);   // eared frame
+      win(Fc, c, 1.1, 15.2, 17.1, 0.06, false, T, 0.25); for (const s of [-0.75, 0.75]) Fc.b(T, c + s - 0.08, c + s + 0.08, 15.2, 17.1, 0.03, 0.22);   // eared frame
       Fc.b(T, c - 0.55, c + 0.55, 17.25, 17.4, 0.0, 0.3);
     }
     Fc.b(T, -0.05, CW + 0.05, 14.6, 15.0, 0, 0.25);                                   // wave moulding
+    Fc.b(T, 0, CW, 17.4, 17.6, 0, 0.12);                                              // frieze band under the cornice
     // entablature: cornice on blank modillions, parapet with blank heads and panels
     Fc.b(T, -0.1, CW + 0.1, 17.6, 17.9, 0, 0.5); for (let u = 0.15; u < CW - 0.2; u += 0.5) Fc.b(T, u, u + 0.24, 17.9, 18.8, 0.2, 1.2);
     Fc.b(T, -0.15, CW + 0.15, 18.8, 19.4, 0, 1.9); Fc.b(WL, 0, CW, 19.4, 20.4, 0, 0.9);
     for (const c of CX) { Fc.b(R, c - 1.1, c + 1.1, 19.6, 20.2, 0.9, 0.94); Fc.b(T, c - 0.25, c + 0.25, 19.6, 20.2, 0.9, 1.0); }
     Fc.b(T, -0.15, CW + 0.15, 20.4, 20.6, 0, 1.0);
     // marquee (blank): wavy canopy with a bronze fascia and gold edge, bulbs underneath
-    for (let u = 0.3; u < CW - 0.3 - 0.01; u += 0.5) {
-      const yt = 5.0 + 0.25 * Math.cos(2 * Math.PI * (u + 0.25 - CX[0]) / 4.2);
-      Fc.b('@th_lyfas', u, u + 0.5, yt - 0.6, yt, 0, 2.8); Fc.b('@th_gold', u, u + 0.5, yt, yt + 0.1, 2.5, 2.8); Fc.b('@th_gold', u, u + 0.5, yt - 0.6, yt - 0.5, 2.7, 2.8);
+    for (let u = 0.3; u < CW - 0.3 - 0.01; u += 0.25) {
+      const yt = 5.0 + 0.25 * Math.cos(2 * Math.PI * (u + 0.125 - CX[0]) / 4.2);
+      Fc.b('@th_lumq', u, u + 0.25, yt - 0.6, yt, 0, 2.8); Fc.b('@th_gold', u, u + 0.25, yt, yt + 0.1, 2.5, 2.8); Fc.b('@th_gold', u, u + 0.25, yt - 0.6, yt - 0.5, 2.7, 2.8);
     }
     Fc.b('@bulbs', 0.6, CW - 0.6, 4.2, 4.3, 0.2, 2.6);
     // red tile roof: a hip with gable ends over the central pavilion, flat dark roofs elsewhere
     const rp = (u, y, d) => Fc.P(u, y, d), IN = Fc.P(CW / 2, 21, -3.5);
-    quad('@th_tile', [rp(0, 20.4, -0.9), rp(CW, 20.4, -0.9), rp(CW, 24, -4.0), rp(0, 24, -4.0)], IN);
-    quad('@th_tile', [rp(0, 24, -4.0), rp(CW, 24, -4.0), rp(CW, 20.4, -7.1), rp(0, 20.4, -7.1)], IN);
-    tri('@th_tile', rp(0, 20.4, -0.9), rp(0, 20.4, -7.1), rp(0, 24, -4.0), IN); tri('@th_tile', rp(CW, 20.4, -0.9), rp(CW, 20.4, -7.1), rp(CW, 24, -4.0), IN);
+    quad('@th_lutile', [rp(0, 20.4, -0.9), rp(CW, 20.4, -0.9), rp(CW, 24, -4.0), rp(0, 24, -4.0)], IN);
+    quad('@th_lutile', [rp(0, 24, -4.0), rp(CW, 24, -4.0), rp(CW, 20.4, -7.1), rp(0, 20.4, -7.1)], IN);
+    tri('@th_lutile', rp(0, 20.4, -0.9), rp(0, 20.4, -7.1), rp(0, 24, -4.0), IN); tri('@th_lutile', rp(CW, 20.4, -0.9), rp(CW, 20.4, -7.1), rp(CW, 24, -4.0), IN);
     Fc.b(WL, 0.05, CW - 0.05, 20.4, 20.45, -0.9, -7.1);
     for (const Fo of [Fw, Fe]) Fo.b('@th_dark', 0, PW, 19.2, 19.35, -0.6, -6.6);
     light({ type: 'point', pos: Fc.P(CW / 2, 3.4, 2.4), color: 0xffd8a0, intensity: 120, distance: 8 }); solid(l, HT);
