@@ -319,7 +319,7 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot47', { maxX: -182 });
   nar('lot46', { floors: 7, height: 4.6 + 6 * 3.5 + 1.1, style: 'brick_commercial' });
   // Round 15 (L169): lot73 keeps the west 16 m as a cream-masonry tower stand-in; the Lambs Club Building takes the east end ('lambs').
-  nar('lot73', { maxX: 147, floors: 17, height: 4.6 + 16 * 3.5 + 1.1, style: 'limestone_block', sign: null, tower: null });
+  nar('lot73', { maxX: 147, floors: 17, height: 4.6 + 16 * 3.5 + 1.1, style: 'stone_office', sign: null, tower: null });
   // Round 16 (L171): Hudson-style theatre + auditorium wall take the west of lot62/lot61; lot62 keeps the 22-storey annex slice (x 153.29-171.65)
   nar('lot62', { minX: 153.29, maxX: 171.65, floors: 20, height: 4.6 + 19 * 3.5 + 1.1 });
   nar('lot61', { minX: 165.7 });
