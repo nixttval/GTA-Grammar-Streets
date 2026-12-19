@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -917,6 +917,90 @@ export function addTheatres(G, h) {
     F.b(T, x(0.4), x(6.6), 20.8, 21.2, 0, 0.2); egg(x(0.4), x(6.6), 21.2); F.b(T, x(0), x(7), 21.5, 21.8, 0, 0.3);
     // apartment storey over the east pavilion: quoins, Palladian window, egg-and-dart, parapet
     quoins(x(26), 0, HB, 21.5); quoins(x(32), 1, 5.0, 21.5); pall(x(29), 18.2, 20.0, 1.0); egg(x(26.6), x(31.4), 21.2); F.b(T, x(26), x(32), 21.5, 21.8, 0, 0.3);
+    light({ type: 'point', pos: F.P(W / 2, 3.4, 2.4), color: 0xffd8a0, intensity: 120, distance: 8 }); solid(l, HT);
+  }
+
+  // =========== Lyceum-style front (149-157 W 45th, north side; faces south): 1903 Beaux-Arts, grey limestone: a rusticated ground storey with three arched
+  // doorways under a wavy iron-and-glass marquee, a colonnade of three bays (pair, single, single, pair of banded fluted columns with foliate capitals) with
+  // arched French windows, a frieze with six blank stone faces, modillion cornice, balustrade, two plain outer pavilions, a slate mansard with three
+  // pedimented dormers and six ovals, and a plain tan-brick stage house behind. No names anywhere. Sizes are estimates from photographs. ===========
+  for (const l of lots.filter((o) => o.custom === 'lyceum')) {
+    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX), HB = 17.9, HT = 26.5, FD = 11;
+    std('lyw', 0x8a8b84, 0.88); std('lyt', 0x999890, 0.85); std('lycol', 0x9f9d92, 0.85); std('lyr', 0x7c7c74, 0.9); std('lygr', 0x4a4944, 0.9);
+    std('lyslate', 0x2e2c3a, 0.7); std('lyfas', 0x2c3a30, 0.45, { metalness: 0.35 }); std('lybrick', 0xa68e62, 0.92);
+    const WL = '@th_lyw', T = '@th_lyt', R = '@th_lyr', GR = '@th_lygr', SL = '@th_lyslate', IR = '@th_iron', CX = [8.0, 13.4, 18.8];
+    // massing: front shell, plain stage house behind with a cornice cap and two water tanks, roof body under the mansard
+    F.b(WL, 0, W, 0, HB, 0, -FD); F.b('@th_lybrick', 0, W, 0, HT - 0.3, -FD, -depth); F.b(T, -0.05, W + 0.05, HT - 0.3, HT, -FD, -depth);
+    for (const u of [5.0, 18.0]) { F.b('@th_brown', u, u + 3, HT, HT + 4, -depth + 6, -depth + 9); F.b('@th_dark', u - 0.1, u + 3.1, HT + 4, HT + 4.3, -depth + 5.9, -depth + 9.1); }
+    rows(F, 1.5, W - 1.5, 23.9, 1, 6, -FD, '@th_win');
+    // ground storey: granite water table, rusticated base with three arched doorways, a plain course and a belt course
+    const gaps = CX.map((c) => [c - 1.2, c + 1.2, 4.0]);
+    rustBase(F, W, R, gaps, '@th_granite');
+    cutBox(F, R, 0, W, 4.6, 5.2, 0, 0.2, gaps); for (let u = 1.0; u < W - 0.1; u += 2.2) if (!gaps.some(([a, z]) => u + 0.07 > a && u < z)) F.b(GR, u, u + 0.07, 4.6, 5.2, 0.2, 0.22);
+    F.b(T, -0.05, W + 0.05, 5.2, 5.45, 0, 0.45);
+    for (const c of CX) {
+      F.b(R, c - 1.2, c + 1.2, 3.7, 4.6, 0.08, 0.2);                       // spandrel corners
+      F.b('@th_dark', c - 1.2, c + 1.2, 0.1, 3.7, 0, 0.14); F.b('@th_lobby', c - 1.05, c + 1.05, 0.3, 3.7, 0.14, 0.18);
+      for (const s of [-1, 1]) F.b(IR, c + s * 0.35 - 0.03, c + s * 0.35 + 0.03, 0.3, 3.6, 0.18, 0.24); F.b(IR, c - 1.05, c + 1.05, 2.3, 2.36, 0.18, 0.24);
+      for (let k = 0; k < 5; k++) {
+        const hw = 1.2 * Math.sqrt(1 - ((k + 0.5) / 5) ** 2), ya = 3.7 + 0.8 * k / 5, yb = 3.7 + 0.8 * (k + 1) / 5;
+        F.b('@th_dark', c - hw, c + hw, ya, yb, 0.08, 0.2); F.b('@th_lobby', c - hw + 0.12, c + hw - 0.12, ya, yb, 0.2, 0.23);
+        F.b(T, c - hw - 0.3, c - hw, ya, yb, 0.08, 0.34); F.b(T, c + hw, c + hw + 0.3, ya, yb, 0.08, 0.34);
+      }
+      F.b(T, c - 0.4, c + 0.4, 4.5, 5.15, 0.08, 0.4);                      // keystone
+      for (const s of [-1, 1]) F.b(T, c + s * 1.2 + (s < 0 ? -0.3 : 0), c + s * 1.2 + (s < 0 ? 0 : 0.3), 0.1, 3.7, 0.08, 0.34);
+    }
+    for (const [u0, u1] of [[9.9, 11.3], [15.5, 16.9]]) { F.b('@th_dark', u0, u1, 1.2, 3.1, 0.2, 0.26); F.b(T, u0 - 0.08, u1 + 0.08, 1.1, 1.2, 0.2, 0.3); F.b(T, u0 - 0.08, u1 + 0.08, 3.1, 3.2, 0.2, 0.3); }   // blank display boards
+    // plain pavilions: ashlar joint lines only, and a cornice return
+    for (const [a, z] of [[0, 3.4], [W - 3.4, W]]) { for (let y = 6.1; y < 14.5; y += 0.9) F.b(GR, a, z, y, y + 0.05, 0, 0.03); for (let u = a + 1.1; u < z - 0.2; u += 1.1) F.b(GR, u, u + 0.04, 5.45, 14.5, 0, 0.03); }
+    // the colonnade: banded fluted columns (pair, single, single, pair) with foliate capitals
+    for (const uc of [3.95, 5.3, 10.7, 16.1, 21.5, 22.85]) {
+      const hw = 0.575;
+      F.b(T, uc - 0.75, uc + 0.75, 5.45, 5.8, 0, 0.95);                   // base
+      for (let y = 5.8, i = 0; y < 13.3 - 0.05; i++) {
+        const band = i % 2 === 0, h = Math.min(band ? 0.55 : 0.5, 13.3 - y);
+        F.b(band ? T : '@th_lycol', uc - hw - (band ? 0.04 : 0), uc + hw + (band ? 0.04 : 0), y, y + h, 0, band ? 0.84 : 0.8);
+        if (!band) for (const g of [-0.3, 0, 0.3]) F.b(GR, uc + g - 0.025, uc + g + 0.025, y, y + h, 0.8, 0.83);
+        y += h;
+      }
+      F.b(T, uc - 0.7, uc + 0.7, 13.3, 13.9, 0, 0.9); for (const s of [-1, 0, 1]) F.b(T, uc + s * 0.4 - 0.12, uc + s * 0.4 + 0.12, 13.4, 14.1, 0.85, 1.0);   // foliate capital
+      F.b(T, uc - 0.85, uc + 0.85, 14.0, 14.5, 0, 1.05);
+    }
+    // arched French windows with a fan surround, a disc medallion, a blank spandrel panel and an iron balconet
+    for (const c of CX) {
+      win(F, c, 2.4, 6.6, 10.0, 0.05, true, T, 0.25);
+      for (let k = 0; k < 4; k++) { const hw = 1.55 - 0.18 * k; F.b(T, c - hw, c + hw, 10.9 + k * 0.27, 11.17 + k * 0.27, 0, 0.3); }
+      disc(F, c, 11.4, 0.3, 0.3, '@th_lyr');
+      F.b(R, c - 1.4, c + 1.4, 12.3, 13.9, 0, 0.07); F.b(T, c - 1.5, c + 1.5, 12.2, 12.3, 0, 0.14); F.b(T, c - 1.5, c + 1.5, 13.9, 14.0, 0, 0.14);
+      F.b(T, c - 1.4, c + 1.4, 6.0, 6.18, 0, 0.45); F.b(IR, c - 1.4, c + 1.4, 6.94, 7.0, 0.4, 0.45);
+      for (let g = -1.35; g <= 1.36; g += 0.22) F.b(IR, c + g - 0.02, c + g + 0.02, 6.18, 6.94, 0.4, 0.44);
+    }
+    // entablature: architrave, frieze with six blank stone faces, modillion cornice, balustrade with piers
+    F.b(T, -0.05, W + 0.05, 14.5, 15.2, 0, 0.3); F.b(WL, 0, W, 15.2, 16.6, 0, 0.18);
+    for (const c of CX) for (const s of [-0.9, 0.9]) { F.b(T, c + s - 0.28, c + s + 0.28, 15.45, 16.35, 0.18, 0.32); F.b('@th_dark', c + s - 0.14, c + s - 0.04, 15.95, 16.05, 0.32, 0.34); F.b('@th_dark', c + s + 0.04, c + s + 0.14, 15.95, 16.05, 0.32, 0.34); }
+    F.b(T, -0.1, W + 0.1, 16.6, 16.8, 0, 0.6); for (let u = 0.15; u < W - 0.2; u += 0.5) F.b(T, u, u + 0.24, 16.8, 17.3, 0.2, 1.2);
+    F.b(T, -0.15, W + 0.15, 17.3, 17.9, 0, 1.3);
+    F.b(T, 0, W, 17.9, 18.1, 0.7, 1.05); for (let u = 0.9; u < W - 0.8; u += 0.36) F.b(T, u, u + 0.16, 18.1, 18.75, 0.78, 0.97); F.b(T, 0, W, 18.75, 18.95, 0.7, 1.05);
+    for (const [a, z] of [[0, 0.8], [3.4, 5.9], [W - 5.9, W - 3.4], [W - 0.8, W]]) F.b(T, a, z, 17.9, 19.3, 0.65, 1.1);
+    // slate mansard: lower slope, upper slope, a body behind, a penthouse with six ovals, and three dormers with triangular pediments
+    F.b(SL, 0, W, HB, 18.9, 0.6, -4.6); F.b(SL, 0, W, HB, 23.4, -4.6, -FD);
+    quad(SL, [F.P(0, 18.9, 0.6), F.P(W, 18.9, 0.6), F.P(W, 22.2, -1.0), F.P(0, 22.2, -1.0)], F.P(W / 2, 19.5, -3));
+    quad(SL, [F.P(0, 22.2, -1.0), F.P(W, 22.2, -1.0), F.P(W, 23.4, -4.6), F.P(0, 23.4, -4.6)], F.P(W / 2, 22, -5));
+    F.b('@th_lyslate', 3.4, 23.4, 23.0, 25.8, -3.2, -7.5);
+    for (let k = 0; k < 6; k++) { const uc = 3.4 + 2 * (k + 0.5) * 20 / 12; disc(F, uc, 24.4, 0.5, -3.14, '@th_win'); F.b(T, uc - 0.62, uc + 0.62, 24.4 - 0.62, 24.4 - 0.5, -3.2, -3.1); F.b(T, uc - 0.62, uc + 0.62, 24.4 + 0.5, 24.4 + 0.62, -3.2, -3.1); }
+    for (const c of CX) {
+      F.b(T, c - 1.0, c + 1.0, 19.6, 21.7, -1.25, 0);
+      win(F, c, 1.0, 19.9, 21.3, 0.02, false, null, 0.2); F.b(T, c - 0.65, c - 0.5, 19.9, 21.4, 0.02, 0.12); F.b(T, c + 0.5, c + 0.65, 19.9, 21.4, 0.02, 0.12);
+      tri(T, F.P(c - 1.1, 21.7, 0.1), F.P(c + 1.1, 21.7, 0.1), F.P(c, 22.9, 0.1), F.P(c, 21.5, -1.0));
+      quad(SL, [F.P(c - 1.1, 21.7, 0.1), F.P(c, 22.9, 0.1), F.P(c, 22.3, -1.25), F.P(c - 1.1, 21.7, -1.25)], F.P(c, 21, -0.5));
+      quad(SL, [F.P(c + 1.1, 21.7, 0.1), F.P(c, 22.9, 0.1), F.P(c, 22.3, -1.25), F.P(c + 1.1, 21.7, -1.25)], F.P(c, 21, -0.5));
+    }
+    // marquee: a wavy canopy of 0.5 m slices (three humps over the three doors), dark verdigris-bronze fascia with a gold edge, bulbs underneath, blank
+    for (let u = 1.5; u < 25.3 - 0.01; u += 0.5) {
+      const yt = 5.3 + 0.3 * Math.cos(2 * Math.PI * (u + 0.25 - CX[0]) / 5.4);
+      F.b('@th_lyfas', u, u + 0.5, yt - 0.6, yt, 0, 2.8); F.b('@th_gold', u, u + 0.5, yt, yt + 0.1, 2.5, 2.8); F.b('@th_gold', u, u + 0.5, yt - 0.6, yt - 0.5, 2.7, 2.8);
+    }
+    F.b('@bulbs', 1.9, 24.9, 4.55, 4.65, 0.2, 2.6);
     light({ type: 'point', pos: F.P(W / 2, 3.4, 2.4), color: 0xffd8a0, intensity: 120, distance: 8 }); solid(l, HT);
   }
 
