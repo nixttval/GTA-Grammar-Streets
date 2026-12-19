@@ -330,6 +330,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot64', { custom: 'belasco', groundFloor: 'custom', sign: null, marquee: false, floors: 5, height: 21.8, style: 'prewar_brick', tower: null });
   // Round 18 (L176): lot50 keeps the east remainder (about 30 m) beside the Lyceum-style front
   nar('lot50', { minX: 108.8 });
+  // Round 19 (L178): Krapp-style neoclassical theatre front on the schoenfeld lot
+  nar('schoenfeld', { custom: 'schoenfeld', groundFloor: 'custom', sign: null, marquee: false, floors: 6, height: 23.2, style: 'brick_commercial' });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
