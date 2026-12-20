@@ -99,6 +99,7 @@ export const HERO_IDS = new Set([
   26385311,    // St Martin's House, 373 Ann St (Lange Powell 1922, QHR): full replacement of the 3-level placeholder
   187141408,   // Ballow Chambers, 121 Wickham Tce (Lange Powell 1924-26, QHR 600164): full replacement of the 6-level red-brick placeholder
   106225770,   // The Deanery (Adelaide House), 417 Ann St (c1853, QHR 600078): full replacement of the hipped stone placeholder
+  129902331,   // Trustees Chambers (ANZ), 43 Queen St (Addison & Corrie c.1900, QHR 600157): full replacement of the 2-level placeholder
   186994808,   // Lister House, 79 Wickham Tce (Nowland 1930, QHR): full replacement of the 2-level brick placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
