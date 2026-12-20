@@ -4763,7 +4763,7 @@ function listerHouse(L, byId) {
   const ring = R0.ring, E = edgesOf(ring); if (E.length !== 4) return { key, name, ids, M };
   const WF = E[1].l; if (Math.abs(WF - 10.32) > 0.3 || E[1].n[1] < 0.8) return { key, name, ids, M };   // unexpected outline / winding: keep the placeholder
   ids.add(R0.id);
-  const brick = KEYS.brick('#684838'), cream = KEYS.render('#e6e0cc'), crest = KEYS.render('#d2c8a6'), tileK = KEYS.matte('#52302a'), tileA = KEYS.matte('#472a24'), tileL = KEYS.matte('#4a4642'), flatK = KEYS.roofM('#5a5450'), gl = KEYS.glass;
+  const brick = KEYS.brick('#684838'), cream = KEYS.render('#e6e0cc'), crest = KEYS.render('#d2c8a6'), tileK = KEYS.matte('#52302a'), tileA = KEYS.matte('#472a24'), tileL = KEYS.matte('#44302c'), flatK = KEYS.roofM('#5a5450'), gl = KEYS.glass;
   const sash = KEYS.matte('#4a6a58'), blind = KEYS.matte('#9ab8a0'), lampK = KEYS.matte('#5a8068'), backK = KEYS.matte('#78685a'), leafK = KEYS.timber('#7a5438'), panK = KEYS.timber('#664630'), revK = KEYS.render('#a89878'), floorK = KEYS.granite('#8a8680');
   const Yd = 41.02, Y = (h) => Yd + h, base = Yd - 1.0, Fo = foF(ring[1], E[1].n), nn = nOf(Fo);
   const Q = (k, a, b, c, d, n) => {   // a quad wound to match its normal
@@ -9020,7 +9020,7 @@ function deanery(L, byId) {
   ids.add(R0.id);
   const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const F = frame(O, [0.76154, -0.64812]);
-  const stone = KEYS.stone('#9a7c58'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#566670');
+  const stone = KEYS.stone('#9a7c58'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#566a78');
   const BARK = KEYS.matte('#2a2d30'), post = KEYS.timber('#d8cfa6'), white = KEYS.timber('#f2f2ec'), paint = KEYS.matte('#dde3e2'), rendK = KEYS.render('#e6d6b6'), soffK = KEYS.matte('#e6dcc0'), chimK = KEYS.stone('#b6946c');
   const Yd = gnd(955, 38), Y = (h) => Yd + h;
   let gmin = 1e9; for (const [a, b] of [[-9, 0], [-9, 6], [0, 2], [-6, 12], [0, 12], [9, 12], [9, 6], [-6, 18], [0, 19], [6, 18], [-9, 3]]) { const q = F.w(a, b); gmin = Math.min(gmin, gnd(q[0], q[1])); }
@@ -9044,10 +9044,10 @@ function deanery(L, byId) {
   M.box(plinthK, F, MU0 - 0.06, MU1 + 0.06, MV0 - 0.06, MV1 + 0.06, base, Y(0.55), { top: true });
   M.box(dress, F, MU0 - 0.08, MU1 + 0.08, MV0 - 0.08, MV1 + 0.08, Y(3.2), Y(3.5), { bottom: true });   // tooled sandstone band at the first-floor deck
   // rubble tuff: flush courses of small random blocks (0.012 proud), brown tones with sandstone, seeded per face
-  const BLK = [KEYS.stone('#6a5244'), KEYS.stone('#7c6048'), KEYS.stone('#a08060'), KEYS.stone('#b8996c')];
+  const BLK = [KEYS.stone('#7a6450'), KEYS.stone('#86694e'), KEYS.stone('#8e7258'), KEYS.stone('#a58a68')];
   MS.forEach(({ Fo, len }, si) => { let row = 0; for (let yy = 0.15; yy < 6.9; yy += 0.24, row++) { if (yy > 2.95 && yy < 3.6) continue; if (si === 2 && yy > 3.45) continue;
-    let s0 = hash01('dr' + si, row, 9) * 0.3, k = 0; while (s0 < len - 0.25) { const w = 0.22 + hash01('dr' + si, row, k + 20) * 0.33, r = hash01('dr' + si, row * 31 + k, 5);
-      if (r < 0.85) { const q = hash01('dr' + si, row * 17 + k, 6), ci = q < 0.3 ? 0 : q < 0.6 ? 1 : q < 0.85 ? 2 : 3, w2 = Math.min(w, len - 0.1 - s0), h = 0.2 + hash01('dr' + si, row, k + 50) * 0.03;
+    let s0 = hash01('dr' + si, row, 9) * 0.3, k = 0; while (s0 < len - 0.25) { const w = 0.16 + Math.pow(hash01('dr' + si, row, k + 20), 1.6) * 0.75, r = hash01('dr' + si, row * 31 + k, 5);
+      if (r < 0.78) { const q = hash01('dr' + si, row * 17 + k, 6), ci = q < 0.3 ? 0 : q < 0.65 ? 1 : q < 0.92 ? 2 : 3, w2 = Math.min(w, len - 0.1 - s0), h = 0.2 + hash01('dr' + si, row, k + 50) * 0.03;
         M.quad(BLK[ci], P3(Fo, s0, 0.012, Y(yy)), P3(Fo, s0 + w2, 0.012, Y(yy)), P3(Fo, s0 + w2, 0.012, Y(yy + h)), P3(Fo, s0, 0.012, Y(yy + h)), nOf(Fo)); }
       s0 += w + 0.03; k++; } } });
   // ---- SE (Adelaide St) face windows: ground storey barred, upper level French doors behind the verandah
