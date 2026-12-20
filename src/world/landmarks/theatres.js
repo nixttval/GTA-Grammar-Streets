@@ -1436,7 +1436,7 @@ export function addTheatres(G, h) {
   // patterning, a carriage portal and stage door at the base, pilaster strips, a modillion cornice; a 6 m, three-storey white terracotta wing at the east end of the 45th St face. No names.
   for (const l of lots.filter((o) => o.custom === 'imperial')) {
     const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, HM = 22, HR = 15, DA = 30, WWd = 6.1;
-    std('imbuff', 0xd2b693, 0.92); std('imbuffd', 0xcea872, 0.95); std('imbuffl', 0xe6bc88, 0.9); std('imrear', 0x6c6256, 0.93); std('imwhite', 0xa6a398, 0.85); std('imcorn', 0x6a6158, 0.85); std('imband', 0x5a4a3c, 0.9); std('imrearb', 0x5e5549, 0.93);
+    std('imbuff', 0xd2b693, 0.92); std('imbuffd', 0xcea872, 0.95); std('imbuffl', 0xe6bc88, 0.9); std('imrear', 0x6c6256, 0.93); std('imwhite', 0xa6a398, 0.85); std('imcorn', 0x6a6158, 0.85); std('imband', 0x5a4a3c, 0.9);
     const BR = '@th_imbuff', DP = '@th_imbuffd', PL = '@th_imbuffl', RB = '@th_imrear', T = '@th_imwhite', IR = '@th_iron', DK = '@th_dark';
     const F = mk(l.minZ, -1, l.minX, l.maxX), F2 = mk(l.maxZ, 1, l.minX, l.maxX), Fw = mk(l.maxZ + 0.4, 1, l.maxX - WWd, l.maxX);
     // massing: the 30 m deep auditorium on 46th, a lower rear block toward 45th
@@ -1457,7 +1457,6 @@ export function addTheatres(G, h) {
     for (const u of [8.2, 14.6]) F.b('@th_dark', u - 0.7, u + 0.7, 7.5, 9.1, 0, 0.1);   // dark fire-escape exit doorways
     const lat = (y0, y1) => { const rowsN = Math.max(1, Math.round((y1 - y0) / 0.55)); for (let r = 0; r < rowsN; r++) { const yc = y0 + (r + 0.5) * (y1 - y0) / rowsN; for (let u = (r % 2 ? 0.7 : 0.3); u < W - 0.3; u += 0.8) if (!(Math.abs(((u / BW) % 1) ) < 0.05 || Math.abs(((u / BW) % 1) - 1) < 0.05)) F.b(DP, u - 0.14, u + 0.14, yc - 0.14, yc + 0.14, 0, 0.05); } };
     lat(18.2, 20.1);
-    for (let y = 5.0; y < 18.0; y += 0.9) F.b(DP, 0, W, y, y + 0.1, 0, 0.05);   // L194: faint bonding courses in the plain brick
     // cornice: a string course, modillions, the projecting slab, parapet cap
     F.b('@th_imcorn', -0.05, W + 0.05, 20.3, 20.5, 0, 0.2);
     for (let u = 0.2; u < W - 0.2; u += 1.1) F.b('@th_imcorn', u, u + 0.5, 20.5, 20.95, 0, 0.5);
@@ -1470,7 +1469,6 @@ export function addTheatres(G, h) {
     F.b('@th_mansard', 0.3, W - 0.3, HM, HM + 0.1, -0.4, -(DA - 0.3)); F.b('@th_mansard', 0.3, W - 0.3, HR, HR + 0.1, -DA - 0.3, -(depth - 0.4));
     F.b(RB, 20, 29, HM, HM + 3.2, -8, -24); F.b(T, 19.9, 29.1, HM + 3.2, HM + 3.4, -7.9, -24.1);
     // ---- 45th St: plain rear wall with a few sashes, and the narrow white terracotta wing at the east end
-    for (let y = 1.0; y < 14.2; y += 0.9) F2.b('@th_imrearb', 0, W - WWd - 0.1, y, y + 0.1, 0, 0.05);   // L194: faint courses on the rear wall
     for (const u of [9.0, 20.0]) win(F2, u, 1.0, 8.0, 9.6, 0.1, false, '@th_imcorn', 0.1);
     F2.b(T, -0.05, W - WWd - 0.1, HR - 0.4, HR, 0, 0.3); F2.b(T, -0.05, W - WWd - 0.1, HR, HR + 0.2, -0.05, 0.4);
     Fw.b(T, 0, WWd, 0, 12.5, 0, -0.4);
