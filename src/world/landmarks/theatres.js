@@ -1263,7 +1263,7 @@ export function addTheatres(G, h) {
   // and stepped parapet, and a taller buff-brick stage house to the west. No names, blank signboards.
   for (const l of lots.filter((o) => o.custom === 'broadhurst')) {
     const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, ZF = l.maxZ, F = { P: (u, y, d) => [l.maxX - u, y, ZF + d], b: (key, u0, u1, y0, y1, d0, d1) => box(key, l.maxX - u0, l.maxX - u1, y0, y1, ZF + d0, ZF + d1) }, HA = 16.3, HS = 23.2, UA = 17.5, RC = 3.4;
-    std('bhbrick', 0x3f3933, 0.92); std('bhbuff', 0x453e38, 0.92); std('bhterra', 0x858179, 0.88); std('bhterra2', 0x8d8980, 0.9); std('bhbase', 0x4a413b, 0.9);   // L186: neutral dark grey-brown brick (the stage house the same brick), grey-cream terracotta
+    std('bhbrick', 0x484440, 0.92); std('bhbuff', 0x4a4745, 0.92); std('bhterra', 0x858179, 0.88); std('bhterra2', 0x8d8980, 0.9); std('bhbase', 0x544d47, 0.9); std('bhescut', 0xc4bba6, 0.85);   // L186: neutral dark grey-brown brick (the stage house the same brick), grey-cream terracotta
     const BR = '@th_bhbrick', BF = '@th_bhbuff', T = '@th_bhterra', T2 = '@th_bhterra2', BS = '@th_bhbase', GR = '@th_groove', IR = '@th_iron', DK = '@th_dark', SL = '@th_slate';
     // massing: curved corner in five slices, the auditorium block, the stage house
     const cd = (u) => -RC + Math.sqrt(RC * RC - (RC - u) * (RC - u));
@@ -1275,11 +1275,11 @@ export function addTheatres(G, h) {
       if (k === 0 || k === NS - 1) F.b(T, ua, ub, 0.9, HA + 0.5, dk, dk + 0.1);
       F.b(T, ua - 0.02, ub + 0.02, 5.3, 5.5, dk, dk + 0.2); F.b(T, ua - 0.02, ub + 0.02, 13.0, 14.0, dk, dk + 0.25); F.b(T, ua - 0.02, ub + 0.02, HA + 0.5, HA + 0.7, dk, dk + 0.6);
       F.b(T, ua - 0.02, ub + 0.02, 14.0, 14.2, dk, dk + 0.75); F.b(T2, ua - 0.02, ub + 0.02, 14.2, 14.3, dk, dk + 0.7);   // the deep cornice sweeps round the curved corner
-      // the oval escutcheon (about 1.1 m by 1.7 m), clipped to each slice so it follows the curve
-      if (k >= 1 && k <= 3) for (let r = 0; r < 8; r++) {
-        const dy0 = -0.85 + 1.7 * r / 8, dy1 = dy0 + 1.7 / 8, m = Math.max(Math.abs(dy0), Math.abs(dy1)), hw = 0.55 * Math.sqrt(Math.max(0.02, 1 - (m / 0.85) * (m / 0.85)));
+      // the oval escutcheon (about 1.3 m by 1.8 m, L194: larger, paler, in a darker ring), clipped to each slice so it follows the curve
+      if (k >= 1 && k <= 3) for (const [sc, key, r0, r1] of [[1.08, T, 0.2, 0.3], [1, '@th_bhescut', 0.25, 0.35]]) for (let r = 0; r < 8; r++) {
+        const R = 0.9 * sc, dy0 = -R + 2 * R * r / 8, dy1 = dy0 + 2 * R / 8, m = Math.max(Math.abs(dy0), Math.abs(dy1)), hw = 0.65 * sc * Math.sqrt(Math.max(0.02, 1 - (m / R) * (m / R)));
         const a0 = Math.max(1.7 - hw, ua), a1 = Math.min(1.7 + hw, ub);
-        if (a1 - a0 > 0.03) F.b(T2, a0, a1, 13.3 + dy0, 13.3 + dy1, dk + 0.25, dk + 0.35);
+        if (a1 - a0 > 0.03) F.b(key, a0, a1, 13.3 + dy0, 13.3 + dy1, dk + r0, dk + r1);
       }
       if (k === 1 || k === 3) F.b(T2, ua + 0.1, ub - 0.1, 12.95, 13.3, dk + 0.25, dk + 0.35);   // garland swags either side
     }
@@ -1296,23 +1296,26 @@ export function addTheatres(G, h) {
       F.b('@th_gold', mid - 0.04, mid + 0.04, 0.2, 3.5, 0.1, 0.24); F.b('@th_gold', a - 0.05, z + 0.05, 3.6, 3.7, 0, 0.15);
     }
     F.b(DK, 13.6, 15.2, 0.1, 3.1, 0, 0.1); F.b('@th_leaf', 13.7, 15.1, 0.2, 2.8, 0.1, 0.16);
-    for (const [a, z] of [[10.4, 11.5], [12.0, 13.1], [16.0, 17.0]]) { F.b('@th_gold', a - 0.1, z + 0.1, 1.1, 3.3, 0.1, 0.2); F.b(DK, a, z, 1.2, 3.2, 0.2, 0.3); }
+    for (const [a, z] of [[10.4, 11.5], [12.0, 13.1], [16.0, 17.0]]) { F.b('@th_gold', a - 0.1, z + 0.1, 1.1, 3.3, 0.1, 0.2); F.b('@th_lobby', a + 0.05, z - 0.05, 1.3, 3.1, 0.2, 0.26); }
     // marquee: a blank dark fascia with a gold edge and bulbs under it
     F.b('metal_dark', 3.0, 16.6, 4.4, 5.5, 0, 2.2); F.b('@th_gold', 3.0, 16.6, 5.5, 5.6, 1.9, 2.2); F.b('@th_gold', 3.0, 16.6, 4.4, 4.5, 2.1, 2.2); F.b('@bulbs', 3.2, 16.4, 4.35, 4.4, 0.2, 2.0);
+    F.b('@th_winlit', 3.4, 16.2, 4.6, 5.3, 2.2, 2.26);   // L194: a lit blank fascia panel in a gold border with a bulb row, no lettering
+    for (const [y0, y1] of [[4.55, 4.63], [5.27, 5.35]]) F.b('@th_gold', 3.3, 16.3, y0, y1, 2.2, 2.28); for (const u of [3.3, 16.22]) F.b('@th_gold', u, u + 0.08, 4.55, 5.35, 2.2, 2.28);
+    F.b('@bulbs', 3.2, 16.4, 5.42, 5.5, 2.2, 2.26); F.b('@bulbs', 3.2, 16.4, 4.4, 4.48, 2.2, 2.26);
     // curved corner: a small entrance with a glass transom, a broken pediment on console blocks, a third-floor window, an escutcheon
     { const dk = cd(1.7);
       F.b(T, 1.3, 2.1, 0.9, 3.2, dk, dk + 0.12); F.b(DK, 1.4, 2.0, 0.1, 2.7, dk + 0.12, dk + 0.15); F.b('@th_lobby', 1.45, 1.95, 0.3, 2.65, dk + 0.15, dk + 0.18); F.b('@th_lobby', 1.4, 2.0, 2.7, 3.15, dk + 0.15, dk + 0.18);
       for (const u of [1.25, 1.95]) F.b(T, u, u + 0.15, 3.2, 3.6, dk + 0.05, dk + 0.3);
       F.b(T, 1.2, 1.78, 3.6, 3.7, dk + 0.05, dk + 0.3); F.b(T, 1.62, 2.2, 3.6, 3.7, dk + 0.05, dk + 0.3); F.b(T, 1.25, 1.55, 3.7, 3.85, dk + 0.05, dk + 0.25); F.b(T, 1.85, 2.15, 3.7, 3.85, dk + 0.05, dk + 0.25);
-      win(F, 1.7, 0.8, 9.4, 11.0, dk + 0.1, false, T, 0.5); }
+      win(F, 1.7, 0.8, 9.4, 11.0, dk + 0.1, false, T, 0.5); light({ type: 'point', pos: F.P(1.7, 12.4, 1.4), color: 0xffe0b0, intensity: 40, distance: 6 }); }
     // upper auditorium: cream pilasters with stylised capitals, two bays of three windows, an iron fire escape under a sheet-metal canopy
     for (const [a, z] of [[RC, RC + 0.5], [10.25, 10.75], [UA - 0.5, UA]]) { F.b(T, a, z, 5.5, 12.2, 0, 0.18); F.b(T, a - 0.1, z + 0.1, 12.2, 12.8, 0, 0.26); F.b(T2, a - 0.02, z + 0.02, 12.45, 12.6, 0.26, 0.3); }
     for (const u of [5.2, 7.1, 9.0, 11.9, 13.9, 15.9]) { win(F, u, 1.1, 6.2, 8.2, 0.1, false, T, 0.3); win(F, u, 1.1, 9.5, 11.5, 0.1, false, T, 0.3); }
-    F.b(IR, 4.0, 17.0, 8.75, 8.9, 0, 1.5);
+    F.b(IR, 4.0, 17.0, 8.75, 8.8, 0, 1.5); for (let u = 4.0; u <= 16.9; u += 0.9) F.b(IR, u, u + 0.04, 8.62, 8.75, 0, 1.5);   // L194: an open deck on joists, not a solid slab
     for (let u = 4.0; u <= 17.0; u += 0.2) F.b(IR, u, u + 0.03, 8.9, 9.8, 1.45, 1.48);
     F.b(IR, 4.0, 17.0, 9.8, 9.86, 1.43, 1.5); F.b(IR, 4.0, 4.06, 8.9, 9.8, 0, 1.5); F.b(IR, 16.94, 17.0, 8.9, 9.8, 0, 1.5);
     for (const u of [4.0 + 13 / 3, 4.0 + 26 / 3]) F.b(T2, u - 0.2, u + 0.2, 9.0, 9.5, 1.44, 1.5);
-    F.b(IR, 4.0, 17.0, 12.0, 12.1, 0, 0.7); for (const u of [4.3, 10.5, 16.7]) F.b(IR, u - 0.03, u + 0.03, 8.9, 12.0, 0.64, 0.7);   // L186: a thin rail canopy, not a slab
+    F.b(IR, 4.0, 17.0, 12.0, 12.05, 0, 0.7); for (const u of [4.3, 10.5, 16.7]) F.b(IR, u - 0.03, u + 0.03, 8.9, 12.0, 0.64, 0.7);   // L186: a thin rail canopy, not a slab
     F.b(T, RC, UA, 12.8, 13.0, 0, 0.45); F.b(T2, RC, UA, 13.0, 13.5, 0, 0.18); for (let u = RC + 0.2; u < UA - 0.3; u += 0.35) F.b(T, u, u + 0.2, 13.1, 13.4, 0.18, 0.24);
     F.b(T, RC - 0.05, UA, 13.5, 14.0, 0, 0.8); F.b(T, RC - 0.05, UA, 13.5, 13.6, 0.8, 0.85);
     disc(F, 10.5, 13.25, 0.4, 0.24, T2); for (const s of [-1, 1]) F.b(T2, 10.5 + s * 0.6 - 0.15, 10.5 + s * 0.6 + 0.15, 13.05, 13.45, 0.24, 0.3);
@@ -1342,7 +1345,7 @@ export function addTheatres(G, h) {
     for (const u of [9.0, 11.9]) for (let b = -0.4; b <= 0.41; b += 0.2) F.b(IR, u + b - 0.02, u + b + 0.02, 6.2, 8.2, 0.16, 0.2);
     for (const u of [6.15, 8.05, 12.9, 14.9]) F.b(T2, u - 0.12, u + 0.12, 5.5, 12.4, 0, 0.1);
     F.b(T, RC - 0.05, UA, 14.0, 14.2, 0, 1.05); F.b(T2, RC - 0.05, UA, 14.2, 14.3, 0.4, 1.0);
-    light({ type: 'point', pos: F.P(9, 3.2, 2.2), color: 0xffd8a0, intensity: 140, distance: 9 }); solid(l, HS);
+    light({ type: 'point', pos: F.P(9, 3.2, 2.2), color: 0xffd8a0, intensity: 260, distance: 13 }); light({ type: 'point', pos: F.P(14.5, 3.2, 2.2), color: 0xffd8a0, intensity: 120, distance: 9 }); solid(l, HS);
   }
 
   // ---- Round 22 (L187): Spanish-style 1927 theatre front on W 44th St (north side, lot 'majestic'): gold brick, buff terracotta rusticated base, a blank cast-iron marquee,
@@ -1433,18 +1436,20 @@ export function addTheatres(G, h) {
   // patterning, a carriage portal and stage door at the base, pilaster strips, a modillion cornice; a 6 m, three-storey white terracotta wing at the east end of the 45th St face. No names.
   for (const l of lots.filter((o) => o.custom === 'imperial')) {
     const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, HM = 22, HR = 15, DA = 30, WWd = 6.1;
-    std('imbuff', 0xdeb481, 0.92); std('imbuffd', 0xcea872, 0.95); std('imbuffl', 0xe6bc88, 0.9); std('imrear', 0x4a4640, 0.93); std('imwhite', 0xa6a398, 0.85); std('imcorn', 0x8a8076, 0.85);
+    std('imbuff', 0xd2b693, 0.92); std('imbuffd', 0xcea872, 0.95); std('imbuffl', 0xe6bc88, 0.9); std('imrear', 0x6c6256, 0.93); std('imwhite', 0xa6a398, 0.85); std('imcorn', 0x6a6158, 0.85); std('imband', 0x5a4a3c, 0.9); std('imrearb', 0x5e5549, 0.93);
     const BR = '@th_imbuff', DP = '@th_imbuffd', PL = '@th_imbuffl', RB = '@th_imrear', T = '@th_imwhite', IR = '@th_iron', DK = '@th_dark';
     const F = mk(l.minZ, -1, l.minX, l.maxX), F2 = mk(l.maxZ, 1, l.minX, l.maxX), Fw = mk(l.maxZ + 0.4, 1, l.maxX - WWd, l.maxX);
     // massing: the 30 m deep auditorium on 46th, a lower rear block toward 45th
     F.b(BR, 0, W, 0, HM, 0, -DA); F.b(RB, 0, W, 0, HR, -DA, -depth);
     // ---- 46th St: base with a wide carriage portal, a stage door and exit doors
     const gaps = [[0.8, 2.4, 2.8], [5.0, 9.0, 3.4], [12.4, 14.0, 2.8], [23.6, 25.2, 2.8], [28.6, 30.2, 2.8]];
-    rustBase(F, W, '@th_imbuffd', gaps, '@th_granite');
+    // L194: a plain plinth, buff brick, a dark red-brown band and one more brick course (no rusticated blocks, so no pale block-end jambs)
+    cutBox(F, '@th_granite', 0, W, 0, 0.9, 0, 0.3, gaps); cutBox(F, '@th_granite', -0.05, W + 0.05, 0.9, 1.0, 0, 0.36, gaps);
+    cutBox(F, DP, 0, W, 1.0, 3.2, 0, 0.08, gaps); cutBox(F, '@th_imband', 0, W, 3.2, 4.2, 0, 0.08, gaps); cutBox(F, DP, 0, W, 4.2, 4.6, 0, 0.08, gaps);
     F.b(T, -0.1, W + 0.1, 4.6, 4.9, 0, 0.3);
     leaves(F, 0.8, 2.4, 1, 2.8, false, 0.1); leaves(F, 5.0, 9.0, 2, 3.4, false, 0.1); leaves(F, 12.4, 14.0, 1, 2.8, false, 0.1); leaves(F, 23.6, 25.2, 1, 2.8, false, 0.1); leaves(F, 28.6, 30.2, 1, 2.8, false, 0.1);
     F.b('metal_dark', 4.6, 9.4, 3.9, 4.2, 0, 1.2); F.b('@th_gold', 4.6, 9.4, 4.2, 4.28, 0.9, 1.2);   // a plain blank canopy over the portal
-    for (const u of [17.0, 19.6]) { F.b(T, u - 0.6, u + 0.6, 1.4, 3.3, 0, 0.1); F.b(DK, u - 0.5, u + 0.5, 1.5, 3.2, 0.1, 0.16); }
+    for (const u of [17.0, 19.6]) { F.b('@th_imcorn', u - 0.6, u + 0.6, 1.4, 3.3, 0, 0.1); F.b(DK, u - 0.5, u + 0.5, 1.5, 3.2, 0.1, 0.16); }
     // upper storeys: pilaster strips, sashes, diaper lozenge bands in the spandrels
     const NB = 6, BW = W / NB, FY = [5.9, 9.6, 13.3, 17.0];
     for (const [a, z] of [[0, 0.6], [W - 0.6, W]]) F.b(PL, a, z, 4.9, 20.3, 0, 0.14);   // end piers only; the real wall is blank brick
@@ -1452,6 +1457,7 @@ export function addTheatres(G, h) {
     for (const u of [8.2, 14.6]) F.b('@th_dark', u - 0.7, u + 0.7, 7.5, 9.1, 0, 0.1);   // dark fire-escape exit doorways
     const lat = (y0, y1) => { const rowsN = Math.max(1, Math.round((y1 - y0) / 0.55)); for (let r = 0; r < rowsN; r++) { const yc = y0 + (r + 0.5) * (y1 - y0) / rowsN; for (let u = (r % 2 ? 0.7 : 0.3); u < W - 0.3; u += 0.8) if (!(Math.abs(((u / BW) % 1) ) < 0.05 || Math.abs(((u / BW) % 1) - 1) < 0.05)) F.b(DP, u - 0.14, u + 0.14, yc - 0.14, yc + 0.14, 0, 0.05); } };
     lat(18.2, 20.1);
+    for (let y = 5.0; y < 18.0; y += 0.9) F.b(DP, 0, W, y, y + 0.1, 0, 0.05);   // L194: faint bonding courses in the plain brick
     // cornice: a string course, modillions, the projecting slab, parapet cap
     F.b('@th_imcorn', -0.05, W + 0.05, 20.3, 20.5, 0, 0.2);
     for (let u = 0.2; u < W - 0.2; u += 1.1) F.b('@th_imcorn', u, u + 0.5, 20.5, 20.95, 0, 0.5);
@@ -1464,7 +1470,8 @@ export function addTheatres(G, h) {
     F.b('@th_mansard', 0.3, W - 0.3, HM, HM + 0.1, -0.4, -(DA - 0.3)); F.b('@th_mansard', 0.3, W - 0.3, HR, HR + 0.1, -DA - 0.3, -(depth - 0.4));
     F.b(RB, 20, 29, HM, HM + 3.2, -8, -24); F.b(T, 19.9, 29.1, HM + 3.2, HM + 3.4, -7.9, -24.1);
     // ---- 45th St: plain rear wall with a few sashes, and the narrow white terracotta wing at the east end
-    for (const u of [9.0, 20.0]) win(F2, u, 1.0, 8.0, 9.6, 0.02, false, null, 0.1);
+    for (let y = 1.0; y < 14.2; y += 0.9) F2.b('@th_imrearb', 0, W - WWd - 0.1, y, y + 0.1, 0, 0.05);   // L194: faint courses on the rear wall
+    for (const u of [9.0, 20.0]) win(F2, u, 1.0, 8.0, 9.6, 0.1, false, '@th_imcorn', 0.1);
     F2.b(T, -0.05, W - WWd - 0.1, HR - 0.4, HR, 0, 0.3); F2.b(T, -0.05, W - WWd - 0.1, HR, HR + 0.2, -0.05, 0.4);
     Fw.b(T, 0, WWd, 0, 12.5, 0, -0.4);
     Fw.b('@th_granite', -0.02, WWd + 0.02, 0, 0.9, 0, 0.1); Fw.b(DK, 0.9, 5.2, 0.9, 4.2, 0, 0.1);
@@ -1473,7 +1480,7 @@ export function addTheatres(G, h) {
     Fw.b('@th_terra2', -0.05, WWd + 0.05, 4.6, 4.9, 0, 0.12); for (const u of [0.25, WWd - 0.25]) Fw.b(PL, u - 0.25, u + 0.25, 5.0, 12.0, 0, 0.1);
     for (const [y0, y1] of [[5.9, 7.9], [8.7, 11.0]]) for (const u of [1.3, 4.6]) win(Fw, u, 1.4, y0, y1, 0, false, null, 0.35);   // dark steel windows, no white surround
     Fw.b(T, -0.05, WWd + 0.05, 11.7, 12.0, 0, 0.5); Fw.b(T, -0.1, WWd + 0.1, 12.0, 12.5, -0.05, 0.7); Fw.b(T, -0.05, WWd + 0.05, 12.5, 12.7, -0.05, 0.2);
-    light({ type: 'point', pos: F.P(7, 3.2, 2.2), color: 0xffd8a0, intensity: 100, distance: 8 }); solid(l, HM);
+    light({ type: 'point', pos: F.P(7, 3.2, 2.2), color: 0xffe4c0, intensity: 55, distance: 8 }); solid(l, HM);
   }
 
   if (sIdx.length) {
