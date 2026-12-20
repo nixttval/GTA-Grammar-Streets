@@ -4383,7 +4383,7 @@ const HECK_INT = KEYS.matte('#0f0d0b'), BOX_INT = KEYS.matte('#171210');   // [L
 // rear have no photo [I]. Front = ring edge 1 (SE onto the Queen St Mall), rear = edge 4 (Burnett Lane), party walls both sides. Heights are relative to the pavement (L.terrainY), not map y0.
 function palingsBuilding(L, byId) {
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z), key = 'palings_building', name = 'Palings Building (Queen St Mall)';
-  const wall = KEYS.render('#d9d3d6'), pier = KEYS.render('#e2dde0'), mint = KEYS.render('#acdcae'), rev = KEYS.render('#8a9c94'), rearK = KEYS.render('#d6d6ca'), sideK = KEYS.render('#dcdccf');
+  const wall = KEYS.render('#d9d3d6'), pier = KEYS.render('#e2dde0'), mint = KEYS.render('#a0d0b0'), rev = KEYS.render('#8a9c94'), rearK = KEYS.render('#d6d6ca'), sideK = KEYS.render('#dcdccf');
   const roofK = KEYS.roofM('#9ea4a8'), awnT = KEYS.render('#c8cabf'), gl = 'glass_window|' + snap('#7c8890'), glR = 'glass_window|' + snap('#445468'), rearDoor = KEYS.matte('#5c6064');
   const R = (byId.get(141281678) || [])[0];
   if (R) ids.add(R.id);
@@ -4502,7 +4502,7 @@ function stMartinsHouse(L, byId) {
   if (R0) ids.add(R0.id);
   if (!R0 || R0.ring.length !== 12) return { key, name, ids, M };
   const ring = R0.ring, E = edgesOf(ring); if (E.length !== 12) return { key, name, ids, M };
-  const stone = KEYS.stone('#d2b078'), belt = KEYS.stone('#d8bc84'), plinthK = KEYS.stone('#a08c6e'), brick = KEYS.brick('#a86a46'), brickD = KEYS.brick('#a0623e'), carve = KEYS.stone('#c8a672');
+  const stone = KEYS.stone('#d2b078'), belt = KEYS.stone('#d8bc84'), plinthK = KEYS.stone('#a08c6e'), brick = KEYS.brick('#a86840'), brickD = KEYS.brick('#a0603c'), carve = KEYS.stone('#c8a672');
   const roofK = KEYS.roofT('#685040'), soff = KEYS.matte('#8a5a44'), white = KEYS.matte('#eeeadf'), timb = KEYS.timber('#6e4e34'), panelK = KEYS.render('#f0eadc'), door = KEYS.matte('#702c28');
   const canopy = KEYS.roofM('#8a4a3a'), iron = KEYS.matte('#5e4e40'), gutter = KEYS.matte('#7a4228'), hood = KEYS.stone('#e4c898');
   const flatK = KEYS.roofM('#8c8a86'), gl = 'glass_window|' + snap('#6a7c8c'), glD = KEYS.matte('#52565a');
@@ -4661,7 +4661,7 @@ function ballowChambers(L, byId) {
   const ring = R0.ring, E = edgesOf(ring); if (E.length !== 10) return { key, name, ids, M };
   const e7 = E[7], WF = e7.l; if (Math.abs(WF - 19.47) > 0.6 || e7.n[1] < 0.8) return { key, name, ids, M };   // unexpected outline / winding: keep the placeholder
   ids.add(R0.id);
-  const brickF = KEYS.brick('#887060'), brickS = KEYS.brick('#6c4c3c'), cream = KEYS.render('#e0c8a0'), peach = KEYS.render('#dcc09a'), peachS = KEYS.render('#c8a47c'), hoodK = KEYS.brick('#a8604e');
+  const brickF = KEYS.brick('#886850'), brickS = KEYS.brick('#6c4c3c'), cream = KEYS.render('#e0c8a0'), peach = KEYS.render('#dcc09a'), peachS = KEYS.render('#c8a47c'), hoodK = KEYS.brick('#a8604e');
   const awn = KEYS.matte('#e2d6bc'), frameK = KEYS.render('#e8e2d4'), doorK = KEYS.matte('#3a4a40'), backK = KEYS.brick('#8a4a3c'), dkB = KEYS.matte('#5a4a40'), flatK = KEYS.roofM('#8c8a86'), gl = KEYS.glass;
   const Yd = 38.55, Y = (h) => Yd + h, base = Yd - 2.2;
   const Fo = foF(ring[7], e7.n), F6 = foF(ring[6], E[6].n), F8 = foF(ring[8], E[8].n), l6 = E[6].l, l8 = E[8].l;
@@ -4687,12 +4687,12 @@ function ballowChambers(L, byId) {
   const fwin = (s, y, w, h, gk, bv, bh) => {
     M.arch(frameK, P3(Fo, s, 0, Y(y - 0.06)), Fo.u, Fo.v, w + 0.24, h + 0.12, 'flat', 0.025);
     M.arch(gk, P3(Fo, s, 0, Y(y)), Fo.u, Fo.v, w, h, 'flat', 0.06);
-    glBars(M, frameK, P3(Fo, s, 0, Y(y)), Fo.u, Fo.v, w, h, bv, bh, 0.075, 0.05);
+    glBars(M, frameK, P3(Fo, s, 0, Y(y)), Fo.u, Fo.v, w, h, bv, bh, 0.14, 0.05);
   };
   const fan = (s, y) => {
     M.arch(frameK, P3(Fo, s, 0, Y(y - 0.06)), Fo.u, Fo.v, 1.5, 0.47, 'flat', 0.025);
     M.arch(BALLOW_INT, P3(Fo, s, 0, Y(y)), Fo.u, Fo.v, 1.35, 0.35, 'flat', 0.05);
-    glBars(M, frameK, P3(Fo, s, 0, Y(y)), Fo.u, Fo.v, 1.35, 0.35, 5, 0, 0.065, 0.04);
+    glBars(M, frameK, P3(Fo, s, 0, Y(y)), Fo.u, Fo.v, 1.35, 0.35, 5, 0, 0.13, 0.04);
   };
   for (const s of cols) { fwin(s, 5.4, 1.35, 1.3, gl, 3, 1); fwin(s, 9.35, 1.35, 1.45, gl, 3, 1); fan(s, 7.15); fan(s, 11.2); M.box(hoodK, Fo, s - 0.9, s + 0.9, 0, 0.12, Y(7.55), Y(7.9), { top: false }); }
   for (const s of [cols[0], cols[4]]) {
@@ -4763,7 +4763,7 @@ function listerHouse(L, byId) {
   const ring = R0.ring, E = edgesOf(ring); if (E.length !== 4) return { key, name, ids, M };
   const WF = E[1].l; if (Math.abs(WF - 10.32) > 0.3 || E[1].n[1] < 0.8) return { key, name, ids, M };   // unexpected outline / winding: keep the placeholder
   ids.add(R0.id);
-  const brick = KEYS.brick('#744a48'), cream = KEYS.render('#e6e0cc'), crest = KEYS.render('#d2c8a6'), tileK = KEYS.roofT('#9c5038'), flatK = KEYS.roofM('#8c8a86'), gl = KEYS.glass;
+  const brick = KEYS.brick('#684838'), cream = KEYS.render('#e6e0cc'), crest = KEYS.render('#d2c8a6'), tileK = KEYS.matte('#682818'), tileA = KEYS.matte('#5c2c1e'), tileL = KEYS.matte('#52504a'), flatK = KEYS.roofM('#8c8a86'), gl = KEYS.glass;
   const sash = KEYS.matte('#4a6a58'), blind = KEYS.matte('#9ab8a0'), lampK = KEYS.matte('#5a8068'), backK = KEYS.matte('#78685a'), leafK = KEYS.timber('#7a5438'), panK = KEYS.timber('#664630'), revK = KEYS.render('#a89878'), floorK = KEYS.granite('#8a8680');
   const Yd = 41.02, Y = (h) => Yd + h, base = Yd - 1.0, Fo = foF(ring[1], E[1].n), nn = nOf(Fo);
   const Q = (k, a, b, c, d, n) => {   // a quad wound to match its normal
@@ -4801,15 +4801,17 @@ function listerHouse(L, byId) {
     const c = [P3(Fo, u0, v0, ye), P3(Fo, u1, v0, ye), P3(Fo, u1, v1, ye), P3(Fo, u0, v1, ye)], ra = P3(Fo, u0 + run, vm, yr), rb = P3(Fo, u1 - run, vm, yr);
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cro = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const face = (pts) => { let n = cro(sub(pts[1], pts[0]), sub(pts[2], pts[0])); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); n = n.map((x) => x / l); Q(tileK, pts[0], pts[1], pts[2], pts[pts.length - 1], n); };
-    face([c[0], c[1], rb, ra]); face([c[2], c[3], ra, rb]);
-    for (const t of [[c[1], c[2], rb], [c[3], c[0], ra]]) { let n = cro(sub(t[1], t[0]), sub(t[2], t[0])); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); M.tri(tileK, t[0], t[1], t[2], n.map((x) => x / l)); }
+    const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], bandK = [tileK, tileA, tileK, tileL, tileA, tileK, tileA, tileK];   // weathered tile: flush vertical bands + grey lichen strip
+    const banded = (e0, e1, r0, r1, off) => { for (let i = 0; i < 8; i++) { const a = lp(e0, e1, i / 8), b = lp(e0, e1, (i + 1) / 8), d = lp(r0, r1, (i + 1) / 8), e = lp(r0, r1, i / 8); let n = cro(sub(b, a), sub(d, a)); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); Q(bandK[(i + off) % 8], a, b, d, e, n.map((x) => x / l)); } };
+    banded(c[0], c[1], ra, rb, 0); banded(c[3], c[2], ra, rb, 3);
+    for (const t of [[c[1], c[2], rb], [c[3], c[0], ra]]) { let n = cro(sub(t[1], t[0]), sub(t[2], t[0])); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); M.tri(tileA, t[0], t[1], t[2], n.map((x) => x / l)); }
   }
   // plinth, cornice bed, cornice, frieze and cap band across the whole front (flush at both ends, no returns)
   M.box(cream, Fo, 0, WF, 0, 0.06, Y(-0.2), Y(0.44));
   M.box(cream, Fo, 0, WF, 0, 0.12, Y(7.82), Y(8.0), { top: false });
-  M.box(cream, Fo, 0, WF, 0, 0.28, Y(8.0), Y(8.35));
+  M.box(cream, Fo, 0, WF, 0, 0.28, Y(8.0), Y(8.35), { bottom: true });
   M.box(cream, Fo, 0, WF, 0, 0.08, Y(8.35), Y(9.2), { top: false });
-  M.box(cream, Fo, 0, WF, 0, 0.17, Y(9.2), Y(9.42));
+  M.box(cream, Fo, 0, WF, 0, 0.17, Y(9.2), Y(9.42), { bottom: true });
   // alternating quoins at both corners
   for (let k = 0; k < 9; k++) {
     const y = 0.44 + k * 0.82, w = k % 2 ? 0.85 : 1.05, w2 = k % 2 ? 1.05 : 0.85;
@@ -4912,7 +4914,7 @@ const GLOW_PROFILE = {
   heckelmanns_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [HECK_INT, 0.12]],
   henry_box_building: ['office', 0.45, 0.95, WARM, 0.2, undefined, [BOX_INT, 0.35]],
   palings_building: ['office', 0.3, 0.22, WARM, 0.2, 0.8, [PAL_INT, 0.12]],   // [L177] lunettes dimmer + varied (were flat saturated yellow); shopfront lit via xglow
-  ballow_chambers: ['office', 0.4, 0.7, WARM, 0.2, undefined, [BALLOW_INT, 0.1]],   // [L179]
+  ballow_chambers: ['office', 0.4, 0.45, WARM, 0.2, 0.8, [BALLOW_INT, 0.1]],   // [L179]
   lister_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [LISTER_INT, 0.12]],   // [L181]
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
@@ -8618,7 +8620,7 @@ function acmeEngineeringWorks(L, byId) {
   // and the building steps down the 3.5 m fall to the rear. Abuts the SW wall of Watson Brothers (party wall not drawn); all front projections start 0.2 m clear of it. No lettering.
   const M = meshSet(), ids = new Set(), G = (x, z) => L.terrainY(x, z);
   const render = KEYS.render('#bc9564'), lite = KEYS.render('#c4a070'), trim = KEYS.render('#c09a6a'), shade = KEYS.matte('#8a7c66'), paint = KEYS.render('#c4aa7e'), plinK = KEYS.render('#8a7860');
-  const awnK = KEYS.matte('#a0805a'), valK = KEYS.matte('#8a6a46'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
+  const awnK = KEYS.matte('#c8aa80'), valK = KEYS.matte('#b49870'), sashK = KEYS.matte('#988868'), roofK = KEYS.roofM('#767a7a'), ironK = KEYS.roofM('#7c807a'), ironR = KEYS.roofM('#757872'), doorK = KEYS.matte('#4a4034');
   const voidWall = KEYS.matte('#b0a488'), voidFloor = KEYS.matte('#988a70'), voidCeil = KEYS.matte('#b8aa90'), stepK = KEYS.render('#908468');
   const R = (byId.get(125718781) || [])[0], key = 'acme_engineering_works', name = 'Acme Engineering Works / HB Sales, 125 Margaret St';
   if (R) ids.add(R.id);
