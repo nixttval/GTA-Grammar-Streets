@@ -4763,7 +4763,7 @@ function listerHouse(L, byId) {
   const ring = R0.ring, E = edgesOf(ring); if (E.length !== 4) return { key, name, ids, M };
   const WF = E[1].l; if (Math.abs(WF - 10.32) > 0.3 || E[1].n[1] < 0.8) return { key, name, ids, M };   // unexpected outline / winding: keep the placeholder
   ids.add(R0.id);
-  const brick = KEYS.brick('#684838'), cream = KEYS.render('#e6e0cc'), crest = KEYS.render('#d2c8a6'), tileK = KEYS.matte('#682818'), tileA = KEYS.matte('#5c2c1e'), tileL = KEYS.matte('#52504a'), flatK = KEYS.roofM('#8c8a86'), gl = KEYS.glass;
+  const brick = KEYS.brick('#684838'), cream = KEYS.render('#e6e0cc'), crest = KEYS.render('#d2c8a6'), tileK = KEYS.matte('#52302a'), tileA = KEYS.matte('#472a24'), tileL = KEYS.matte('#44302c'), flatK = KEYS.roofM('#5a5450'), gl = KEYS.glass;
   const sash = KEYS.matte('#4a6a58'), blind = KEYS.matte('#9ab8a0'), lampK = KEYS.matte('#5a8068'), backK = KEYS.matte('#78685a'), leafK = KEYS.timber('#7a5438'), panK = KEYS.timber('#664630'), revK = KEYS.render('#a89878'), floorK = KEYS.granite('#8a8680');
   const Yd = 41.02, Y = (h) => Yd + h, base = Yd - 1.0, Fo = foF(ring[1], E[1].n), nn = nOf(Fo);
   const Q = (k, a, b, c, d, n) => {   // a quad wound to match its normal
@@ -4804,7 +4804,7 @@ function listerHouse(L, byId) {
     const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], bandK = [tileK, tileA, tileK, tileL, tileA, tileK, tileA, tileK];   // weathered tile: flush vertical bands + grey lichen strip
     const banded = (e0, e1, r0, r1, off) => { for (let i = 0; i < 8; i++) { const a = lp(e0, e1, i / 8), b = lp(e0, e1, (i + 1) / 8), d = lp(r0, r1, (i + 1) / 8), e = lp(r0, r1, i / 8); let n = cro(sub(b, a), sub(d, a)); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); Q(bandK[(i + off) % 8], a, b, d, e, n.map((x) => x / l)); } };
     banded(c[0], c[1], ra, rb, 0); banded(c[3], c[2], ra, rb, 3);
-    for (const t of [[c[1], c[2], rb], [c[3], c[0], ra]]) { let n = cro(sub(t[1], t[0]), sub(t[2], t[0])); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); M.tri(tileA, t[0], t[1], t[2], n.map((x) => x / l)); }
+    for (const t of [[c[1], c[2], rb], [c[3], c[0], ra]]) { let n = cro(sub(t[1], t[0]), sub(t[2], t[0])); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n); const nu = n.map((x) => x / l); M.tri(tileA, t[0], t[1], t[2], nu); M.tri(tileA, t[0], t[2], t[1], nu); }   // both windings: the hip ends were back-face culled, exposing the pale deck as a beige strip
   }
   // plinth, cornice bed, cornice, frieze and cap band across the whole front (flush at both ends, no returns)
   M.box(cream, Fo, 0, WF, 0, 0.06, Y(-0.2), Y(0.44));
@@ -4915,7 +4915,7 @@ const GLOW_PROFILE = {
   heckelmanns_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [HECK_INT, 0.12]],
   henry_box_building: ['office', 0.45, 0.95, WARM, 0.2, undefined, [BOX_INT, 0.35]],
   palings_building: ['office', 0.3, 0.22, WARM, 0.2, 0.8, [PAL_INT, 0.12]],   // [L177] lunettes dimmer + varied (were flat saturated yellow); shopfront lit via xglow
-  ballow_chambers: ['office', 0.4, 0.45, WARM, 0.2, 0.8, [BALLOW_INT, 0.1]],   // [L179]
+  ballow_chambers: ['office', 0.4, 0.3, [[1.0, 0.84, 0.62], [0.9, 0.86, 0.78], [1.0, 0.92, 0.8], [0.82, 0.84, 0.86]], 0.2, 0.9, [BALLOW_INT, 0.08]],   // [L179]
   lister_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [LISTER_INT, 0.12]],   // [L181]
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
@@ -9020,8 +9020,8 @@ function deanery(L, byId) {
   ids.add(R0.id);
   const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const F = frame(O, [0.76154, -0.64812]);
-  const stone = KEYS.stone('#a58760'), stoneD = KEYS.stone('#937451'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.roofM('#8c9aa2');
-  const post = KEYS.timber('#d8cfa6'), white = KEYS.timber('#f2f2ec'), paint = KEYS.matte('#dde3e2'), rendK = KEYS.render('#e6d6b6'), soffK = KEYS.matte('#e6dcc0'), chimK = KEYS.stone('#b6946c');
+  const stone = KEYS.stone('#9a7c58'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#566a78');
+  const BARK = KEYS.matte('#2a2d30'), post = KEYS.timber('#d8cfa6'), white = KEYS.timber('#f2f2ec'), paint = KEYS.matte('#dde3e2'), rendK = KEYS.render('#e6d6b6'), soffK = KEYS.matte('#e6dcc0'), chimK = KEYS.stone('#b6946c');
   const Yd = gnd(955, 38), Y = (h) => Yd + h;
   let gmin = 1e9; for (const [a, b] of [[-9, 0], [-9, 6], [0, 2], [-6, 12], [0, 12], [9, 12], [9, 6], [-6, 18], [0, 19], [6, 18], [-9, 3]]) { const q = F.w(a, b); gmin = Math.min(gmin, gnd(q[0], q[1])); }
   const base = Math.min(gmin, Yd) - 0.3, EV = 7.2, APX = 9.9;
@@ -9035,29 +9035,31 @@ function deanery(L, byId) {
     const d0 = o.d || 0;
     M.arch(white, P3(Fo, s, d0, Y(y) - 0.08), Fo.u, Fo.v, w + 0.24, h + 0.16, 'flat', 0.02, 3);
     M.arch(DEAN_INT, P3(Fo, s, d0, Y(y)), Fo.u, Fo.v, w, h, 'flat', 0.045, 3);
-    glBars(M, white, P3(Fo, s, d0, Y(y)), Fo.u, Fo.v, w, h, o.nv ?? 2, o.nh ?? 1, 0.065, 0.05, h);
+    glBars(M, o.bar || white, P3(Fo, s, d0, Y(y)), Fo.u, Fo.v, w, h, o.nv ?? 2, o.nh ?? 1, 0.065, o.bar ? 0.08 : 0.05, h);
     if (o.sill !== false) M.box(dress, Fo, s - w / 2 - 0.1, s + w / 2 + 0.1, d0, d0 + 0.12, Y(y) - 0.16, Y(y) - 0.08, { bottom: true });
   };
-  const rods = (Fo, s, y, w, h, n) => { for (let i = 0; i < n; i++) { const u = s + (i / (n - 1) - 0.5) * (w - 0.08); M.quad(white, P3(Fo, u - 0.02, 0.1, Y(y)), P3(Fo, u + 0.02, 0.1, Y(y)), P3(Fo, u + 0.02, 0.1, Y(y + h)), P3(Fo, u - 0.02, 0.1, Y(y + h)), nOf(Fo)); } };
+  const rods = (Fo, s, y, w, h, n) => { for (let i = 0; i < n; i++) { const u = s + (i / (n - 1) - 0.5) * (w - 0.08); M.quad(BARK, P3(Fo, u - 0.03, 0.1, Y(y)), P3(Fo, u + 0.03, 0.1, Y(y)), P3(Fo, u + 0.03, 0.1, Y(y + h)), P3(Fo, u - 0.03, 0.1, Y(y + h)), nOf(Fo)); } };
   // ---- main stone block
   M.box(stone, F, MU0, MU1, MV0, MV1, base, Y(EV));
   M.box(plinthK, F, MU0 - 0.06, MU1 + 0.06, MV0 - 0.06, MV1 + 0.06, base, Y(0.55), { top: true });
   M.box(dress, F, MU0 - 0.08, MU1 + 0.08, MV0 - 0.08, MV1 + 0.08, Y(3.2), Y(3.5), { bottom: true });   // tooled sandstone band at the first-floor deck
-  // darker tuff patches (flat, 0.02 proud), seeded per face
-  MS.forEach(({ Fo, len }, si) => { for (let k = 0; k < Math.round(len / 1.7); k++) {
-    const r1 = hash01('dean' + si, k, 1), r2 = hash01('dean' + si, k, 2), r3 = hash01('dean' + si, k, 3), pw = 0.9 + r3 * 1.1, ph = 0.5 + r2 * 0.7, s = 0.5 + r1 * (len - 1 - pw), yy = 0.6 + hash01('dean' + si, k, 4) * 6.0;
-    if (yy > 3.0 && yy < 3.6) continue; if (si === 2 && yy > 3.5) continue;
-    M.quad(stoneD, P3(Fo, s, 0.012, Y(yy)), P3(Fo, s + pw, 0.012, Y(yy)), P3(Fo, s + pw, 0.012, Y(yy + ph)), P3(Fo, s, 0.012, Y(yy + ph)), nOf(Fo)); } });
+  // rubble tuff: flush courses of small random blocks (0.012 proud), brown tones with sandstone, seeded per face
+  const BLK = [KEYS.stone('#7a6450'), KEYS.stone('#86694e'), KEYS.stone('#8e7258'), KEYS.stone('#a58a68')];
+  MS.forEach(({ Fo, len }, si) => { let row = 0; for (let yy = 0.15; yy < 6.9; yy += 0.24, row++) { if (yy > 2.95 && yy < 3.6) continue; if (si === 2 && yy > 3.45) continue;
+    let s0 = hash01('dr' + si, row, 9) * 0.3, k = 0; while (s0 < len - 0.25) { const w = 0.16 + Math.pow(hash01('dr' + si, row, k + 20), 1.6) * 0.75, r = hash01('dr' + si, row * 31 + k, 5);
+      if (r < 0.78) { const q = hash01('dr' + si, row * 17 + k, 6), ci = q < 0.3 ? 0 : q < 0.65 ? 1 : q < 0.92 ? 2 : 3, w2 = Math.min(w, len - 0.1 - s0), h = 0.2 + hash01('dr' + si, row, k + 50) * 0.03;
+        M.quad(BLK[ci], P3(Fo, s0, 0.012, Y(yy)), P3(Fo, s0 + w2, 0.012, Y(yy)), P3(Fo, s0 + w2, 0.012, Y(yy + h)), P3(Fo, s0, 0.012, Y(yy + h)), nOf(Fo)); }
+      s0 += w + 0.03; k++; } } });
   // ---- SE (Adelaide St) face windows: ground storey barred, upper level French doors behind the verandah
-  { const Fo = MS[2].Fo; for (const u of [-4.7, -2.3, 3.5, 5.3, 8.3]) { const s = u - MU0; sash(Fo, s, 0.9, 0.9, 1.4, { nv: 1, nh: 1 }); rods(Fo, s, 0.9, 0.9, 1.4, 5); }
+  { const Fo = MS[2].Fo; for (const u of [-4.7, -2.3, 3.5, 5.3, 8.3]) { const s = u - MU0; sash(Fo, s, 0.9, 0.9, 1.4, { nv: 1, nh: 1, bar: BARK }); rods(Fo, s, 0.9, 0.9, 1.4, 5); }
     for (const u of [-4.8, -2.4, 0.3, 3.0, 5.4]) sash(Fo, u - MU0, 3.65, 0.95, 2.35, { nv: 2, nh: 3, sill: false }); }
   // ---- SW side (alley)
   { const Fo = MS[3].Fo; for (const v of [9.2, 14.6]) sash(Fo, v - MV0, 4.85, 0.93, 1.6, { nv: 2, nh: 2 });
-    for (const [v, w] of [[9.2, 0.93], [12.0, 0.65], [14.7, 0.93]]) { sash(Fo, v - MV0, 1.6, w, 1.4, { nv: 1, nh: 1 }); rods(Fo, v - MV0, 1.6, w, 1.4, 4); } }
+    for (const [v, w] of [[9.2, 0.93], [12.0, 0.65], [14.7, 0.93]]) { sash(Fo, v - MV0, 1.6, w, 1.4, { nv: 1, nh: 1, bar: BARK }); rods(Fo, v - MV0, 1.6, w, 1.4, 4); } }
   // ---- NE side: assumed 2 + 2 windows
-  { const Fo = MS[1].Fo; for (const v of [9.8, 14.2]) { const s = MV1 - v; sash(Fo, s, 4.85, 0.93, 1.6, { nv: 2, nh: 2 }); sash(Fo, s, 1.6, 0.93, 1.4, { nv: 1, nh: 1 }); rods(Fo, s, 1.6, 0.93, 1.4, 4); } }
+  { const Fo = MS[1].Fo; for (const v of [9.8, 14.2]) { const s = MV1 - v; sash(Fo, s, 4.85, 0.93, 1.6, { nv: 2, nh: 2 }); sash(Fo, s, 1.6, 0.93, 1.4, { nv: 1, nh: 1, bar: BARK }); rods(Fo, s, 1.6, 0.93, 1.4, 4); } }
   // ---- NW rear (the part above the wing)
-  { const Fo = MS[0].Fo; for (const u of [4.6, 8.4]) { const s = MU1 - u; sash(Fo, s, 4.85, 0.93, 1.6, { nv: 2, nh: 2 }); sash(Fo, s, 1.6, 0.93, 1.4, { nv: 1, nh: 1 }); rods(Fo, s, 1.6, 0.93, 1.4, 4); } }
+  { const Fo = MS[0].Fo; for (const u of [4.6, 8.4]) { const s = MU1 - u; sash(Fo, s, 4.85, 0.93, 1.6, { nv: 2, nh: 2 }); sash(Fo, s, 1.6, 0.93, 1.4, { nv: 1, nh: 1, bar: BARK }); rods(Fo, s, 1.6, 0.93, 1.4, 4); } }
   // ---- hipped silver roof (rise 2.7 over a 6.15 run), pale soffit under the 0.7 m eaves
   M.hip(roofK, F, MU0, MU1, MV0, MV1, Y(EV), Y(APX), 0.7);
   { const o = 0.7, ys = Y(EV - 0.3), pts = [[MU0, MV0], [MU1, MV0], [MU1, MV1], [MU0, MV1]], out = [[MU0 - o, MV0 - o], [MU1 + o, MV0 - o], [MU1 + o, MV1 + o], [MU0 - o, MV1 + o]];
