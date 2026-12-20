@@ -1350,7 +1350,7 @@ export function addTheatres(G, h) {
   // with five sashes a floor and arched, pilastered top windows. No names, blank signboards.
   for (const l of lots.filter((o) => o.custom === 'majestic')) {
     const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, F = mk(l.maxZ, 1, l.minX, l.maxX), HA = 21.5, HS = 26, UA = 28;
-    std('mjbrick', 0xa48b5e, 0.92); std('mjterra', 0xada284, 0.88); std('mjterra2', 0xb4a88a, 0.9); std('mjbase', 0xa6987a, 0.9); std('mjtile', 0x4f6a56, 0.8);
+    std('mjbrick', 0x8a7048, 0.92); std('mjterra', 0xa09478, 0.88); std('mjterra2', 0xa89c7e, 0.9); std('mjbase', 0x9a8c6e, 0.9); std('mjtile', 0x3c5444, 0.8);
     const BR = '@th_mjbrick', T = '@th_mjterra', T2 = '@th_mjterra2', BS = '@th_mjbase', TL = '@th_mjtile', GR = '@th_groove', IR = '@th_iron', DK = '@th_dark', GL = '@th_gold';
     F.b(BR, 0, UA, 0, HA, 0, -depth); F.b(BR, UA, W, 0, HS, 0, -depth);
     // ground storey: granite water table, buff rusticated terracotta with joint lines, wide ovolo band
