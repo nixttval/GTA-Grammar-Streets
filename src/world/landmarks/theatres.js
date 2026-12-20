@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -1427,6 +1427,52 @@ export function addTheatres(G, h) {
     F.b(BR, UA, W, HS, HS + 0.6, -0.4, 0); F.b(T, UA, W, HS + 0.6, HS + 0.8, -0.45, 0.1);
     for (let u = UA + 1.0; u < W - 0.3; u += 2.8) { F.b(T, u - 0.2, u + 0.2, HS + 0.8, HS + 1.2, -0.32, 0.02); F.b(T2, u - 0.12, u + 0.12, HS + 1.2, HS + 1.6, -0.26, -0.04); }
     light({ type: 'point', pos: F.P(9, 3.2, 2.2), color: 0xffd8a0, intensity: 140, distance: 9 }); solid(l, HS);
+  }
+
+  // ---- Round 23 (L191): 1923 Krapp-style auditorium on W 46th St with a narrow white terracotta entrance wing on W 45th St (generic lot 'lot47'): plain buff brick with diaper
+  // patterning, a carriage portal and stage door at the base, pilaster strips, a modillion cornice; a 6 m, three-storey white terracotta wing at the east end of the 45th St face. No names.
+  for (const l of lots.filter((o) => o.custom === 'imperial')) {
+    const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, HM = 22, HR = 15, DA = 30, WWd = 6.1;
+    std('imbuff', 0xa68e62, 0.92); std('imbuffd', 0x8f7850, 0.95); std('imbuffl', 0xb09a6e, 0.9); std('imrear', 0x96805a, 0.93); std('imwhite', 0xada284, 0.85);
+    const BR = '@th_imbuff', DP = '@th_imbuffd', PL = '@th_imbuffl', RB = '@th_imrear', T = '@th_imwhite', IR = '@th_iron', DK = '@th_dark';
+    const F = mk(l.minZ, -1, l.minX, l.maxX), F2 = mk(l.maxZ, 1, l.minX, l.maxX), Fw = mk(l.maxZ + 0.4, 1, l.maxX - WWd, l.maxX);
+    // massing: the 30 m deep auditorium on 46th, a lower rear block toward 45th
+    F.b(BR, 0, W, 0, HM, 0, -DA); F.b(RB, 0, W, 0, HR, -DA, -depth);
+    // ---- 46th St: base with a wide carriage portal, a stage door and exit doors
+    const gaps = [[0.8, 2.4, 2.8], [5.0, 9.0, 3.4], [12.4, 14.0, 2.8], [23.6, 25.2, 2.8], [28.6, 30.2, 2.8]];
+    rustBase(F, W, '@th_rust', gaps, '@th_granite');
+    F.b(T, -0.1, W + 0.1, 4.6, 4.9, 0, 0.3);
+    leaves(F, 0.8, 2.4, 1, 2.8, false, 0.1); leaves(F, 5.0, 9.0, 2, 3.4, false, 0.1); leaves(F, 12.4, 14.0, 1, 2.8, false, 0.1); leaves(F, 23.6, 25.2, 1, 2.8, false, 0.1); leaves(F, 28.6, 30.2, 1, 2.8, false, 0.1);
+    F.b('metal_dark', 4.6, 9.4, 3.9, 4.2, 0, 1.2); F.b('@th_gold', 4.6, 9.4, 4.2, 4.28, 0.9, 1.2);   // a plain blank canopy over the portal
+    for (const u of [17.0, 19.6]) { F.b(T, u - 0.6, u + 0.6, 1.4, 3.3, 0, 0.1); F.b(DK, u - 0.5, u + 0.5, 1.5, 3.2, 0.1, 0.16); }
+    // upper storeys: pilaster strips, sashes, diaper lozenge bands in the spandrels
+    const NB = 6, BW = W / NB, FY = [5.9, 9.6, 13.3, 17.0];
+    for (let k = 0; k <= NB; k++) { const u = k * BW; F.b(PL, Math.max(0, u - 0.3), Math.min(W, u + 0.3), 4.9, 20.3, 0, 0.14); }
+    for (const y0 of FY) for (let k = 0; k < NB; k++) win(F, (k + 0.5) * BW, 1.3, y0, y0 + 2.1, 0.04, false, T, 0.25);
+    const lat = (y0, y1) => { const rowsN = Math.max(1, Math.round((y1 - y0) / 0.55)); for (let r = 0; r < rowsN; r++) { const yc = y0 + (r + 0.5) * (y1 - y0) / rowsN; for (let u = (r % 2 ? 0.7 : 0.3); u < W - 0.3; u += 0.8) if (!(Math.abs(((u / BW) % 1) ) < 0.05 || Math.abs(((u / BW) % 1) - 1) < 0.05)) F.b(DP, u - 0.14, u + 0.14, yc - 0.14, yc + 0.14, 0, 0.05); } };
+    for (let i = 0; i < 3; i++) lat(FY[i] + 2.4, FY[i + 1] - 0.3); lat(19.4, 20.1);
+    // cornice: a string course, modillions, the projecting slab, parapet cap
+    F.b(T, -0.05, W + 0.05, 20.3, 20.5, 0, 0.2);
+    for (let u = 0.2; u < W - 0.2; u += 0.55) F.b(T, u, u + 0.3, 20.5, 20.95, 0, 0.5);
+    F.b(T, -0.1, W + 0.1, 20.95, 21.35, -0.05, 0.75); F.b(T, -0.05, W + 0.05, 21.8, 22.0, -0.05, 0.22);
+    // a fire escape on the west stage-side bays
+    for (const y of [9.0, 12.7, 16.4]) {
+      F.b(IR, 19.6, 27.2, y - 0.15, y, 0, 1.2); for (let u = 19.6; u <= 27.2; u += 0.22) F.b(IR, u, u + 0.03, y, y + 0.95, 1.15, 1.18); F.b(IR, 19.6, 27.2, y + 0.95, y + 1.01, 1.13, 1.2);
+    }
+    // roofs: dark roofing slabs and a low brick stair/bulkhead
+    F.b('@th_mansard', 0.3, W - 0.3, HM, HM + 0.1, -0.4, -(DA - 0.3)); F.b('@th_mansard', 0.3, W - 0.3, HR, HR + 0.1, -DA - 0.3, -(depth - 0.4));
+    F.b(RB, 20, 29, HM, HM + 3.2, -8, -24); F.b(T, 19.9, 29.1, HM + 3.2, HM + 3.4, -7.9, -24.1);
+    // ---- 45th St: plain rear wall with a few sashes, and the narrow white terracotta wing at the east end
+    for (const y0 of [5.9, 9.8]) for (const u of [3.5, 8.0, 12.5, 17.0, 21.5]) win(F2, u, 1.2, y0, y0 + 2.0, 0, false, null, 0.25);
+    F2.b(T, -0.05, W - WWd - 0.1, HR - 0.4, HR, 0, 0.3); F2.b(T, -0.05, W - WWd - 0.1, HR, HR + 0.2, -0.05, 0.4);
+    Fw.b(T, 0, WWd, 0, 12.5, 0, -0.4);
+    Fw.b('@th_granite', -0.02, WWd + 0.02, 0, 0.9, 0, 0.1); Fw.b(DK, 0.9, 5.2, 0.9, 4.2, 0, 0.1);
+    leaves(Fw, 1.2, 4.9, 2, 3.2, true, 0.1);
+    marq(Fw, 0.5, 5.6, 'BOX OFFICE', 1.8);
+    Fw.b('@th_terra2', -0.05, WWd + 0.05, 4.6, 4.9, 0, 0.12); for (const u of [0.25, WWd - 0.25]) Fw.b(PL, u - 0.25, u + 0.25, 5.0, 12.0, 0, 0.1);
+    for (const y0 of [6.0, 9.4]) for (const u of [1.8, 4.3]) win(Fw, u, 1.1, y0, y0 + 2.1, 0, false, '@th_terra2', 0.35);
+    Fw.b(T, -0.05, WWd + 0.05, 11.7, 12.0, 0, 0.5); Fw.b(T, -0.1, WWd + 0.1, 12.0, 12.5, -0.05, 0.7); Fw.b(T, -0.05, WWd + 0.05, 12.5, 12.7, -0.05, 0.2);
+    light({ type: 'point', pos: F.P(7, 3.2, 2.2), color: 0xffd8a0, intensity: 100, distance: 8 }); solid(l, HM);
   }
 
   if (sIdx.length) {
