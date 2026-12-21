@@ -104,6 +104,7 @@ export const HERO_IDS = new Set([
   186994808,   // Lister House, 79 Wickham Tce (Nowland 1930, QHR): full replacement of the 2-level brick placeholder
   186247899,   // Castlemaine Perkins Building, 418-420 Adelaide St (T. R. Hall 1918-19, QHR): full replacement of the 3-level brick placeholder
   153545832,   // McDonnell & East Ltd Building, 414 George St (T R Hall 1912-13 / Hall & Prentice 1925-28, QHR 600120): full replacement of the 3-level brick placeholder
+  24515019,   // Brisbane Dental Hospital and College, 168 Turbot St (R. C. Nowland 1938-41, QHR): full replacement of the 2-level placeholder
   236155563,   // Queensland Brewery Company Building, 501 Ann St (H. S. Macdonald 1940-42, QHR 600080): full replacement of the 3-level brick placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
