@@ -4934,7 +4934,7 @@ const GLOW_PROFILE = {
   transcontinental_hotel: ['office', 0.45, 0.5, ORIENT_WARM, 0.1, 0.8, [TC_INT, 0.3]],   // [L170] French lights dimmer; matte interiors (annex arches + ground openings) share the old dim level (0.55*0.22 ~ 0.12)
   the_deanery: ['office', 0.35, 0.95, WARM, 0.2, undefined, [DEAN_INT, 0.12]],   // [L185]
   trustees_chambers: ['office', 0.35, 0.13, [[1.0, 0.80, 0.55], [0.95, 0.82, 0.62], [1.0, 0.86, 0.68], [0.9, 0.84, 0.74]], 0.2, 0.9, [TRUST_INT, 0.12]],   // [L190] [L195] softer warm-white palette, lower gain
-  queen_st_row: ['office', 0.45, 0.25, WARM, 0.2, 0.8, [ROW_INT, 0.12]],   // [L193]
+  queen_st_row: ['office', 0.55, 0.24, [[1.0, 0.82, 0.58], [0.96, 0.84, 0.66], [1.0, 0.88, 0.74], [0.9, 0.85, 0.76]], 0.3, 0.9, [ROW_INT, 0.12]],   // [L193]
   castlemaine_perkins: ['office', 0.4, 0.95, WARM, 0.12, undefined, [PERKINS_INT, 0.12]],   // [L196]
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
@@ -9026,7 +9026,7 @@ function deanery(L, byId) {
   ids.add(R0.id);
   const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const F = frame(O, [0.76154, -0.64812]);
-  const stone = KEYS.stone('#6a5440'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#2e3d46'), roofV = KEYS.matte('#42525c');
+  const stone = KEYS.stone('#6a5440'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#1c2e36'), roofV = KEYS.matte('#2e3c46');
   const BARK = KEYS.matte('#2a2d30'), post = KEYS.timber('#d8cfa6'), white = KEYS.timber('#f2f2ec'), paint = KEYS.matte('#dde3e2'), rendK = KEYS.render('#e6d6b6'), soffK = KEYS.matte('#e6dcc0'), chimK = KEYS.brick('#7a4a38'), chimB = KEYS.brick('#6a4030');
   const Yd = gnd(955, 38), Y = (h) => Yd + h;
   let gmin = 1e9; for (const [a, b] of [[-9, 0], [-9, 6], [0, 2], [-6, 12], [0, 12], [9, 12], [9, 6], [-6, 18], [0, 19], [6, 18], [-9, 3]]) { const q = F.w(a, b); gmin = Math.min(gmin, gnd(q[0], q[1])); }
@@ -9270,11 +9270,11 @@ function queenStRow(L, byId) {
   const datum = (a, b) => { let m = -1e9; for (let u = a; u <= b + 0.01; u += 1) { const q = F.w(Math.min(u, b), 0.3); m = Math.max(m, gnd(q[0], q[1])); } return m + 0.1; };
   const YG = datum(uG0, uH0), YH = datum(uH0, uE0), YE = datum(uE0, uE1);
   let Yd = YE; const Y = (h) => Yd + h;
-  const gl = 'glass_window|' + snap('#4f6c7c'), roofK = KEYS.matte('#8a8c90'), brk = KEYS.brick('#583e2e'), bars = KEYS.matte('#ece8dc');
+  const gl = 'glass_window|' + snap('#46525a'), roofK = KEYS.matte('#8a8c90'), brk = KEYS.brick('#583e2e'), bars = KEYS.matte('#ece8dc');
   const wq = (k, a, b, h0, h1, v = VF) => M.quad(k, P3(F, a, v, Y(h0)), P3(F, b, v, Y(h0)), P3(F, b, v, Y(h1)), P3(F, a, v, Y(h1)), nF);   // flat wall face
   const bx = (k, a, b, v0, v1, h0, h1, o) => M.box(k, F, a, b, VF + v0, VF + v1, Y(h0), Y(h1), o);   // box relative to the wall plane
-  const awnK = KEYS.render('#c4bba6'), awnF = KEYS.render('#cbc1a8'), awnS = KEYS.matte('#8a8a86'), shopCream = KEYS.render('#ecdcaa');
-  const ROWIN2 = KEYS.matte('#5f6468'), GLV = ['#4f6c7c', '#62766f', '#3c5a6c', '#56707a'].map((h) => 'glass_window|' + snap(h)), INTK = ['#7a746a', '#6a6e76', '#8a8478', '#5f6468', '#74706a'].map((h) => KEYS.matte(h)), SHELF = KEYS.matte('#8c8576');
+  const awnK = KEYS.render('#c4bba6'), awnF = KEYS.render('#cbc1a8'), awnS = KEYS.matte('#b7ab90'), shopCream = KEYS.render('#ecdcaa');
+  const ROWIN2 = KEYS.matte('#5f6468'), GLV = ['#46525a', '#4c5a56', '#3e4a52', '#4a5658'].map((h) => 'glass_window|' + snap(h)), INTK = ['#7a746a', '#6a6e76', '#8a8478', '#5f6468', '#74706a'].map((h) => KEYS.matte(h)), SHELF = KEYS.matte('#8c8576');
   // ground storey: modern glazed shopfront (mid-tone interior, blank fascia) under a deep flat awning, per lot
   const shop = (a, b, nb, trimK, lot, entry) => {
     bx(trimK, a, b, -0.4, 0, 3.1, 3.9, { top: false });
@@ -9292,10 +9292,10 @@ function queenStRow(L, byId) {
     }
     // light awning: tapered 2.8 m, thin fascia lip, dark soffit, sloped top
     { const dA = 2.8, nUp = [nF[0] * 0.12, 1, nF[2] * 0.12];
-      M.quad(awnS, P3(F, a, VF, Y(3.9)), P3(F, b, VF, Y(3.9)), P3(F, b, VF + dA, Y(3.9)), P3(F, a, VF + dA, Y(3.9)), [0, -1, 0]);
+      M.quad(awnS, P3(F, a, VF, Y(3.9)), P3(F, b, VF, Y(3.9)), P3(F, b, VF + dA, Y(4.15)), P3(F, a, VF + dA, Y(4.15)), [nF[0] * 0.09, -1, nF[2] * 0.09]);
       M.quad(awnK, P3(F, a, VF, Y(4.8)), P3(F, b, VF, Y(4.8)), P3(F, b, VF + dA, Y(4.45)), P3(F, a, VF + dA, Y(4.45)), nUp);
-      for (const [u, sg] of [[a, -1], [b, 1]]) M.quad(awnK, P3(F, u, VF, Y(3.9)), P3(F, u, VF + dA, Y(3.9)), P3(F, u, VF + dA, Y(4.45)), P3(F, u, VF, Y(4.8)), [sg * F.u[0], 0, sg * F.u[1]]);
-      bx(awnF, a, b, dA - 0.1, dA, 3.9, 4.45, { top: false });                  // fascia lip (0.55 m)
+      for (const [u, sg] of [[a, -1], [b, 1]]) M.quad(awnK, P3(F, u, VF, Y(3.9)), P3(F, u, VF + dA, Y(4.15)), P3(F, u, VF + dA, Y(4.45)), P3(F, u, VF, Y(4.8)), [sg * F.u[0], 0, sg * F.u[1]]);
+      bx(awnF, a, b, dA - 0.1, dA, 4.15, 4.45, { top: false });                  // fascia lip (0.55 m)
       bx(awnF, a - 0.02, b + 0.02, dA - 0.12, dA + 0.1, 4.45, 4.51, { top: true, bottom: true }); }   // fine cap line
   };
   // a row of round-arched openings between piers: recessed glass + bars, spandrels, soffits, label moulds (optional)
@@ -9403,7 +9403,7 @@ function queenStRow(L, byId) {
     }
     for (const [x0, x1] of [[bnd(0), arch(0)[0]], [arch(2)[1], bnd(3)], [bnd(5), arch(5)[0]], [arch(7)[1], bnd(8)]]) { bx(pierK, x0, x1, -REC, 0, 5.9, SPR, { top: false }); wq(cr, x0, x1, SPR, TOP); }
     // oriel in bays 3-4
-    { const o0 = bnd(3), o1 = bnd(5), D = 0.9, shade = KEYS.render('#cdbd86'), cw = 0.5, gv = D - 0.16, vv = (nu, nv) => [nu * F.u[0] + nv * F.v[0], 0, nu * F.u[1] + nv * F.v[1]];
+    { const o0 = bnd(3), o1 = bnd(5), D = 0.9, shade = KEYS.render('#b6a671'), cw = 0.5, gv = D - 0.16, vv = (nu, nv) => [nu * F.u[0] + nv * F.v[0], 0, nu * F.u[1] + nv * F.v[1]];
       wq(cr, o0 - 0.15, o1 + 0.15, 5.9, TOP);
       // panelled apron: shaded core, framed by stiles and rails 0.11 m proud so the panels read as recesses
       bx(shade, o0, o1, 0, D - 0.11, 4.9, 6.0, { bottom: true });
@@ -9419,12 +9419,12 @@ function queenStRow(L, byId) {
       for (const sg of [-1, 1]) { const ue = sg < 0 ? o0 + cw : o1 - cw, uw = sg < 0 ? o0 + 0.12 : o1 - 0.12, nrm = vv(sg * (gv - 0.15), (cw - 0.12));
         M.quad(gl, P3(F, ue, VF + gv, Y(6.2)), P3(F, uw, VF + 0.15, Y(6.2)), P3(F, uw, VF + 0.15, Y(GT)), P3(F, ue, VF + gv, Y(GT)), nrm);
         const mu = (ue + uw) / 2, mvv = (gv + 0.15) / 2, du = uw - ue, dv = 0.15 - gv, ln = Math.hypot(du, dv), nl = Math.hypot(nrm[0], nrm[2]);
-        glBars(M, bars, P3(F, mu, VF + mvv, Y(6.2)), [(du * F.u[0] + dv * F.v[0]) / ln, (du * F.u[1] + dv * F.v[1]) / ln], [nrm[0] / nl, nrm[2] / nl], ln, 1.95, 1, 1, 0.07, 0.08, 1.95); }
+        glBars(M, bars, P3(F, mu, VF + mvv, Y(6.2)), [(du * F.u[0] + dv * F.v[0]) / ln, (du * F.u[1] + dv * F.v[1]) / ln], [nrm[0] / nl, nrm[2] / nl], ln, 1.95, 0, 1, 0.07, 0.05, 1.95); }
       // front glass: five panes, wide mullions, two cream transoms
-      const m = 5, g0 = o0 + cw, g1 = o1 - cw;
-      for (let k = 0; k < m; k++) { const a = g0 + (g1 - g0) * k / m + 0.03, b = g0 + (g1 - g0) * (k + 1) / m - 0.03; M.quad(gl, P3(F, a, VF + gv, Y(6.2)), P3(F, b, VF + gv, Y(6.2)), P3(F, b, VF + gv, Y(GT)), P3(F, a, VF + gv, Y(GT)), nF); glBars(M, tr, P3(F, (a + b) / 2, VF + gv, Y(6.2)), F.u, F.v, b - a, 1.95, 1, 0, 0.1, 0.1, 1.95); }
-      for (const h of [6.95, 7.6]) bx(tr, g0, g1, gv, gv + 0.1, h, h + 0.1, { top: false });
-      for (let k = 0; k <= m; k++) { const c = g0 + (g1 - g0) * k / m; bx(tr, Math.max(g0, c - 0.05), Math.min(g1, c + 0.05), gv, gv + 0.1, 6.2, GT, { top: false }); }
+      const m = 3, g0 = o0 + cw, g1 = o1 - cw;
+      for (let k = 0; k < m; k++) { const a = g0 + (g1 - g0) * k / m + 0.03, b = g0 + (g1 - g0) * (k + 1) / m - 0.03; M.quad(gl, P3(F, a, VF + gv, Y(6.2)), P3(F, b, VF + gv, Y(6.2)), P3(F, b, VF + gv, Y(GT)), P3(F, a, VF + gv, Y(GT)), nF); glBars(M, tr, P3(F, (a + b) / 2, VF + gv, Y(6.2)), F.u, F.v, b - a, 1.95, 0, 0, 0.1, 0.1, 1.95); }
+      for (const h of [7.3]) bx(tr, g0, g1, gv, gv + 0.08, h, h + 0.06, { top: false });
+      for (let k = 0; k <= m; k++) { const c = g0 + (g1 - g0) * k / m; bx(tr, Math.max(g0, c - 0.035), Math.min(g1, c + 0.035), gv, gv + 0.08, 6.2, GT, { top: false }); }
       // frieze (0.11 recessed) with brackets, then the deeper cornice
       bx(shade, o0, o1, 0, D - 0.11, GT, 8.5, { top: false });
       for (let k = 0; k <= 6; k++) { const c = o0 + 0.3 + k * (o1 - o0 - 0.6) / 6; bx(tr, c - 0.08, c + 0.08, 0, D, GT, 8.5, { top: false }); }
@@ -9479,8 +9479,8 @@ function castlemainePerkins(L, byId) {
   const Yd = (() => { const q = Fo.w(WF / 2, -1); return gnd(q[0], q[1]); })(), Y = (h) => Yd + h;
   let gmin = Yd; for (const p of ring) gmin = Math.min(gmin, gnd(p[0], p[1])); for (const [u, v] of [[0, -10], [WF / 2, -10], [WF, -10], [0, -30], [WF, -30], [WF / 2, -45]]) { const q = Fo.w(u, v); gmin = Math.min(gmin, gnd(q[0], q[1])); }
   const B = gmin - 0.6 - Yd;   // wall base (h)
-  const MAROON = KEYS.render('#7a4540'), CREAM = KEYS.render('#f4e7c4'), GROOVE = KEYS.render('#d3c6a2'), KEYST = KEYS.render('#c9c6b0'), SAGE = KEYS.render('#cac8ac'), TABL = KEYS.render('#d9ceae');
-  const BRICK = KEYS.brick('#aa5c44'), BRICK_S = KEYS.brick('#c5aa86'), BRICK_R = KEYS.brick('#b96b50'), LANE = KEYS.render('#efe3c6'), WHITE = KEYS.timber('#f3f1e8'), DOOR = KEYS.timber('#8c6046'), DOORP = KEYS.timber('#6e4a35'), ROOF = KEYS.matte('#98a0a4');
+  const MAROON = KEYS.render('#6c4440'), CREAM = KEYS.render('#f4e1b0'), GROOVE = KEYS.render('#cdbd92'), KEYST = KEYS.render('#c9c6b0'), SAGE = KEYS.render('#cac8ac'), TABL = KEYS.render('#d6c8a0');
+  const BRICK = KEYS.brick('#a06c44'), BRICKT = ['#a06c44', '#8e5e3e', '#a8704c', '#96623f', '#8a5a3e'].map((h) => KEYS.brick(h)), BRICK_S = KEYS.brick('#c5aa86'), BRICK_R = KEYS.brick('#a2694a'), LANE = KEYS.render('#e8d6a6'), WHITE = KEYS.timber('#f3f1e8'), DOOR = KEYS.timber('#8c6046'), DOORP = KEYS.timber('#6e4a35'), ROOF = KEYS.matte('#586064');
   const nF = nOf(Fo), nR = [-Fo.v[0], 0, -Fo.v[1]], U = (F) => [F.u[0], 0, F.u[1]], mU = (F) => [-F.u[0], 0, -F.u[1]];
   // panels over s0..s1 x h0..h1 on a face F, v = d, with rectangular holes [u0,u1,h0,h1] (heights above the datum)
   const wallP = (k, F, s0, s1, h0, h1, holes, d = 0) => {
@@ -9518,7 +9518,7 @@ function castlemainePerkins(L, byId) {
   }
   holes.push([UC - DOORW, UC + DOORW, 0.1, 3.4]);
   bayH.push([UC - DOORW, UC + DOORW, 0.1, 3.4], [UC - HW, UC + HW, 5.25, 7.15], [UC - 0.5, UC + 0.5, 8.9, 11.1]);
-  wallP(MAROON, Fo, 0, WF, B, 1.2, holes); wallP(CREAM, Fo, 0, WF, 1.2, 5.2, holes); wallP(BRICK, Fo, 0, WF, 5.2, 13.1, holes);
+  wallP(MAROON, Fo, 0, WF, B, 1.2, holes); wallP(CREAM, Fo, 0, WF, 1.2, 5.2, holes); for (let s0 = 0, ci = 0; s0 < WF - 0.01; ci++) { const s1 = Math.min(WF, s0 + 1.1 + hash01('cpb', ci, 1) * 1.5); for (const [r0, r1] of [[5.2, 7.9], [7.9, 10.6], [10.6, 13.1]]) wallP(BRICKT[Math.floor(hash01('cpb', ci, r0 * 3) * 5) % 5], Fo, s0, s1, r0, r1, holes); s0 = s1; }
   M.box(CREAM, Fo, 0, WF, 0, 0.07, Y(4.7), Y(5.2), { bottom: true });   // heavy plain cream band under the first-storey brick
   M.box(CREAM, Fo, 0, WF, 0, 0.13, Y(13.1), Y(13.5), { bottom: true });   // parapet cap
   for (let h = 1.7; h < 4.5; h += 0.5) {   // shallow ashlar grooves between the ground windows
@@ -9551,21 +9551,20 @@ function castlemainePerkins(L, byId) {
   // centre bay: cream ashlar, projects 0.15, arched door, blank tablet, framed panel, arch-headed window, pediment block
   {
     const bu0 = UC - 1.5, bu1 = UC + 1.5, BV = 0.15;
-    wallP(CREAM, Fo, bu0, bu1, 1.2, 12.0, bayH, BV);
-    M.quad(CREAM, P3(Fo, bu0, 0, Y(1.2)), P3(Fo, bu0, BV, Y(1.2)), P3(Fo, bu0, BV, Y(12.0)), P3(Fo, bu0, 0, Y(12.0)), mU(Fo));
-    M.quad(CREAM, P3(Fo, bu1, 0, Y(1.2)), P3(Fo, bu1, BV, Y(1.2)), P3(Fo, bu1, BV, Y(12.0)), P3(Fo, bu1, 0, Y(12.0)), U(Fo));
-    for (let h = 1.7; h < 4.2; h += 0.5) { const hs = bayH.filter((q) => h + 0.015 > q[2] && h < q[3]); let u = bu0; for (const q of hs) { if (q[0] > u + 0.05) panel(M, GROOVE, Fo, u, q[0], BV + 0.015, Y(h), Y(h + 0.035)); u = q[1]; } if (u < bu1) panel(M, GROOVE, Fo, u, bu1, BV + 0.015, Y(h), Y(h + 0.035)); }
+    wallP(CREAM, Fo, bu0, bu1, 5.2, 12.0, bayH, BV); M.quad(CREAM, P3(Fo, bu0, 0, Y(5.2)), P3(Fo, bu1, 0, Y(5.2)), P3(Fo, bu1, BV, Y(5.2)), P3(Fo, bu0, BV, Y(5.2)), [0, -1, 0]);
+    M.quad(CREAM, P3(Fo, bu0, 0, Y(5.2)), P3(Fo, bu0, BV, Y(5.2)), P3(Fo, bu0, BV, Y(12.0)), P3(Fo, bu0, 0, Y(12.0)), mU(Fo));
+    M.quad(CREAM, P3(Fo, bu1, 0, Y(5.2)), P3(Fo, bu1, BV, Y(5.2)), P3(Fo, bu1, BV, Y(12.0)), P3(Fo, bu1, 0, Y(12.0)), U(Fo));
+    for (let h = 1.7; h < 1.7; h += 0.5) { const hs = bayH.filter((q) => h + 0.015 > q[2] && h < q[3]); let u = bu0; for (const q of hs) { if (q[0] > u + 0.05) panel(M, GROOVE, Fo, u, q[0], BV + 0.015, Y(h), Y(h + 0.035)); u = q[1]; } if (u < bu1) panel(M, GROOVE, Fo, u, bu1, BV + 0.015, Y(h), Y(h + 0.035)); }
     for (const sg of [-1, 1]) M.box(CREAM, Fo, sg > 0 ? bu1 : bu0 - 0.2, sg > 0 ? bu1 + 0.2 : bu0, 0, 0.1, Y(7.2), Y(8.0), { bottom: true });   // stepped shoulders
     // door: round-headed, recessed leaf with panels and a fanlight
     const dsp = 2.85;
-    reveal(CREAM, Fo, UC - DOORW, UC + DOORW, 0.1, dsp, BV, 0.25, false);
-    archSpan(M, CREAM, CREAM, Fo, UC - DOORW, UC + DOORW, BV, Y(dsp), Y(3.4), 0.25, 6);
+    reveal(CREAM, Fo, UC - DOORW, UC + DOORW, 0.1, dsp, 0, 0.25, false);
+    archSpan(M, CREAM, CREAM, Fo, UC - DOORW, UC + DOORW, 0, Y(dsp), Y(3.4), 0.25, 6);
     panel(M, DOOR, Fo, UC - DOORW, UC + DOORW, -0.1, Y(0.1), Y(dsp));
     for (const [a, b] of [[-0.46, -0.04], [0.04, 0.46]]) for (const [h0, h1] of [[0.35, 1.45], [1.6, 2.65]]) panel(M, DOORP, Fo, UC + a, UC + b, -0.07, Y(h0), Y(h1));
     M.arch(PERKINS_INT, P3(Fo, UC, -0.1, Y(dsp)), Fo.u, Fo.v, 2 * DOORW, DOORW, 'round', 0, 6);
     glBars(M, WHITE, P3(Fo, UC, -0.1, Y(dsp)), Fo.u, Fo.v, 2 * DOORW, DOORW - 0.05, 1, 0, 0.06, 0.05, DOORW - 0.05);
-    panel(M, TABL, Fo, UC - 0.6, UC + 0.6, BV + 0.04, Y(4.0), Y(4.8));   // blank "418" tablet
-    M.box(CREAM, Fo, UC - 0.7, UC + 0.7, BV, BV + 0.06, Y(3.9), Y(4.9), { top: false }); panel(M, TABL, Fo, UC - 0.6, UC + 0.6, BV + 0.08, Y(4.0), Y(4.8));
+    panel(M, TABL, Fo, UC - 0.6, UC + 0.6, 0.015, Y(4.0), Y(4.8));   // blank "418" tablet (flush: no frame box, avoids SSAO halo)
     // first storey window
     reveal(CREAM, Fo, UC - HW, UC + HW, 5.25, 7.15, BV, 0.26); sash(Fo, UC, 2 * HW, 5.25, 7.15, 3, 0);
     M.box(CREAM, Fo, UC - 0.58, UC + 0.58, BV, BV + 0.09, Y(5.15), Y(5.25), { bottom: true });
