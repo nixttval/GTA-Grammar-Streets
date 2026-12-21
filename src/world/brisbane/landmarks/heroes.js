@@ -4939,7 +4939,7 @@ const GLOW_PROFILE = {
   queen_st_row: ['office', 0.55, 0.24, [[1.0, 0.82, 0.58], [0.96, 0.84, 0.66], [1.0, 0.88, 0.74], [0.9, 0.85, 0.76]], 0.3, 0.9, [ROW_INT, 0.12]],   // [L193]
   castlemaine_perkins: ['office', 0.4, 0.95, WARM, 0.12, undefined, [PERKINS_INT, 0.12]],   // [L196]
   mcdonnell_east_building: ['office', 0.4, 0.95, WARM, 0.2, undefined, [MCD_INT, 0.12]],   // [L201]
-  queensland_brewery: ['office', 0.45, 0.95, WARM, 0.2, undefined, [BREW_INT, 0.22]],   // [L202]
+  queensland_brewery: ['office', 0.7, 0.95, WARM, 0.1, undefined, [BREW_INT, 0.3]],   // [L202]
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -9809,7 +9809,7 @@ function mcdonnellEast(L, byId) {
   }
   // ---------------- low metal gable roof: ridge parallel to Tank St (George-frame mid), eaves at the 13.0 parapets ----------------
   {
-    const d0 = -0.3, d1 = -(WG - 0.1), dm = (d0 + d1) / 2, ye = Y(13.0), yr = Y(14.4), s0 = 0.1, s1 = WT - 0.1;
+    const d0 = -0.3, d1 = -(WG - 0.1), dm = (d0 + d1) / 2, ye = Y(13.0), yr = Y(13.9), s0 = 0.1, s1 = WT - 0.1;
     const k = (yr - ye) / (dm - d0), l = Math.hypot(1, k);
     M.quad(ROOF, P3(Ft, s0, d0, ye), P3(Ft, s1, d0, ye), P3(Ft, s1, dm, yr), P3(Ft, s0, dm, yr), [Ft.v[0] * k / l, 1 / l, Ft.v[1] * k / l]);
     M.quad(ROOF, P3(Ft, s0, d1, ye), P3(Ft, s1, d1, ye), P3(Ft, s1, dm, yr), P3(Ft, s0, dm, yr), [-Ft.v[0] * k / l, 1 / l, -Ft.v[1] * k / l]);
@@ -9845,7 +9845,7 @@ function queenslandBrewery(L, byId) {
   let gmin = Yd; for (const p of ring) gmin = Math.min(gmin, gnd(p[0], p[1]));
   for (const [F, W] of [[FA, WA], [FB, WB], [FD, WD], [FN, WN]]) for (let i = 0; i <= 6; i++) gmin = Math.min(gmin, at(F, W * i / 6, 0.5), at(F, W * i / 6, 3));
   const B = gmin - 0.6 - Yd;   // wall base (h)
-  const BRK = ['#b3732c', '#a96c28', '#bd7b34', '#ae7029'].map((h) => KEYS.brick(h)), PLINTH = KEYS.brick('#8f4e2c'), FIN = KEYS.brick('#b87830');   // [L204] darker honey-gold (sunlit faces blew out pale yellow)
+  const BRK = ['#a9722f', '#a06b2b', '#b27a35', '#a56f2f'].map((h) => KEYS.brick(h)), PLINTH = KEYS.brick('#8f4e2c'), FIN = KEYS.brick('#b87830');   // [L204] darker honey-gold (sunlit faces blew out pale yellow)
   const WHITE = KEYS.render('#f1ead8'), UNDER = KEYS.render('#cfc8b6'), STONE = KEYS.render('#c4b996'), STONE2 = KEYS.render('#ddd2ac'), STEP = KEYS.render('#d6c8a0');
   const OLIVE = KEYS.matte('#8a8660'), OLIVE2 = KEYS.matte('#7d7a56'), ROOFD = KEYS.matte('#7b7b74'), BAYG = KEYS.matte('#c2c2a2'), DOORG = KEYS.matte('#bcbca2'), FRAME = KEYS.timber('#3c4046'), DOORF = KEYS.render('#e4ddc6'), IRON = KEYS.iron('#3a3d40');
   const nF = (F) => [F.v[0], 0, F.v[1]];
