@@ -344,6 +344,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot56', { minX: -229, custom: 'majestic', groundFloor: 'custom', sign: null, marquee: false, floors: 6, height: 26, style: 'brick_commercial' });
   // Round 23 (L191): 1923 Krapp-style auditorium on W 46th St with an entrance wing on W 45th St (lot47, x -214.2..-182)
   nar('lot47', { custom: 'imperial', groundFloor: 'custom', sign: null, marquee: false, floors: 5, height: 22, style: 'limestone_block' });
+  // Round 24 (L197): 1926 four-storey neo-Renaissance restaurant/office front at 234 W 44th St (lot67, x -155.5..-129.66)
+  nar('lot67', { custom: 'dining_front', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 16.8, fronts: ['N'], style: 'brick_commercial' });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }

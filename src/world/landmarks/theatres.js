@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -1479,6 +1479,54 @@ export function addTheatres(G, h) {
     for (const [y0, y1] of [[5.9, 7.9], [8.7, 11.0]]) for (const u of [1.3, 4.6]) win(Fw, u, 1.4, y0, y1, 0, false, null, 0.35);   // dark steel windows, no white surround
     Fw.b(T, -0.05, WWd + 0.05, 11.7, 12.0, 0, 0.5); Fw.b(T, -0.1, WWd + 0.1, 12.0, 12.5, -0.05, 0.7); Fw.b(T, -0.05, WWd + 0.05, 12.5, 12.7, -0.05, 0.2);
     light({ type: 'point', pos: F.P(7, 3.2, 2.2), color: 0xffe4c0, intensity: 55, distance: 8 }); solid(l, HM);
+  }
+
+  // ---- Round 24 (L197): 1926 four-storey neo-Renaissance restaurant/office building on W 44th St (generic lot 'lot67'): brick with cream stone pilasters and belt courses,
+  // a mullioned shopfront under a blank maroon awning, tall dining-room windows on the second floor, paired sashes above, a modillion cornice. No names or signs.
+  for (const l of lots.filter((o) => o.custom === 'dining_front')) {
+    const W = l.maxX - l.minX, H = 16.8, BAY = W / 6;
+    std('dfbrick', 0x7e4a3a, 0.95); std('dfstone', 0xada284, 0.9); std('dfawn', 0x4a1a22, 0.95); std('dfbulk', 0x3c1a1c, 0.7);
+    const BR = '@th_dfbrick', ST = '@th_dfstone', AW = '@th_dfawn';
+    const F = mk(l.minZ, -1, l.minX, l.maxX), F2 = mk(l.maxZ, 1, l.minX, l.maxX);
+    F.b(BR, 0, W, 0, H, 0, -(l.maxZ - l.minZ));
+    // ground storey: granite plinth, maroon bulkhead, mullioned shopfront glass either side of a recessed double door
+    const gaps = [[11.4, 14.6, 4.6]];
+    cutBox(F, '@th_granite', 0, W, 0, 0.9, 0, 0.2, gaps); cutBox(F, '@th_dfbulk', 0.5, W - 0.5, 0.9, 1.6, 0, 0.12, gaps);
+    for (const [a, z] of [[0.6, 11.0], [15.0, W - 0.6]]) {
+      F.b('@th_win', a, z, 1.6, 3.6, 0, 0.1);
+      const n = Math.max(1, Math.round((z - a) / 1.7));
+      for (let k = 0; k <= n; k++) { const u = a + (z - a) * k / n; F.b('@th_mull', u - 0.05, u + 0.05, 1.6, 3.6, 0.1, 0.16); }
+      F.b('@th_mull', a, z, 2.9, 2.96, 0.1, 0.16); F.b('@th_mull', a, z, 3.6, 3.7, 0, 0.18);
+    }
+    for (const [a, z] of [[0, 0.6], [11.0, 11.4], [14.6, 15.0], [W - 0.6, W]]) F.b(ST, a, z, 0.9, 4.6, 0, 0.18);
+    leaves(F, 11.4, 14.6, 2, 3.3, true, 0.7);
+    F.b('@th_dark', 11.4, 14.6, 3.3, 4.6, 0, 0.2); F.b('@th_dark', 10.9, 11.4, 0.9, 3.4, 0, 0.7); F.b('@th_dark', 14.6, 15.1, 0.9, 3.4, 0, 0.7);
+    // blank maroon fabric awning in three stepped boxes, and a brass-poled glass canopy over the door
+    F.b(AW, 0.4, W - 0.4, 4.1, 4.5, 0, 0.8); F.b(AW, 0.4, W - 0.4, 3.9, 4.3, 0.8, 1.6); F.b(AW, 0.4, W - 0.4, 3.7, 4.1, 1.6, 2.4); F.b(AW, 0.4, W - 0.4, 3.4, 3.7, 2.35, 2.4);
+    for (const u of [0.4, W - 0.4]) F.b(AW, u - 0.02, u + 0.02, 3.4, 4.5, 0, 2.4);
+    F.b('@th_glassb', 11.2, 14.8, 3.55, 3.62, 0.2, 1.3); for (const u of [11.25, 14.75]) F.b('@th_gold', u - 0.04, u + 0.04, 0, 3.55, 1.22, 1.3);
+    F.b(ST, -0.05, W + 0.05, 4.6, 4.9, 0, 0.3);
+    // pilasters, second-storey dining-room windows, paired sashes above
+    for (let k = 0; k <= 6; k++) { const u = k * BAY, hw = (k === 0 || k === 6) ? 0.3 : 0.5, ua = Math.max(0, u - hw), uz = Math.min(W, u + hw); F.b(ST, ua, uz, 4.9, 15.4, 0, 0.15); }
+    for (let k = 0; k < 6; k++) {
+      const u = (k + 0.5) * BAY;
+      win(F, u, 2.6, 5.6, 8.0, 0, false, ST, 0.3); F.b('@th_mull', u - 1.3, u + 1.3, 6.75, 6.81, 0.06, 0.12);
+      for (const s of [-0.9, 0, 0.9]) F.b('@th_mull', u + s - 0.03, u + s + 0.03, 5.6, 8.0, 0.06, 0.12);
+      F.b('@th_dfbulk', u - 1.35, u + 1.35, 4.95, 5.5, 0, 0.06);
+      for (const [y0, y1] of [[9.5, 11.6], [13.0, 15.1]]) for (const s of [-0.95, 0.95]) { win(F, u + s, 0.9, y0, y1, 0, false, ST, 0.25); F.b('@th_mull', u + s - 0.45, u + s + 0.45, (y0 + y1) / 2, (y0 + y1) / 2 + 0.05, 0.06, 0.1); }
+    }
+    F.b(ST, -0.05, W + 0.05, 8.4, 8.7, 0, 0.3); F.b(ST, -0.05, W + 0.05, 11.9, 12.2, 0, 0.25);
+    // cornice: string course, modillions, projecting slab, parapet cap
+    F.b(ST, -0.05, W + 0.05, 15.4, 15.6, 0, 0.3);
+    for (let u = 0.4; u < W - 0.2; u += 1.1) F.b(ST, u, u + 0.4, 15.6, 15.95, 0, 0.45);
+    F.b(ST, -0.1, W + 0.1, 15.95, 16.35, 0, 0.7); F.b(ST, -0.05, W + 0.05, 16.5, 16.8, 0.1, 0.4); F.b(BR, 0, W, 16.35, 16.5, 0, 0.1);
+    const dep = l.maxZ - l.minZ;
+    F.b(ST, -0.05, 0.3, 16.35, 16.8, 0, -dep); F.b(ST, W - 0.3, W + 0.05, 16.35, 16.8, 0, -dep);
+    F2.b(ST, -0.05, W + 0.05, 16.35, 16.8, 0, 0.3); F.b('@th_mansard', 0.3, W - 0.3, H, H + 0.1, -0.1, -dep + 0.3);
+    F.b('@th_mansard', 9, 15, H, H + 1.8, -30, -36); F.b(ST, 8.9, 15.1, H + 1.8, H + 1.95, -29.9, -36.1);
+    // plain rear (43rd St) wall with rows of sashes
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) win(F2, (k + 0.5) * W / 4, 1.2, 5.6 + r * 3.8, 7.6 + r * 3.8, 0.1, false, null, 0.2);
+    solid(l, H); light({ type: 'point', pos: F.P(8, 3.0, 2.0), color: 0xffd8a0, intensity: 100, distance: 8 });
   }
 
   if (sIdx.length) {
