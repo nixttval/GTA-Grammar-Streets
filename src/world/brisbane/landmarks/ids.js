@@ -102,6 +102,7 @@ export const HERO_IDS = new Set([
   129902331,   // Trustees Chambers (ANZ), 43 Queen St (Addison & Corrie c.1900, QHR 600157): full replacement of the 2-level placeholder
   141278384, 141278409, 141278427,   // Queen St 114-120: Edwards & Chapman (Stanley 1881-82, QHR 600139), Hardy Brothers (Gailey 1881, QHR 600138), Gardams (1881, QHR 600137): full replacement of the three L3 brick strips
   186994808,   // Lister House, 79 Wickham Tce (Nowland 1930, QHR): full replacement of the 2-level brick placeholder
+  186247899,   // Castlemaine Perkins Building, 418-420 Adelaide St (T. R. Hall 1918-19, QHR): full replacement of the 3-level brick placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 
