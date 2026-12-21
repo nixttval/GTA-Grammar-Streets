@@ -1263,7 +1263,7 @@ export function addTheatres(G, h) {
   // and stepped parapet, and a taller buff-brick stage house to the west. No names, blank signboards.
   for (const l of lots.filter((o) => o.custom === 'broadhurst')) {
     const W = l.maxX - l.minX, depth = l.maxZ - l.minZ, ZF = l.maxZ, F = { P: (u, y, d) => [l.maxX - u, y, ZF + d], b: (key, u0, u1, y0, y1, d0, d1) => box(key, l.maxX - u0, l.maxX - u1, y0, y1, ZF + d0, ZF + d1) }, HA = 16.3, HS = 23.2, UA = 17.5, RC = 3.4;
-    std('bhbrick', 0x484440, 0.92); std('bhbuff', 0x4a4745, 0.92); std('bhterra', 0x858179, 0.88); std('bhterra2', 0x8d8980, 0.9); std('bhbase', 0x544d47, 0.9); std('bhescut', 0xc4bba6, 0.85);   // L186: neutral dark grey-brown brick (the stage house the same brick), grey-cream terracotta
+    std('bhbrick', 0x484440, 0.92); std('bhbuff', 0x4a4745, 0.92); std('bhterra', 0x858179, 0.88); std('bhterra2', 0x8d8980, 0.9); std('bhbase', 0x544d47, 0.9); std('bhescut', 0xd8cfb8, 0.85); std('bhring', 0x3a342e, 0.9); std('bhmarq', 0x241a16, 0.65); std('bhbrass', 0xc8a040, 0.4, { metalness: 0.2 }); lit('bhfascia', 0xffc070, 0.18, 0x2a1c10);   // L186: neutral dark grey-brown brick (the stage house the same brick), grey-cream terracotta
     const BR = '@th_bhbrick', BF = '@th_bhbuff', T = '@th_bhterra', T2 = '@th_bhterra2', BS = '@th_bhbase', GR = '@th_groove', IR = '@th_iron', DK = '@th_dark', SL = '@th_slate';
     // massing: curved corner in five slices, the auditorium block, the stage house
     const cd = (u) => -RC + Math.sqrt(RC * RC - (RC - u) * (RC - u));
@@ -1276,10 +1276,10 @@ export function addTheatres(G, h) {
       F.b(T, ua - 0.02, ub + 0.02, 5.3, 5.5, dk, dk + 0.2); F.b(T, ua - 0.02, ub + 0.02, 13.0, 14.0, dk, dk + 0.25); F.b(T, ua - 0.02, ub + 0.02, HA + 0.5, HA + 0.7, dk, dk + 0.6);
       F.b(T, ua - 0.02, ub + 0.02, 14.0, 14.2, dk, dk + 0.75); F.b(T2, ua - 0.02, ub + 0.02, 14.2, 14.3, dk, dk + 0.7);   // the deep cornice sweeps round the curved corner
       // the oval escutcheon (about 1.3 m by 1.8 m, L194: larger, paler, in a darker ring), clipped to each slice so it follows the curve
-      if (k >= 1 && k <= 3) for (const [sc, key, r0, r1] of [[1.08, T, 0.2, 0.3], [1, '@th_bhescut', 0.25, 0.35]]) for (let r = 0; r < 8; r++) {
-        const R = 0.9 * sc, dy0 = -R + 2 * R * r / 8, dy1 = dy0 + 2 * R / 8, m = Math.max(Math.abs(dy0), Math.abs(dy1)), hw = 0.65 * sc * Math.sqrt(Math.max(0.02, 1 - (m / R) * (m / R)));
+      if (k >= 1 && k <= 3) for (const [sc, key, r0, r1] of [[1.08, '@th_bhring', 0.2, 0.3], [1, '@th_bhescut', 0.25, 0.38]]) for (let r = 0; r < 12; r++) {   // L199: lower (centre y 12.05, between the window lintel and the cornice band), 12 slices, a dark ring round a pale plate
+        const R = 0.76 * sc, dy0 = -R + 2 * R * r / 12, dy1 = dy0 + 2 * R / 12, m = Math.max(Math.abs(dy0), Math.abs(dy1)), hw = 0.55 * sc * Math.sqrt(Math.max(0.02, 1 - (m / R) * (m / R)));
         const a0 = Math.max(1.7 - hw, ua), a1 = Math.min(1.7 + hw, ub);
-        if (a1 - a0 > 0.03) F.b(key, a0, a1, 13.3 + dy0, 13.3 + dy1, dk + r0, dk + r1);
+        if (a1 - a0 > 0.03) F.b(key, a0, a1, 12.05 + dy0, 12.05 + dy1, dk + r0, dk + r1);
       }
       if (k === 1 || k === 3) F.b(T2, ua + 0.1, ub - 0.1, 12.95, 13.3, dk + 0.25, dk + 0.35);   // garland swags either side
     }
@@ -1298,9 +1298,9 @@ export function addTheatres(G, h) {
     F.b(DK, 13.6, 15.2, 0.1, 3.1, 0, 0.1); F.b('@th_leaf', 13.7, 15.1, 0.2, 2.8, 0.1, 0.16);
     for (const [a, z] of [[10.4, 11.5], [12.0, 13.1], [16.0, 17.0]]) { F.b('@th_gold', a - 0.1, z + 0.1, 1.1, 3.3, 0.1, 0.2); F.b('@th_lobby', a + 0.05, z - 0.05, 1.3, 3.1, 0.2, 0.26); }
     // marquee: a blank dark fascia with a gold edge and bulbs under it
-    F.b('metal_dark', 3.0, 16.6, 4.4, 5.5, 0, 2.2); F.b('@th_gold', 3.0, 16.6, 5.5, 5.6, 1.9, 2.2); F.b('@th_gold', 3.0, 16.6, 4.4, 4.5, 2.1, 2.2); F.b('@bulbs', 3.2, 16.4, 4.35, 4.4, 0.2, 2.0);
-    F.b('@th_winlit', 3.4, 16.2, 4.6, 5.3, 2.2, 2.26);   // L194: a lit blank fascia panel in a gold border with a bulb row, no lettering
-    for (const [y0, y1] of [[4.55, 4.63], [5.27, 5.35]]) F.b('@th_gold', 3.3, 16.3, y0, y1, 2.2, 2.28); for (const u of [3.3, 16.22]) F.b('@th_gold', u, u + 0.08, 4.55, 5.35, 2.2, 2.28);
+    F.b('@th_bhmarq', 3.0, 16.6, 4.4, 5.5, 0, 2.2); F.b('@th_bhbrass', 3.0, 16.6, 5.5, 5.6, 1.9, 2.2); F.b('@th_bhbrass', 3.0, 16.6, 4.4, 4.5, 2.1, 2.2); F.b('@bulbs', 3.2, 16.4, 4.35, 4.4, 0.2, 2.0);
+    F.b('@th_bhfascia', 3.4, 16.2, 4.6, 5.3, 2.2, 2.26);   // L194: a lit blank fascia panel in a gold border with a bulb row, no lettering
+    for (const [y0, y1] of [[4.53, 4.63], [5.27, 5.37]]) F.b('@th_bhbrass', 3.3, 16.3, y0, y1, 2.2, 2.3); for (const u of [3.3, 16.2]) F.b('@th_bhbrass', u, u + 0.1, 4.53, 5.37, 2.2, 2.3);
     F.b('@bulbs', 3.2, 16.4, 5.42, 5.5, 2.2, 2.26); F.b('@bulbs', 3.2, 16.4, 4.4, 4.48, 2.2, 2.26);
     // curved corner: a small entrance with a glass transom, a broken pediment on console blocks, a third-floor window, an escutcheon
     { const dk = cd(1.7);
@@ -1484,11 +1484,13 @@ export function addTheatres(G, h) {
   // ---- Round 24 (L197): 1926 four-storey neo-Renaissance restaurant/office building on W 44th St (generic lot 'lot67'): brick with cream stone pilasters and belt courses,
   // a mullioned shopfront under a blank maroon awning, tall dining-room windows on the second floor, paired sashes above, a modillion cornice. No names or signs.
   for (const l of lots.filter((o) => o.custom === 'dining_front')) {
-    const W = l.maxX - l.minX, H = 16.8, BAY = W / 6;
-    std('dfbrick', 0x7e4a3a, 0.95); std('dfstone', 0xada284, 0.9); std('dfawn', 0x4a1a22, 0.95); std('dfbulk', 0x3c1a1c, 0.7);
-    const BR = '@th_dfbrick', ST = '@th_dfstone', AW = '@th_dfawn';
+    const W = l.maxX - l.minX, H = 16.8, BAY = W / 6, dep = l.maxZ - l.minZ;
+    // L199: warm buff brick above a cream stone dining-room base, burgundy sloped awnings, brass-framed canopy, a really recessed mahogany door
+    std('dfbrick', 0xb99b70, 0.95); std('dfstone', 0xd8ceb2, 0.9); std('dfawn', 0x7a2030, 0.95); std('dfbulk', 0x4a2224, 0.7); std('dfwood', 0x5c2c1c, 0.5); std('dfbrass', 0xd0aa48, 0.35, { metalness: 0.25 }); lit('dfglow', 0xffc880, 0.3, 0x1c1410);
+    const BR = '@th_dfbrick', ST = '@th_dfstone', AW = '@th_dfawn', BRS = '@th_dfbrass', WD = '@th_dfwood';
     const F = mk(l.minZ, -1, l.minX, l.maxX), F2 = mk(l.maxZ, 1, l.minX, l.maxX);
-    F.b(BR, 0, W, 0, H, 0, -(l.maxZ - l.minZ));
+    const RD = 0.6;   // door recess depth
+    F.b(BR, 0, 11.4, 0, H, 0, -dep); F.b(BR, 14.6, W, 0, H, 0, -dep); F.b(BR, 11.4, 14.6, 4.6, H, 0, -dep); F.b('@th_dark', 11.4, 14.6, 0, 4.6, -RD, -dep);
     // ground storey: granite plinth, maroon bulkhead, mullioned shopfront glass either side of a recessed double door
     const gaps = [[11.4, 14.6, 4.6]];
     cutBox(F, '@th_granite', 0, W, 0, 0.9, 0, 0.2, gaps); cutBox(F, '@th_dfbulk', 0.5, W - 0.5, 0.9, 1.6, 0, 0.12, gaps);
@@ -1499,28 +1501,53 @@ export function addTheatres(G, h) {
       F.b('@th_mull', a, z, 2.9, 2.96, 0.1, 0.16); F.b('@th_mull', a, z, 3.6, 3.7, 0, 0.18);
     }
     for (const [a, z] of [[0, 0.6], [11.0, 11.4], [14.6, 15.0], [W - 0.6, W]]) F.b(ST, a, z, 0.9, 4.6, 0, 0.18);
-    leaves(F, 11.4, 14.6, 2, 3.3, true, 0.7);
-    F.b('@th_dark', 11.4, 14.6, 3.3, 4.6, 0, 0.2); F.b('@th_dark', 10.9, 11.4, 0.9, 3.4, 0, 0.7); F.b('@th_dark', 14.6, 15.1, 0.9, 3.4, 0, 0.7);
-    // blank maroon fabric awning in three stepped boxes, and a brass-poled glass canopy over the door
-    F.b(AW, 0.4, W - 0.4, 4.1, 4.5, 0, 0.8); F.b(AW, 0.4, W - 0.4, 3.9, 4.3, 0.8, 1.6); F.b(AW, 0.4, W - 0.4, 3.7, 4.1, 1.6, 2.4); F.b(AW, 0.4, W - 0.4, 3.4, 3.7, 2.35, 2.4);
-    for (const u of [0.4, W - 0.4]) F.b(AW, u - 0.02, u + 0.02, 3.4, 4.5, 0, 2.4);
-    F.b('@th_glassb', 11.2, 14.8, 3.55, 3.62, 0.2, 1.3); for (const u of [11.25, 14.75]) F.b('@th_gold', u - 0.04, u + 0.04, 0, 3.55, 1.22, 1.3);
+    // the recess: stone jambs and soffit, mahogany double doors with glass and brass push-bars, a faintly glowing transom, a lantern each side
+    F.b(ST, 11.4, 11.52, 0, 4.6, -RD, 0); F.b(ST, 14.48, 14.6, 0, 4.6, -RD, 0); F.b(ST, 11.4, 14.6, 4.5, 4.6, -RD, 0);
+    F.b('@th_granite', 11.4, 14.6, 0, 0.1, -RD, 0);
+    for (const [a, z] of [[11.52, 12.99], [13.01, 14.48]]) {
+      F.b(WD, a, z, 0.05, 3.2, -0.55, -0.42);
+      F.b('@th_win', a + 0.14, z - 0.14, 1.0, 3.0, -0.42, -0.39); F.b(WD, a + 0.14, z - 0.14, 2.0, 2.05, -0.42, -0.36);
+      F.b(WD, a + 0.14, z - 0.14, 0.4, 0.9, -0.42, -0.38);
+    }
+    F.b(BRS, 12.7, 12.76, 1.0, 1.04 + 0.5, -0.42, -0.34); F.b(BRS, 13.24, 13.3, 1.0, 1.54, -0.42, -0.34);
+    F.b('@th_dfglow', 11.52, 14.48, 3.2, 4.5, -0.55, -0.45); for (const u of [12.07, 13.0, 13.93]) F.b(WD, u - 0.03, u + 0.03, 3.2, 4.5, -0.45, -0.4); F.b(WD, 11.52, 14.48, 3.2, 3.3, -0.45, -0.38);
+    for (const u of [11.1, 14.9]) { F.b(BRS, u - 0.07, u + 0.07, 2.6, 2.9, 0.18, 0.34); F.b(BRS, u - 0.03, u + 0.03, 2.9, 3.0, 0.2, 0.3); }
+    // blank burgundy fabric awning: a sloped face in eight steps, a vertical valance and cheeks; a brass-framed glass canopy over the door
+    for (let i = 0; i < 8; i++) {
+      const yt = 4.55 - 0.1 * (i + 1);
+      F.b(AW, 0.4, W - 0.4, yt - 0.07, yt, i * 0.3, (i + 1) * 0.3);
+      for (const [c0, c1] of [[0.34, 0.4], [W - 0.4, W - 0.34]]) F.b(AW, c0, c1, 3.35, yt, i * 0.3, (i + 1) * 0.3);
+    }
+    F.b(AW, 0.4, W - 0.4, 3.35, 3.77, 2.38, 2.45);
+    F.b('@th_glassb', 11.2, 14.8, 3.55, 3.7, 0.2, 1.5);
+    for (const [u0, u1, y0, y1, d0, d1] of [[11.2, 14.8, 3.55, 3.7, 0.2, 0.26], [11.2, 14.8, 3.55, 3.7, 1.44, 1.5], [11.2, 11.26, 3.55, 3.7, 0.2, 1.5], [14.74, 14.8, 3.55, 3.7, 0.2, 1.5]]) F.b(BRS, u0, u1, y0 - 0.02, y1 + 0.02, d0 - 0.02, d1 + 0.02);
+    for (const u of [11.25, 14.75]) { F.b(BRS, u - 0.05, u + 0.05, 0, 3.53, 1.42, 1.52); for (let j = 0; j < 3; j++) F.b(BRS, u - 0.025, u + 0.025, 3.0 + 0.17 * j, 3.05 + 0.17 * j + 0.05, 1.1 - 0.35 * j, 1.42 - 0.35 * j); }
     F.b(ST, -0.05, W + 0.05, 4.6, 4.9, 0, 0.3);
-    // pilasters, second-storey dining-room windows, paired sashes above
-    for (let k = 0; k <= 6; k++) { const u = k * BAY, hw = (k === 0 || k === 6) ? 0.3 : 0.5, ua = Math.max(0, u - hw), uz = Math.min(W, u + hw); F.b(ST, ua, uz, 4.9, 15.4, 0, 0.15); }
+    // stone pilasters on the dining storey, brick piers above
+    for (let k = 0; k <= 6; k++) { const u = k * BAY, hw = (k === 0 || k === 6) ? 0.3 : 0.5, ua = Math.max(0, u - hw), uz = Math.min(W, u + hw); F.b(ST, ua, uz, 4.9, 8.4, 0, 0.15); F.b(BR, ua, uz, 8.7, 15.4, 0, 0.1); }
     for (let k = 0; k < 6; k++) {
       const u = (k + 0.5) * BAY;
-      win(F, u, 2.6, 5.6, 8.0, 0, false, ST, 0.3); F.b('@th_mull', u - 1.3, u + 1.3, 6.75, 6.81, 0.06, 0.12);
-      for (const s of [-0.9, 0, 0.9]) F.b('@th_mull', u + s - 0.03, u + s + 0.03, 5.6, 8.0, 0.06, 0.12);
-      F.b('@th_dfbulk', u - 1.35, u + 1.35, 4.95, 5.5, 0, 0.06);
-      for (const [y0, y1] of [[9.5, 11.6], [13.0, 15.1]]) for (const s of [-0.95, 0.95]) { win(F, u + s, 0.9, y0, y1, 0, false, ST, 0.25); F.b('@th_mull', u + s - 0.45, u + s + 0.45, (y0 + y1) / 2, (y0 + y1) / 2 + 0.05, 0.06, 0.1); }
+      win(F, u, 2.6, 5.6, 8.0, 0.04, false, ST, 0.3); F.b('@th_mull', u - 1.3, u + 1.3, 6.75, 6.81, 0.1, 0.16);
+      for (const s of [-0.9, 0, 0.9]) F.b('@th_mull', u + s - 0.03, u + s + 0.03, 5.6, 8.0, 0.1, 0.16);
+      F.b('@th_dfbulk', u - 1.35, u + 1.35, 4.95, 5.5, 0, 0.12);
+      // a small burgundy awning at the head of each dining-room window
+      for (let i = 0; i < 4; i++) { const yt = 7.95 - 0.1 * (i + 1); F.b(AW, u - 1.5, u + 1.5, yt - 0.06, yt, i * 0.225, (i + 1) * 0.225); for (const c of [-1.5, 1.46]) F.b(AW, u + c, u + c + 0.04, 7.55, yt, i * 0.225, (i + 1) * 0.225); }
+      F.b(AW, u - 1.5, u + 1.5, 7.3, 7.6, 0.88, 0.93);
+      // two upper floors: three tall sashes a bay in the brick, stone sills and lintels, a carved spandrel panel between the floors
+      const lv = [q(), q(), q(), q()];
+      let wi = 0;
+      for (const [y0, y1] of [[9.5, 11.6], [13.0, 15.1]]) for (const s of [-1.2, 0, 1.2]) {
+        const c = u + s, key = lv[wi++ % 4] < 0.25 ? '@th_winlit' : '@th_win';
+        F.b(key, c - 0.4, c + 0.4, y0, y1, 0.05, 0.11); F.b('@th_mull', c - 0.4, c + 0.4, (y0 + y1) / 2, (y0 + y1) / 2 + 0.05, 0.11, 0.15);
+        F.b(ST, c - 0.55, c + 0.55, y0 - 0.2, y0, 0, 0.3); F.b(ST, c - 0.5, c + 0.5, y1, y1 + 0.2, 0, 0.15);
+      }
+      F.b(ST, u - 1.9, u + 1.9, 12.0, 12.6, 0, 0.1); F.b('@th_dfbulk', u - 1.7, u + 1.7, 12.1, 12.5, 0.1, 0.12);
     }
-    F.b(ST, -0.05, W + 0.05, 8.4, 8.7, 0, 0.3); F.b(ST, -0.05, W + 0.05, 11.9, 12.2, 0, 0.25);
+    F.b(ST, -0.05, W + 0.05, 8.3, 8.75, 0, 0.4);
     // cornice: string course, modillions, projecting slab, parapet cap
     F.b(ST, -0.05, W + 0.05, 15.4, 15.6, 0, 0.3);
     for (let u = 0.4; u < W - 0.2; u += 1.1) F.b(ST, u, u + 0.4, 15.6, 15.95, 0, 0.45);
     F.b(ST, -0.1, W + 0.1, 15.95, 16.35, 0, 0.7); F.b(ST, -0.05, W + 0.05, 16.5, 16.8, 0.1, 0.4); F.b(BR, 0, W, 16.35, 16.5, 0, 0.1);
-    const dep = l.maxZ - l.minZ;
     F.b(ST, -0.05, 0.3, 16.35, 16.8, 0, -dep); F.b(ST, W - 0.3, W + 0.05, 16.35, 16.8, 0, -dep);
     F2.b(ST, -0.05, W + 0.05, 16.35, 16.8, 0, 0.3); F.b('@th_mansard', 0.3, W - 0.3, H, H + 0.1, -0.1, -dep + 0.3);
     F.b('@th_mansard', 9, 15, H, H + 1.8, -30, -36); F.b(ST, 8.9, 15.1, H + 1.8, H + 1.95, -29.9, -36.1);
