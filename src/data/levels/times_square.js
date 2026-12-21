@@ -353,6 +353,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot67', { custom: 'dining_front', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 16.8, fronts: ['N'], style: 'brick_commercial' });
   // Round 25 (L200): 1926 Spanish-style theatre front on W 47th St takes the east 30.5 m of lot36's north 28 m (the hotel stand-in keeps the rest)
   nar('lot36', { minZ: -162, fronts: ['S'] });
+  // Round 26 (L203): 1895 Gothic church front with two brick houses on W 46th St (lot43)
+  nar('lot43', { custom: 'gothic_church', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 22, fronts: ['S'], style: 'limestone_block', tower: null });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
