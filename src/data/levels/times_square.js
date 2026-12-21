@@ -271,6 +271,11 @@ lots[lots.length - 1].height = 26.5;
 // Round 20 (L180): 1910 Beaux-Arts theatre at 205 W 46th (42.4 m frontage) takes the west of lot38, flush against the hotel stand-in lot36
 addLot({ id: 'lunt', custom: 'lunt', block: 'B2', minX: -165.36, maxX: -122.98, minZ: -159, maxZ: -129, fronts: ['S'], floors: 4, groundFloor: 'custom', style: 'limestone_block', sign: null, outer: true });
 lots[lots.length - 1].height = 22;
+// Round 25 (L200): 1926 Spanish-style theatre at 256 W 47th (30.5 m frontage, flush against the Edison podium lot37), plus a low brick block for the lot36 remainder to the west
+addLot({ id: 'krapp_spanish', custom: 'krapp_spanish', block: 'B2', minX: -195.84, maxX: -165.358, minZ: -190, maxZ: -162, fronts: ['N'], floors: 4, groundFloor: 'custom', style: 'brick_commercial', sign: null, marquee: false, outer: true });
+lots[lots.length - 1].height = 18;
+addLot({ id: 'b2_w47', block: 'B2', minX: -222.17003860417753, maxX: -195.84, minZ: -190, maxZ: -162, fronts: ['N'], floors: 4, style: 'prewar_brick', groundFloor: 'garage', sign: null, outer: true });
+lots[lots.length - 1].height = 17;
 // Shubert Alley stays a through passage: the two end shops were full-width and sealed it, so they are dropped here and the
 // booth builder (theatres.js) puts narrower kiosks, bollards and paving in their place (splice, so lot rng seeds do not shift)
 for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l) => l.id === id); if (i >= 0) lots.splice(i, 1); }
@@ -346,6 +351,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot47', { custom: 'imperial', groundFloor: 'custom', sign: null, marquee: false, floors: 5, height: 22, style: 'limestone_block' });
   // Round 24 (L197): 1926 four-storey neo-Renaissance restaurant/office front at 234 W 44th St (lot67, x -155.5..-129.66)
   nar('lot67', { custom: 'dining_front', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 16.8, fronts: ['N'], style: 'brick_commercial' });
+  // Round 25 (L200): 1926 Spanish-style theatre front on W 47th St takes the east 30.5 m of lot36's north 28 m (the hotel stand-in keeps the rest)
+  nar('lot36', { minZ: -162, fronts: ['S'] });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
