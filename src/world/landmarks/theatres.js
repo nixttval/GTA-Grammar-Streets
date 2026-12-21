@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -1641,6 +1641,108 @@ export function addTheatres(G, h) {
     // plain flat roof over the rest of the block, party walls are brick (full-depth boxes above)
     F.b('@th_mansard', 0, AU, HC, HC + 0.05, -14, -dep);
     solid(l, 18); light({ type: 'point', pos: F.P(11, 3.4, 2.4), color: 0xffd8a0, intensity: 90, distance: 9 });
+  }
+
+  // ---- Round 26 (L203): 1895 French-Gothic church front on W 46th St (lot 'gothic_church', one 40 m lot): a narrow grey ashlar gable front between two octagonal pinnacle turrets and
+  // two buttress piers (pointed portal with colonettes and steps, heavy string course, statue group, great rose window in a pointed moulding, crenellated gable with oculus and cross),
+  // flanked by two four-storey buff-brick houses with stone belt courses, bracket cornices and pierced balustrades. No names, signs or text.
+  for (const l of lots.filter((o) => o.custom === 'gothic_church')) {
+    const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX);
+    const CL = 14.1, CR = 32.4, cc = (CL + CR) / 2, NH = 22, RH = 30.5, WH = 18.5;
+    std('gcst', 0x6e6c62, 0.9); std('gcdr', 0x7e7b70, 0.85); std('gcbr', 0x8c744a, 0.92); std('gctr', 0x948a6c, 0.85); std('gcdk', 0x7c6c4e, 0.95);
+    const ST = '@th_gcst', DR = '@th_gcdr', BK = '@th_gcbr', TR = '@th_gctr', DK = '@th_dark', GR = '@th_granite';
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const disc2 = (uc, yc, r, d, key, n = 14) => { for (let k = 0; k < n; k++) { const dy0 = -r + 2 * r * k / n, dy1 = -r + 2 * r * (k + 1) / n, m = Math.min(Math.abs(dy0), Math.abs(dy1)), hw = Math.sqrt(Math.max(0.01, r * r - m * m)); F.b(key, uc - hw, uc + hw, yc + dy0, yc + dy1, d, d + 0.06); } };
+    // a pointed arch band: opening half-width hw at spring y0, rising to y1; band from hw+o0 to hw+o1 each side (d0..d1)
+    const pointed = (uc, hw, y0, y1, n, o0, o1, d0, d1, key) => { for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, h = hw * (1 - Math.pow(t, 1.35)), ya = lerp(y0, y1, k / n), yb = lerp(y0, y1, (k + 1) / n); F.b(key, uc - h - o1, uc - h - o0, ya, yb, d0, d1); F.b(key, uc + h + o0, uc + h + o1, ya, yb, d0, d1); } };
+    // massing: stone church shell, two brick houses, nave roof (slate) with a stepped gable plate on the front
+    F.b(ST, CL, CR, 0, NH, 0, -dep); F.b(BK, 0, CL, 0, WH, 0, -dep); F.b(BK, CR, W, 0, WH, 0, -dep);
+    { const ins = F.P(cc, 15, -10), A = F.P(CL, NH, -0.2), B2 = F.P(CR, NH, -0.2), C2 = F.P(CR, NH, -dep), D2 = F.P(CL, NH, -dep), R0 = F.P(cc, RH, -0.2), R1 = F.P(cc, RH, -dep);
+      quad('@th_slate', [A, D2, R1, R0], ins); quad('@th_slate', [B2, C2, R1, R0], ins); tri('@th_slate', D2, C2, R1, ins); void A; void B2;
+      F.b(DR, cc - 0.15, cc + 0.15, RH, RH + 0.2, -0.2, -dep); }
+    // ---- gable: stepped plate under a tri face, crenellated raking coping, oculus, cross finial
+    { const hw = 6.9, y0 = 23.5, y1 = 31, ns = 10;
+      tri(ST, F.P(cc - hw, y0, 0.04), F.P(cc + hw, y0, 0.04), F.P(cc, y1, 0.04), F.P(cc, 25, -3));
+      for (let k = 0; k < ns; k++) { const t0 = k / ns, h = hw * (1 - (k + 1) / ns) + 0.3; F.b(ST, cc - h, cc + h, lerp(y0, y1, t0), lerp(y0, y1, (k + 1) / ns), 0, -0.7); }
+      F.b(ST, cc - hw - 0.3, cc + hw + 0.3, y0 - 0.2, y0 + 0.05, 0, -0.7);
+      for (const s of [-1, 1]) for (let u = 0.5; u < hw - 0.3; u += 0.95) { const y = lerp(y1, y0, u / hw); F.b(DR, cc + s * u - 0.22, cc + s * u + 0.22, y + 0.02, y + 0.5, -0.1, 0.3); }
+      disc2(cc, 26.8, 1.2, 0.05, '@th_gcdr', 10); disc2(cc, 26.8, 0.9, 0.1, DK, 10); F.b(DR, cc - 0.06, cc + 0.06, 25.9, 27.7, 0.14, 0.2); F.b(DR, cc - 0.9, cc + 0.9, 26.74, 26.86, 0.14, 0.2);
+      F.b(DR, cc - 0.13, cc + 0.13, y1, y1 + 2.4, -0.2, 0.15); F.b(DR, cc - 0.6, cc + 0.6, y1 + 1.5, y1 + 1.75, -0.2, 0.15); }
+    // ---- buttress piers with set-offs, corbel course, octagonal pinnacle turrets and crocketed spires
+    for (const pc of [CL + 1.6, CR - 1.6]) {
+      F.b(ST, pc - 1.6, pc + 1.6, 0, 23.5, 0, 0.35);
+      for (const y of [5.6, 11.8, 17.5]) F.b(DR, pc - 1.7, pc + 1.7, y, y + 0.2, 0, 0.6);
+      F.b(DR, pc - 1.75, pc + 1.75, 23.3, 23.8, -0.1, 0.55);
+      F.b(ST, pc - 1.1, pc + 1.1, 23.8, 27.6, -1.9, 0.3); for (const s of [-1, 1]) F.b(ST, pc + s * 1.25 - 0.15, pc + s * 1.25 + 0.15, 23.8, 27.4, -1.7, 0.1);
+      for (const s of [-0.55, 0.55]) { F.b(DK, pc + s - 0.2, pc + s + 0.2, 24.9, 26.7, 0.3, 0.36); F.b(DR, pc + s - 0.3, pc + s + 0.3, 26.7, 26.85, 0.3, 0.4); }
+      F.b(DR, pc - 1.35, pc + 1.35, 27.4, 27.9, -2.0, 0.45);
+      for (let k = 0; k < 8; k++) { const h = 1.05 * (1 - k / 8.4); F.b(k % 2 ? DR : ST, pc - h, pc + h, 27.9 + k * 0.9, 28.8 + k * 0.9, -0.8 - h, -0.8 + h); }
+      F.b(DR, pc - 0.07, pc + 0.07, 35.0, 36.0, -0.87, -0.73); F.b(DR, pc - 0.35, pc + 0.35, 35.6, 35.8, -0.87, -0.73);
+    }
+    // heavy enriched string course the full width of the front, then a corbel row
+    F.b(DR, CL - 0.1, CR + 0.1, 11.5, 11.85, 0, 0.6); F.b(DR, CL - 0.1, CR + 0.1, 11.85, 12.2, 0, 0.4);
+    for (let u = CL + 3.4; u < CR - 3.3; u += 0.55) F.b(ST, u, u + 0.28, 11.55, 11.8, 0.6, 0.7);
+    // ---- portal: dark recess, lit transom, leaf doors and trumeau, tympanum, three mouldings, colonettes, hood and finial, steps
+    { const hw = 2.75, ys = 5.6, ya = 10.3;
+      F.b(DK, cc - hw, cc + hw, 0.1, ys, -0.5, 0.05);
+      for (let k = 0; k < 8; k++) { const t = (k + 0.5) / 8, h = hw * (1 - Math.pow(t, 1.35)); F.b(DK, cc - h, cc + h, lerp(ys, ya, k / 8), lerp(ys, ya, (k + 1) / 8), -0.5, 0.05); }
+      for (const s of [-1, 1]) { F.b('@th_leaf', cc + s * 1.35 - 1.2, cc + s * 1.35 + 1.2, 0.2, 3.6, 0.05, 0.12); }
+      for (let u = cc - 2.5; u < cc + 2.5; u += 0.5) if (Math.abs(u - cc) > 0.2) F.b('@th_iron', u, u + 0.05, 0.3, 3.5, 0.12, 0.17);
+      F.b('@th_winlit', cc - hw + 0.2, cc + hw - 0.2, 3.7, 5.4, -0.1, -0.05);
+      for (let k = 0; k < 6; k++) { const t = (k + 0.5) / 6, h = (hw - 0.45) * (1 - Math.pow(t, 1.5)); F.b('@th_win', cc - h, cc + h, lerp(5.4, 8.6, k / 6), lerp(5.4, 8.6, (k + 1) / 6), -0.1, -0.05); }
+      F.b(DR, cc - 0.18, cc + 0.18, 0.1, 5.5, 0.0, 0.25); F.b(DR, cc - 0.28, cc + 0.28, 5.5, 5.7, 0.0, 0.3); F.b(ST, cc - 0.2, cc + 0.2, 2.4, 3.6, 0.25, 0.5);
+      F.b(DR, cc - hw, cc + hw, ys - 0.12, ys + 0.12, -0.1, 0.3);
+      pointed(cc, hw, ys, ya, 8, 0, 0.35, -0.1, 0.3, DR); pointed(cc, hw, ys, ya, 8, 0.35, 0.75, 0, 0.3, ST); pointed(cc, hw, ys, ya, 8, 0.75, 1.15, 0, 0.45, DR);
+      for (const s of [-1, 1]) {
+        F.b(DR, cc + s * (hw + 0.35) - 0.2, cc + s * (hw + 0.35) + 0.2, 0.1, ys, 0.0, 0.45); F.b(ST, cc + s * (hw + 0.95) - 0.2, cc + s * (hw + 0.95) + 0.2, 0.1, ys, 0.0, 0.6);
+        for (let i = 0; i < 6; i++) { const x = cc + s * (hw + 0.05 + i * 0.2); F.b(i % 2 ? DR : ST, x - 0.06, x + 0.06, 0.1, ys, 0.3, 0.45); }
+      }
+      F.b(DR, cc - 0.3, cc + 0.3, ya + 0.3, ya + 0.9, 0.0, 0.5); F.b(DR, cc - 0.12, cc + 0.12, ya + 0.9, ya + 1.5, 0.05, 0.4);
+      for (let j = 0; j < 3; j++) F.b(GR, cc - 3.4, cc + 3.4, 0, 0.45 - 0.15 * j, 0, 0.5 * (j + 1));
+      // flanking niche pinnacles against the piers
+      for (const s of [-1, 1]) { const u = cc + s * 4.55; F.b(ST, u - 0.45, u + 0.45, 6.5, 9.5, 0.0, 0.4); F.b(DK, u - 0.25, u + 0.25, 7.0, 9.0, 0.4, 0.45);
+        for (let k = 0; k < 4; k++) { const h = 0.5 * (1 - k / 4.5); F.b(DR, u - h, u + h, 9.5 + k * 0.5, 10.0 + k * 0.5, 0.0, 0.4); } }
+    }
+    // ---- statues on corbels over the portal, a crucifix between
+    F.b(DR, cc - 0.15, cc + 0.15, 12.9, 15.6, 0.1, 0.4); F.b(DR, cc - 0.75, cc + 0.75, 14.7, 15.0, 0.1, 0.4); F.b(DR, cc - 0.35, cc + 0.35, 12.4, 12.9, 0.1, 0.5);
+    for (const s of [-1, 1]) { const u = cc + s * 2.3; F.b(DR, u - 0.3, u + 0.3, 12.2, 12.9, 0.1, 0.55); F.b(ST, u - 0.28, u + 0.28, 12.9, 14.9, 0.2, 0.55); F.b(DR, u - 0.18, u + 0.18, 14.9, 15.4, 0.25, 0.5); F.b(DR, u - 0.4, u + 0.4, 15.4, 15.6, 0.1, 0.6); }
+    // ---- great rose in a pointed moulding
+    { const hw = 4.95, yc = 19.2;
+      F.b(DR, cc - hw - 0.55, cc - hw, 12.2, 17.5, 0, 0.35); F.b(DR, cc + hw, cc + hw + 0.55, 12.2, 17.5, 0, 0.35);
+      pointed(cc, hw, 17.5, 24, 12, 0, 0.5, 0, 0.3, DR); pointed(cc, hw, 17.5, 24, 12, 0.5, 0.85, 0, 0.45, ST);
+      F.b(DR, cc - 0.4, cc + 0.4, 24.0 + 0.1, 24.5, 0, 0.5);
+      F.b(ST, cc - hw - 0.35, cc - hw + 0.1, 12.2, 17.5, 0.3, 0.42); F.b(ST, cc + hw - 0.1, cc + hw + 0.35, 12.2, 17.5, 0.3, 0.42);
+      disc2(cc, yc, 2.95, 0.05, DR, 18); disc2(cc, yc, 2.55, 0.12, '@th_archglass', 18);
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, u = cc + 1.75 * Math.cos(a), y = yc + 1.75 * Math.sin(a); F.b(DR, u - 0.22, u + 0.22, y - 0.22, y + 0.22, 0.17, 0.24); F.b(DK, u - 0.1, u + 0.1, y - 0.1, y + 0.1, 0.24, 0.27); }
+      for (let k = 0; k < 12; k++) { const a = (k + 0.5) * Math.PI / 6, u = cc + 1.05 * Math.cos(a), y = yc + 1.05 * Math.sin(a); F.b(DR, u - 0.1, u + 0.1, y - 0.1, y + 0.1, 0.17, 0.23); }
+      F.b(DR, cc - 2.5, cc + 2.5, yc - 0.05, yc + 0.05, 0.17, 0.22); F.b(DR, cc - 0.05, cc + 0.05, yc - 2.5, yc + 2.5, 0.17, 0.22);
+      disc2(cc, yc, 0.75, 0.17, DR, 8); disc2(cc, yc, 0.4, 0.23, '@th_winlit', 6); }
+    // ---- the two brick houses: stone base, belt courses, windows on three upper storeys and a barred ground storey, bracket cornice and pierced balustrade
+    const house = (u0, u1, pitch, side) => {
+      F.b(GR, u0, u1, 0, 1.0, 0, 0.1);
+      for (const y of [4.8, 9.4, 13.9]) F.b(TR, u0, u1, y - 0.12, y + 0.12, 0, 0.14);
+      const n = Math.round((u1 - u0) / pitch), p = (u1 - u0) / n;
+      for (let i = 0; i < n; i++) {
+        const uc = u0 + p * (i + 0.5);
+        for (const fy of [4.8, 9.4, 13.9]) win(F, uc, 1.2, fy + 1.0, fy + 3.2, 0, false, TR, 0.3);
+        if (side === 'w' && i === 0) { F.b(DK, uc - 0.6, uc + 0.6, 0.1, 2.9, 0, 0.12); F.b('@th_leaf', uc - 0.5, uc + 0.5, 0.2, 2.2, 0.12, 0.18); F.b('@th_winlit', uc - 0.5, uc + 0.5, 2.25, 2.8, 0.12, 0.16); F.b(TR, uc - 0.78, uc - 0.6, 0.1, 3.1, 0, 0.3); F.b(TR, uc + 0.6, uc + 0.78, 0.1, 3.1, 0, 0.3); F.b(TR, uc - 0.78, uc + 0.78, 2.9, 3.1, 0, 0.3); continue; }
+        if (side === 'e' && i === 0) {
+          F.b(DK, uc - 0.7, uc + 0.7, 0.1, 2.5, -0.05, 0.12); F.b('@th_leaf', uc - 0.6, uc + 0.6, 0.2, 2.4, 0.12, 0.18);
+          for (let k = 0; k < 4; k++) { const h = 0.7 * (1 - Math.pow((k + 0.5) / 4, 1.3)); F.b(DK, uc - h, uc + h, 2.5 + k * 0.28, 2.78 + k * 0.28, -0.05, 0.12); F.b(DR, uc - h - 0.28, uc - h, 2.5 + k * 0.28, 2.78 + k * 0.28, 0, 0.3); F.b(DR, uc + h, uc + h + 0.28, 2.5 + k * 0.28, 2.78 + k * 0.28, 0, 0.3); }
+          F.b(DR, uc - 0.98, uc - 0.7, 0.1, 2.5, 0, 0.3); F.b(DR, uc + 0.7, uc + 0.98, 0.1, 2.5, 0, 0.3); F.b(DR, uc - 0.2, uc + 0.2, 3.7, 4.2, 0, 0.35); F.b(DR, uc - 0.1, uc + 0.1, 3.45, 3.7, 0.05, 0.3);
+          continue;
+        }
+        win(F, uc, 1.2, 1.3, 3.5, 0, false, TR, 0.25); for (const s of [-0.4, -0.13, 0.13, 0.4]) F.b('@th_iron', uc + s - 0.02, uc + s + 0.02, 1.3, 3.5, 0.08, 0.14);
+      }
+      F.b(TR, u0, u1, 17.1, 17.4, 0, 0.18); F.b(TR, u0 - 0.05, u1 + 0.05, 17.9, 18.5, 0, 0.55);
+      for (let u = u0 + 0.35; u < u1 - 0.2; u += 0.7) F.b(TR, u, u + 0.3, 17.4, 17.9, 0, 0.35);
+      F.b(DR, u0, u1, 18.5, 18.7, 0, 0.3); F.b(DR, u0, u1, 19.45, 19.7, 0, 0.3);
+      for (let u = u0 + 0.1; u < u1 - 0.1; u += 0.45) F.b(DR, u, u + 0.14, 18.7, 19.45, 0.08, 0.22);
+    };
+    house(0, CL, 2.8, 'w'); house(CR, W, 2.4, 'e');
+    // blank dark notice board in a frame beside the west house door
+    F.b(TR, 8.0, 8.9, 1.55, 2.75, 0, 0.1); F.b(DK, 8.1, 8.8, 1.65, 2.65, 0.1, 0.16);
+    solid(l, NH); light({ type: 'point', pos: F.P(cc, 3.6, 2.5), color: 0xffd8a0, intensity: 100, distance: 9 });
   }
 
   if (sIdx.length) {
