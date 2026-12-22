@@ -4899,7 +4899,7 @@ function espieDodsHouse(L, byId) {
     M.quad(wallK, [e.a[0], base, e.a[1]], [e.b[0], base, e.b[1]], [e.b[0], Y(top), e.b[1]], [e.a[0], Y(top), e.a[1]], n3);
   }
   // ---- roofs. A hip on a wall-line rectangle (u0..u1, v0..v1), overhang ov, wall top yw: true slope normals, banded tile, brown soffit
-  const hipR = (u0, u1, v0, v1, yw, ov, sides, bandOff = 0) => {
+  const hipR = (u0, u1, v0, v1, yw, ov, sides, bandOff = 0, S = 0.53) => {   // S: pitch (rise / run)
     const hw = (v1 - v0) / 2, hh = (u1 - u0) / 2, run = Math.min(hw, hh), yr = yw + run * S, ye = yw - ov * S, eu0 = u0 - ov, eu1 = u1 + ov, ev0 = v0 - ov, ev1 = v1 + ov;
     const c = [[eu0, ev0], [eu1, ev0], [eu1, ev1], [eu0, ev1]].map(([u, v]) => P3(Fo, u, v, ye));
     let ra, rb, f1, f2, t1, t2;
@@ -4917,7 +4917,7 @@ function espieDodsHouse(L, byId) {
   };
   hipR(0, 6.17, -4.0, 0, Y(3.4), 0.45, 'SWN');          // core hip A (ridge E-W)
   hipR(3.4, 5.66, -1.2, 2.17, Y(3.4), 0.45, 'SW', 1);   // front cross-hip B over the mid wall
-  hipR(0, 10.6, -21.0, -3.2, Y(3.4), 0.35, 'WN', 2);     // low wing hip W behind
+  hipR(0, 10.6, -21.0, -3.2, Y(3.4), 0.35, 'WN', 2, 0.23);     // low wing hip W behind
   // steep coped gable G over the canted bay: ridge N-S at u 8.08, eaves 3.8 at u 5.66 / 10.5, apex 6.3, front gable end at v 4.91 (cantilevered over the chamfers), a gable end at v -4
   {
     const ue0 = 5.66, ue1 = 10.5, uc = 8.08, ya = 6.3, yw = 3.8, vf = 5.06, vn = -4.0;
@@ -4943,7 +4943,7 @@ function espieDodsHouse(L, byId) {
     for (const [a, b] of [[u0 + 0.06, ud - 0.28], [ud + 0.28, u1 - 0.06]]) {
       panel(M, louK, Fo, a, b, 0.02, Y(hS(vf) + 0.1), Y(yt - 0.08)); for (let y = hS(vf) + 0.16; y < yt - 0.14; y += 0.12) panel(M, slatK, Fo, a, b, 0.05, Y(y), Y(y + 0.045));
     }
-    panel(M, DODS_INT, Fo, ud - 0.2, ud + 0.2, 0.04, Y(hS(vf) + 0.2), Y(yt - 0.12)); panel(M, trimK, Fo, ud - 0.01, ud + 0.01, 0.06, Y(hS(vf) + 0.2), Y(yt - 0.12));
+    panel(M, DODS_INT, Fo, ud - 0.2, ud + 0.2, 0.04, Y(hS(vf) + 0.2), Y(yt - 0.12)); panel(M, trimK, Fo, ud - 0.01, ud + 0.01, 0.11, Y(hS(vf) + 0.2), Y(yt - 0.12));
     panel(M, trimK, Fo, ud - 0.2, ud + 0.2, 0.06, Y(yt - 0.45), Y(yt - 0.42));
     const ov = 0.12, run = 0.6, yr = yt + run * S, ye = yt - ov * S, c = [[u0 - ov, vb - ov], [u1 + ov, vb - ov], [u1 + ov, vf + ov], [u0 - ov, vf + ov]].map(([u, v]) => P3(Fo, u, v, Y(ye))), ra = W(ud, vb + run, yr), rb = W(ud, vf - run, yr);
     for (const f of [[c[0], c[3], rb, ra], [c[1], c[2], rb, ra]]) M.quad(T[0], f[0], f[1], f[2], f[3], up3(f[0], f[1], f[2]));
@@ -4963,21 +4963,21 @@ function espieDodsHouse(L, byId) {
   const win = (F, s, y0, w, h, cols, rows) => {
     panel(M, trimK, F, s - w / 2 - 0.12, s + w / 2 + 0.12, 0.02, Y(y0 - 0.1), Y(y0 + h + 0.1));
     panel(M, DODS_INT, F, s - w / 2, s + w / 2, 0.05, Y(y0), Y(y0 + h));
-    sashBars(F, s, y0, w, h, cols, rows, 0.075);
+    sashBars(F, s, y0, w, h, cols, rows, 0.12);
     M.box(sillK, F, s - w / 2 - 0.16, s + w / 2 + 0.16, 0, 0.14, Y(y0 - 0.2), Y(y0 - 0.08), { bottom: true });
   };
   win(fr(1), 1.7, 1.0, 1.0, 2.0, 3, 4);                                   // west bay, 12 panes
   { const F = fr(3), a = 0.3, b = 0.38, cy = 2.05, n = 14, el = (r, dd) => { const o = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; o.push(P3(F, 1.13 + (a + r) * Math.cos(t), dd, Y(cy + (b + r) * Math.sin(t)))); } return o; };   // oval window in the mid wall
-    M.fan(trimK, el(0.1, 0.02), nOf(F)); M.fan(DODS_INT, el(0, 0.05), nOf(F)); panel(M, trimK, F, 1.13 - a, 1.13 + a, 0.075, Y(cy - 0.02), Y(cy + 0.02)); panel(M, trimK, F, 1.13 - 0.02, 1.13 + 0.02, 0.075, Y(cy - b), Y(cy + b)); }
+    M.fan(trimK, el(0.1, 0.02), nOf(F)); M.fan(DODS_INT, el(0, 0.05), nOf(F)); panel(M, trimK, F, 1.13 - a, 1.13 + a, 0.12, Y(cy - 0.02), Y(cy + 0.02)); panel(M, trimK, F, 1.13 - 0.02, 1.13 + 0.02, 0.12, Y(cy - b), Y(cy + b)); }
   win(fr(6), 1.0, 0.9, 0.6, 2.3, 2, 5); win(fr(7), 0.945, 0.9, 1.1, 2.3, 2, 5); win(fr(8), 1.14, 0.9, 0.6, 2.3, 2, 5);
   { const F = fr(7); M.box(sillK, F, 0.2, 1.69, 0, 0.16, Y(0.62), Y(0.74), { bottom: true }); }
   {   // arched door in the west return (edge 2): cream surround, lifted leaf, fanlight, two steps
     const F = fr(2), c = 1.1, w = 0.95;
     M.arch(trimK, P3(F, c, 0, Y(-0.02)), F.u, F.v, w + 0.34, 2.4, 'round', 0.02, 6);
     M.arch(doorK, P3(F, c, 0, Y(0.0)), F.u, F.v, w, 1.75, 'flat', 0.05);
-    panel(M, trimK, F, c - 0.02, c + 0.02, 0.075, Y(0.0), Y(1.75));
+    panel(M, trimK, F, c - 0.02, c + 0.02, 0.12, Y(0.0), Y(1.75));
     M.arch(DODS_INT, P3(F, c, 0, Y(1.75)), F.u, F.v, w, w / 2, 'round', 0.05, 6);
-    for (const k of [-0.25, 0, 0.25]) panel(M, trimK, F, c + k - 0.02, c + k + 0.02, 0.075, Y(1.78), Y(1.78 + Math.sqrt(Math.max(0, 0.2256 - k * k)) - 0.03));
+    for (const k of [-0.25, 0, 0.25]) panel(M, trimK, F, c + k - 0.02, c + k + 0.02, 0.12, Y(1.78), Y(1.78 + Math.sqrt(Math.max(0, 0.2256 - k * k)) - 0.03));
     M.box(wallK, F, c - 0.8, c + 0.8, 0, 0.55, base, Y(-0.5)); M.box(wallK, F, c - 0.7, c + 0.7, 0.55, 1.0, base, Y(-0.9));
   }
   // west flank (edge 0): six-over-six sashes, a lifted door, plain roughcast between
