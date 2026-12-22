@@ -4883,7 +4883,7 @@ function espieDodsHouse(L, byId) {
   if (Math.abs(E[0].l - 21.02) > 0.6 || E[1].n[1] < 0.9) return { key, name, ids, M };   // unexpected outline / winding: keep the placeholder
   ids.add(R0.id);
   const wallK = KEYS.render('#d8d0b8'), trimK = KEYS.render('#ece6d4'), dadoK = KEYS.render('#34343e'), sillK = KEYS.render('#464a58'), copK = KEYS.render('#a09690'), chimK = KEYS.render('#d0c8b0');
-  const T = [KEYS.matte('#a35a3c'), KEYS.matte('#98522f'), KEYS.matte('#ac6040')], soffK = KEYS.matte('#52403a'), doorK = KEYS.timber('#6a4c3a'), louK = KEYS.matte('#7a7266'), slatK = KEYS.render('#e4dcc8');
+  const T = [KEYS.matte('#8f5238'), KEYS.matte('#864b2e'), KEYS.matte('#97583b')], soffK = KEYS.matte('#52403a'), doorK = KEYS.timber('#6a4c3a'), louK = KEYS.matte('#7a7266'), slatK = KEYS.render('#e4dcc8');
   const postK = KEYS.render('#b4b2ac'), picK = KEYS.render('#dcd8cc'), tealK = KEYS.matte('#2a5560'), colK = KEYS.render('#e4dcc8'), diaK = KEYS.render('#8a7f84');
   const Yd = 41.3, Y = (h) => Yd + h, base = Yd - 1.0, S = 0.53;   // S: tile pitch (rise / run), about 28 degrees
   const Fo = foF(ring[1], E[1].n); if (Fo.u[0] * E[1].t[0] + Fo.u[1] * E[1].t[1] < 0.9) return { key, name, ids, M };
@@ -4921,15 +4921,33 @@ function espieDodsHouse(L, byId) {
   // steep coped gable G over the canted bay: ridge N-S at u 8.08, eaves 3.8 at u 5.66 / 10.5, apex 6.3, front gable end at v 4.91 (cantilevered over the chamfers), a gable end at v -4
   {
     const ue0 = 5.66, ue1 = 10.5, uc = 8.08, ya = 6.3, yw = 3.8, vf = 5.06, vn = -4.0;
-    const e0f = W(ue0, vf, yw), e1f = W(ue1, vf, yw), e0n = W(ue0, vn, yw), e1n = W(ue1, vn, yw), rf = W(uc, vf, ya), rn = W(uc, vn, ya);
-    for (const [f, off] of [[[e0f, e0n, rn, rf], 0], [[e1f, e1n, rn, rf], 1]]) {
+    // [L216] taper the gable to the chamfered bay: each long plane stops at a diagonal hip crease running from the eave (ue, vc) to the ridge front, and a small hip facet closes the corner over the canted wall,
+    // so the verge only spans the front face (no overhanging flaps). The facet's eave line is parallel to the canted wall, 0.35 m out from it.
+    const loc = [6, 7, 8, 9].map((i) => Fo.l(ring[i][0], ring[i][1]));
+    const hipLine = (p0, p1, uE, sg) => {   // offset the canted wall p0 -> p1 outward by 0.35, return its crossings with u = uE and v = vf
+      const dx = p1[0] - p0[0], dz = p1[1] - p0[1], l = Math.hypot(dx, dz) || 1, nx = sg * dz / l, nz = -sg * dx / l;
+      const qx = p0[0] + nx * 0.35, qz = p0[1] + nz * 0.35;
+      return [[uE, qz + (uE - qx) * dz / (dx || 1e-6)], [qx + (vf - qz) * dx / (dz || 1e-6), vf]];
+    };
+    let [[, av0], [bu0]] = hipLine(loc[0], loc[1], ue0, -1), [[, av1], [bu1]] = hipLine(loc[3], loc[2], ue1, 1);
+    if (!(av0 > 2.4 && av0 < 3.9 && bu0 > 6.2 && bu0 < 7.5)) { av0 = 3.1; bu0 = 6.9; }
+    if (!(av1 > 2.4 && av1 < 3.9 && bu1 > 8.7 && bu1 < 9.9)) { av1 = 3.1; bu1 = 9.3; }
+    const a0 = W(ue0, av0, yw), a1 = W(ue1, av1, yw), b0 = W(bu0, vf, yw), b1 = W(bu1, vf, yw), e0n = W(ue0, vn, yw), e1n = W(ue1, vn, yw), rf = W(uc, vf, ya), rn = W(uc, vn, ya);
+    for (const [f, off] of [[[a0, e0n, rn, rf], 0], [[a1, e1n, rn, rf], 1]]) {
       const nn = up3(f[0], f[1], f[2]), n = 8;
       for (let i = 0; i < n; i++) { const a = lp(f[0], f[1], i / n), b = lp(f[0], f[1], (i + 1) / n), d = lp(f[3], f[2], (i + 1) / n), e = lp(f[3], f[2], i / n); M.quad(T[(i + off) % 3], a, b, d, e, nn); }
     }
-    M.tri(wallK, W(ue0, 4.91, yw), W(ue1, 4.91, yw), W(uc, 4.91, ya), nO);   // front gable end
+    for (const [ea, eb, off] of [[a0, b0, 2], [b1, a1, 0]]) {   // hip facets over the canted flanks of the bay (strips run up the slope towards the ridge-front point)
+      const nn = up3(ea, eb, rf), n = 4;
+      for (let i = 0; i < n; i++) {
+        const a = lp(ea, rf, i / n), b = lp(eb, rf, i / n), c = lp(eb, rf, (i + 1) / n), d = lp(ea, rf, (i + 1) / n);
+        if (i < n - 1) M.quad(T[(i + off) % 3], a, b, c, d, nn); else M.tri(T[(i + off) % 3], a, b, rf, nn);
+      }
+    }
+    M.tri(wallK, W(bu0, 4.91, yw), W(bu1, 4.91, yw), W(uc, 4.91, ya), nO);   // front gable end
     M.tri(wallK, W(ue0, vn, yw), W(ue1, vn, yw), W(uc, vn, ya), [-Fo.v[0], 0, -Fo.v[1]]);
-    const slab = [W(ue0, 3.05, yw - 0.02), W(ue1, 3.05, yw - 0.02), W(ue1, 4.91, yw - 0.02), W(ue0, 4.91, yw - 0.02)]; M.quad(KEYS.matte('#8a8274'), ...slab, [0, -1, 0]);
-    rake(M, copK, Fo, ue0, yw, uc, ya, 0.2, 4.9, 5.12); rake(M, copK, Fo, uc, ya, ue1, yw, 0.2, 4.9, 5.12);   // coping bars on the two verges
+    M.quad(KEYS.matte('#6a6256'), a0, b0, b1, a1, [0, -1, 0]);   // soffit under the hipped corners (follows the bay, no flap)
+    rake(M, copK, Fo, bu0, yw, uc, ya, 0.2, 4.9, 5.12); rake(M, copK, Fo, uc, ya, bu1, yw, 0.2, 4.9, 5.12);   // coping bars on the two verges
     // diamond panel at the apex, flush, and its pale surround
     const cu = uc, cy = 5.15 - 0; M.fan(trimK, [W(cu, 4.93, cy + 0.34), W(cu + 0.26, 4.93, cy), W(cu, 4.93, cy - 0.34), W(cu - 0.26, 4.93, cy)], nO);
     M.fan(diaK, [W(cu, 4.945, cy + 0.26), W(cu + 0.19, 4.945, cy), W(cu, 4.945, cy - 0.26), W(cu - 0.19, 4.945, cy)], nO);
@@ -5026,17 +5044,17 @@ function atholPlace(L, byId) {
   const tu = [(pb[0] - pa[0]) / FL, (pb[1] - pa[1]) / FL], Fo = foF(pa, [-tu[1], tu[0]]);
   if (Math.abs(Fo.u[0] - tu[0]) > 0.01 || Math.abs(Fo.v[0] + tu[1]) > 0.01) return { key, name, ids, M };
   const W = FL, D = 17.11, Yd = 47.25, Y = (h) => Yd + h, base = Yd - 1.4, nO = nOf(Fo);
-  const stoneA = KEYS.stone('#c9ae92'), stoneB = KEYS.stone('#c0a688'), sage = KEYS.stone('#c4c6b0'), ochre = KEYS.stone('#d8be90'), quoinK = KEYS.stone('#dcc8b0');
-  const whiteK = KEYS.render('#f4f0e8'), flankK = KEYS.render('#ece8de'), greenK = KEYS.render('#264f3e'), creamK = KEYS.render('#ece2cc'), capK = KEYS.render('#e4dccb'), chimK = KEYS.stone('#cdb89a');
-  const roofA = KEYS.matte('#50575d'), roofB = KEYS.matte('#5a6167'), soffK = KEYS.matte('#d8d2c4'), ironK = KEYS.iron('#2c4a3a'), pathK = KEYS.matte('#a6a198'), wallRub = KEYS.stone('#b5a28a');
+  const stoneA = KEYS.stone('#8a6a4a'), stoneB = KEYS.stone('#7e6040'), stoneUA = KEYS.stone('#7a5e44'), stoneUB = KEYS.stone('#6e5439'), sage = KEYS.stone('#7c7458'), ochre = KEYS.stone('#8c6c44'), quoinK = KEYS.stone('#a88c68');   // [L216] pre-darkened warm sandstone: the photo ground floor is deep verandah shade (#221a12..#553f26)
+  const whiteK = KEYS.render('#f4f0e8'), flankK = KEYS.render('#c8c2b0'), greenK = KEYS.render('#10261a'), creamK = KEYS.render('#ece2cc'), capK = KEYS.render('#e4dccb'), chimK = KEYS.stone('#b59d7c');
+  const roofA = KEYS.matte('#33383d'), roofB = KEYS.matte('#3a3f45'), soffK = KEYS.matte('#4a463e'), deckUnd = KEYS.matte('#3a342c'), ironK = KEYS.iron('#2c4a3a'), pathK = KEYS.matte('#a6a198'), wallRub = KEYS.stone('#5c4c3c'), wallRubB = KEYS.stone('#524436');
   const rnd = (() => { let s = 1234567; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const wq = (k, F, u0, u1, h0, h1, d, flip) => panel(M, k, F, u0, u1, d, Y(h0), Y(h1), flip);
   // coursed ashlar on a plane (strips with a few sage / ochre blocks)
   const ashlar = (F, u0, u1, h0, h1, d, flip = false) => {
     let j = 0;
     for (let h = h0; h < h1 - 0.01; h += 0.35, j++) {
-      const t = Math.min(h + 0.35, h1); wq(j % 2 ? stoneB : stoneA, F, u0, u1, h, t, d, flip);
-      for (let u = u0 + 0.3 + rnd() * 0.9; u < u1 - 0.5; u += 1.1 + rnd() * 1.6) if (rnd() < 0.55) wq(rnd() < 0.5 ? sage : ochre, F, u, u + 0.55, h + 0.01, t - 0.01, d + 0.012, flip);
+      const t = Math.min(h + 0.35, h1), up = h >= 3.0; wq(j % 2 ? (up ? stoneUB : stoneB) : (up ? stoneUA : stoneA), F, u0, u1, h, t, d, flip);
+      for (let u = u0 + 0.3 + rnd() * 0.9; u < u1 - 0.5; u += 1.4 + rnd() * 2.2) if (rnd() < 0.3) wq(rnd() < 0.5 ? sage : ochre, F, u, u + 0.4, h + 0.01, t - 0.01, d + 0.012, flip);
     }
   };
   const Fv = foF(Fo.w(0, -2.5), Fo.v);                                  // the front wall plane (behind the verandah): u east, v out
@@ -5044,8 +5062,8 @@ function atholPlace(L, byId) {
   const Fx = foF(Fo.w(0, -D), [-Fo.u[0], -Fo.u[1]]);                    // west flank: u rear to front, v west
   const P = (u, v, h) => P3(Fo, u, v, Y(h));
   // ---- stone base (the raised plinth under the verandah and the walls, down to base)
-  M.box(KEYS.stone('#b8a58c'), Fo, 0, W, -2.5, 0, base, Yd, { top: false });
-  M.quad(KEYS.matte('#b8b0a0'), P(0, 0, 0), P(W, 0, 0), P(W, -2.5, 0), P(0, -2.5, 0), [0, 1, 0]);   // ground-floor verandah floor
+  M.box(KEYS.stone('#7a6650'), Fo, 0, W, -2.5, 0, base, Yd, { top: false });
+  M.quad(KEYS.matte('#6e665a'), P(0, 0, 0), P(W, 0, 0), P(W, -2.5, 0), P(0, -2.5, 0), [0, 1, 0]);   // ground-floor verandah floor
   // ---- front wall (stone, v -2.5) from the floor to the eave
   ashlar(Fv, 0, W, 0, 6.1, 0);
   // ---- east flank: white painted render over a stone plinth; west flank and rear: coursed stone
@@ -5063,8 +5081,8 @@ function atholPlace(L, byId) {
   M.quad(flankK, P(W, 0, 0), P(W, -2.5, 0), P(W, -2.5, 6.1), P(W, 0, 6.1), [-Fo.u[0], 0, -Fo.u[1]]);
   M.quad(stoneA, P(0, 0, 0), P(0, -2.5, 0), P(0, -2.5, 6.1), P(0, 0, 6.1), [Fo.u[0], 0, Fo.u[1]]);
   // ---- roofs. main hip over v 0 .. -11.4 (ridge 5.7 .. 10.15 at v -5.7, h 8.1), eaves overhang ov
-  const ov = 0.4, S = 2.0 / 5.7, ye = 6.1 - ov * S, vb = -11.4;
-  const c0 = P(-ov, ov, ye), c1 = P(W + ov, ov, ye), c2 = P(W + ov, vb - ov, ye), c3 = P(-ov, vb - ov, ye), ra = P(5.7, -5.7, 8.1), rb = P(10.15, -5.7, 8.1);
+  const ov = 0.4, S = 3.3 / 5.7, ye = 6.1 - ov * S, vb = -11.4;
+  const c0 = P(-ov, ov, ye), c1 = P(W + ov, ov, ye), c2 = P(W + ov, vb - ov, ye), c3 = P(-ov, vb - ov, ye), ra = P(4.6, -5.7, 9.4), rb = P(11.25, -5.7, 9.4);   // [L216] ridge raised 8.1 -> 9.4 (30 deg) and lengthened so the hip roof reads from the street camera
   const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const upn = (a, b, c) => { const u1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]]; if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n) || 1; return n.map((x) => x / l); };
   // eave strip ranges along u for the two long faces: the ridge ends are at 5.7/10.15 of 0..W so lerp the ridge from the eave parameters
@@ -5086,9 +5104,10 @@ function atholPlace(L, byId) {
     const nn = upn(a0, a1, b1); const m = 14; for (let i = 0; i < m; i++) M.quad(i % 2 ? roofB : roofA, lp(a0, a1, i / m), lp(a0, a1, (i + 1) / m), lp(b0, b1, (i + 1) / m), lp(b0, b1, i / m), nn);
     M.quad(soffK, a0, a1, b1, b0, [0, -1, 0]); }
   // ---- chimneys (party walls), tuff with cream render caps
-  for (const cu of [5.3, 10.6]) { M.box(chimK, Fo, cu - 0.5, cu + 0.5, -6.1, -5.4, Y(6.5), Y(9.0), { top: false }); M.box(capK, Fo, cu - 0.58, cu + 0.58, -6.18, -5.32, Y(9.0), Y(9.2)); }
+  for (const cu of [6.2, 10.2]) { M.box(chimK, Fo, cu - 0.5, cu + 0.5, -6.1, -5.4, Y(6.5), Y(10.4), { top: false }); M.box(capK, Fo, cu - 0.58, cu + 0.58, -6.18, -5.32, Y(10.4), Y(10.6)); }
   // ---- verandah: deck, fascia, posts, lattice valance, balustrade, lace frieze
-  M.box(whiteK, Fo, 0, W, -2.5, 0, Y(3.0), Y(3.45), { bottom: true });
+  M.box(whiteK, Fo, 0, W, -2.5, 0, Y(3.0), Y(3.45), { bottom: false });
+  M.quad(deckUnd, P(0, 0, 2.99), P(W, 0, 2.99), P(W, -2.5, 2.99), P(0, -2.5, 2.99), [0, -1, 0]);   // [L216] dark verandah ceiling under the first-floor deck
   const postU = [0.4, 3.0, 5.7, 8.3, 10.9, 13.5, 15.45];
   for (const pu of postU) {
     M.box(whiteK, Fo, pu - 0.06, pu + 0.06, -0.2, -0.08, Y(0), Y(3.0), { top: false }); M.box(whiteK, Fo, pu - 0.1, pu + 0.1, -0.24, -0.04, Y(1.38), Y(1.5));
@@ -5120,7 +5139,7 @@ function atholPlace(L, byId) {
   for (const s of [4.0, 6.9, 12.0]) win(Fv, s, 0.9, 1.0, 1.8, 3, 4, greenK);
   for (const s of [1.8, 9.6, 14.1]) {
     wq(greenK, Fv, s - 0.6, s + 0.6, 0, 2.55, 0.02); wq(greenK, Fv, s - 0.5, s + 0.5, 0, 2.1, 0.06);
-    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render('#2e5d48'), Fv, s - 0.36, s + 0.36, a, b, 0.09);
+    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render('#1b3528'), Fv, s - 0.36, s + 0.36, a, b, 0.09);
     wq(ATHOL_INT, Fv, s - 0.5, s + 0.5, 2.15, 2.5, 0.05); bars(Fv, s, 2.15, 1.0, 0.35, 4, 2, whiteK);
   }
   for (const s of [2.1, 4.1, 6.3, 7.4, 11.8, 13.8]) {
@@ -5137,6 +5156,7 @@ function atholPlace(L, byId) {
     for (let s = 0; s < segs; s++) {
       const u0 = -0.5 + s * (W + 0.8) / segs, u1 = u0 + (W + 0.8) / segs, yt = tops[s];
       M.box(wallRub, Fo, u0, u1, vf - 0.16, vf + 0.16, yt - 1.6, yt, { bottom: false });
+      for (let y = yt - 1.6, j = 0; y < yt - 0.01; y += 0.28, j++) panel(M, j % 2 ? wallRubB : wallRub, Fo, u0, u1, vf + 0.165, y + 0.01, Math.min(y + 0.28, yt) - 0.01);   // [L216] coursed stone face
       const gate = 8.0, hf = 1.25;
       M.box(ironK, Fo, u0, u1, vf - 0.02, vf + 0.02, yt + 0.08, yt + 0.14); M.box(ironK, Fo, u0, u1, vf - 0.02, vf + 0.02, yt + hf - 0.18, yt + hf - 0.12);
       for (let u = u0 + 0.06; u < u1 - 0.03; u += 0.13) {
@@ -9317,7 +9337,7 @@ function deanery(L, byId) {
   ids.add(R0.id);
   const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const F = frame(O, [0.76154, -0.64812]);
-  const stone = KEYS.stone('#6a5440'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#05182c'), roofV = KEYS.matte('#0a1a28');
+  const stone = KEYS.stone('#6a5440'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#04131f'), roofV = KEYS.matte('#08151f'), dormK = KEYS.matte('#1c3448');   // [L216] roof about 12% darker; dormer roofs a lighter silver-slate (they rendered black, the photo shows silver)
   const BARK = KEYS.matte('#2a2d30'), post = KEYS.timber('#d8cfa6'), white = KEYS.timber('#f2f2ec'), paint = KEYS.matte('#dde3e2'), rendK = KEYS.render('#e6d6b6'), soffK = KEYS.matte('#e6dcc0'), chimK = KEYS.brick('#7a4a38'), chimB = KEYS.brick('#6a4030');
   const Yd = gnd(955, 38), Y = (h) => Yd + h;
   let gmin = 1e9; for (const [a, b] of [[-9, 0], [-9, 6], [0, 2], [-6, 12], [0, 12], [9, 12], [9, 6], [-6, 18], [0, 19], [6, 18], [-9, 3]]) { const q = F.w(a, b); gmin = Math.min(gmin, gnd(q[0], q[1])); }
@@ -9378,9 +9398,11 @@ function deanery(L, byId) {
     M.tri(paint, pt(-hw, -e1, wt), pt(hw, -e1, wt), pt(0, -e1, rg), [-Fd.v[0], 0, -Fd.v[1]]);
     for (const sx of [-1, 1]) M.quad(paint, pt(sx * hw, -e0, yb), pt(sx * hw, -e1, hr(e1) - 0.05), pt(sx * hw, -e1, wt), pt(sx * hw, -e0, wt), nz(sx));
     for (const sx of [-1, 1]) { const q = (s, d, y) => pt(s, d, y);
-      M.quad(roofK, q(sx * (hw + 0.14), -e0 + 0.2, wt - 0.08), q(sx * (hw + 0.14), -e1, wt - 0.08), q(0, -e1, rg + 0.03), q(0, -e0 + 0.2, rg + 0.03), [sx * 0.45 * Fd.u[0], 1, sx * 0.45 * Fd.u[1]]);
+      { const r = [q(sx * (hw + 0.14), -e0 + 0.2, wt - 0.08), q(sx * (hw + 0.14), -e1, wt - 0.08), q(0, -e1, rg + 0.03), q(0, -e0 + 0.2, rg + 0.03)], d1 = [r[1][0] - r[0][0], r[1][1] - r[0][1], r[1][2] - r[0][2]], d2 = [r[3][0] - r[0][0], r[3][1] - r[0][1], r[3][2] - r[0][2]];
+        let nn = [d1[1] * d2[2] - d1[2] * d2[1], d1[2] * d2[0] - d1[0] * d2[2], d1[0] * d2[1] - d1[1] * d2[0]]; if (nn[1] < 0) nn = nn.map((x) => -x); const ln = Math.hypot(...nn) || 1;
+        M.quad(dormK, r[0], r[1], r[2], r[3], nn.map((x) => x / ln)); }   // [L216] true slope normal: the dormer roofs were rendering black
       M.quad(soffK, q(sx * hw, -e0, wt - 0.01), q(sx * (hw + 0.14), -e0 + 0.2, wt - 0.09), q(sx * (hw + 0.14), -e1, wt - 0.09), q(sx * hw, -e1, wt - 0.01), [0, -1, 0]); }
-    M.tri(roofK, pt(-hw - 0.14, -e0 + 0.2, wt - 0.08), pt(hw + 0.14, -e0 + 0.2, wt - 0.08), pt(0, -e0 + 0.2, rg + 0.03), nOf(Fd));   // front closure of the gable roof (rare view)
+    M.tri(dormK, pt(-hw - 0.14, -e0 + 0.2, wt - 0.08), pt(hw + 0.14, -e0 + 0.2, wt - 0.08), pt(0, -e0 + 0.2, rg + 0.03), [nOf(Fd)[0] * 0.5, 0.85, nOf(Fd)[2] * 0.5]);   // front closure of the gable roof, tilted up so it is lit like the slopes
     // six-pane window on the front, white frame + bars
     M.arch(white, pt(0, -e0 + 0.02, yb + 0.12), Fd.u, Fd.v, 1.14, 0.84, 'flat', 0.0, 3);
     M.arch(DEAN_INT, pt(0, -e0 + 0.02, yb + 0.18), Fd.u, Fd.v, 0.98, 0.72, 'flat', 0.03, 3);
