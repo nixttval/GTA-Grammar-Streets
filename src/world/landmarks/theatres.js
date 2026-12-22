@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -1874,6 +1874,71 @@ export function addTheatres(G, h) {
       const zc = l.maxZ - 3.5 - k * 4.4; box(((r * 7 + k * 3) % 5 === 0) ? '@th_winlit' : '@th_gewin', x0, x0 + dx, 27 + r * 3.0, 27 + r * 3.0 + 1.8, zc - 0.5, zc + 0.5);
     }
     solid(l, HT); light({ type: 'point', pos: F.P(W / 2, 3.4, 2.2), color: 0xffd8a0, intensity: 100, distance: 8 }); light({ type: 'point', pos: F.P(W * 0.5, 12, 3.5), color: 0xffc890, intensity: 60, distance: 14 });
+  }
+
+  // ---- Round 28 (L215): 1921 Georgian Revival concert-hall front on W 43rd St (lot 'concert_hall', 38 m frontage, designed to read as four storeys): brown Flemish-bond brick with limestone trim;
+  // a blind arcade of seven arched double doors between fluted pilasters with a lunette and keystone over each, brick end bays with plain doors, three steel-and-glass canopies on rods,
+  // a stepped Greek-key band, a blank limestone plaque with four arched niches, a second key band, a seven-window attic with grilles, lozenges and ocular end panels, an
+  // Adamesque frieze, dentils and a balustrade. Every panel is blank (no names or text). Sizes are estimates from photographs.
+  for (const l of lots.filter((o) => o.custom === 'concert_hall')) {
+    const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX), HT = 24, EB = 2.6, BW = 4.7;
+    std('thlime', 0xada284, 0.9); std('thlimed', 0x8c8268, 0.9); std('thcan', 0x2a4443, 0.4, { metalness: 0.4 }); std('thbrp', 0x7a4e3e, 0.95);
+    const pat = (n, draw, repU, repV) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); draw(g);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(repU, repV);
+      custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + n; };
+    // brown brick in Flemish bond (headers and stretchers alternate in a course); 1.2 m tile, UVs per box face so the repeat follows the box size
+    const brk = (w, h) => { const rw = Math.max(1, Math.round(w)), rh = Math.max(1, Math.round(h)), key = `thbr_${rw}_${rh}`; if (custom.has('@th_' + key)) return '@th_' + key;
+      return pat(key, (g) => { g.fillStyle = '#78665c'; g.fillRect(0, 0, 128, 128);
+        for (let r = 0; r < 20; r++) for (let k = 0; k < 8; k++) { const hdr = (k + r) % 2, x = k * 16 + (r % 2 ? 8 : 0), ww = hdr ? 9.2 : 22, sh = (((r * 7 + k * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${124 + sh},${80 + sh},${64 + sh})`; g.fillRect(x + 0.7, r * 6.4 + 0.8, ww, 5.0); if (x + 16 > 128) g.fillRect(x - 128 + 0.7, r * 6.4 + 0.8, ww, 5.0); } }, rw / 1.2, rh / 1.2); };
+    const T = '@th_thlime', TD = '@th_thlimed', IR = '@th_iron', DK = '@th_dark', CN = '@th_thcan', BP = '@th_thbrp';
+    // semicircular head from y0 up: n slices of half-width hw; glass key, ring of limestone ringW wide at depth dr
+    const arch = (uc, hw, y0, n, ringW, dr, glass, d = 0.0) => { for (let k = 0; k < n; k++) { const ya = y0 + hw * k / n, yb = y0 + hw * (k + 1) / n, t = (k + 0.5) / n, h = hw * Math.sqrt(1 - t * t);
+      F.b(glass, uc - h, uc + h, ya, yb, d, d + 0.06); if (ringW > 0) { F.b(T, uc - h - ringW, uc - h + 0.02, ya, yb, 0, dr); F.b(T, uc + h - 0.02, uc + h + ringW, ya, yb, 0, dr); } } };
+    // ---- brick shell over the whole footprint
+    F.b(brk(W, HT), 0, W, 0, HT, 0, -dep);
+    // ---- ground storey: seven arched double doors between fluted limestone pilasters, brick end bays
+    for (let k = 0; k <= 7; k++) { const u = EB + BW * k;
+      F.b(T, u - 0.35, u + 0.35, 0, 3.6, 0, 0.22); for (const f of [-0.22, 0, 0.22]) F.b(TD, u + f - 0.04, u + f + 0.04, 0.1, 3.5, 0.22, 0.26);
+      F.b(T, u - 0.45, u + 0.45, 3.6, 3.95, 0, 0.32); F.b(T, u - 0.4, u + 0.4, 0, 0.3, 0, 0.3); }
+    for (let k = 0; k < 7; k++) { const uc = EB + BW * (k + 0.5);
+      F.b(T, uc - 1.9, uc + 1.9, 0, 0.15, 0.45, 0.9); F.b(T, uc - 1.9, uc + 1.9, 0.15, 0.3, 0.0, 0.45);          // two steps
+      F.b(q() < 0.2 ? '@th_winlit' : '@th_win', uc - 1.7, uc + 1.7, 0.3, 3.15, 0.0, 0.06); F.b(IR, uc - 0.04, uc + 0.04, 0.3, 3.15, 0.06, 0.1); F.b(IR, uc - 1.7, uc + 1.7, 1.6, 1.68, 0.06, 0.1);   // door leaves
+      F.b('@th_winlit', uc - 1.7, uc + 1.7, 3.2, 3.7, 0.0, 0.06);                                                    // multi-pane transom
+      for (const f of [-1.1, -0.55, 0, 0.55, 1.1]) F.b(IR, uc + f - 0.02, uc + f + 0.02, 3.2, 3.7, 0.06, 0.09);
+      F.b(T, uc - 1.8, uc + 1.8, 3.7, 3.78, 0, 0.2);
+      arch(uc, 1.7, 3.78, 5, 0.4, 0.2, q() < 0.35 ? '@th_winlit' : '@th_win');                                       // lunette under the archivolt
+      F.b(T, uc - 0.22, uc + 0.22, 5.45, 5.95, 0, 0.3);                                                              // keystone
+    }
+    for (const [uc, s] of [[EB / 2, 1], [W - EB / 2, 1]]) { void s;
+      F.b('@th_dark', uc - 0.75, uc + 0.75, 0.2, 3.0, 0, 0.08); F.b(IR, uc - 0.03, uc + 0.03, 0.2, 3.0, 0.08, 0.11); F.b(BP, uc - 1.0, uc + 1.0, 3.0, 3.45, 0, 0.1); F.b(T, uc - 0.85, uc + 0.85, 0, 0.2, 0, 0.3);
+      F.b(BP, uc - 1.05, uc + 1.05, 3.45, 3.55, 0, 0.14); win(F, uc, 1.2, 4.8, 6.6, 0.0, false, T, 0.2); }
+    // ---- three steel-and-glass canopies on rods, with small lamps under them (fascias stay blank)
+    for (const [a, z] of [[EB, EB + BW], [W - EB - BW, W - EB], [EB + 2 * BW, EB + 5 * BW]]) {
+      F.b(CN, a, z, 3.95, 4.3, 0.2, 1.7); F.b('@th_glassb', a + 0.1, z - 0.1, 4.3, 4.36, 0.2, 1.65); F.b(IR, a, z, 4.3, 4.38, 0.0, 0.2);
+      for (const u of [a + 0.35, z - 0.35]) { F.b(IR, u - 0.025, u + 0.025, 4.38, 5.45, 0, 0.05); F.b(IR, u - 0.025, u + 0.025, 4.3, 5.45, 1.6, 1.65); F.b(IR, u - 0.02, u + 0.02, 5.4, 5.46, 0.05, 1.65); }
+      const nl = Math.round((z - a) / 2.3) + 1; for (let i = 0; i < nl; i++) { const u = a + 0.5 + (z - a - 1.0) * i / Math.max(1, nl - 1); F.b('@th_winlit', u - 0.12, u + 0.12, 3.72, 3.95, 0.85, 1.09); } }
+    // ---- stepped Greek-key bands over the mezzanine and over the middle storeys, brick string courses
+    const key = (y0) => { F.b(T, -0.05, W + 0.05, y0, y0 + 0.6, 0, 0.15); for (let x = 0.15; x < W - 0.3; x += 0.3) { F.b(TD, x, x + 0.14, y0 + 0.12, y0 + 0.48, 0.15, 0.21); F.b(TD, x + 0.14, x + 0.24, y0 + 0.12, y0 + 0.2, 0.15, 0.21); } F.b(T, -0.08, W + 0.08, y0 + 0.6, y0 + 0.75, 0, 0.3); };
+    F.b(T, -0.05, W + 0.05, 6.0, 6.25, 0, 0.14); key(7.3); key(16.0);
+    // ---- middle storeys: a blank limestone plaque (no text), four arched niches, a row of small sash windows
+    F.b(T, 12.0, 26.1, 9.6, 9.85, 0, 0.16); F.b(T, 12.0, 26.1, 12.75, 13.0, 0, 0.16); F.b(T, 12.0, 12.25, 9.85, 12.75, 0, 0.16); F.b(T, 25.85, 26.1, 9.85, 12.75, 0, 0.16); F.b(TD, 12.25, 25.85, 9.85, 12.75, 0, 0.08);
+    for (const uc of [EB + BW * 0.5, EB + BW * 1.5, EB + BW * 5.5, EB + BW * 6.5]) {
+      F.b(T, uc - 0.95, uc - 0.7, 9.05, 12.6, 0, 0.2); F.b(T, uc + 0.7, uc + 0.95, 9.05, 12.6, 0, 0.2); F.b(T, uc - 1.05, uc + 1.05, 8.85, 9.05, 0, 0.3);
+      F.b(DK, uc - 0.7, uc + 0.7, 9.05, 12.6, 0, 0.05); arch(uc, 0.7, 12.6, 3, 0.25, 0.2, DK); F.b(T, uc - 0.16, uc + 0.16, 13.35, 13.8, 0, 0.26); F.b(T, uc - 0.3, uc + 0.3, 10.5, 10.62, 0.05, 0.12); }
+    for (let k = -1; k <= 7; k++) { const uc = k < 0 ? EB / 2 : k === 7 ? W - EB / 2 : EB + BW * (k + 0.5); if (k === 7 || k < 0 || true) win(F, uc, 1.1, 14.0, 15.6, 0.0, false, T, 0.2); }
+    // ---- attic: seven tall windows with grilles and keystone lintels, lozenges between, ocular end panels
+    for (let k = 0; k < 7; k++) { const uc = EB + BW * (k + 0.5);
+      win(F, uc, 1.5, 18.0, 20.7, 0.0, false, T, 0.25); F.b(IR, uc - 0.75, uc + 0.75, 17.1, 17.78, 0.0, 0.12); for (let x = uc - 0.7; x < uc + 0.72; x += 0.14) F.b(IR, x, x + 0.04, 17.1, 17.78, 0.12, 0.15);
+      F.b(T, uc - 1.0, uc + 1.0, 20.9, 21.25, 0, 0.3); F.b(T, uc - 0.18, uc + 0.18, 20.8, 21.45, 0, 0.36); }
+    for (let k = 1; k < 7; k++) { const u = EB + BW * k; F.b(T, u - 0.25, u + 0.25, 19.24, 19.36, 0, 0.1); for (const [w, dy] of [[0.34, 0.12], [0.34, -0.12], [0.16, 0.24], [0.16, -0.24]]) F.b(T, u - w / 2, u + w / 2, 19.3 + dy - 0.06, 19.3 + dy + 0.06, 0, 0.1); }
+    for (const uc of [EB / 2, W - EB / 2]) { F.b(T, uc - 1.0, uc + 1.0, 17.6, 17.75, 0, 0.12); F.b(T, uc - 1.0, uc + 1.0, 20.85, 21.0, 0, 0.12); F.b(T, uc - 1.0, uc - 0.85, 17.75, 20.85, 0, 0.12); F.b(T, uc + 0.85, uc + 1.0, 17.75, 20.85, 0, 0.12);
+      F.b(T, uc - 0.65, uc + 0.65, 18.65, 19.95, 0.0, 0.1); F.b('@th_winlit', uc - 0.45, uc + 0.45, 18.85, 19.75, 0.1, 0.14); }
+    // ---- crown: Adamesque frieze, dentils, cornice, balustrade on piers
+    F.b(T, -0.05, W + 0.05, 21.8, 22.5, 0, 0.35); for (let x = 0.6; x < W - 0.5; x += 1.2) { F.b(TD, x, x + 0.5, 22.0, 22.3, 0.35, 0.4); F.b(T, x + 0.2, x + 0.3, 21.9, 22.4, 0.4, 0.43); }
+    for (let x = 0.1; x < W - 0.2; x += 0.4) F.b(T, x, x + 0.2, 22.5, 22.8, 0.35, 0.5); F.b(T, -0.1, W + 0.1, 22.8, 23.2, 0, 0.8);
+    F.b(T, 0.1, W - 0.1, 23.2, 23.3, 0.15, 0.65); for (let x = 0.35; x < W - 0.3; x += 0.35) F.b(T, x, x + 0.14, 23.3, 23.85, 0.3, 0.5); F.b(T, 0.1, W - 0.1, 23.85, 24.0, 0.2, 0.6);
+    for (const u of [0.25, ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => EB + BW * k), W - 0.25]) F.b(T, u - 0.25, u + 0.25, 23.2, 24.0, 0.2, 0.7);
+    solid(l, HT); light({ type: 'point', pos: F.P(W / 2, 3.4, 2.2), color: 0xffd8a0, intensity: 100, distance: 8 }); light({ type: 'point', pos: F.P(W / 2, 10, 3.5), color: 0xffc890, intensity: 60, distance: 14 });
   }
 
   if (sIdx.length) {
