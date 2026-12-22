@@ -4940,8 +4940,8 @@ const GLOW_PROFILE = {
   queen_st_row: ['office', 0.55, 0.24, [[1.0, 0.82, 0.58], [0.96, 0.84, 0.66], [1.0, 0.88, 0.74], [0.9, 0.85, 0.76]], 0.3, 0.9, [ROW_INT, 0.12]],   // [L193]
   castlemaine_perkins: ['office', 0.4, 0.95, WARM, 0.12, undefined, [PERKINS_INT, 0.12]],   // [L196]
   mcdonnell_east_building: ['office', 0.4, 0.95, WARM, 0.2, undefined, [MCD_INT, 0.12]],   // [L201]
-  queensland_brewery: ['office', 0.7, 0.95, WARM, 0.1, undefined, [BREW_INT, 0.3]],   // [L202]
-  brisbane_dental_hospital: ['office', 0.35, 0.95, WARM, 0.12, undefined, [DH_INT, 0.12]],   // [L205]
+  queensland_brewery: ['office', 0.7, 1.15, [[1.0, 0.9, 0.7], [0.98, 0.91, 0.76], [1.0, 0.94, 0.82]], 0.1, undefined, [BREW_INT, 0.3]],   // [L202]
+  brisbane_dental_hospital: ['office', 0.35, 1.0, [[1.0, 0.88, 0.68], [0.98, 0.9, 0.74], [1.0, 0.92, 0.8]], 0.12, undefined, [DH_INT, 0.12]],   // [L205]
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -9032,7 +9032,7 @@ function deanery(L, byId) {
   ids.add(R0.id);
   const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const F = frame(O, [0.76154, -0.64812]);
-  const stone = KEYS.stone('#6a5440'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#1c2e36'), roofV = KEYS.matte('#2e3c46');
+  const stone = KEYS.stone('#6a5440'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#05182c'), roofV = KEYS.matte('#0a1a28');
   const BARK = KEYS.matte('#2a2d30'), post = KEYS.timber('#d8cfa6'), white = KEYS.timber('#f2f2ec'), paint = KEYS.matte('#dde3e2'), rendK = KEYS.render('#e6d6b6'), soffK = KEYS.matte('#e6dcc0'), chimK = KEYS.brick('#7a4a38'), chimB = KEYS.brick('#6a4030');
   const Yd = gnd(955, 38), Y = (h) => Yd + h;
   let gmin = 1e9; for (const [a, b] of [[-9, 0], [-9, 6], [0, 2], [-6, 12], [0, 12], [9, 12], [9, 6], [-6, 18], [0, 19], [6, 18], [-9, 3]]) { const q = F.w(a, b); gmin = Math.min(gmin, gnd(q[0], q[1])); }
@@ -9296,13 +9296,14 @@ function queenStRow(L, byId) {
       M.quad(gk, P3(F, p, gv, Y(0.2)), P3(F, q, gv, Y(0.2)), P3(F, q, gv, Y(3.1)), P3(F, p, gv, Y(3.1)), nF);
       glBars(M, bars, P3(F, (p + q) / 2, gv, Y(0.2)), F.u, F.v, q - p, 2.9, rec ? 3 : 1, 1, 0.1, 0.06, 2.9);
     }
-    // light awning: tapered 2.8 m, thin fascia lip, dark soffit, sloped top
-    { const dA = 2.8, nUp = [nF[0] * 0.12, 1, nF[2] * 0.12];
-      M.quad(awnS, P3(F, a, VF, Y(3.9)), P3(F, b, VF, Y(3.9)), P3(F, b, VF + dA, Y(4.15)), P3(F, a, VF + dA, Y(4.15)), [nF[0] * 0.09, -1, nF[2] * 0.09]);
-      M.quad(awnK, P3(F, a, VF, Y(4.8)), P3(F, b, VF, Y(4.8)), P3(F, b, VF + dA, Y(4.45)), P3(F, a, VF + dA, Y(4.45)), nUp);
-      for (const [u, sg] of [[a, -1], [b, 1]]) M.quad(awnK, P3(F, u, VF, Y(3.9)), P3(F, u, VF + dA, Y(4.15)), P3(F, u, VF + dA, Y(4.45)), P3(F, u, VF, Y(4.8)), [sg * F.u[0], 0, sg * F.u[1]]);
-      bx(awnF, a, b, dA - 0.1, dA, 4.15, 4.45, { top: false });                  // fascia lip (0.55 m)
-      bx(awnF, a - 0.02, b + 0.02, dA - 0.12, dA + 0.1, 4.45, 4.51, { top: true, bottom: true }); }   // fine cap line
+    // [L207] flat awning: slim dark soffit, deep pale fascia, dark reveal lines, tie rods up to the wall
+    { const dA = 2.8, yS = 3.9, yF = 4.85, ROD = KEYS.matte('#2e3033'), SOF = KEYS.matte('#5e584e'), REV = KEYS.matte('#3a362f');
+      M.quad(SOF, P3(F, a, VF, Y(yS)), P3(F, b, VF, Y(yS)), P3(F, b, VF + dA, Y(yS)), P3(F, a, VF + dA, Y(yS)), [0, -1, 0]);
+      M.quad(awnK, P3(F, a, VF, Y(yF + 0.05)), P3(F, b, VF, Y(yF + 0.05)), P3(F, b, VF + dA, Y(yF)), P3(F, a, VF + dA, Y(yF)), [0, 1, 0]);
+      for (const [u, sg] of [[a, -1], [b, 1]]) M.quad(awnK, P3(F, u, VF, Y(yS)), P3(F, u, VF + dA, Y(yS)), P3(F, u, VF + dA, Y(yF)), P3(F, u, VF, Y(yF + 0.05)), [sg * F.u[0], 0, sg * F.u[1]]);
+      bx(KEYS.render('#e8dfc4'), a, b, dA - 0.1, dA, yS - 0.04, yF + 0.04, { top: false });                       // fascia face 0.95 m tall
+      bx(REV, a, b, dA - 0.12, dA - 0.1, yS - 0.04, yS + 0.12, { top: false }); bx(REV, a, b, dA - 0.12, dA - 0.1, yF - 0.16, yF + 0.04, { top: false }); bx(REV, a, b, dA - 0.12, dA - 0.1, yS + 0.42, yS + 0.46, { top: false });   // dark reveal lines
+      for (const u of [a + 0.35, b - 0.35]) M.quad(ROD, P3(F, u - 0.09, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.09, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.09, 0.12, Y(6.3)), P3(F, u - 0.09, 0.12, Y(6.3)), [nF[0] * 0.6, 0.8, nF[2] * 0.6]); }
   };
   // a row of round-arched openings between piers: recessed glass + bars, spandrels, soffits, label moulds (optional)
   const archRow = (spans, sill, spring, top, wallK, pierK, soffK, nv, nh, hoodK, hoodW) => {
@@ -9840,7 +9841,7 @@ function brisbaneDentalHospital(L, byId) {
   for (const [F, W] of [[Ft, WT], [Fa, WA], [Fn, WN], [Fw, WW]]) for (const f of [0, 0.25, 0.5, 0.75, 1]) gmin = Math.min(gmin, at(F, W * f, 0.4));
   const B = gmin - 0.6 - D;   // wall base (h)
   const WALL = KEYS.render('#eddcaa'), WALLS = KEYS.render('#e2d198'), TRIM = KEYS.render('#f2e4b8'), QUOIN = KEYS.render('#f6ecc4'), CHEEK = KEYS.render('#f1e6c4');
-  const GRAN = KEYS.granite('#c2bcb2'), STAIR = KEYS.granite('#e6dccb'), DOOR = KEYS.timber('#7d4a38'), LAMP = KEYS.copper('#3a7a52'), ROOF = KEYS.matte('#3e4144');
+  const GRAN = KEYS.granite('#c2bcb2'), STAIR = KEYS.matte('#e8dcc4'), DOOR = KEYS.timber('#7d4a38'), LAMP = KEYS.matte('#243a22'), ROOF = KEYS.matte('#3e4144');
   const BAR = KEYS.timber('#f1e8d0'), RTW = KEYS.render('#e6d5a2'), PLANT = KEYS.matte('#6e7176');
   const nF = (F) => [F.v[0], 0, F.v[1]], U = (F) => [F.u[0], 0, F.u[1]], mU = (F) => [-F.u[0], 0, -F.u[1]];
   const pn = (k, F, u0, u1, h0, h1, d = 0) => { if (u1 - u0 > 0.004 && h1 - h0 > 0.004) panel(M, k, F, u0, u1, d, Y(h0), Y(h1)); };
@@ -9903,7 +9904,7 @@ function brisbaneDentalHospital(L, byId) {
   // ---- granite base to D, ledge, walls
   M.wallRing(GRAN, ring, B + D, Y(0)); band(M, GRAN, ring, Y(-0.3), 0.3, 0.1);
   face(Ft, WT, WALL, cT, 2, [[UC - 1.0, UC + 1.0, 0, 2.95]]);
-  face(Fa, WA, WALL, cA, 1); face(Fn, WN, WALLS, cN, 0); face(Fw, WW, WALLS, cW, 0);
+  face(Fa, WA, WALL, cA, 1); face(Fn, WN, WALLS, cN, 1); face(Fw, WW, WALLS, cW, 1);
   pn(WALL, Fj, 0, WJ, 0, 9.75);
   band(M, TRIM, ring, Y(6.3), 0.25, 0.12);   // first-floor string course
   band(M, TRIM, ring, Y(9.0), 0.35, 0.3); band(M, TRIM, ring, Y(9.35), 0.4, 0.65);   // mutule band + crown cornice (bottom faces drawn)
@@ -9940,13 +9941,17 @@ function brisbaneDentalHospital(L, byId) {
     const dep = 2.6;
     for (const s of [-1, 1]) {
       const a = UC + s * 1.68, b = UC + s * 2.6; M.box(QUOIN, Ft, Math.min(a, b), Math.max(a, b), 0.0, dep, Y(0.1), Y(4.1), { top: false });
-      M.cylinder(TRIM, Ft.w(UC + s * 1.4, 2.2)[0], Ft.w(UC + s * 1.4, 2.2)[1], 0.235, 0.215, Y(0.35), Y(3.4), 8, false);
-      M.box(TRIM, Ft, UC + s * 1.4 - 0.3, UC + s * 1.4 + 0.3, 1.9, 2.5, Y(0.1), Y(0.35)); M.box(TRIM, Ft, UC + s * 1.4 - 0.3, UC + s * 1.4 + 0.3, 1.9, 2.5, Y(3.4), Y(3.65), { bottom: true });
+      { const cq = Ft.w(UC + s * 1.4, 2.2), COL = KEYS.render('#d6caa6'), FL = KEYS.matte('#8f8466');
+        M.cylinder(COL, cq[0], cq[1], 0.3, 0.27, Y(0.35), Y(3.4), 12, false);
+        for (let f = 0; f < 12; f++) { const th = (f + 0.5) / 12 * Math.PI * 2, r = 0.285, cx = cq[0] + Math.cos(th) * r, cz = cq[1] + Math.sin(th) * r, tx = -Math.sin(th) * 0.03, tz = Math.cos(th) * 0.03, nn = [Math.cos(th), 0, Math.sin(th)];
+          M.quad(FL, [cx - tx, Y(0.4), cz - tz], [cx + tx, Y(0.4), cz + tz], [cx + tx, Y(3.35), cz + tz], [cx - tx, Y(3.35), cz - tz], nn); } }
+      M.box(TRIM, Ft, UC + s * 1.4 - 0.42, UC + s * 1.4 + 0.42, 1.78, 2.62, Y(0.1), Y(0.35)); M.box(TRIM, Ft, UC + s * 1.4 - 0.42, UC + s * 1.4 + 0.42, 1.78, 2.62, Y(3.4), Y(3.65), { bottom: true });
     }
     M.box(TRIM, Ft, UC - 2.6, UC + 2.6, 0, dep, Y(3.65), Y(4.1), { bottom: true });   // architrave + frieze (blank)
     M.box(TRIM, Ft, UC - 2.97, UC + 2.97, 0, dep + 0.35, Y(4.1), Y(4.7), { bottom: true });   // cornice
     M.box(TRIM, Ft, UC - 2.2, UC + 2.2, 0, 2.2, Y(4.7), Y(5.9));   // attic
-    M.quad(TRIM, P3(Ft, UC - 2.6, 0, Y(3.45)), P3(Ft, UC + 2.6, 0, Y(3.45)), P3(Ft, UC + 2.6, dep, Y(3.45)), P3(Ft, UC - 2.6, dep, Y(3.45)), [0, -1, 0]);   // soffit
+    { const SH = KEYS.matte('#a89c7c'); M.quad(SH, P3(Ft, UC - 2.6, 0, Y(3.45)), P3(Ft, UC + 2.6, 0, Y(3.45)), P3(Ft, UC + 2.6, dep, Y(3.45)), P3(Ft, UC - 2.6, dep, Y(3.45)), [0, -1, 0]);   // soffit (shaded)
+      pn(SH, Ft, UC - 1.68, UC - 1.25, 0.1, 3.45, 0.1); pn(SH, Ft, UC + 1.25, UC + 1.68, 0.1, 3.45, 0.1); }
     // doorway: surround, mahogany leaves with pale glazing, transom
     pn(TRIM, Ft, UC - 1.25, UC - 1.0, 0, 3.2, 0.1); pn(TRIM, Ft, UC + 1.0, UC + 1.25, 0, 3.2, 0.1); pn(TRIM, Ft, UC - 1.0, UC + 1.0, 2.95, 3.2, 0.1);
     reveal(TRIM, Ft, UC - 1.0, UC + 1.0, 0, 2.95, 0.1);
@@ -10015,7 +10020,7 @@ function queenslandBrewery(L, byId) {
   let gmin = Yd; for (const p of ring) gmin = Math.min(gmin, gnd(p[0], p[1]));
   for (const [F, W] of [[FA, WA], [FB, WB], [FD, WD], [FN, WN]]) for (let i = 0; i <= 6; i++) gmin = Math.min(gmin, at(F, W * i / 6, 0.5), at(F, W * i / 6, 3));
   const B = gmin - 0.6 - Yd;   // wall base (h)
-  const BRK = ['#a9722f', '#a06b2b', '#b27a35', '#a56f2f'].map((h) => KEYS.brick(h)), PLINTH = KEYS.brick('#8f4e2c'), FIN = KEYS.brick('#b87830');   // [L204] darker honey-gold (sunlit faces blew out pale yellow)
+  const BRK = ['#9a7456', '#926c50', '#a27c5c', '#967052'].map((h) => KEYS.brick(h)), PLINTH = KEYS.brick('#7e624f'), FIN = KEYS.brick('#a68460');   // [L204] darker honey-gold (sunlit faces blew out pale yellow)
   const WHITE = KEYS.render('#f1ead8'), UNDER = KEYS.render('#cfc8b6'), STONE = KEYS.render('#c4b996'), STONE2 = KEYS.render('#ddd2ac'), STEP = KEYS.render('#d6c8a0');
   const OLIVE = KEYS.matte('#8a8660'), OLIVE2 = KEYS.matte('#7d7a56'), ROOFD = KEYS.matte('#7b7b74'), BAYG = KEYS.matte('#c2c2a2'), DOORG = KEYS.matte('#bcbca2'), FRAME = KEYS.timber('#3c4046'), DOORF = KEYS.render('#e4ddc6'), IRON = KEYS.iron('#3a3d40');
   const nF = (F) => [F.v[0], 0, F.v[1]];
@@ -10074,8 +10079,8 @@ function queenslandBrewery(L, byId) {
   // ---- Ann St wing: the ground floor opens only where the street is close to the datum
   {
     const gd = (c) => at(FA, c, 0.8) - Yd, uA = 1.3, uB = WA - 1.7;
-    street(FA, WA, { top: tA, u0w: uA, u1w: uB, bars: true, floors: [{ y: 0, ok: (c) => gd(c) < 0.85 }, { y: 4.2 }, { y: 8.4 }] });
-    let g0 = null; for (let c = uA; c <= uB; c += 0.5) if (gd(c) < 0.85) { g0 = c; break; }
+    street(FA, WA, { top: tA, u0w: uA, u1w: uB, bars: true, floors: [{ y: 0, ok: (c) => gd(c) < 0.55 }, { y: 4.2 }, { y: 8.4 }] });
+    let g0 = null; for (let c = uA; c <= uB; c += 0.5) if (gd(c) < 0.55) { g0 = c; break; }
     if (g0 !== null) bandsFor(FA, 0, g0 - 0.3, uB + 0.3);
     for (const f of [4.2, 8.4]) bandsFor(FA, f, uA - 0.3, uB + 0.3);
     coping(FA, 0, WA, tA);
