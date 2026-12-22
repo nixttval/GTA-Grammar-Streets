@@ -5009,6 +5009,150 @@ function espieDodsHouse(L, byId) {
 }
 const DODS_INT = KEYS.matte('#9c978c');   // [L211] Espie Dods House window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 
+// ---- Athol Place (Alexander McNab, early 1860s, QHR 600167; 307 Wickham Tce at Birley St). [S] QHR/Wikipedia + Commons "Athol Place, Brisbane" 01-03: a row of three Georgian
+// houses in Brisbane tuff under one hipped corrugated-iron roof, with a full-width two-storey timber verandah (7 white posts, square-lattice valance under the upper floor, cast-iron lace balustrade and
+// frieze), stone ground floor with dark-green doors / 12-pane sashes, long-and-short quoins at the Birley St corner, a plain white-painted east flank with three tall slit windows, a stone retaining wall
+// and green palisade fence on the front boundary. Rear 5.7 m is a lower lean-to wing [I]. Frame Fo: origin = the west end of the ring's street-facing edge, u east, v out (SSW). The verandah front is the ring edge (v 0).
+function atholPlace(L, byId) {
+  const M = meshSet(), ids = new Set(), key = 'athol_place', name = 'Athol Place (307 Wickham Tce)';
+  const R0 = (byId.get(118521509) || [])[0];
+  if (!R0 || R0.ring.length !== 4) return { key, name, ids, M };
+  const ring = R0.ring, E = edgesOf(ring); if (E.length !== 4) return { key, name, ids, M };
+  const nG = [-0.3235, 0.946], fr2 = ring.map((p, i) => [p[0] * nG[0] + p[1] * nG[1], i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => ring[x[1]]);
+  const uG = [nG[1], -nG[0]], [pa, pb] = fr2.sort((a, b) => (a[0] * uG[0] + a[1] * uG[1]) - (b[0] * uG[0] + b[1] * uG[1]));
+  const FL = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+  if (Math.abs(FL - 15.85) > 0.6 || Math.abs(Math.max(...E.map((e) => e.l)) - 17.11) > 0.6) return { key, name, ids, M };   // unexpected outline: keep the placeholder
+  ids.add(R0.id);
+  const tu = [(pb[0] - pa[0]) / FL, (pb[1] - pa[1]) / FL], Fo = foF(pa, [-tu[1], tu[0]]);
+  if (Math.abs(Fo.u[0] - tu[0]) > 0.01 || Math.abs(Fo.v[0] + tu[1]) > 0.01) return { key, name, ids, M };
+  const W = FL, D = 17.11, Yd = 47.25, Y = (h) => Yd + h, base = Yd - 1.4, nO = nOf(Fo);
+  const stoneA = KEYS.stone('#c9ae92'), stoneB = KEYS.stone('#c0a688'), sage = KEYS.stone('#c4c6b0'), ochre = KEYS.stone('#d8be90'), quoinK = KEYS.stone('#dcc8b0');
+  const whiteK = KEYS.render('#f4f0e8'), flankK = KEYS.render('#ece8de'), greenK = KEYS.render('#264f3e'), creamK = KEYS.render('#ece2cc'), capK = KEYS.render('#e4dccb'), chimK = KEYS.stone('#cdb89a');
+  const roofA = KEYS.matte('#50575d'), roofB = KEYS.matte('#5a6167'), soffK = KEYS.matte('#d8d2c4'), ironK = KEYS.iron('#2c4a3a'), pathK = KEYS.matte('#a6a198'), wallRub = KEYS.stone('#b5a28a');
+  const rnd = (() => { let s = 1234567; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
+  const wq = (k, F, u0, u1, h0, h1, d, flip) => panel(M, k, F, u0, u1, d, Y(h0), Y(h1), flip);
+  // coursed ashlar on a plane (strips with a few sage / ochre blocks)
+  const ashlar = (F, u0, u1, h0, h1, d, flip = false) => {
+    let j = 0;
+    for (let h = h0; h < h1 - 0.01; h += 0.35, j++) {
+      const t = Math.min(h + 0.35, h1); wq(j % 2 ? stoneB : stoneA, F, u0, u1, h, t, d, flip);
+      for (let u = u0 + 0.3 + rnd() * 0.9; u < u1 - 0.5; u += 1.1 + rnd() * 1.6) if (rnd() < 0.55) wq(rnd() < 0.5 ? sage : ochre, F, u, u + 0.55, h + 0.01, t - 0.01, d + 0.012, flip);
+    }
+  };
+  const Fv = foF(Fo.w(0, -2.5), Fo.v);                                  // the front wall plane (behind the verandah): u east, v out
+  const Fe = foF(Fo.w(W, 0), Fo.u);                                     // east flank: u front to rear, v east
+  const Fx = foF(Fo.w(0, -D), [-Fo.u[0], -Fo.u[1]]);                    // west flank: u rear to front, v west
+  const P = (u, v, h) => P3(Fo, u, v, Y(h));
+  // ---- stone base (the raised plinth under the verandah and the walls, down to base)
+  M.box(KEYS.stone('#b8a58c'), Fo, 0, W, -2.5, 0, base, Yd, { top: false });
+  M.quad(KEYS.matte('#b8b0a0'), P(0, 0, 0), P(W, 0, 0), P(W, -2.5, 0), P(0, -2.5, 0), [0, 1, 0]);   // ground-floor verandah floor
+  // ---- front wall (stone, v -2.5) from the floor to the eave
+  ashlar(Fv, 0, W, 0, 6.1, 0);
+  // ---- east flank: white painted render over a stone plinth; west flank and rear: coursed stone
+  M.fan(stoneA, [P(W, 0, -1.4), P(W, -D, -1.4), P(W, -D, 0), P(W, 0, 0)], [Fo.u[0], 0, Fo.u[1]]);
+  M.fan(flankK, [P(W, 0, 0), P(W, -D, 0), P(W, -D, 3.8), P(W, -11.4, 4.8), P(W, -11.4, 6.1), P(W, 0, 6.1)], [Fo.u[0], 0, Fo.u[1]]);
+  // west flank as ashlar strips: height by profile over the main block (v 0 .. -11.4) then the wing
+  { let j = 0; for (let h = -1.4; h < 6.1 - 0.01; h += 0.35, j++) { const t = Math.min(h + 0.35, 6.1), k = j % 2 ? stoneB : stoneA;
+      const vEnd = t <= 3.86 ? -D : -11.4;
+      wq(k, Fx, D + vEnd, D, h, t, 0); } }   // Fx.u runs rear -> front: u = D + v
+  // wing step above the lean-to on the west flank (4.8 .. 6.1 over the main block only is covered above); the wing slope strip 3.8..4.8
+  M.fan(stoneA, [P(0, -11.4, 3.8), P(0, -D, 3.8), P(0, -11.4, 4.8)], [-Fo.u[0], 0, -Fo.u[1]]);
+  M.quad(stoneA, P(0, -D, -1.4), P(W, -D, -1.4), P(W, -D, 3.8), P(0, -D, 3.8), [-Fo.v[0], 0, -Fo.v[1]]);        // rear wall
+  M.quad(stoneA, P(0, -11.4, 4.8), P(W, -11.4, 4.8), P(W, -11.4, 6.1), P(0, -11.4, 6.1), [-Fo.v[0], 0, -Fo.v[1]]);   // main block back wall over the lean-to
+  // verandah side walls, inner faces
+  M.quad(flankK, P(W, 0, 0), P(W, -2.5, 0), P(W, -2.5, 6.1), P(W, 0, 6.1), [-Fo.u[0], 0, -Fo.u[1]]);
+  M.quad(stoneA, P(0, 0, 0), P(0, -2.5, 0), P(0, -2.5, 6.1), P(0, 0, 6.1), [Fo.u[0], 0, Fo.u[1]]);
+  // ---- roofs. main hip over v 0 .. -11.4 (ridge 5.7 .. 10.15 at v -5.7, h 8.1), eaves overhang ov
+  const ov = 0.4, S = 2.0 / 5.7, ye = 6.1 - ov * S, vb = -11.4;
+  const c0 = P(-ov, ov, ye), c1 = P(W + ov, ov, ye), c2 = P(W + ov, vb - ov, ye), c3 = P(-ov, vb - ov, ye), ra = P(5.7, -5.7, 8.1), rb = P(10.15, -5.7, 8.1);
+  const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const upn = (a, b, c) => { const u1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]]; if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n) || 1; return n.map((x) => x / l); };
+  // eave strip ranges along u for the two long faces: the ridge ends are at 5.7/10.15 of 0..W so lerp the ridge from the eave parameters
+  const nS = 18;
+  for (const [e0, e1, r0, r1, nn] of [[c0, c1, ra, rb, upn(c0, c1, rb)], [c3, c2, ra, rb, upn(c3, c2, rb)]]) {
+    for (let i = 0; i < nS; i++) { const t0 = i / nS, t1 = (i + 1) / nS; M.quad(i % 2 ? roofB : roofA, lp(e0, e1, t0), lp(e0, e1, t1), lp(r0, r1, t1), lp(r0, r1, t0), nn); }
+  }
+  for (const t of [[c0, c3, ra], [c1, c2, rb]]) {
+    const nn = upn(...t), m = 6;
+    for (let i = 0; i < m; i++) { const a = lp(t[0], t[1], i / m), b = lp(t[0], t[1], (i + 1) / m); M.tri(i % 2 ? roofB : roofA, a, b, t[2], nn); }
+  }
+  M.quad(soffK, [c0[0], Y(ye) - 0.06, c0[2]], [c1[0], Y(ye) - 0.06, c1[2]], [c2[0], Y(ye) - 0.06, c2[2]], [c3[0], Y(ye) - 0.06, c3[2]], [0, -1, 0]);   // soffit / verandah ceiling
+  // white fascia boards round the eave and the front beam
+  M.box(whiteK, Fo, -ov, W + ov, ov - 0.04, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true });
+  M.box(whiteK, Fo, -ov, -ov + 0.04, vb - ov, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true }); M.box(whiteK, Fo, W + ov - 0.04, W + ov, vb - ov, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true });
+  M.box(whiteK, Fo, -ov, W + ov, vb - ov, vb - ov + 0.04, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true });
+  // lean-to wing roof (falls to the rear)
+  { const a0 = P(-ov, vb, 4.8), a1 = P(W + ov, vb, 4.8), b1 = P(W + ov, -D - ov, 3.7), b0 = P(-ov, -D - ov, 3.7);
+    const nn = upn(a0, a1, b1); const m = 14; for (let i = 0; i < m; i++) M.quad(i % 2 ? roofB : roofA, lp(a0, a1, i / m), lp(a0, a1, (i + 1) / m), lp(b0, b1, (i + 1) / m), lp(b0, b1, i / m), nn);
+    M.quad(soffK, a0, a1, b1, b0, [0, -1, 0]); }
+  // ---- chimneys (party walls), tuff with cream render caps
+  for (const cu of [5.3, 10.6]) { M.box(chimK, Fo, cu - 0.5, cu + 0.5, -6.1, -5.4, Y(6.5), Y(9.0), { top: false }); M.box(capK, Fo, cu - 0.58, cu + 0.58, -6.18, -5.32, Y(9.0), Y(9.2)); }
+  // ---- verandah: deck, fascia, posts, lattice valance, balustrade, lace frieze
+  M.box(whiteK, Fo, 0, W, -2.5, 0, Y(3.0), Y(3.45), { bottom: true });
+  const postU = [0.4, 3.0, 5.7, 8.3, 10.9, 13.5, 15.45];
+  for (const pu of postU) {
+    M.box(whiteK, Fo, pu - 0.06, pu + 0.06, -0.2, -0.08, Y(0), Y(3.0), { top: false }); M.box(whiteK, Fo, pu - 0.1, pu + 0.1, -0.24, -0.04, Y(1.38), Y(1.5));
+    M.box(whiteK, Fo, pu - 0.06, pu + 0.06, -0.2, -0.08, Y(3.45), Y(5.6), { top: false });
+    for (const s of [-1, 1]) M.tri(whiteK, P(pu + s * 0.06, -0.01, 5.6), P(pu + s * 0.5, -0.01, 5.6), P(pu + s * 0.06, -0.01, 5.1), nO);
+  }
+  M.box(whiteK, Fo, 0, W, -0.14, 0, Y(5.6), Y(5.72));            // frieze top rail
+  M.box(whiteK, Fo, 0, W, -0.14, 0, Y(5.88), Y(5.98));           // beam under the eave
+  for (let u = 0.1; u < W - 0.05; u += 0.13) wq(whiteK, Fo, u, u + 0.035, 5.72, 5.88, 0.0);   // lace: balusters
+  M.box(whiteK, Fo, 0, W, -0.12, 0, Y(1.9), Y(1.98));              // lattice top / bottom rails (hang from the fascia)
+  for (let b = 0; b < 6; b++) {
+    const u0 = postU[b] + 0.1, u1 = postU[b + 1] - 0.1;
+    for (let h = 2.05; h < 3.0; h += 0.2) wq(whiteK, Fo, u0, u1, h, h + 0.03, 0.0);
+    for (let u = u0; u < u1; u += 0.2) wq(whiteK, Fo, u, u + 0.03, 1.98, 3.0, 0.0);
+  }
+  M.box(whiteK, Fo, 0, W, -0.12, 0, Y(4.37), Y(4.45)); M.box(whiteK, Fo, 0, W, -0.12, 0, Y(3.5), Y(3.58));   // balustrade rails
+  for (let u = 0.1; u < W - 0.05; u += 0.11) wq(whiteK, Fo, u, u + 0.03, 3.58, 4.37, 0.0);
+  for (let b = 0; b < 6; b++) { const um = (postU[b] + postU[b + 1]) / 2; wq(whiteK, Fo, um - 0.25, um + 0.25, 3.82, 4.12, 0.02); }   // lace roundel blocks
+  // ---- openings on the front wall (Fv, d from the wall)
+  const bars = (F, s, y0, w, h, cols, rows, k, d = 0.12) => {
+    for (let c = 1; c < cols; c++) wq(k, F, s - w / 2 + w * c / cols - 0.02, s - w / 2 + w * c / cols + 0.02, y0, y0 + h, d);
+    for (let r = 1; r < rows; r++) wq(k, F, s - w / 2, s + w / 2, y0 + h * r / rows - 0.02, y0 + h * r / rows + 0.02, d);
+  };
+  const win = (F, s, y0, w, h, cols, rows, fk) => {
+    wq(fk, F, s - w / 2 - 0.1, s + w / 2 + 0.1, y0 - 0.08, y0 + h + 0.1, 0.02);
+    wq(ATHOL_INT, F, s - w / 2, s + w / 2, y0, y0 + h, 0.05); bars(F, s, y0, w, h, cols, rows, whiteK);
+    M.box(whiteK, F, s - w / 2 - 0.14, s + w / 2 + 0.14, 0, 0.12, Y(y0 - 0.16), Y(y0 - 0.06), { bottom: true });
+  };
+  for (const s of [4.0, 6.9, 12.0]) win(Fv, s, 0.9, 1.0, 1.8, 3, 4, greenK);
+  for (const s of [1.8, 9.6, 14.1]) {
+    wq(greenK, Fv, s - 0.6, s + 0.6, 0, 2.55, 0.02); wq(greenK, Fv, s - 0.5, s + 0.5, 0, 2.1, 0.06);
+    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render('#2e5d48'), Fv, s - 0.36, s + 0.36, a, b, 0.09);
+    wq(ATHOL_INT, Fv, s - 0.5, s + 0.5, 2.15, 2.5, 0.05); bars(Fv, s, 2.15, 1.0, 0.35, 4, 2, whiteK);
+  }
+  for (const s of [2.1, 4.1, 6.3, 7.4, 11.8, 13.8]) {
+    wq(creamK, Fv, s - 0.56, s + 0.56, 3.45, 5.95, 0.02); wq(ATHOL_INT, Fv, s - 0.46, s + 0.46, 3.5, 5.85, 0.05); bars(Fv, s, 3.5, 0.92, 2.35, 3, 5, creamK);
+  }
+  // east flank slit windows and quoins at the Birley St corner
+  for (const d of [1.2, 3.7, 6.2, 8.7]) { wq(whiteK, Fe, d - 0.22, d + 0.22, 3.55, 4.95, 0.02); wq(ATHOL_INT, Fe, d - 0.15, d + 0.15, 3.6, 4.85, 0.05); wq(whiteK, Fe, d - 0.01, d + 0.01, 3.6, 4.85, 0.1); }
+  for (let k = 0, h = -1.4; h < 6.1 - 0.01; h += 0.35, k++) { const w = k % 2 ? 0.3 : 0.5; M.box(quoinK, Fo, W - w, W + 0.04, -w, 0.04, Y(h), Y(Math.min(h + 0.35, 6.1)) - 0.015, { top: false }); }
+  // west flank: two small upper windows
+  for (const s of [D - 4.0, D - 9.0]) { wq(creamK, Fx, s - 0.32, s + 0.32, 3.5, 5.0, 0.02); wq(ATHOL_INT, Fx, s - 0.25, s + 0.25, 3.55, 4.95, 0.05); bars(Fx, s, 3.55, 0.5, 1.4, 2, 3, creamK); }
+  // ---- forecourt: stone retaining wall (stepped with the fall of the ground), green palisade fence, a gate and a path to the central door
+  {
+    const vf = 1.3, segs = 4, tops = [47.65, 47.38, 47.1, 46.83];
+    for (let s = 0; s < segs; s++) {
+      const u0 = -0.5 + s * (W + 0.8) / segs, u1 = u0 + (W + 0.8) / segs, yt = tops[s];
+      M.box(wallRub, Fo, u0, u1, vf - 0.16, vf + 0.16, yt - 1.6, yt, { bottom: false });
+      const gate = 8.0, hf = 1.25;
+      M.box(ironK, Fo, u0, u1, vf - 0.02, vf + 0.02, yt + 0.08, yt + 0.14); M.box(ironK, Fo, u0, u1, vf - 0.02, vf + 0.02, yt + hf - 0.18, yt + hf - 0.12);
+      for (let u = u0 + 0.06; u < u1 - 0.03; u += 0.13) {
+        if (Math.abs(u - gate) < 0.65) continue;
+        panel(M, ironK, Fo, u - 0.012, u + 0.012, vf + 0.04, yt + 0.1, yt + hf - 0.02);
+        M.tri(ironK, P3(Fo, u - 0.03, vf + 0.04, yt + hf - 0.02), P3(Fo, u + 0.03, vf + 0.04, yt + hf - 0.02), P3(Fo, u, vf + 0.04, yt + hf + 0.1), nO);
+      }
+    }
+    for (const pu of [-0.5, 7.35, 8.65, W + 0.3]) M.box(ironK, Fo, pu - 0.05, pu + 0.05, vf - 0.05, vf + 0.05, 45.9, 47.65 - (pu / W) * 0.8 + 1.4);
+    M.quad(pathK, P3(Fo, 9.0, 1.2, 46.75), P3(Fo, 10.2, 1.2, 46.75), P3(Fo, 10.2, 0, Yd + 0.01), P3(Fo, 9.0, 0, Yd + 0.01), [0, 1, 0]);
+  }
+  return { key, name, ids, M };
+}
+const ATHOL_INT = KEYS.matte('#8a8ea0');   // [L214] Athol Place window / door interiors: mid grey-blue by day, dim night glow via profile[6]
+
+
 const LISTER_INT = KEYS.matte('#5a6e62');   // [L181] Lister House lifted dark-green window backing (dim night glow via profile[6])
 const BALLOW_INT = KEYS.matte('#6a5f55');   // [L179] Ballow Chambers mid-tone matte flank / fanlight interiors (dim night glow via profile[6])
 const MARTIN_INT = KEYS.matte('#6a6e72');   // [L175] St Martin's House mid-tone matte interiors (dim night glow via profile[6])
@@ -5063,6 +5207,7 @@ const GLOW_PROFILE = {
   ballow_chambers: ['office', 0.4, 0.3, [[1.0, 0.84, 0.62], [0.9, 0.86, 0.78], [1.0, 0.92, 0.8], [0.82, 0.84, 0.86]], 0.2, 0.9, [BALLOW_INT, 0.08]],   // [L179]
   lister_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [LISTER_INT, 0.12]],   // [L181]
   espie_dods_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [DODS_INT, 0.12]],   // [L211]
+  athol_place: ['office', 0.35, 0.5, WARM, 0.2, undefined, [ATHOL_INT, 0.12]],   // [L214] doctors' rooms below, flats above; dim
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
@@ -10360,7 +10505,7 @@ function queenslandBrewery(L, byId) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse, deanery, trusteesChambers, queenStRow, castlemainePerkins, mcdonnellEast, queenslandBrewery, brisbaneDentalHospital, espieDodsHouse]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse, deanery, trusteesChambers, queenStRow, castlemainePerkins, mcdonnellEast, queenslandBrewery, brisbaneDentalHospital, espieDodsHouse, atholPlace]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
