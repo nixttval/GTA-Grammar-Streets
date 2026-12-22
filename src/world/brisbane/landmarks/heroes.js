@@ -4870,6 +4870,145 @@ function listerHouse(L, byId) {
   return { key, name, ids, M };
 }
 
+// ---- Espie Dods House (Robin Dods for his brother Dr Espie Dods c1906, QHR 600172; 97 Wickham Tce). [S] QHR/Wikipedia + Commons "Espie Dods House" 2015/2021: a single-storey Federation / Arts and Crafts house
+// in roughcast-rendered brick: a stepped, canted front with a west bay under a hip, an arched door in the angle, an oval window in the mid wall and a canted bay under a steep coped gable with a diamond panel;
+// terracotta-tile roofs (hip over the core with a louvred blind dormer, a low hip over the long wing behind), tall chimneys on the west flank, six-over-six sashes along the west flank, and a picket fence
+// on a dark painted dado with rendered gate posts. The east wall is the Silverton tower's, so no east wall or roof edge is drawn past u 10.6. Frame Fo: origin ring[1], u east, v out (south), outline
+// matched to the 13-vertex OSM ring (edge 0 = west flank 21 m). Datum Yd = the floor, level with the flank / rear ground (the game ground rises ~1 m front to rear, so the front shows a navy plinth).
+function espieDodsHouse(L, byId) {
+  const M = meshSet(), ids = new Set(), key = 'espie_dods_house', name = 'Espie Dods House (97 Wickham Tce)';
+  const R0 = (byId.get(186995046) || [])[0];
+  if (!R0 || R0.ring.length !== 13) return { key, name, ids, M };
+  const ring = R0.ring, E = edgesOf(ring); if (E.length !== 13) return { key, name, ids, M };
+  if (Math.abs(E[0].l - 21.02) > 0.6 || E[1].n[1] < 0.9) return { key, name, ids, M };   // unexpected outline / winding: keep the placeholder
+  ids.add(R0.id);
+  const wallK = KEYS.render('#d8d0b8'), trimK = KEYS.render('#ece6d4'), dadoK = KEYS.render('#34343e'), sillK = KEYS.render('#464a58'), copK = KEYS.render('#a09690'), chimK = KEYS.render('#d0c8b0');
+  const T = [KEYS.matte('#a35a3c'), KEYS.matte('#98522f'), KEYS.matte('#ac6040')], soffK = KEYS.matte('#52403a'), doorK = KEYS.timber('#6a4c3a'), louK = KEYS.matte('#7a7266'), slatK = KEYS.render('#e4dcc8');
+  const postK = KEYS.render('#b4b2ac'), picK = KEYS.render('#dcd8cc'), tealK = KEYS.matte('#2a5560'), colK = KEYS.render('#e4dcc8'), diaK = KEYS.render('#8a7f84');
+  const Yd = 41.3, Y = (h) => Yd + h, base = Yd - 1.0, S = 0.53;   // S: tile pitch (rise / run), about 28 degrees
+  const Fo = foF(ring[1], E[1].n); if (Fo.u[0] * E[1].t[0] + Fo.u[1] * E[1].t[1] < 0.9) return { key, name, ids, M };
+  const W = (u, v, h) => P3(Fo, u, v, Y(h)), nO = nOf(Fo);
+  const fr = (i) => foF(ring[i], E[i].n);
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cro = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const up3 = (a, b, c) => { let n = cro(sub(b, a), sub(c, a)); if (n[1] < 0) n = n.map((x) => -x); const l = Math.hypot(...n) || 1; return n.map((x) => x / l); };
+  // ---- walls (the east wall, edges 10-11, is the tower's: not drawn). eave 3.4 on the core and flanks, 3.8 on the bay
+  for (let i = 0; i < 13; i++) {
+    if (i === 10 || i === 11) continue;
+    const e = E[i], top = i >= 6 && i <= 9 ? 3.8 : 3.4, n3 = [e.n[0], 0, e.n[1]];
+    M.quad(wallK, [e.a[0], base, e.a[1]], [e.b[0], base, e.b[1]], [e.b[0], Y(top), e.b[1]], [e.a[0], Y(top), e.a[1]], n3);
+  }
+  // ---- roofs. A hip on a wall-line rectangle (u0..u1, v0..v1), overhang ov, wall top yw: true slope normals, banded tile, brown soffit
+  const hipR = (u0, u1, v0, v1, yw, ov, sides, bandOff = 0, S = 0.53) => {   // S: pitch (rise / run)
+    const hw = (v1 - v0) / 2, hh = (u1 - u0) / 2, run = Math.min(hw, hh), yr = yw + run * S, ye = yw - ov * S, eu0 = u0 - ov, eu1 = u1 + ov, ev0 = v0 - ov, ev1 = v1 + ov;
+    const c = [[eu0, ev0], [eu1, ev0], [eu1, ev1], [eu0, ev1]].map(([u, v]) => P3(Fo, u, v, ye));
+    let ra, rb, f1, f2, t1, t2;
+    if (hw <= hh) { ra = W(u0 + run, (v0 + v1) / 2, yr - Yd); rb = W(u1 - run, (v0 + v1) / 2, yr - Yd); f1 = [c[0], c[1], rb, ra]; f2 = [c[3], c[2], rb, ra]; t1 = [c[1], c[2], rb]; t2 = [c[0], c[3], ra]; }
+    else { ra = W((u0 + u1) / 2, v0 + run, yr - Yd); rb = W((u0 + u1) / 2, v1 - run, yr - Yd); f1 = [c[0], c[3], rb, ra]; f2 = [c[1], c[2], rb, ra]; t1 = [c[0], c[1], ra]; t2 = [c[3], c[2], rb]; }
+    for (const [f, off] of [[f1, 0], [f2, 3]]) {
+      const nn = up3(f[0], f[1], f[2]), n = 6;
+      for (let i = 0; i < n; i++) { const a = lp(f[0], f[1], i / n), b = lp(f[0], f[1], (i + 1) / n), d = lp(f[3], f[2], (i + 1) / n), e = lp(f[3], f[2], i / n); M.quad(T[(i + off + bandOff) % 3], a, b, d, e, nn); }
+    }
+    for (const t of [t1, t2]) { const nn = up3(...t); M.tri(T[1], t[0], t[1], t[2], nn); }
+    M.quad(soffK, c[0], c[1], c[2], c[3], [0, -1, 0]);   // soffit
+    const fb = (a0, a1, b0, b1) => M.box(soffK, Fo, a0, a1, b0, b1, ye - 0.2, ye + 0.03, { bottom: true });
+    if (sides.includes('S')) fb(eu0, eu1, ev1, ev1 + 0.07); if (sides.includes('N')) fb(eu0, eu1, ev0 - 0.07, ev0);
+    if (sides.includes('W')) fb(eu0 - 0.07, eu0, ev0, ev1); if (sides.includes('E')) fb(eu1, eu1 + 0.07, ev0, ev1);
+  };
+  hipR(0, 6.17, -4.0, 0, Y(3.4), 0.45, 'SWN');          // core hip A (ridge E-W)
+  hipR(3.4, 5.66, -1.2, 2.17, Y(3.4), 0.45, 'SW', 1);   // front cross-hip B over the mid wall
+  hipR(0, 10.6, -21.0, -3.2, Y(3.4), 0.35, 'WN', 2, 0.23);     // low wing hip W behind
+  // steep coped gable G over the canted bay: ridge N-S at u 8.08, eaves 3.8 at u 5.66 / 10.5, apex 6.3, front gable end at v 4.91 (cantilevered over the chamfers), a gable end at v -4
+  {
+    const ue0 = 5.66, ue1 = 10.5, uc = 8.08, ya = 6.3, yw = 3.8, vf = 5.06, vn = -4.0;
+    const e0f = W(ue0, vf, yw), e1f = W(ue1, vf, yw), e0n = W(ue0, vn, yw), e1n = W(ue1, vn, yw), rf = W(uc, vf, ya), rn = W(uc, vn, ya);
+    for (const [f, off] of [[[e0f, e0n, rn, rf], 0], [[e1f, e1n, rn, rf], 1]]) {
+      const nn = up3(f[0], f[1], f[2]), n = 8;
+      for (let i = 0; i < n; i++) { const a = lp(f[0], f[1], i / n), b = lp(f[0], f[1], (i + 1) / n), d = lp(f[3], f[2], (i + 1) / n), e = lp(f[3], f[2], i / n); M.quad(T[(i + off) % 3], a, b, d, e, nn); }
+    }
+    M.tri(wallK, W(ue0, 4.91, yw), W(ue1, 4.91, yw), W(uc, 4.91, ya), nO);   // front gable end
+    M.tri(wallK, W(ue0, vn, yw), W(ue1, vn, yw), W(uc, vn, ya), [-Fo.v[0], 0, -Fo.v[1]]);
+    const slab = [W(ue0, 3.05, yw - 0.02), W(ue1, 3.05, yw - 0.02), W(ue1, 4.91, yw - 0.02), W(ue0, 4.91, yw - 0.02)]; M.quad(KEYS.matte('#8a8274'), ...slab, [0, -1, 0]);
+    rake(M, copK, Fo, ue0, yw, uc, ya, 0.2, 4.9, 5.12); rake(M, copK, Fo, uc, ya, ue1, yw, 0.2, 4.9, 5.12);   // coping bars on the two verges
+    // diamond panel at the apex, flush, and its pale surround
+    const cu = uc, cy = 5.15 - 0; M.fan(trimK, [W(cu, 4.93, cy + 0.34), W(cu + 0.26, 4.93, cy), W(cu, 4.93, cy - 0.34), W(cu - 0.26, 4.93, cy)], nO);
+    M.fan(diaK, [W(cu, 4.945, cy + 0.26), W(cu + 0.19, 4.945, cy), W(cu, 4.945, cy - 0.26), W(cu - 0.19, 4.945, cy)], nO);
+  }
+  // ---- blind louvred dormer on the front slope of A: 1.2 m wide, louvres either side of a small glazed light, its own tile hip
+  {
+    const u0 = 1.95, u1 = 3.15, vf = -0.4, vb = -1.75, yt = 4.85, hS = (v) => 3.4 - v * S - 0.04, ud = (u0 + u1) / 2;
+    for (const [u, sg] of [[u0, -1], [u1, 1]]) M.quad(wallK, W(u, vf, hS(vf)), W(u, vb, hS(vb)), W(u, vb, yt), W(u, vf, yt), [sg * Fo.u[0], 0, sg * Fo.u[1]]);
+    M.quad(wallK, W(u0, vb, hS(vb)), W(u1, vb, hS(vb)), W(u1, vb, yt), W(u0, vb, yt), [-Fo.v[0], 0, -Fo.v[1]]);
+    M.quad(wallK, W(u0, vf, hS(vf)), W(u1, vf, hS(vf)), W(u1, vf, yt), W(u0, vf, yt), nO);
+    for (const [a, b] of [[u0 + 0.06, ud - 0.28], [ud + 0.28, u1 - 0.06]]) {
+      panel(M, louK, Fo, a, b, 0.02, Y(hS(vf) + 0.1), Y(yt - 0.08)); for (let y = hS(vf) + 0.16; y < yt - 0.14; y += 0.12) panel(M, slatK, Fo, a, b, 0.05, Y(y), Y(y + 0.045));
+    }
+    panel(M, DODS_INT, Fo, ud - 0.2, ud + 0.2, 0.04, Y(hS(vf) + 0.2), Y(yt - 0.12)); panel(M, trimK, Fo, ud - 0.01, ud + 0.01, 0.11, Y(hS(vf) + 0.2), Y(yt - 0.12));
+    panel(M, trimK, Fo, ud - 0.2, ud + 0.2, 0.06, Y(yt - 0.45), Y(yt - 0.42));
+    const ov = 0.12, run = 0.6, yr = yt + run * S, ye = yt - ov * S, c = [[u0 - ov, vb - ov], [u1 + ov, vb - ov], [u1 + ov, vf + ov], [u0 - ov, vf + ov]].map(([u, v]) => P3(Fo, u, v, Y(ye))), ra = W(ud, vb + run, yr), rb = W(ud, vf - run, yr);
+    for (const f of [[c[0], c[3], rb, ra], [c[1], c[2], rb, ra]]) M.quad(T[0], f[0], f[1], f[2], f[3], up3(f[0], f[1], f[2]));
+    for (const t of [[c[0], c[1], ra], [c[3], c[2], rb]]) M.tri(T[1], t[0], t[1], t[2], up3(...t));
+    M.quad(soffK, c[0], c[1], c[2], c[3], [0, -1, 0]);
+  }
+  // ---- chimneys: render stacks with a darker cap, on the west flank and near the north end
+  for (const [cu, cv] of [[0.95, -9.0], [0.95, -18.6]]) {
+    M.box(chimK, Fo, cu, cu + 0.8, cv - 0.4, cv + 0.4, Y(2.8), Y(6.1), { top: false });
+    M.box(copK, Fo, cu - 0.08, cu + 0.88, cv - 0.48, cv + 0.48, Y(6.1), Y(6.3));
+  }
+  // ---- openings
+  const sashBars = (F, s, y0, w, h, cols, rows, d) => {
+    for (let k = 1; k < cols; k++) panel(M, trimK, F, s - w / 2 + w * k / cols - 0.022, s - w / 2 + w * k / cols + 0.022, d, Y(y0), Y(y0 + h));
+    for (let j = 1; j < rows; j++) panel(M, trimK, F, s - w / 2, s + w / 2, d, Y(y0 + h * j / rows - 0.022), Y(y0 + h * j / rows + 0.022));
+  };
+  const win = (F, s, y0, w, h, cols, rows) => {
+    panel(M, trimK, F, s - w / 2 - 0.12, s + w / 2 + 0.12, 0.02, Y(y0 - 0.1), Y(y0 + h + 0.1));
+    panel(M, DODS_INT, F, s - w / 2, s + w / 2, 0.05, Y(y0), Y(y0 + h));
+    sashBars(F, s, y0, w, h, cols, rows, 0.12);
+    M.box(sillK, F, s - w / 2 - 0.16, s + w / 2 + 0.16, 0, 0.14, Y(y0 - 0.2), Y(y0 - 0.08), { bottom: true });
+  };
+  win(fr(1), 1.7, 1.0, 1.0, 2.0, 3, 4);                                   // west bay, 12 panes
+  { const F = fr(3), a = 0.3, b = 0.38, cy = 2.05, n = 14, el = (r, dd) => { const o = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; o.push(P3(F, 1.13 + (a + r) * Math.cos(t), dd, Y(cy + (b + r) * Math.sin(t)))); } return o; };   // oval window in the mid wall
+    M.fan(trimK, el(0.1, 0.02), nOf(F)); M.fan(DODS_INT, el(0, 0.05), nOf(F)); panel(M, trimK, F, 1.13 - a, 1.13 + a, 0.12, Y(cy - 0.02), Y(cy + 0.02)); panel(M, trimK, F, 1.13 - 0.02, 1.13 + 0.02, 0.12, Y(cy - b), Y(cy + b)); }
+  win(fr(6), 1.0, 0.9, 0.6, 2.3, 2, 5); win(fr(7), 0.945, 0.9, 1.1, 2.3, 2, 5); win(fr(8), 1.14, 0.9, 0.6, 2.3, 2, 5);
+  { const F = fr(7); M.box(sillK, F, 0.2, 1.69, 0, 0.16, Y(0.62), Y(0.74), { bottom: true }); }
+  {   // arched door in the west return (edge 2): cream surround, lifted leaf, fanlight, two steps
+    const F = fr(2), c = 1.1, w = 0.95;
+    M.arch(trimK, P3(F, c, 0, Y(-0.02)), F.u, F.v, w + 0.34, 2.4, 'round', 0.02, 6);
+    M.arch(doorK, P3(F, c, 0, Y(0.0)), F.u, F.v, w, 1.75, 'flat', 0.05);
+    panel(M, trimK, F, c - 0.02, c + 0.02, 0.12, Y(0.0), Y(1.75));
+    M.arch(DODS_INT, P3(F, c, 0, Y(1.75)), F.u, F.v, w, w / 2, 'round', 0.05, 6);
+    for (const k of [-0.25, 0, 0.25]) panel(M, trimK, F, c + k - 0.02, c + k + 0.02, 0.12, Y(1.78), Y(1.78 + Math.sqrt(Math.max(0, 0.2256 - k * k)) - 0.03));
+    M.box(wallK, F, c - 0.8, c + 0.8, 0, 0.55, base, Y(-0.5)); M.box(wallK, F, c - 0.7, c + 0.7, 0.55, 1.0, base, Y(-0.9));
+  }
+  // west flank (edge 0): six-over-six sashes, a lifted door, plain roughcast between
+  { const F = fr(0), L0 = E[0].l;
+    for (const d of [2.0, 5.0, 8.0, 11.2, 17.2]) win(F, L0 - d, 1.0, 1.0, 2.0, 2, 3);
+    const c = L0 - 14.2; M.arch(trimK, P3(F, c, 0, Y(-0.02)), F.u, F.v, 1.2, 2.3, 'flat', 0.02); M.arch(doorK, P3(F, c, 0, Y(0.0)), F.u, F.v, 0.95, 2.1, 'flat', 0.05);
+    // teal pergola on cream columns against the middle of the flank
+    for (const d of [5.0, 9.4, 13.8]) { const q = F.w(L0 - d, 2.4);  M.cylinder(colK, q[0], q[1], 0.17, 0.15, Y(-0.5), Y(2.95), 10, true); }
+    M.box(tealK, F, L0 - 14.3, L0 - 4.6, 2.2, 2.6, Y(2.95), Y(3.18)); M.box(tealK, F, L0 - 14.3, L0 - 4.6, 0.1, 0.25, Y(2.95), Y(3.18));
+    for (let d = 4.8; d < 14.4; d += 0.95) M.box(tealK, F, L0 - d - 0.05, L0 - d + 0.05, 0.05, 2.8, Y(3.18), Y(3.3));
+  }
+  // north end (edge 12): a tall window and plain roughcast
+  { const F = fr(12); win(F, 5.3, 1.0, 1.0, 2.0, 2, 3); }
+  // ---- front dado / plinth: dark navy painted masonry along the front, the returns and the west return
+  for (const i of [1, 2, 3, 4, 5, 6, 7, 8, 9]) { const e = E[i], F = fr(i); panel(M, dadoK, F, 0, e.l, 0.04, Y(-1.0), Y(i === 2 ? 0.55 : 0.6)); }
+  // ---- forecourt boundary: navy dado wall, white pickets, two gate posts with ball finials, a post at the east end
+  {
+    const vf = 7.6, g0 = -0.4, g1 = 1.9, ue = 11.3, yb = Y(-1.5), yd = 40.95;
+    M.box(dadoK, Fo, g1, ue, vf - 0.15, vf + 0.15, yb, yd);
+    M.box(dadoK, Fo, g0 - 3.6, g0, vf - 0.15, vf + 0.15, yb, yd + 0.2);
+    M.box(picK, Fo, g1, ue, vf - 0.04, vf + 0.04, yd + 0.08, yd + 0.17); M.box(picK, Fo, g1, ue, vf - 0.04, vf + 0.04, yd + 0.55, yd + 0.64);
+    for (let u = g1 + 0.2; u < ue - 0.1; u += 0.15) panel(M, picK, Fo, u - 0.035, u + 0.035, vf + 0.05, yd + 0.04, yd + 0.84);
+    for (const pu of [g0, g1, ue + 0.05]) {
+      M.box(postK, Fo, pu - 0.24, pu + 0.24, vf - 0.24, vf + 0.24, yb, yd + 0.95); M.box(copK, Fo, pu - 0.3, pu + 0.3, vf - 0.3, vf + 0.3, yd + 0.95, yd + 1.1);
+      const q = Fo.w(pu, vf); M.cylinder(postK, q[0], q[1], 0.26, 0.2, yd + 1.1, yd + 1.3, 8, false); M.dome(postK, q[0], q[1], 0.26, yd + 1.3, 0.22, 8, 3);
+    }
+  }
+  return { key, name, ids, M };
+}
+const DODS_INT = KEYS.matte('#9c978c');   // [L211] Espie Dods House window / door interiors: mid grey-blue by day, dim night glow via profile[6]
+
 const LISTER_INT = KEYS.matte('#5a6e62');   // [L181] Lister House lifted dark-green window backing (dim night glow via profile[6])
 const BALLOW_INT = KEYS.matte('#6a5f55');   // [L179] Ballow Chambers mid-tone matte flank / fanlight interiors (dim night glow via profile[6])
 const MARTIN_INT = KEYS.matte('#6a6e72');   // [L175] St Martin's House mid-tone matte interiors (dim night glow via profile[6])
@@ -4923,6 +5062,7 @@ const GLOW_PROFILE = {
   palings_building: ['office', 0.3, 0.22, WARM, 0.2, 0.8, [PAL_INT, 0.12]],   // [L177] lunettes dimmer + varied (were flat saturated yellow); shopfront lit via xglow
   ballow_chambers: ['office', 0.4, 0.3, [[1.0, 0.84, 0.62], [0.9, 0.86, 0.78], [1.0, 0.92, 0.8], [0.82, 0.84, 0.86]], 0.2, 0.9, [BALLOW_INT, 0.08]],   // [L179]
   lister_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [LISTER_INT, 0.12]],   // [L181]
+  espie_dods_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [DODS_INT, 0.12]],   // [L211]
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
@@ -10220,7 +10360,7 @@ function queenslandBrewery(L, byId) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse, deanery, trusteesChambers, queenStRow, castlemainePerkins, mcdonnellEast, queenslandBrewery, brisbaneDentalHospital]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse, deanery, trusteesChambers, queenStRow, castlemainePerkins, mcdonnellEast, queenslandBrewery, brisbaneDentalHospital, espieDodsHouse]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
