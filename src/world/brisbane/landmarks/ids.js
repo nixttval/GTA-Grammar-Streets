@@ -107,6 +107,7 @@ export const HERO_IDS = new Set([
   24515019,   // Brisbane Dental Hospital and College, 168 Turbot St (R. C. Nowland 1938-41, QHR): full replacement of the 2-level placeholder
   236155563,   // Queensland Brewery Company Building, 501 Ann St (H. S. Macdonald 1940-42, QHR 600080): full replacement of the 3-level brick placeholder
   118521509,   // Athol Place, 307 Wickham Tce (Alexander McNab 1860s, QHR 600167): full replacement of the 2-level placeholder
+  118521506,   // Bryntirion, 281-287 Wickham Tce (Furnival 1861, QHR 600166): full replacement of the 2-level placeholder
   186995046,   // Espie Dods House, 97 Wickham Tce (Robin Dods c1906, QHR 600172): full replacement of the 1-level brick placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
