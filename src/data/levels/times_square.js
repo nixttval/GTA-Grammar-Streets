@@ -283,6 +283,7 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
 { const i = lots.findIndex((l) => l.id === 'lot82'); if (i >= 0) lots.splice(i, 1); }
 // Round 7: lot77 (x -213.7..-168.7 north of 42nd) is replaced by the two theatre fronts above.
 { const i = lots.findIndex((l) => l.id === 'lot77'); if (i >= 0) lots.splice(i, 1); }
+{ const i = lots.findIndex((l) => l.id === 'hudson_e'); if (i >= 0) lots.splice(i, 1); }   // L212: now inside the lot62 'gerard' lot
 // Round 3: the theatre rows between 7th and 8th Aves keep their real 5-6 storey fronts (Shubert/Booth, Broadhurst/Majestic).
 {
   const low = (id, floors, extra) => {
@@ -355,6 +356,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot36', { minZ: -162, fronts: ['S'] });
   // Round 26 (L203): 1895 Gothic church front with two brick houses on W 46th St (lot43)
   nar('lot43', { custom: 'gothic_church', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 22, fronts: ['S'], style: 'limestone_block', tower: null });
+  // Round 27 (L212): 1893 German-Renaissance apartment hotel (13 storeys, bowed bays, step gables) takes lot62 plus the former hudson_e slice (x 153.29-183.4, spliced below)
+  nar('lot62', { minX: 153.29, maxX: 183.4, custom: 'gerard', groundFloor: 'custom', sign: null, marquee: false, floors: 13, height: 44.2, fronts: ['S'], style: 'limestone_block', tower: null });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
