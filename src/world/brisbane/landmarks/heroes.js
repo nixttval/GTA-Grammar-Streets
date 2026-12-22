@@ -10020,7 +10020,7 @@ function queenslandBrewery(L, byId) {
   let gmin = Yd; for (const p of ring) gmin = Math.min(gmin, gnd(p[0], p[1]));
   for (const [F, W] of [[FA, WA], [FB, WB], [FD, WD], [FN, WN]]) for (let i = 0; i <= 6; i++) gmin = Math.min(gmin, at(F, W * i / 6, 0.5), at(F, W * i / 6, 3));
   const B = gmin - 0.6 - Yd;   // wall base (h)
-  const BRK = ['#9c8068', '#957a62', '#a4876c', '#987e65'].map((h) => KEYS.brick(h)), PLINTH = KEYS.brick('#7e6656'), FIN = KEYS.brick('#a68a66');   // [L204] darker honey-gold (sunlit faces blew out pale yellow)
+  const BRK = ['#9a7456', '#926c50', '#a27c5c', '#967052'].map((h) => KEYS.brick(h)), PLINTH = KEYS.brick('#7e624f'), FIN = KEYS.brick('#a68460');   // [L204] darker honey-gold (sunlit faces blew out pale yellow)
   const WHITE = KEYS.render('#f1ead8'), UNDER = KEYS.render('#cfc8b6'), STONE = KEYS.render('#c4b996'), STONE2 = KEYS.render('#ddd2ac'), STEP = KEYS.render('#d6c8a0');
   const OLIVE = KEYS.matte('#8a8660'), OLIVE2 = KEYS.matte('#7d7a56'), ROOFD = KEYS.matte('#7b7b74'), BAYG = KEYS.matte('#c2c2a2'), DOORG = KEYS.matte('#bcbca2'), FRAME = KEYS.timber('#3c4046'), DOORF = KEYS.render('#e4ddc6'), IRON = KEYS.iron('#3a3d40');
   const nF = (F) => [F.v[0], 0, F.v[1]];
