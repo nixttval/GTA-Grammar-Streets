@@ -4940,8 +4940,8 @@ const GLOW_PROFILE = {
   queen_st_row: ['office', 0.55, 0.24, [[1.0, 0.82, 0.58], [0.96, 0.84, 0.66], [1.0, 0.88, 0.74], [0.9, 0.85, 0.76]], 0.3, 0.9, [ROW_INT, 0.12]],   // [L193]
   castlemaine_perkins: ['office', 0.4, 0.95, WARM, 0.12, undefined, [PERKINS_INT, 0.12]],   // [L196]
   mcdonnell_east_building: ['office', 0.4, 0.95, WARM, 0.2, undefined, [MCD_INT, 0.12]],   // [L201]
-  queensland_brewery: ['office', 0.7, 1.15, [[1.0, 0.9, 0.7], [0.98, 0.91, 0.76], [1.0, 0.94, 0.82]], 0.1, undefined, [BREW_INT, 0.3]],   // [L202]
-  brisbane_dental_hospital: ['office', 0.35, 1.0, [[1.0, 0.88, 0.68], [0.98, 0.9, 0.74], [1.0, 0.92, 0.8]], 0.12, undefined, [DH_INT, 0.12]],   // [L205]
+  queensland_brewery: ['office', 0.55, 1.5, [[1.0, 0.74, 0.4], [1.0, 0.8, 0.5], [0.96, 0.68, 0.34]], 0.5, undefined, [BREW_INT, 0.75]],   // [L202][L210] warm storey-grouped office light
+  brisbane_dental_hospital: ['office', 0.35, 1.0, [[1.0, 0.84, 0.58], [0.98, 0.86, 0.64], [1.0, 0.9, 0.72]], 0.12, undefined, [DH_INT, 0.85]],   // [L205][L210]
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -9297,13 +9297,13 @@ function queenStRow(L, byId) {
       glBars(M, bars, P3(F, (p + q) / 2, gv, Y(0.2)), F.u, F.v, q - p, 2.9, rec ? 3 : 1, 1, 0.1, 0.06, 2.9);
     }
     // [L207] flat awning: slim dark soffit, deep pale fascia, dark reveal lines, tie rods up to the wall
-    { const dA = 2.8, yS = 3.9, yF = 4.85, ROD = KEYS.matte('#2e3033'), SOF = KEYS.matte('#5e584e'), REV = KEYS.matte('#3a362f');
+    { const dA = 2.8, TOPK = KEYS.matte('#8c8a84'), yS = 3.9, yF = 4.5, ROD = KEYS.matte('#3a3c40'), SOF = KEYS.matte('#5e584e'), REV = KEYS.matte('#3a362f');
       M.quad(SOF, P3(F, a, VF, Y(yS)), P3(F, b, VF, Y(yS)), P3(F, b, VF + dA, Y(yS)), P3(F, a, VF + dA, Y(yS)), [0, -1, 0]);
-      M.quad(awnK, P3(F, a, VF, Y(yF + 0.05)), P3(F, b, VF, Y(yF + 0.05)), P3(F, b, VF + dA, Y(yF)), P3(F, a, VF + dA, Y(yF)), [0, 1, 0]);
+      M.quad(TOPK, P3(F, a, VF, Y(yF + 0.05)), P3(F, b, VF, Y(yF + 0.05)), P3(F, b, VF + dA, Y(yF)), P3(F, a, VF + dA, Y(yF)), [0, 1, 0]);
       for (const [u, sg] of [[a, -1], [b, 1]]) M.quad(awnK, P3(F, u, VF, Y(yS)), P3(F, u, VF + dA, Y(yS)), P3(F, u, VF + dA, Y(yF)), P3(F, u, VF, Y(yF + 0.05)), [sg * F.u[0], 0, sg * F.u[1]]);
-      bx(KEYS.render('#e8dfc4'), a, b, dA - 0.1, dA, yS - 0.04, yF + 0.04, { top: false });                       // fascia face 0.95 m tall
-      bx(REV, a, b, dA - 0.12, dA - 0.1, yS - 0.04, yS + 0.12, { top: false }); bx(REV, a, b, dA - 0.12, dA - 0.1, yF - 0.16, yF + 0.04, { top: false }); bx(REV, a, b, dA - 0.12, dA - 0.1, yS + 0.42, yS + 0.46, { top: false });   // dark reveal lines
-      for (const u of [a + 0.35, b - 0.35]) M.quad(ROD, P3(F, u - 0.09, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.09, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.09, 0.12, Y(6.3)), P3(F, u - 0.09, 0.12, Y(6.3)), [nF[0] * 0.6, 0.8, nF[2] * 0.6]); }
+      bx(KEYS.render('#e8dfc4'), a, b, dA - 0.1, dA, yS - 0.04, yF + 0.04, { top: false });                       // fascia face 0.6 m tall
+      bx(REV, a, b, dA - 0.12, dA - 0.1, yS - 0.04, yS + 0.12, { top: false }); bx(REV, a, b, dA - 0.12, dA - 0.1, yF - 0.06, yF + 0.04, { top: false });   // dark reveal lines
+      for (const u of [a + 0.35, b - 0.35]) M.quad(ROD, P3(F, u - 0.07, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.07, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.07, 0.12, Y(7.2)), P3(F, u - 0.07, 0.12, Y(7.2)), [nF[0] * 0.6, 0.8, nF[2] * 0.6]); }
   };
   // a row of round-arched openings between piers: recessed glass + bars, spandrels, soffits, label moulds (optional)
   const archRow = (spans, sill, spring, top, wallK, pierK, soffK, nv, nh, hoodK, hoodW) => {
@@ -9841,7 +9841,7 @@ function brisbaneDentalHospital(L, byId) {
   for (const [F, W] of [[Ft, WT], [Fa, WA], [Fn, WN], [Fw, WW]]) for (const f of [0, 0.25, 0.5, 0.75, 1]) gmin = Math.min(gmin, at(F, W * f, 0.4));
   const B = gmin - 0.6 - D;   // wall base (h)
   const WALL = KEYS.render('#eddcaa'), WALLS = KEYS.render('#e2d198'), TRIM = KEYS.render('#f2e4b8'), QUOIN = KEYS.render('#f6ecc4'), CHEEK = KEYS.render('#f1e6c4');
-  const GRAN = KEYS.granite('#c2bcb2'), STAIR = KEYS.matte('#e8dcc4'), DOOR = KEYS.timber('#7d4a38'), LAMP = KEYS.matte('#243a22'), ROOF = KEYS.matte('#3e4144');
+  const GRAN = KEYS.granite('#c2bcb2'), STAIR = KEYS.matte('#aa9c7f'), DOOR = KEYS.timber('#4a3028'), DOORG = KEYS.matte('#30323c'), LAMP = KEYS.matte('#243a22'), ROOF = KEYS.matte('#3e4144');
   const BAR = KEYS.timber('#f1e8d0'), RTW = KEYS.render('#e6d5a2'), PLANT = KEYS.matte('#6e7176');
   const nF = (F) => [F.v[0], 0, F.v[1]], U = (F) => [F.u[0], 0, F.u[1]], mU = (F) => [-F.u[0], 0, -F.u[1]];
   const pn = (k, F, u0, u1, h0, h1, d = 0) => { if (u1 - u0 > 0.004 && h1 - h0 > 0.004) panel(M, k, F, u0, u1, d, Y(h0), Y(h1)); };
@@ -9955,8 +9955,8 @@ function brisbaneDentalHospital(L, byId) {
     // doorway: surround, mahogany leaves with pale glazing, transom
     pn(TRIM, Ft, UC - 1.25, UC - 1.0, 0, 3.2, 0.1); pn(TRIM, Ft, UC + 1.0, UC + 1.25, 0, 3.2, 0.1); pn(TRIM, Ft, UC - 1.0, UC + 1.0, 2.95, 3.2, 0.1);
     reveal(TRIM, Ft, UC - 1.0, UC + 1.0, 0, 2.95, 0.1);
-    for (const s of [-1, 1]) { const a = UC + s * 0.02, b = UC + s * 0.98; pn(DOOR, Ft, Math.min(a, b), Math.max(a, b), 0.05, 2.25, -0.1); pn(DH_INT, Ft, Math.min(a + s * 0.12, b - s * 0.12), Math.max(a + s * 0.12, b - s * 0.12), 0.95, 2.05, -0.09); }
-    M.arch(DH_INT, P3(Ft, UC, -0.1, Y(2.3)), Ft.u, Ft.v, 2.0, 0.65, 'flat', 0, 2); pn(BAR, Ft, UC - 1.0, UC + 1.0, 2.25, 2.32, -0.05);
+    for (const s of [-1, 1]) { const a = UC + s * 0.02, b = UC + s * 0.98; pn(DOOR, Ft, Math.min(a, b), Math.max(a, b), 0.05, 2.25, -0.1); pn(DOORG, Ft, Math.min(a + s * 0.12, b - s * 0.12), Math.max(a + s * 0.12, b - s * 0.12), 0.95, 2.05, -0.09); }
+    M.arch(DOORG, P3(Ft, UC, -0.1, Y(2.3)), Ft.u, Ft.v, 2.0, 0.65, 'flat', 0, 2); pn(BAR, Ft, UC - 1.0, UC + 1.0, 2.25, 2.32, -0.05);
   }
   // ---- terrace and the three-lane stair (visual only: collision is the outline), green rails between lanes, cheek walls, lamp standards
   {
