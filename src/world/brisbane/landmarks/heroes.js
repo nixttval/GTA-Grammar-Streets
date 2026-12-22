@@ -4940,8 +4940,8 @@ const GLOW_PROFILE = {
   queen_st_row: ['office', 0.55, 0.24, [[1.0, 0.82, 0.58], [0.96, 0.84, 0.66], [1.0, 0.88, 0.74], [0.9, 0.85, 0.76]], 0.3, 0.9, [ROW_INT, 0.12]],   // [L193]
   castlemaine_perkins: ['office', 0.4, 0.95, WARM, 0.12, undefined, [PERKINS_INT, 0.12]],   // [L196]
   mcdonnell_east_building: ['office', 0.4, 0.95, WARM, 0.2, undefined, [MCD_INT, 0.12]],   // [L201]
-  queensland_brewery: ['office', 0.7, 0.95, [[1.0, 0.84, 0.6], [0.95, 0.86, 0.72], [1.0, 0.9, 0.78]], 0.1, undefined, [BREW_INT, 0.3]],   // [L202]
-  brisbane_dental_hospital: ['office', 0.35, 0.8, [[1.0, 0.8, 0.5], [0.96, 0.84, 0.62], [1.0, 0.88, 0.7]], 0.12, undefined, [DH_INT, 0.12]],   // [L205]
+  queensland_brewery: ['office', 0.7, 1.15, [[1.0, 0.9, 0.7], [0.98, 0.91, 0.76], [1.0, 0.94, 0.82]], 0.1, undefined, [BREW_INT, 0.3]],   // [L202]
+  brisbane_dental_hospital: ['office', 0.35, 1.0, [[1.0, 0.88, 0.68], [0.98, 0.9, 0.74], [1.0, 0.92, 0.8]], 0.12, undefined, [DH_INT, 0.12]],   // [L205]
   port_office_hotel: ['office', 0.35, 0.5, [[0.55, 0.26, 0.09], [0.5, 0.22, 0.07], [0.6, 0.3, 0.12]], 0.35, 0.5],
 };
 const hash01 = (str, a, b) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= Math.round(a * 4) * 374761393; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= Math.round(b * 4) * 668265263; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -9032,7 +9032,7 @@ function deanery(L, byId) {
   ids.add(R0.id);
   const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const F = frame(O, [0.76154, -0.64812]);
-  const stone = KEYS.stone('#6a5440'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#0a1c2a'), roofV = KEYS.matte('#101c24');
+  const stone = KEYS.stone('#6a5440'), dress = KEYS.stone('#cdb48a'), plinthK = KEYS.stone('#97805a'), roofK = KEYS.matte('#05182c'), roofV = KEYS.matte('#0a1a28');
   const BARK = KEYS.matte('#2a2d30'), post = KEYS.timber('#d8cfa6'), white = KEYS.timber('#f2f2ec'), paint = KEYS.matte('#dde3e2'), rendK = KEYS.render('#e6d6b6'), soffK = KEYS.matte('#e6dcc0'), chimK = KEYS.brick('#7a4a38'), chimB = KEYS.brick('#6a4030');
   const Yd = gnd(955, 38), Y = (h) => Yd + h;
   let gmin = 1e9; for (const [a, b] of [[-9, 0], [-9, 6], [0, 2], [-6, 12], [0, 12], [9, 12], [9, 6], [-6, 18], [0, 19], [6, 18], [-9, 3]]) { const q = F.w(a, b); gmin = Math.min(gmin, gnd(q[0], q[1])); }
@@ -9297,13 +9297,13 @@ function queenStRow(L, byId) {
       glBars(M, bars, P3(F, (p + q) / 2, gv, Y(0.2)), F.u, F.v, q - p, 2.9, rec ? 3 : 1, 1, 0.1, 0.06, 2.9);
     }
     // [L207] flat awning: slim dark soffit, deep pale fascia, dark reveal lines, tie rods up to the wall
-    { const dA = 2.8, yS = 3.9, yF = 4.85, ROD = KEYS.matte('#2e3033'), SOF = KEYS.matte('#5e584e'), REV = KEYS.matte('#5a564e');
+    { const dA = 2.8, yS = 3.9, yF = 4.85, ROD = KEYS.matte('#2e3033'), SOF = KEYS.matte('#5e584e'), REV = KEYS.matte('#3a362f');
       M.quad(SOF, P3(F, a, VF, Y(yS)), P3(F, b, VF, Y(yS)), P3(F, b, VF + dA, Y(yS)), P3(F, a, VF + dA, Y(yS)), [0, -1, 0]);
       M.quad(awnK, P3(F, a, VF, Y(yF + 0.05)), P3(F, b, VF, Y(yF + 0.05)), P3(F, b, VF + dA, Y(yF)), P3(F, a, VF + dA, Y(yF)), [0, 1, 0]);
       for (const [u, sg] of [[a, -1], [b, 1]]) M.quad(awnK, P3(F, u, VF, Y(yS)), P3(F, u, VF + dA, Y(yS)), P3(F, u, VF + dA, Y(yF)), P3(F, u, VF, Y(yF + 0.05)), [sg * F.u[0], 0, sg * F.u[1]]);
-      bx(KEYS.render('#f2ecda'), a, b, dA - 0.1, dA, yS - 0.04, yF + 0.04, { top: false });                       // fascia face 0.95 m tall
-      bx(REV, a, b, dA - 0.11, dA - 0.1, yS - 0.04, yS + 0.04, { top: false }); bx(REV, a, b, dA - 0.11, dA - 0.1, yF - 0.04, yF + 0.04, { top: false });   // dark reveal lines
-      for (const u of [a + 0.35, b - 0.35]) M.quad(ROD, P3(F, u - 0.04, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.04, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.04, 0.12, Y(6.3)), P3(F, u - 0.04, 0.12, Y(6.3)), [nF[0] * 0.6, 0.8, nF[2] * 0.6]); }
+      bx(KEYS.render('#e8dfc4'), a, b, dA - 0.1, dA, yS - 0.04, yF + 0.04, { top: false });                       // fascia face 0.95 m tall
+      bx(REV, a, b, dA - 0.12, dA - 0.1, yS - 0.04, yS + 0.12, { top: false }); bx(REV, a, b, dA - 0.12, dA - 0.1, yF - 0.16, yF + 0.04, { top: false }); bx(REV, a, b, dA - 0.12, dA - 0.1, yS + 0.42, yS + 0.46, { top: false });   // dark reveal lines
+      for (const u of [a + 0.35, b - 0.35]) M.quad(ROD, P3(F, u - 0.09, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.09, dA - 0.15, Y(yF + 0.05)), P3(F, u + 0.09, 0.12, Y(6.3)), P3(F, u - 0.09, 0.12, Y(6.3)), [nF[0] * 0.6, 0.8, nF[2] * 0.6]); }
   };
   // a row of round-arched openings between piers: recessed glass + bars, spandrels, soffits, label moulds (optional)
   const archRow = (spans, sill, spring, top, wallK, pierK, soffK, nv, nh, hoodK, hoodW) => {
@@ -10020,7 +10020,7 @@ function queenslandBrewery(L, byId) {
   let gmin = Yd; for (const p of ring) gmin = Math.min(gmin, gnd(p[0], p[1]));
   for (const [F, W] of [[FA, WA], [FB, WB], [FD, WD], [FN, WN]]) for (let i = 0; i <= 6; i++) gmin = Math.min(gmin, at(F, W * i / 6, 0.5), at(F, W * i / 6, 3));
   const B = gmin - 0.6 - Yd;   // wall base (h)
-  const BRK = ['#a8794a', '#a07046', '#b0804e', '#a47649'].map((h) => KEYS.brick(h)), PLINTH = KEYS.brick('#8a5a3c'), FIN = KEYS.brick('#b08048');   // [L204] darker honey-gold (sunlit faces blew out pale yellow)
+  const BRK = ['#9c8068', '#957a62', '#a4876c', '#987e65'].map((h) => KEYS.brick(h)), PLINTH = KEYS.brick('#7e6656'), FIN = KEYS.brick('#a68a66');   // [L204] darker honey-gold (sunlit faces blew out pale yellow)
   const WHITE = KEYS.render('#f1ead8'), UNDER = KEYS.render('#cfc8b6'), STONE = KEYS.render('#c4b996'), STONE2 = KEYS.render('#ddd2ac'), STEP = KEYS.render('#d6c8a0');
   const OLIVE = KEYS.matte('#8a8660'), OLIVE2 = KEYS.matte('#7d7a56'), ROOFD = KEYS.matte('#7b7b74'), BAYG = KEYS.matte('#c2c2a2'), DOORG = KEYS.matte('#bcbca2'), FRAME = KEYS.timber('#3c4046'), DOORF = KEYS.render('#e4ddc6'), IRON = KEYS.iron('#3a3d40');
   const nF = (F) => [F.v[0], 0, F.v[1]];
