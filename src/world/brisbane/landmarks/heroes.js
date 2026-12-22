@@ -5170,6 +5170,185 @@ function atholPlace(L, byId) {
   }
   return { key, name, ids, M };
 }
+// ---- Bryntirion (James Furnival 1861 for Edward Barton Southerden, Gailey extension 1876, remodelled c1900, 1930s addition; QHR 600166; 281-287 Wickham Tce, Spring Hill). [S] QHR/Wikipedia + Commons
+// "281 Wickham Terrace, Brisbane 01-03" (south front only): a chamferboard villa on a stone / brick-pier base with a corrugated-iron hip roof. Front (Wickham Tce): a projecting gable-roofed room on the east
+// side, a classical entry porch in the centre (fluted pilasters, round arch and fanlight, cornice, attic parapet) and a hexagonal rotunda with an ogee cupola at the south-west corner, joined by open verandahs
+// with X-braced balustrades. The east flank, rear wings and stables are inferred from the QHR text (not photographed). Frame Fo: origin ring[0] (the rotunda corner), u along the front (bearing 108),
+// v out to the street; the 14-vertex OSM ring is axis aligned in it. Datums: front block floor 49.0, east room 49.6 (the terrain falls 3 m along the front and rises behind).
+function bryntirion(L, byId) {
+  const M = meshSet(), ids = new Set(), key = 'bryntirion', name = 'Bryntirion (281 Wickham Tce)';
+  const R0 = (byId.get(118521506) || [])[0];
+  if (!R0 || R0.ring.length !== 14) return { key, name, ids, M };
+  const ring = R0.ring, E = edgesOf(ring); if (E.length !== 14) return { key, name, ids, M };
+  if (Math.abs(E[0].l - 13.4) > 0.6 || Math.abs(E[3].l - 20.5) > 0.6 || Math.abs(E[13].l - 19.8) > 0.6) return { key, name, ids, M };   // unexpected outline: keep the placeholder
+  const tu = E[0].t, Fo = foF(ring[0], [-tu[1], tu[0]]);
+  if (Math.abs(Fo.u[0] - tu[0]) > 0.01 || E[0].n[0] * Fo.v[0] + E[0].n[1] * Fo.v[1] < 0.9) return { key, name, ids, M };
+  ids.add(R0.id);
+  const Yf = 49.0, Ye = 49.6, Y = (h) => Yf + h, YE = (h) => Ye + h, Wp = (u, v, y) => P3(Fo, u, v, y), nv = (s) => [s * Fo.v[0], 0, s * Fo.v[1]], nu = (s) => [s * Fo.u[0], 0, s * Fo.u[1]];
+  const yel = KEYS.render('#eebe5c'), yelW = KEYS.render('#dcab4c'), stuc = KEYS.render('#e8cc92'), stucD = KEYS.render('#d4b374'), cream = KEYS.render('#f2e4b0'), mar = KEYS.render('#8e3e34'), marD = KEYS.render('#6e342c');
+  const roofA = KEYS.matte('#54595f'), roofB = KEYS.matte('#4d5258'), soffK = KEYS.matte('#7a6048'), cup = KEYS.matte('#85836c'), brd = KEYS.render('#486040'), lat = KEYS.matte('#566a58'), pier = KEYS.render('#d4a458');
+  const brick = KEYS.brick('#a8603e'), pot = KEYS.matte('#b86c48'), backK = KEYS.matte('#6a584a'), stepK = KEYS.render('#7a4034'), copK = KEYS.render('#a04c3e');
+  const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const wv = (k, v, u0, u1, y0, y1, o = 1) => M.quad(k, Wp(u0, v, y0), Wp(u1, v, y0), Wp(u1, v, y1), Wp(u0, v, y1), nv(o));      // wall plane v = const
+  const wu = (k, u, v0, v1, y0, y1, o = 1) => M.quad(k, Wp(u, v0, y0), Wp(u, v1, y0), Wp(u, v1, y1), Wp(u, v0, y1), nu(o));      // wall plane u = const
+  const bx = (k, u0, u1, v0, v1, y0, y1, o = {}) => M.box(k, Fo, u0, u1, v0, v1, y0, y1, o);
+  // a face: origin (ou, ov) on the plane, outward angle ph (degrees, local u->v), heights from y0; pt(t, d, h): t along the tangent (u for ph 90), d out
+  const face = (ou, ov, ph, y0 = Yf) => { const a = ph * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), n3 = [Fo.u[0] * c + Fo.v[0] * s, 0, Fo.u[1] * c + Fo.v[1] * s];
+    return { pt: (t, d, h) => Wp(ou + t * s + d * c, ov - t * c + d * s, y0 + h), n: n3 }; };
+  const fq = (k, F, s0, s1, d, h0, h1) => M.quad(k, F.pt(s0, d, h0), F.pt(s1, d, h0), F.pt(s1, d, h1), F.pt(s0, d, h1), F.n);
+  const bars = (F, s, y0, w, h, cols, rows, k, d = 0.1) => {
+    for (let c = 1; c < cols; c++) fq(k, F, s - w / 2 + w * c / cols - 0.02, s - w / 2 + w * c / cols + 0.02, d, y0, y0 + h);
+    for (let r = 1; r < rows; r++) fq(k, F, s - w / 2, s + w / 2, d, y0 + h * r / rows - 0.02, y0 + h * r / rows + 0.02);
+  };
+  const win = (F, s, y0, w, h, cols, rows, fk = cream) => {
+    fq(fk, F, s - w / 2 - 0.09, s + w / 2 + 0.09, 0.02, y0 - 0.1, y0 + h + 0.08); fq(BRYN_INT, F, s - w / 2, s + w / 2, 0.05, y0, y0 + h); bars(F, s, y0, w, h, cols, rows, fk);
+    fq(fk, F, s - w / 2 - 0.14, s + w / 2 + 0.14, 0.12, y0 - 0.12, y0 - 0.1);
+  };
+  // corrugated roof strips between an eave edge a0-a1 and a ridge / wall edge b0-b1
+  const strips = (a0, a1, b0, b1, n, off = 0) => { for (let i = 0; i < n; i++) M.quad((i + off) % 2 ? roofB : roofA, lp(a0, a1, i / n), lp(a0, a1, (i + 1) / n), lp(b0, b1, (i + 1) / n), lp(b0, b1, i / n), [0, 1, 0]); };
+  // gable roof: ridge along u (alongU) or v, eave yE over b0..b1, ridge yR, overhang ov; wall-colour end triangles at a0 / a1
+  const gR = (alongU, a0, a1, b0, b1, yE, yR, ov, wk, ends = [true, true], ns = 8) => {
+    const uv = (a, b) => alongU ? [a, b] : [b, a], pt = (a, b, y) => Wp(...uv(a, b), y), bm = (b0 + b1) / 2, hw = (b1 - b0) / 2, S = (yR - yE) / hw, yO = yE - ov * S, A0 = a0 - ov, A1 = a1 + ov;
+    for (const bs of [b0 - ov, b1 + ov]) strips(pt(A0, bs, yO), pt(A1, bs, yO), pt(A0, bm, yR), pt(A1, bm, yR), ns);
+    M.quad(soffK, pt(A0, b0 - ov, yE - 0.03), pt(A1, b0 - ov, yE - 0.03), pt(A1, b1 + ov, yE - 0.03), pt(A0, b1 + ov, yE - 0.03), [0, -1, 0]);
+    const dir = alongU ? Fo.u : Fo.v;
+    if (ends[0]) M.tri(wk, pt(a0, b0, yE), pt(a0, b1, yE), pt(a0, bm, yR), [-dir[0], 0, -dir[1]]);
+    if (ends[1]) M.tri(wk, pt(a1, b0, yE), pt(a1, b1, yE), pt(a1, bm, yR), [dir[0], 0, dir[1]]);
+  };
+  // hip roof on [u0,u1] x [v0,v1]: ridge along the longer side
+  const hR = (u0, u1, v0, v1, yE, yR, ov, ns = 8) => {
+    const alongU = u1 - u0 >= v1 - v0, hw = Math.min(u1 - u0, v1 - v0) / 2, S = (yR - yE) / hw, yO = yE - ov * S;
+    const c = [[u0 - ov, v0 - ov], [u1 + ov, v0 - ov], [u1 + ov, v1 + ov], [u0 - ov, v1 + ov]].map(([u, v]) => Wp(u, v, yO)), vm = (v0 + v1) / 2, um = (u0 + u1) / 2;
+    const ra = alongU ? Wp(u0 + hw, vm, yR) : Wp(um, v0 + hw, yR), rb = alongU ? Wp(u1 - hw, vm, yR) : Wp(um, v1 - hw, yR);
+    const ends = (p, q, r) => { for (let i = 0; i < 4; i++) M.tri(i % 2 ? roofB : roofA, lp(p, q, i / 4), lp(p, q, (i + 1) / 4), r, [0, 1, 0]); };
+    if (alongU) { strips(c[0], c[1], ra, rb, ns); strips(c[3], c[2], ra, rb, ns, 1); ends(c[1], c[2], rb); ends(c[0], c[3], ra); }
+    else { strips(c[0], c[3], ra, rb, ns); strips(c[1], c[2], ra, rb, ns, 1); ends(c[0], c[1], ra); ends(c[3], c[2], rb); }
+    M.quad(soffK, c[0], c[1], c[2], c[3], [0, -1, 0]);
+  };
+  // X-braced balustrade between two plan points (both faces), panels about 1.4 m, rails at height rh above the deck y
+  const xrail = (p0, p1, yb, rh = 1.0) => {
+    const L2 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), n = Math.max(1, Math.round(L2 / 1.4)), dx = (p1[0] - p0[0]) / L2, dy = (p1[1] - p0[1]) / L2, w = 0.045 / L2;
+    const pp = (t, y, d) => P3(Fo, p0[0] + (p1[0] - p0[0]) * t + dy * d, p0[1] + (p1[1] - p0[1]) * t - dx * d, y);
+    for (const [d, nrm] of [[0.04, [dy, 0, -dx]], [-0.04, [-dy, 0, dx]]]) {
+      M.quad(cream, pp(0, yb + rh - 0.05, d), pp(1, yb + rh - 0.05, d), pp(1, yb + rh + 0.04, d), pp(0, yb + rh + 0.04, d), nrm);
+      M.quad(cream, pp(0, yb + 0.1, d), pp(1, yb + 0.1, d), pp(1, yb + 0.18, d), pp(0, yb + 0.18, d), nrm);
+      for (let i = 0; i < n; i++) { const t0 = i / n + 0.01, t1 = (i + 1) / n - 0.01;
+        M.quad(cream, pp(t0, yb + 0.18, d), pp(t0 + w, yb + 0.18, d), pp(t1, yb + rh - 0.05, d), pp(t1 - w, yb + rh - 0.05, d), nrm);
+        M.quad(cream, pp(t1 - w, yb + 0.18, d), pp(t1, yb + 0.18, d), pp(t0 + w, yb + rh - 0.05, d), pp(t0, yb + rh - 0.05, d), nrm); }
+    }
+  };
+  const post = (u, v, y0, y1, w = 0.13, xb = false) => {
+    bx(cream, u - w / 2, u + w / 2, v - w / 2, v + w / 2, y0, y1, { top: false });
+    if (xb) for (const sg of [1, -1]) { M.quad(cream, Wp(u - 0.2, v + w / 2 + 0.02, sg > 0 ? y0 + 0.3 : y1 - 0.4), Wp(u - 0.14, v + w / 2 + 0.02, sg > 0 ? y0 + 0.3 : y1 - 0.4), Wp(u + 0.2, v + w / 2 + 0.02, sg > 0 ? y1 - 0.4 : y0 + 0.3), Wp(u + 0.14, v + w / 2 + 0.02, sg > 0 ? y1 - 0.4 : y0 + 0.3), nv(1)); }
+  };
+  const gy = (u, v) => { const q = Fo.w(u, v); return L.terrainY(q[0], q[1]); };
+  // lattice skirt on a vertical plane between two plan points: bottom follows the ground, top yt; a grid of thin laths over a dark base
+  const skirt = (p0, p1, yt, o = 1, grid = true, drop = 0.3) => {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L2 = Math.hypot(dx, dy), nn = o > 0 ? [dy / L2, 0, -dx / L2] : [-dy / L2, 0, dx / L2];
+    const nS = Math.max(1, Math.round(L2 / 2.5)), pp = (t, y, d) => P3(Fo, p0[0] + dx * t + (dy / L2) * d * o, p0[1] + dy * t - (dx / L2) * d * o, y);
+    const yb = (t) => Math.min(gy(p0[0] + dx * t, p0[1] + dy * t) - drop, yt - 0.04);
+    for (let s = 0; s < nS; s++) { const t0 = s / nS, t1 = (s + 1) / nS; M.quad(lat, pp(t0, yb(t0), 0), pp(t1, yb(t1), 0), pp(t1, yt, 0), pp(t0, yt, 0), nn); }
+    if (!grid) return;
+    const nG = Math.max(2, Math.round(L2 / 0.5));
+    for (let i = 1; i < nG; i++) { const t = i / nG; M.quad(brd, pp(t - 0.004, yb(t), 0.015), pp(t + 0.004, yb(t), 0.015), pp(t + 0.004, yt, 0.015), pp(t - 0.004, yt, 0.015), nn); }
+    const ylow = Math.min(yb(0), yb(1)); for (let y = ylow + 0.35; y < yt - 0.1; y += 0.4) M.quad(brd, pp(0, y, 0.015), pp(1, y, 0.015), pp(1, y + 0.03, 0.015), pp(0, y + 0.03, 0.015), nn);
+  };
+  const pierAt = (u, v, yt) => bx(pier, u - 0.19, u + 0.19, v - 0.19, v + 0.19, gy(u, v) - 0.3, yt, { top: false });
+
+  // =============== MAIN HOUSE (floor 49.0): chamferboard walls to the eave at 4.1, grey hip roof, ridge 7.2
+  const wTop = Y(4.1), u0 = 0.1, u1 = 13.1, vF = -3.1, vB = -14.7;
+  wv(yelW, vF, 3.6, 8.6, Yf, wTop); wv(yel, vF, u0, 3.6, Yf, wTop); wv(yel, vF, 8.6, u1, Yf, wTop);
+  wu(yel, u0, vB, vF, Yf, wTop, -1); wu(yel, u1, vB, vF, Yf, wTop, 1); wv(yel, vB, u0, u1, Yf, wTop, -1);
+  hR(u0, u1, vB, vF, wTop, Y(7.2), 0.5, 10);
+  // rear extension and the 1930s west addition: low gabled roofs
+  { const wt = Y(3.0), vE = -17.2, vA = -19.75;
+    wu(yel, u0, vA, vB, Yf, wt, -1); wv(yel, vA, u0, 5.45, Yf, wt, -1); wu(yel, 5.45, vA, vE, Yf, wt, 1); wv(yel, vE, 5.45, 11.65, Yf, wt, -1); wu(yel, 11.65, vE, vB, Yf, wt, 1);
+    gR(true, u0, 5.45, vA, vE, wt, Y(4.4), 0.35, yel, [true, true]); gR(true, u0, 11.65, vE, vB, wt, Y(4.2), 0.3, yel, [false, true], 12);
+    win(face(u0, 0, 180), -18.5, 0.8, 0.9, 1.7, 2, 3); }
+  // west flank (Birley St): enclosed verandah, tall paired sashes (tangent runs along +v)
+  { const F = face(u0, 0, 180); for (const s of [-4.6, -7.4, -10.2, -13.0]) win(F, s, 0.8, 1.1, 2.3, 2, 4); }
+  // verandah wall openings (lifted mid-tone interiors) and a door
+  { const F = face(0, vF, 90); for (const s of [4.7, 7.6]) win(F, s, 0.55, 0.95, 2.4, 2, 5); fq(cream, F, 5.5, 6.7, 0.02, -0.01, 2.5); fq(BRYN_INT, F, 5.6, 6.6, 0.05, 0.0, 2.35); }
+  // chimneys with terracotta pots
+  for (const [cu, cv] of [[4.0, -9.0], [10.0, -8.0]]) { bx(brick, cu - 0.35, cu + 0.35, cv - 0.25, cv + 0.25, Y(5.5), Y(8.9), { top: false }); bx(copK, cu - 0.42, cu + 0.42, cv - 0.32, cv + 0.32, Y(8.9), Y(9.05));
+    for (const du of [-0.17, 0.17]) bx(pot, cu + du - 0.1, cu + du + 0.1, cv - 0.1, cv + 0.1, Y(9.05), Y(9.7)); }
+  skirt([u0, 0], [u0, -19.75], Yf, -1, false);   // boarded west base to the ground
+
+  // =============== ROTUNDA: hexagon (flat to the street), centre (1.8, -1.3), side 1.79, apothem 1.55
+  { const cu = 1.8, cv = -1.3, R = 1.79, ap = 1.55, rot = Math.atan2(Fo.u[1], Fo.u[0]), c = Wp(cu, cv, 0), cy = (k, r0, r1, y0, y1, top = false) => M.cylinder(k, c[0], c[2], r0, r1, y0, y1, 6, top, rot);
+    const bot = (k, r, y) => { const pts = []; for (let i = 0; i < 6; i++) { const a = rot + i * Math.PI / 3; pts.push([c[0] + Math.cos(a) * r, y, c[2] + Math.sin(a) * r]); } M.fan(k, pts, [0, -1, 0]); };
+    cy(brd, R * 0.98, R * 0.98, Math.min(gy(cu, cv + 1.5), gy(cu, cv)) - 0.4, Yf);
+    for (const a of [0, 60, 120, 180, 240]) { const aa = a * Math.PI / 180; pierAt(cu + R * Math.cos(aa), cv + R * Math.sin(aa), Yf - 0.02); }
+    cy(yel, R, R, Yf, Y(1.27)); cy(mar, R + 0.06, R + 0.06, Y(1.22), Y(1.32)); cy(yelW, R, R, Y(1.32), Y(2.45)); cy(cream, R + 0.03, R + 0.03, Y(2.45), Y(2.58)); cy(yel, R, R, Y(2.58), Y(3.9));
+    cy(marD, R + 0.38, R + 0.38, Y(3.9), Y(4.4), true); bot(marD, R + 0.38, Y(3.9));
+    for (const [r0, r1, y0, y1] of [[R * 0.93, R * 0.86, 4.4, 4.75], [R * 0.86, R * 0.64, 4.75, 5.1], [R * 0.64, R * 0.34, 5.1, 5.45], [R * 0.34, 0.03, 5.45, 5.9]]) cy(cup, r0, r1, Y(y0), Y(y1));
+    for (const ph of [30, 90, 150, 210, 330]) { const a = ph * Math.PI / 180, F = face(cu + ap * Math.cos(a), cv + ap * Math.sin(a), ph);
+      for (const s of [-0.42, 0.42]) win(F, s, 1.35, 0.72, 1.07, 1, 2, marD); win(F, 0, 2.66, 1.0, 0.7, 3, 2, marD); }
+  }
+
+  // =============== ENTRY PORCH (u 8.6 .. 13.4, flush with the front line, 3.1 deep to the verandah wall)
+  { const p0 = 8.6, p1 = 13.4, c = 11.0, hw = 1.5, N = 12, ci = 2.33, arc = (i, r = hw) => { const a = Math.PI * (1 - i / N); return [c + r * Math.cos(a), ci + r * Math.sin(a)]; };
+    wv(marD, 0, p0, p1, 47.4, Y(0));                                            // masonry base under the porch
+    wv(stuc, 0, p0, c - hw, Y(0), Y(4.6)); wv(stuc, 0, c + hw, p1, Y(0), Y(4.6));   // pilasters
+    for (const [a0, a1] of [[p0, c - hw], [c + hw, p1]]) { bx(mar, a0, a1, 0, 0.07, Y(0), Y(0.45)); bx(cream, a0 - 0.05, a1 + 0.05, 0, 0.12, Y(2.2), Y(2.45));
+      for (let k = 0; k < 3; k++) wv(stucD, 0.02, a0 + 0.14 + k * 0.25, a0 + 0.2 + k * 0.25, Y(0.5), Y(2.2)); }
+    for (let i = 0; i < N; i++) { const a = arc(i), b = arc(i + 1); M.quad(stuc, Wp(a[0], 0, Y(a[1])), Wp(b[0], 0, Y(b[1])), Wp(b[0], 0, Y(4.6)), Wp(a[0], 0, Y(4.6)), nv(1));
+      const a2 = arc(i, 1.78), b2 = arc(i + 1, 1.78); M.quad(cream, Wp(a[0], 0.05, Y(a[1])), Wp(b[0], 0.05, Y(b[1])), Wp(b2[0], 0.05, Y(b2[1])), Wp(a2[0], 0.05, Y(a2[1])), nv(1)); }
+    wv(stucD, 0, p0, p1, Y(4.6), Y(5.0));                                       // frieze
+    for (const u of [9.1, 11.0, 12.9]) bx(cream, u - 0.2, u + 0.2, 0, 0.1, Y(4.65), Y(4.95));
+    bx(mar, p0 - 0.6, p1 + 0.6, -3.1, 0.6, Y(5.0), Y(5.8), { bottom: true });   // cornice
+    bx(stuc, 8.9, 13.1, -2.5, -0.2, Y(5.8), Y(6.9)); bx(copK, 8.85, 13.15, -2.55, -0.15, Y(6.9), Y(7.05), { bottom: true });   // attic parapet and coping
+    M.cylinder(cream, Wp(c, -1.3, 0)[0], Wp(c, -1.3, 0)[2], 0.2, 0.2, Y(7.05), Y(7.5), 6, true, 0);
+    // recessed doorway: back wall, reveals, floor, ceiling, fanlight
+    wv(backK, -1.2, c - hw, c + hw, Y(0), Y(ci), 1); wu(backK, c - hw, -1.2, 0, Y(0), Y(ci), 1); wu(backK, c + hw, -1.2, 0, Y(0), Y(ci), -1);
+    M.quad(backK, Wp(c - hw, 0, Y(0.01)), Wp(c + hw, 0, Y(0.01)), Wp(c + hw, -1.2, Y(0.01)), Wp(c - hw, -1.2, Y(0.01)), [0, 1, 0]); M.quad(backK, Wp(c - hw, 0, Y(ci)), Wp(c + hw, 0, Y(ci)), Wp(c + hw, -1.2, Y(ci)), Wp(c - hw, -1.2, Y(ci)), [0, -1, 0]);
+    M.arch(BRYN_INT, Wp(c, -0.2, Y(ci)), Fo.u, Fo.v, 2 * hw, hw, 'round', 0, 8);
+    for (const a of [30, 60, 90, 120, 150]) { const q = a * Math.PI / 180, x = c + Math.cos(q) * hw, h = ci + Math.sin(q) * hw; M.quad(cream, Wp(c - 0.02, -0.17, Y(ci)), Wp(c + 0.02, -0.17, Y(ci)), Wp(x + 0.02, -0.17, Y(h)), Wp(x - 0.02, -0.17, Y(h)), nv(1)); }
+    for (const [dx, dy] of [[-0.8, 0], [0.8, 0]]) bx(cream, c + dx - 0.05, c + dx + 0.05, -0.1, 0.0, Y(1.9), Y(2.3));
+    // steps (four risers) with curved-end cheeks
+    for (let k = 0; k < 4; k++) bx(stepK, 9.8, 12.2, 0, 0.3 * (k + 1), 47.7, Y(-0.2 * (k + 1)), { top: true });
+    for (const [a, b] of [[9.45, 9.8], [12.2, 12.55]]) { bx(mar, a, b, 0, 1.3, 47.7, Y(-0.15)); bx(mar, a, b, 0, 0.3, Y(-0.15), Y(0.4)); }
+    // west side of the porch: glazed arch (above the verandah roof)
+    { const F = face(p0, -1.55, 180); fq(cream, F, -0.85, 0.85, 0.02, 1.0, 3.0); fq(BRYN_INT, F, -0.75, 0.75, 0.05, 1.05, 2.95);
+      M.arch(BRYN_INT, Wp(p0 - 0.05, -1.55, Y(2.95)), Fo.v, [-Fo.u[0], -Fo.u[1]], 1.5, 0.75, 'round', 0, 6); bars(F, 0, 1.05, 1.5, 1.9, 3, 4, cream, 0.12); wu(stuc, p0, -3.1, 0, 47.4, Y(5.0), -1); }
+  }
+  // =============== WEST VERANDAH of the main house (u 3.6 .. 8.6, posts at v -0.9, wall at -3.1)
+  { const a = 3.6, b = 8.6;
+    bx(cream, a, b, -3.1, -0.9, Y(-0.3), Y(0), { bottom: true });
+    skirt([a, -0.9], [b, -0.9], Y(-0.3), 1); for (const u of [a, 6.1, b]) pierAt(u, -0.95, Y(-0.3));
+    post(4.2, -0.95, Y(0), Y(3.3), 0.3, true); post(8.3, -0.95, Y(0), Y(3.3), 0.3, true);
+    bx(mar, a, b, -1.05, -0.85, Y(3.1), Y(3.45), { bottom: true });
+    const e0 = Wp(a, -0.85, Y(3.35)), e1 = Wp(b, -0.85, Y(3.35)), t0 = Wp(a, -3.1, Y(3.95)), t1 = Wp(b, -3.1, Y(3.95));
+    strips(e0, e1, t0, t1, 8); M.quad(soffK, e0, e1, t1, t0, [0, -1, 0]);
+    xrail([a + 0.1, -0.95], [b - 0.1, -0.95], Yf);
+  }
+  // =============== EAST RANGE: the gabled front room (floor 49.6), its verandah wrapping the west and south, and the wing behind
+  { const eU0 = 15.6, eU1 = 20.9, eT = 3.45, eEave = YE(3.2), eRidge = YE(5.8), eBack = -14.88, ov = 0.35, S = (eRidge - eEave) / ((eU1 - eU0) / 2);
+    wv(yelW, eT, eU0, eU1, Ye - 0.3, eEave); wu(yelW, eU0, eBack, eT, Ye - 0.3, eEave, -1); wu(yel, eU1, eBack, eT, Ye - 0.3, eEave, 1);
+    gR(false, eBack, eT, eU0, eU1, eEave, eRidge, ov, yelW, [false, true], 7);
+    for (const sg of [-1, 1]) { const ua = sg < 0 ? eU0 - ov : eU1 + ov, ub = (eU0 + eU1) / 2; rake(M, mar, Fo, sg < 0 ? ua : ub, sg < 0 ? eEave - ov * S : eRidge, sg < 0 ? ub : ua, sg < 0 ? eRidge : eEave - ov * S, 0.2, eT + 0.26, eT + 0.4); }
+    { const F = face(0, eT, 90, Ye); for (const s of [17.1, 19.4]) win(F, s, 0.55, 1.0, 2.1, 2, 4); fq(cream, F, 17.9, 18.6, 0.02, 3.55, 4.25); fq(BRYN_INT, F, 17.97, 18.53, 0.05, 3.62, 4.18); }
+    { const F = face(eU0, 0, 180, Ye); for (const s of [1.2, -1.2]) win(F, s, 0.55, 1.0, 2.1, 2, 4); }
+    // verandah deck, skirt, piers
+    bx(cream, 13.4, 20.9, eT, 5.65, YE(-0.3), YE(0), { bottom: true }); bx(cream, 13.4, eU0, -3.45, eT, YE(-0.3), YE(0), { bottom: true });
+    skirt([13.4, 5.65], [20.9, 5.65], YE(-0.3), 1); skirt([13.4, 5.65], [13.4, -3.45], YE(-0.3), -1);
+    for (const u of [13.55, 16.05, 18.55, 20.75]) pierAt(u, 5.5, YE(-0.3)); for (const v of [3.0, 0.5, -2.0, -3.3]) pierAt(13.55, v, YE(-0.3));
+    for (const u of [13.55, 16.05, 18.55, 20.75]) post(u, 5.5, YE(0), YE(3.1), 0.14, u === 13.55 || u === 20.75); for (const v of [3.0, 0.5, -2.0, -3.3]) post(13.55, v, YE(0), YE(3.1), 0.14);
+    bx(mar, 13.4, 20.9, 5.4, 5.6, YE(2.85), YE(3.2), { bottom: true }); bx(mar, 13.4, 13.6, -3.45, 5.4, YE(2.85), YE(3.2), { bottom: true });
+    xrail([13.6, 5.5], [20.75, 5.5], Ye); xrail([13.55, 5.5], [13.55, -3.3], Ye);
+    // verandah roofs: south slope and west slope meeting in a hip crease
+    { const A = Wp(13.3, 5.85, YE(3.0)), B = Wp(21.0, 5.85, YE(3.0)), C = Wp(21.0, eT, YE(3.9)), D = Wp(eU0, eT, YE(3.9)), Fp = Wp(13.3, -3.45, YE(3.0)), Ee = Wp(eU0, -3.45, YE(3.9));
+      strips(A, B, D, C, 8); strips(Fp, A, Ee, D, 8, 1); M.quad(soffK, A, B, C, D, [0, -1, 0]); M.quad(soffK, Fp, A, D, Ee, [0, -1, 0]); }
+    // lean-to between the house and the range, and the rear wing blocks (roofs at about grade)
+    { const q0 = Wp(15.6, -14.88, YE(3.0)), q1 = Wp(15.6, -3.45, YE(3.0)), r0 = Wp(13.1, -14.88, Y(4.1)), r1 = Wp(13.1, -3.45, Y(4.1)); strips(q0, q1, r0, r1, 6); M.quad(soffK, q0, q1, r1, r0, [0, -1, 0]); wv(yelW, -14.88, 13.1, 15.6, 51.0, YE(3.2), -1); }
+    wu(yelW, 11.7, -24.75, -14.9, 51.2, 54.2, -1); wu(yel, 22.65, -24.75, -14.9, 51.2, 54.2, 1); wv(yel, -24.75, 11.7, 22.65, 51.2, 54.2, -1); wv(yelW, -14.9, 11.7, 22.65, 51.2, 54.2, 1);
+    hR(11.7, 22.65, -24.75, -14.9, 54.2, 56.0, 0.3, 8);
+    wu(yelW, 11.7, -26.7, -24.75, 52.0, 54.2, -1); wu(yelW, 16.3, -26.7, -24.75, 52.0, 54.2, 1); wv(yelW, -26.7, 11.7, 16.3, 52.0, 54.2, -1); hR(11.7, 16.3, -26.7, -24.75, 54.2, 55.4, 0.3, 4);
+  }
+  return { key, name, ids, M };
+}
+const BRYN_INT = KEYS.matte('#7c8090');   // [L218] Bryntirion window / door interiors: mid grey-blue by day, dim night glow via profile[6]
+
 const ATHOL_INT = KEYS.matte('#8a8ea0');   // [L214] Athol Place window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 
 
@@ -5228,6 +5407,7 @@ const GLOW_PROFILE = {
   lister_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [LISTER_INT, 0.12]],   // [L181]
   espie_dods_house: ['office', 0.4, 0.5, WARM, 0.2, undefined, [DODS_INT, 0.12]],   // [L211]
   athol_place: ['office', 0.35, 0.5, WARM, 0.2, undefined, [ATHOL_INT, 0.12]],   // [L214] doctors' rooms below, flats above; dim
+  bryntirion: ['office', 0.30, 0.5, WARM, 0.2, undefined, [BRYN_INT, 0.12]],   // [L218] dim
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
@@ -10527,7 +10707,7 @@ function queenslandBrewery(L, byId) {
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse, deanery, trusteesChambers, queenStRow, castlemainePerkins, mcdonnellEast, queenslandBrewery, brisbaneDentalHospital, espieDodsHouse, atholPlace]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse, deanery, trusteesChambers, queenStRow, castlemainePerkins, mcdonnellEast, queenslandBrewery, brisbaneDentalHospital, espieDodsHouse, atholPlace, bryntirion]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
