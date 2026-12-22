@@ -1776,17 +1776,17 @@ export function addTheatres(G, h) {
   // two stepped end gables and three dormers on a slate roof. Blank signboard, no names or text. Sizes are estimates from photographs.
   for (const l of lots.filter((o) => o.custom === 'gerard')) {
     const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX), HC = 44, HT = 53.2, bw = W / 9;
-    std('gelime', 0x9a9484, 0.9); std('getrim', 0x948a72, 0.85); std('gewin', 0x353a42, 0.35, { metalness: 0.1 }); std('gewinb', 0x8c847a, 0.5); std('gebrp', 0x8c6048, 0.95); std('gedk', 0x6e6a60, 0.9);
+    std('gelime', 0x9a9484, 0.9); std('getrim', 0x8a7c5e, 0.85); std('gewin', 0x353a42, 0.35, { metalness: 0.1 }); std('gewinb', 0x8c847a, 0.5); std('gebrp', 0x8c6048, 0.95); std('gedk', 0x6e6a60, 0.9);
     const pat = (n, draw, repU, repV) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); draw(g);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(repU, repV);
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + n; };
     // salmon coursed brick (0.06 m courses, 1.2 m tile); UVs are per box face so the repeat follows the box size
     const brk = (w, h) => { const rw = Math.max(1, Math.round(w)), rh = Math.max(1, Math.round(h)), key = `gebr_${rw}_${rh}`; if (custom.has('@th_' + key)) return '@th_' + key;
-      return pat(key, (g) => { g.fillStyle = '#78695a'; g.fillRect(0, 0, 128, 128);
-        for (let r = 0; r < 20; r++) for (let k = 0; k < 5; k++) { const x = k * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + k * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${158 + sh},${124 + sh},${94 + sh})`; g.fillRect(x + 0.7, r * 6.4 + 0.8, 24.2, 5.0); if (x + 25.6 > 128) g.fillRect(x - 128 + 0.7, r * 6.4 + 0.8, 24.2, 5.0); } }, rw / 1.2, rh / 1.2); };
+      return pat(key, (g) => { g.fillStyle = '#80725a'; g.fillRect(0, 0, 128, 128);
+        for (let r = 0; r < 20; r++) for (let k = 0; k < 5; k++) { const x = k * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + k * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${148 + sh},${118 + sh},${84 + sh})`; g.fillRect(x + 0.7, r * 6.4 + 0.8, 24.2, 5.0); if (x + 25.6 > 128) g.fillRect(x - 128 + 0.7, r * 6.4 + 0.8, 24.2, 5.0); } }, rw / 1.2, rh / 1.2); };
     // banded limestone: 0.9 m courses with staggered joints
     const lime = pat('gelimeb', (g) => { g.fillStyle = '#6c675d'; g.fillRect(0, 0, 128, 128);
-      for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) { const x = k * 64 + (r % 2 ? 32 : 0), sh = (((r * 5 + k * 3) % 4) - 1.5) * 4; g.fillStyle = `rgb(${140 + sh},${136 + sh},${126 + sh})`; g.fillRect(x + 1.5, r * 32 + 2, 61, 28); if (x + 64 > 128) g.fillRect(x - 128 + 1.5, r * 32 + 2, 61, 28); } }, W / 3.6, 9 / 3.6);
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) { const x = k * 64 + (r % 2 ? 32 : 0), sh = (((r * 5 + k * 3) % 4) - 1.5) * 4; g.fillStyle = `rgb(${128 + sh},${124 + sh},${114 + sh})`; g.fillRect(x + 1.5, r * 32 + 2, 61, 28); if (x + 64 > 128) g.fillRect(x - 128 + 1.5, r * 32 + 2, 61, 28); } }, W / 3.6, 9 / 3.6);
     let wc = 0; const gw = (F, uc, w, y0, y1, d, arched, fk, lm) => win(F, uc, w, y0, y1, d, arched, fk, lm, (++wc * 7) % 4 === 0 ? '@th_gewinb' : '@th_gewin');
     const T = '@th_getrim', IR = '@th_iron', DK = '@th_dark', BP = '@th_gebrp', SL = '@th_slate', lerp = (a, b, t) => a + (b - a) * t;
     // ---- massing: brick shell (the side walls above the neighbours read as plain brick), limestone base plate on the front
@@ -1813,7 +1813,11 @@ export function addTheatres(G, h) {
     { const a = 14.0, z = 23.0; F.b(T, a, z, 9.0, 9.3, 0.25, 1.6); for (let x = a + 0.4; x < z; x += 1.5) F.b(T, x - 0.15, x + 0.15, 8.4, 9.0, 0.25, 1.1);
       for (let x = a + 0.1; x < z - 0.05; x += 0.32) F.b(T, x, x + 0.14, 9.3, 10.2, 1.3, 1.45);
       F.b(T, a, z, 10.2, 10.4, 1.2, 1.55); F.b(T, a, a + 0.25, 9.3, 10.4, 1.2, 1.55); F.b(T, z - 0.25, z, 9.3, 10.4, 1.2, 1.55);
-      F.b(IR, 20.6, 20.66, 9.7, 9.82, 0.3, 3.4); F.b(DK, 20.58, 20.68, 9.8, 15.6, 1.9, 3.4); F.b(T, 20.55, 20.71, 9.7, 9.82, 1.85, 3.45); F.b(T, 20.55, 20.71, 15.5, 15.62, 1.85, 3.45); }
+      // blank blade board: 0.4 m deep dark body in a thin iron rim (0.05 proud), hung on two iron arms with wall plates and stepped diagonal braces (all y +0.7 so it clears the balcony rail)
+      F.b(DK, 20.43, 20.83, 10.6, 16.3, 1.9, 3.4);
+      F.b(IR, 20.38, 20.88, 10.5, 10.62, 1.85, 3.45); F.b(IR, 20.38, 20.88, 16.28, 16.4, 1.85, 3.45); F.b(IR, 20.38, 20.88, 10.62, 16.28, 1.85, 1.97); F.b(IR, 20.38, 20.88, 10.62, 16.28, 3.33, 3.45);
+      for (const y of [10.85, 15.85]) { F.b(IR, 20.57, 20.69, y, y + 0.12, 0.25, 1.9); F.b(IR, 20.52, 20.74, y - 0.28, y + 0.4, 0.25, 0.4);
+        for (let s = 0; s < 4; s++) F.b(IR, 20.58, 20.68, y - 0.45 + s * 0.1, y - 0.35 + s * 0.1, 0.45 + s * 0.35, 0.6 + s * 0.35); } }
     // ---- bowed bay stacks (floors 3-6): a stepped bow with three narrow windows per floor, stone spandrel bands, corbelled bases and a stone cap
     const BAYS = [3.0, 7.2, 12.4, 17.7, 22.9, 27.1], BY = 9.6, BT = 34.8;
     for (const c of BAYS) {
@@ -1882,53 +1886,57 @@ export function addTheatres(G, h) {
   // Adamesque frieze, dentils and a balustrade. Every panel is blank (no names or text). Sizes are estimates from photographs.
   for (const l of lots.filter((o) => o.custom === 'concert_hall')) {
     const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX), HT = 24, EB = 2.6, BW = 4.7;
-    std('thlime', 0xada284, 0.9); std('thlimed', 0x8c8268, 0.9); std('thcan', 0x2a4443, 0.4, { metalness: 0.4 }); std('thbrp', 0x7a4e3e, 0.95);
+    std('thlime', 0xada284, 0.9); std('thlimed', 0x8c8268, 0.9); std('thcan', 0x2a4443, 0.4, { metalness: 0.4 }); std('thbrp', 0x7a4e3e, 0.95); std('thplq', 0xc9bea0, 0.85);
     const pat = (n, draw, repU, repV) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); draw(g);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(repU, repV);
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + n; };
     // brown brick in Flemish bond (headers and stretchers alternate in a course); 1.2 m tile, UVs per box face so the repeat follows the box size
     const brk = (w, h) => { const rw = Math.max(1, Math.round(w)), rh = Math.max(1, Math.round(h)), key = `thbr_${rw}_${rh}`; if (custom.has('@th_' + key)) return '@th_' + key;
-      return pat(key, (g) => { g.fillStyle = '#78665c'; g.fillRect(0, 0, 128, 128);
-        for (let r = 0; r < 20; r++) for (let k = 0; k < 8; k++) { const hdr = (k + r) % 2, x = k * 16 + (r % 2 ? 8 : 0), ww = hdr ? 9.2 : 22, sh = (((r * 7 + k * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${124 + sh},${80 + sh},${64 + sh})`; g.fillRect(x + 0.7, r * 6.4 + 0.8, ww, 5.0); if (x + 16 > 128) g.fillRect(x - 128 + 0.7, r * 6.4 + 0.8, ww, 5.0); } }, rw / 1.2, rh / 1.2); };
+      return pat(key, (g) => { g.fillStyle = '#7d7066'; g.fillRect(0, 0, 128, 128);
+        for (let r = 0; r < 20; r++) for (let k = 0; k < 8; k++) { const hdr = (k + r) % 2, x = k * 16 + (r % 2 ? 8 : 0), ww = hdr ? 9.2 : 22, sh = (((r * 7 + k * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${72 + sh},${42 + sh},${36 + sh})`; g.fillRect(x + 0.7, r * 6.4 + 0.8, ww, 5.0); if (x + 16 > 128) g.fillRect(x - 128 + 0.7, r * 6.4 + 0.8, ww, 5.0); } }, rw / 1.2, rh / 1.2); };
     const T = '@th_thlime', TD = '@th_thlimed', IR = '@th_iron', DK = '@th_dark', CN = '@th_thcan', BP = '@th_thbrp';
     // semicircular head from y0 up: n slices of half-width hw; glass key, ring of limestone ringW wide at depth dr
-    const arch = (uc, hw, y0, n, ringW, dr, glass, d = 0.0) => { for (let k = 0; k < n; k++) { const ya = y0 + hw * k / n, yb = y0 + hw * (k + 1) / n, t = (k + 0.5) / n, h = hw * Math.sqrt(1 - t * t);
-      F.b(glass, uc - h, uc + h, ya, yb, d, d + 0.06); if (ringW > 0) { F.b(T, uc - h - ringW, uc - h + 0.02, ya, yb, 0, dr); F.b(T, uc + h - 0.02, uc + h + ringW, ya, yb, 0, dr); } } };
+    const arch = (uc, hw, y0, n, ringW, dr, glass, d = 0.0) => { const R = hw + ringW;
+      for (let k = 0; k < n; k++) { const ya = y0 + hw * k / n, yb = y0 + hw * (k + 1) / n, ym = (ya + yb) / 2 - y0, h = hw * Math.sqrt(1 - (ym / hw) ** 2);
+        F.b(glass, uc - h, uc + h, ya, yb, d, d + 0.06);
+        if (ringW > 0) { const Ho = Math.sqrt(Math.max(R * R - ym * ym, 0.01)); F.b(T, uc - Ho, uc - h + 0.02, ya, yb, 0, dr); F.b(T, uc + h - 0.02, uc + Ho, ya, yb, 0, dr); } }
+      if (ringW > 0) for (let j = 0; j < 3; j++) { const ya = y0 + hw + ringW * j / 3, yb = y0 + hw + ringW * (j + 1) / 3, ym = (ya + yb) / 2 - y0, Ho = Math.sqrt(Math.max(R * R - ym * ym, 0.01)); F.b(T, uc - Ho, uc + Ho, ya, yb, 0, dr); } };
     // ---- brick shell over the whole footprint
     F.b(brk(W, HT), 0, W, 0, HT, 0, -dep);
     // ---- ground storey: seven arched double doors between fluted limestone pilasters, brick end bays
     for (let k = 0; k <= 7; k++) { const u = EB + BW * k;
-      F.b(T, u - 0.35, u + 0.35, 0, 3.6, 0, 0.22); for (const f of [-0.22, 0, 0.22]) F.b(TD, u + f - 0.04, u + f + 0.04, 0.1, 3.5, 0.22, 0.26);
-      F.b(T, u - 0.45, u + 0.45, 3.6, 3.95, 0, 0.32); F.b(T, u - 0.4, u + 0.4, 0, 0.3, 0, 0.3); }
+      F.b(T, u - 0.28, u + 0.28, 0, 4.62, 0, 0.14); F.b(T, u - 0.4, u + 0.4, 4.62, 5.07, 0, 0.32); F.b(T, u - 0.36, u + 0.36, 0, 0.3, 0, 0.3); }
+    F.b(T, EB - 0.45, W - EB + 0.45, 4.62, 5.07, 0, 0.2);                                                           // continuous impost band at the arch springing
     for (let k = 0; k < 7; k++) { const uc = EB + BW * (k + 0.5);
       F.b(T, uc - 1.9, uc + 1.9, 0, 0.15, 0.45, 0.9); F.b(T, uc - 1.9, uc + 1.9, 0.15, 0.3, 0.0, 0.45);          // two steps
-      F.b(q() < 0.2 ? '@th_winlit' : '@th_win', uc - 1.7, uc + 1.7, 0.3, 3.15, 0.0, 0.06); F.b(IR, uc - 0.04, uc + 0.04, 0.3, 3.15, 0.06, 0.1); F.b(IR, uc - 1.7, uc + 1.7, 1.6, 1.68, 0.06, 0.1);   // door leaves
+      F.b((q(), '@th_win'), uc - 1.7, uc + 1.7, 0.3, 3.15, 0.0, 0.06); F.b(IR, uc - 0.04, uc + 0.04, 0.3, 3.15, 0.06, 0.1); F.b(IR, uc - 1.7, uc + 1.7, 1.6, 1.68, 0.06, 0.1);   // door leaves
       F.b('@th_winlit', uc - 1.7, uc + 1.7, 3.2, 3.7, 0.0, 0.06);                                                    // multi-pane transom
       for (const f of [-1.1, -0.55, 0, 0.55, 1.1]) F.b(IR, uc + f - 0.02, uc + f + 0.02, 3.2, 3.7, 0.06, 0.09);
-      F.b(T, uc - 1.8, uc + 1.8, 3.7, 3.78, 0, 0.2);
-      arch(uc, 1.7, 3.78, 5, 0.4, 0.2, q() < 0.35 ? '@th_winlit' : '@th_win');                                       // lunette under the archivolt
-      F.b(T, uc - 0.22, uc + 0.22, 5.45, 5.95, 0, 0.3);                                                              // keystone
+      F.b(T, uc - 1.8, uc + 1.8, 3.7, 4.05, 0, 0.2); F.b(T, uc - 1.0, uc + 1.0, 4.35, 4.55, 0, 0.1);               // lintel band, blank spandrel panel
+      arch(uc, 1.6, 5.07, 16, 0.33, 0.2, q() < 0.35 ? '@th_winlit' : '@th_win');                                     // lunette under the archivolt
+      F.b(T, uc - 0.22, uc + 0.22, 6.75, 7.35, 0, 0.3);                                                              // keystone
     }
     for (const [uc, s] of [[EB / 2, 1], [W - EB / 2, 1]]) { void s;
       F.b('@th_dark', uc - 0.75, uc + 0.75, 0.2, 3.0, 0, 0.08); F.b(IR, uc - 0.03, uc + 0.03, 0.2, 3.0, 0.08, 0.11); F.b(BP, uc - 1.0, uc + 1.0, 3.0, 3.45, 0, 0.1); F.b(T, uc - 0.85, uc + 0.85, 0, 0.2, 0, 0.3);
-      F.b(BP, uc - 1.05, uc + 1.05, 3.45, 3.55, 0, 0.14); win(F, uc, 1.2, 4.8, 6.6, 0.0, false, T, 0.2); }
+      F.b(BP, uc - 1.05, uc + 1.05, 3.45, 3.55, 0, 0.14); win(F, uc, 1.2, 5.4, 7.0, 0.0, false, T, 0.2); }
     // ---- three steel-and-glass canopies on rods, with small lamps under them (fascias stay blank)
     for (const [a, z] of [[EB, EB + BW], [W - EB - BW, W - EB], [EB + 2 * BW, EB + 5 * BW]]) {
       F.b(CN, a, z, 3.95, 4.3, 0.2, 1.7); F.b('@th_glassb', a + 0.1, z - 0.1, 4.3, 4.36, 0.2, 1.65); F.b(IR, a, z, 4.3, 4.38, 0.0, 0.2);
-      for (const u of [a + 0.35, z - 0.35]) { F.b(IR, u - 0.025, u + 0.025, 4.38, 5.45, 0, 0.05); F.b(IR, u - 0.025, u + 0.025, 4.3, 5.45, 1.6, 1.65); F.b(IR, u - 0.02, u + 0.02, 5.4, 5.46, 0.05, 1.65); }
+      for (const u of [a + 0.35, z - 0.35]) { F.b(IR, u - 0.025, u + 0.025, 4.38, 4.62, 0, 0.05); F.b(IR, u - 0.025, u + 0.025, 4.3, 4.62, 1.6, 1.65); F.b(IR, u - 0.02, u + 0.02, 4.6, 4.66, 0.05, 1.65); }
       const nl = Math.round((z - a) / 2.3) + 1; for (let i = 0; i < nl; i++) { const u = a + 0.5 + (z - a - 1.0) * i / Math.max(1, nl - 1); F.b('@th_winlit', u - 0.12, u + 0.12, 3.72, 3.95, 0.85, 1.09); } }
     // ---- stepped Greek-key bands over the mezzanine and over the middle storeys, brick string courses
     const key = (y0) => { F.b(T, -0.05, W + 0.05, y0, y0 + 0.6, 0, 0.15); for (let x = 0.15; x < W - 0.3; x += 0.3) { F.b(TD, x, x + 0.14, y0 + 0.12, y0 + 0.48, 0.15, 0.21); F.b(TD, x + 0.14, x + 0.24, y0 + 0.12, y0 + 0.2, 0.15, 0.21); } F.b(T, -0.08, W + 0.08, y0 + 0.6, y0 + 0.75, 0, 0.3); };
-    F.b(T, -0.05, W + 0.05, 6.0, 6.25, 0, 0.14); key(7.3); key(16.0);
+    key(7.9); key(16.0);
     // ---- middle storeys: a blank limestone plaque (no text), four arched niches, a row of small sash windows
-    F.b(T, 12.0, 26.1, 9.6, 9.85, 0, 0.16); F.b(T, 12.0, 26.1, 12.75, 13.0, 0, 0.16); F.b(T, 12.0, 12.25, 9.85, 12.75, 0, 0.16); F.b(T, 25.85, 26.1, 9.85, 12.75, 0, 0.16); F.b(TD, 12.25, 25.85, 9.85, 12.75, 0, 0.08);
+    F.b(T, 12.0, 26.1, 9.6, 9.85, 0, 0.2); F.b(T, 12.0, 26.1, 12.75, 13.0, 0, 0.2); F.b(T, 12.0, 12.25, 9.85, 12.75, 0, 0.2); F.b(T, 25.85, 26.1, 9.85, 12.75, 0, 0.2); F.b('@th_thplq', 12.25, 25.85, 9.85, 12.75, 0, 0.12);
+    F.b(T, 12.55, 25.55, 10.15, 10.21, 0.12, 0.16); F.b(T, 12.55, 25.55, 12.39, 12.45, 0.12, 0.16); F.b(T, 12.55, 12.61, 10.21, 12.39, 0.12, 0.16); F.b(T, 25.49, 25.55, 10.21, 12.39, 0.12, 0.16);   // thin inner rail, face stays blank
     for (const uc of [EB + BW * 0.5, EB + BW * 1.5, EB + BW * 5.5, EB + BW * 6.5]) {
       F.b(T, uc - 0.95, uc - 0.7, 9.05, 12.6, 0, 0.2); F.b(T, uc + 0.7, uc + 0.95, 9.05, 12.6, 0, 0.2); F.b(T, uc - 1.05, uc + 1.05, 8.85, 9.05, 0, 0.3);
-      F.b(DK, uc - 0.7, uc + 0.7, 9.05, 12.6, 0, 0.05); arch(uc, 0.7, 12.6, 3, 0.25, 0.2, DK); F.b(T, uc - 0.16, uc + 0.16, 13.35, 13.8, 0, 0.26); F.b(T, uc - 0.3, uc + 0.3, 10.5, 10.62, 0.05, 0.12); }
-    for (let k = -1; k <= 7; k++) { const uc = k < 0 ? EB / 2 : k === 7 ? W - EB / 2 : EB + BW * (k + 0.5); if (k === 7 || k < 0 || true) win(F, uc, 1.1, 14.0, 15.6, 0.0, false, T, 0.2); }
+      F.b(DK, uc - 0.7, uc + 0.7, 12.0, 12.6, 0, 0.05); arch(uc, 0.7, 12.6, 8, 0.25, 0.2, DK); F.b(T, uc - 0.16, uc + 0.16, 13.35, 13.8, 0, 0.26); F.b(T, uc - 0.3, uc + 0.3, 10.5, 10.62, 0.05, 0.12); }
+    for (let k = -1; k <= 7; k++) { const uc = k < 0 ? EB / 2 : k === 7 ? W - EB / 2 : EB + BW * (k + 0.5); if (k === 7 || k < 0 || true) { win(F, uc, 1.1, 14.0, 15.6, 0.0, false, null, 0.2); F.b(T, uc - 0.7, uc + 0.7, 13.85, 14.0, 0, 0.22); F.b(T, uc - 0.67, uc + 0.67, 15.6, 15.74, 0, 0.16); } }
     // ---- attic: seven tall windows with grilles and keystone lintels, lozenges between, ocular end panels
     for (let k = 0; k < 7; k++) { const uc = EB + BW * (k + 0.5);
-      win(F, uc, 1.5, 18.0, 20.7, 0.0, false, T, 0.25); F.b(IR, uc - 0.75, uc + 0.75, 17.1, 17.78, 0.0, 0.12); for (let x = uc - 0.7; x < uc + 0.72; x += 0.14) F.b(IR, x, x + 0.04, 17.1, 17.78, 0.12, 0.15);
+      win(F, uc, 1.5, 18.0, 20.7, 0.0, false, null, 0.25); F.b(T, uc - 0.9, uc + 0.9, 17.85, 18.0, 0, 0.22); F.b(T, uc - 0.87, uc + 0.87, 20.7, 20.84, 0, 0.16); F.b(IR, uc - 0.75, uc + 0.75, 17.1, 17.78, 0.0, 0.12); for (let x = uc - 0.7; x < uc + 0.72; x += 0.14) F.b(IR, x, x + 0.04, 17.1, 17.78, 0.12, 0.15);
       F.b(T, uc - 1.0, uc + 1.0, 20.9, 21.25, 0, 0.3); F.b(T, uc - 0.18, uc + 0.18, 20.8, 21.45, 0, 0.36); }
     for (let k = 1; k < 7; k++) { const u = EB + BW * k; F.b(T, u - 0.25, u + 0.25, 19.24, 19.36, 0, 0.1); for (const [w, dy] of [[0.34, 0.12], [0.34, -0.12], [0.16, 0.24], [0.16, -0.24]]) F.b(T, u - w / 2, u + w / 2, 19.3 + dy - 0.06, 19.3 + dy + 0.06, 0, 0.1); }
     for (const uc of [EB / 2, W - EB / 2]) { F.b(T, uc - 1.0, uc + 1.0, 17.6, 17.75, 0, 0.12); F.b(T, uc - 1.0, uc + 1.0, 20.85, 21.0, 0, 0.12); F.b(T, uc - 1.0, uc - 0.85, 17.75, 20.85, 0, 0.12); F.b(T, uc + 0.85, uc + 1.0, 17.75, 20.85, 0, 0.12);
