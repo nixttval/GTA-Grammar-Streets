@@ -276,6 +276,11 @@ addLot({ id: 'krapp_spanish', custom: 'krapp_spanish', block: 'B2', minX: -195.8
 lots[lots.length - 1].height = 18;
 addLot({ id: 'b2_w47', block: 'B2', minX: -222.17003860417753, maxX: -195.84, minZ: -190, maxZ: -162, fronts: ['N'], floors: 4, style: 'prewar_brick', groundFloor: 'garage', sign: null, outer: true });
 lots[lots.length - 1].height = 17;
+// Round 28 (L215): the 1921 Georgian Revival hall on W 43rd St takes the south 30.6 m of lot74 (x 170.21-208.31); the remainders keep lot74's generic look (appended so no rng draw shifts)
+addLot({ id: 'hall_rear', block: 'C5', minX: 170.21085411310196, maxX: 208.31, minZ: 49, maxZ: 79.4, fronts: ['N'], floors: 10, style: 'curtain_blue', groundFloor: 'garage', sign: null, outer: true });
+lots[lots.length - 1].height = 37.2;
+addLot({ id: 'hall_east', block: 'C5', minX: 208.31, maxX: 218.0975393112749, minZ: 49, maxZ: 110, fronts: ['N', 'S'], floors: 10, style: 'curtain_blue', groundFloor: 'garage', sign: null, outer: true });
+lots[lots.length - 1].height = 37.2;
 // Shubert Alley stays a through passage: the two end shops were full-width and sealed it, so they are dropped here and the
 // booth builder (theatres.js) puts narrower kiosks, bollards and paving in their place (splice, so lot rng seeds do not shift)
 for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l) => l.id === id); if (i >= 0) lots.splice(i, 1); }
@@ -358,6 +363,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot43', { custom: 'gothic_church', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 22, fronts: ['S'], style: 'limestone_block', tower: null });
   // Round 27 (L212): 1893 German-Renaissance apartment hotel (13 storeys, bowed bays, step gables) takes lot62 plus the former hudson_e slice (x 153.29-183.4, spliced below)
   nar('lot62', { minX: 153.29, maxX: 183.4, custom: 'gerard', groundFloor: 'custom', sign: null, marquee: false, floors: 13, height: 44.2, fronts: ['S'], style: 'limestone_block', tower: null });
+  // Round 28 (L215): 1921 Georgian Revival concert-hall front on W 43rd St (lot74's south 30.6 m; remainders hall_rear / hall_east are appended above)
+  nar('lot74', { maxX: 208.31, minZ: 79.4, custom: 'concert_hall', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 24, fronts: ['S'], style: 'brick_commercial', tower: null });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
