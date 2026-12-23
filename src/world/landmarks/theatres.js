@@ -1951,8 +1951,8 @@ export function addTheatres(G, h) {
 
   // ---- Round 29 (L221): 1931 Art Deco hotel front on W 47th St (lot 'deco_hotel', 66 m frontage, u = 0 at the east end). Only the street storeys: a tan granite base with shop glass and
   // gilt grilles, a recessed entrance under a black canopy with gold fans, a zigzag frieze with a green ribbon, then five brick storeys with chevron spandrels and louvres that meet
-  // the tower (backdrop/times-square-towers.js buildEdison) above. The skin stands 0.55 m out to cover that tower's base box; the piers sit on its pier lines (u = 3.36 + 6k)
-  // and the storey pitch is its 3.1 m. Canopy, plaques and blade board are blank (no names). Sizes are estimates from photographs.
+  // the tower (backdrop/times-square-towers.js buildEdison) above. From y 4.55 up the skin stands 0.55 m out to cover that tower's base box (it starts at y 4.6); below, everything
+  // stays within 0.15 m of the lot line so characters do not sink into it. The piers sit on the tower's pier lines (u = 3.36 + 6k) and the storey pitch is its 3.1 m. Canopy, plaques and blade board are blank (no names). Sizes are estimates from photographs.
   for (const l of lots.filter((o) => o.custom === 'deco_hotel')) {
     const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), EC = 33, BASE = 10.1, FZ = 11.0, TOP = 26.35;
     std('dh_granite', 0x8c7356, 0.7); std('dh_granited', 0x4a3d32, 0.6); std('dh_louvre', 0x3a332b, 0.8); std('dh_ribbon', 0x3f5a46, 0.6); std('dh_black', 0x161616, 0.35, { metalness: 0.2 });
@@ -1977,22 +1977,24 @@ export function addTheatres(G, h) {
     F.b(GD, 0, W, 0, 4.6, 0, -dep);
     // ---- base skin, split around the entrance recess; plinth and cap
     const EA = EC - 3.6, EZ = EC + 3.6;
-    F.b(G0, -0.4, EA, 0, BASE, 0, 0.55); F.b(G0, EZ, W + 0.4, 0, BASE, 0, 0.55); F.b(G0, EA, EZ, 4.5, BASE, 0, 0.55);
-    F.b(GD, -0.42, EA, 0, 0.45, 0.55, 0.66); F.b(GD, EZ, W + 0.42, 0, 0.45, 0.55, 0.66); F.b(GD, -0.42, W + 0.42, 9.0, 9.14, 0.55, 0.62);
+    const UP = 4.55;                                                                                    // where the skin steps out over head height
+    F.b(G0, -0.4, EA, 0, UP, 0, 0.04); F.b(G0, EZ, W + 0.4, 0, UP, 0, 0.04); F.b(G0, EA, EZ, 4.5, UP, 0, 0.04); F.b(G0, -0.4, W + 0.4, UP, BASE, 0, 0.55);
+    F.b(ST, -0.46, W + 0.46, UP - 0.03, UP + 0.2, 0, 0.75);                                               // string course over the step
+    F.b(GD, -0.42, EA, 0, 0.45, 0.04, 0.12); F.b(GD, EZ, W + 0.42, 0, 0.45, 0.04, 0.12); F.b(GD, -0.42, W + 0.42, 9.0, 9.14, 0.55, 0.62);
     // shop bays both sides of the entrance: glass, a transom, then a gilt grille panel above
     for (const [a, z] of [[0.3, 25.9], [40.1, W - 0.3]]) { const n = 5, bw = (z - a) / n;
-      for (let k = 0; k <= n; k++) F.b(G0, a + bw * k - 0.35, a + bw * k + 0.35, 0.45, 8.8, 0.55, 0.72);
+      for (let k = 0; k <= n; k++) { const u = a + bw * k; F.b(G0, u - 0.35, u + 0.35, 0.45, UP, 0.04, 0.14); F.b(G0, u - 0.35, u + 0.35, UP, 8.8, 0.55, 0.72); }
       for (let k = 0; k < n; k++) { const u0 = a + bw * k + 0.55, u1 = a + bw * (k + 1) - 0.55, um = (u0 + u1) / 2;
-        F.b(q() < 0.55 ? '@th_dh_shop' : '@th_win', u0, u1, 0.6, 4.4, 0.55, 0.59); F.b(IR, um - 0.04, um + 0.04, 0.6, 4.4, 0.59, 0.62); F.b(IR, u0, u1, 3.45, 3.55, 0.59, 0.62);
-        for (const u of [u0 - 0.08, u1]) F.b(BR, u, u + 0.08, 0.5, 4.5, 0.55, 0.65); F.b(BR, u0, u1, 4.4, 4.52, 0.55, 0.65); F.b(GD, u0, u1, 0.45, 0.6, 0.55, 0.65);
+        F.b(q() < 0.55 ? '@th_dh_shop' : '@th_win', u0, u1, 0.6, 4.4, 0.04, 0.06); F.b(IR, um - 0.04, um + 0.04, 0.6, 4.4, 0.06, 0.08); F.b(IR, u0, u1, 3.45, 3.55, 0.06, 0.08);
+        for (const u of [u0 - 0.08, u1]) F.b(BR, u, u + 0.08, 0.5, 4.5, 0.04, 0.11); F.b(BR, u0, u1, 4.4, 4.52, 0.04, 0.11); F.b(GD, u0, u1, 0.45, 0.6, 0.04, 0.11);
         F.b(grille(u1 - u0, 3.2), u0, u1, 5.1, 8.3, 0.55, 0.61); F.b(ST, u0 - 0.15, u1 + 0.15, 8.3, 8.48, 0.55, 0.7); F.b(ST, u0 - 0.15, u1 + 0.15, 4.92, 5.1, 0.55, 0.7); } }
     // ---- entrance: recessed dark doors, two blank plaques, two planter boxes
     F.b(BK, EA, EZ, 0, 4.5, 0.0, 0.03);
     for (const u of [EC - 1.6, EC + 1.6]) { F.b('@th_dh_shop', u - 1.0, u + 1.0, 0.1, 3.3, 0.03, 0.06); F.b(BR, u - 0.04, u + 0.04, 0.1, 3.3, 0.06, 0.1); for (const e of [-1.06, 1.0]) F.b(BR, u + e, u + e + 0.06, 0.1, 3.36, 0.03, 0.1); F.b(BR, u - 1.06, u + 1.06, 3.3, 3.42, 0.03, 0.1); }
     F.b('@th_winlit', EC - 2.8, EC + 2.8, 3.8, 4.1, 0.03, 0.07);
     for (const s of [-1, 1]) { const u = EC + s * 4.9;
-      F.b(BR, u - 0.6, u + 0.6, 2.4, 3.1, 0.55, 0.62);                                                  // blank plaque
-      F.b(BK, u - 0.95, u + 0.95, 0, 0.75, 0.55, 1.35); F.b('@th_dh_hedge', u - 0.85, u + 0.85, 0.75, 1.75, 0.65, 1.25); }
+      F.b(BR, u - 0.6, u + 0.6, 2.4, 3.1, 0.04, 0.08);                                                  // blank plaque
+      F.b(BK, u - 0.95, u + 0.95, 0, 0.75, 0.04, 0.15); F.b('@th_dh_hedge', u - 0.85, u + 0.85, 0.75, 1.75, 0.05, 0.13); }   // shallow planters, clipped hedge
     // ---- canopy: blank black fascia, gold edges, three stepped fans, soffit lamps
     const CA = 25.9, CZ = 40.1;
     F.b(BK, CA, CZ, 6.7, 7.9, 0.55, 3.2);
