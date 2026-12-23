@@ -5046,7 +5046,7 @@ function atholPlace(L, byId) {
   const W = FL, D = 17.11, Yd = 47.25, Y = (h) => Yd + h, base = Yd - 1.4, nO = nOf(Fo);
   const stoneA = KEYS.stone('#8a6a4a'), stoneB = KEYS.stone('#7e6040'), stoneUA = KEYS.stone('#7a5e44'), stoneUB = KEYS.stone('#6e5439'), sage = KEYS.stone('#7c7458'), ochre = KEYS.stone('#8c6c44'), quoinK = KEYS.stone('#a88c68');   // [L216] pre-darkened warm sandstone: the photo ground floor is deep verandah shade (#221a12..#553f26)
   const whiteK = KEYS.render('#f4f0e8'), flankK = KEYS.render('#c8c2b0'), greenK = KEYS.render('#10261a'), creamK = KEYS.render('#ece2cc'), capK = KEYS.render('#e4dccb'), chimK = KEYS.stone('#b59d7c');
-  const roofA = KEYS.matte('#262a2e'), roofB = KEYS.matte('#2c3034'), soffK = KEYS.matte('#4a463e'), deckUnd = KEYS.matte('#3a342c'), ironK = KEYS.iron('#2c4a3a'), pathK = KEYS.matte('#a6a198'), wallRub = KEYS.stone('#5c4c3c'), wallRubB = KEYS.stone('#524436');
+  const roofA = KEYS.matte('#33383d'), roofB = KEYS.matte('#3a3f45'), soffK = KEYS.matte('#4a463e'), deckUnd = KEYS.matte('#3a342c'), ironK = KEYS.iron('#2c4a3a'), pathK = KEYS.matte('#a6a198'), wallRub = KEYS.stone('#5c4c3c'), wallRubB = KEYS.stone('#524436');
   const rnd = (() => { let s = 1234567; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); })();
   const wq = (k, F, u0, u1, h0, h1, d, flip) => panel(M, k, F, u0, u1, d, Y(h0), Y(h1), flip);
   // coursed ashlar on a plane (strips with a few sage / ochre blocks)
@@ -5138,8 +5138,8 @@ function atholPlace(L, byId) {
   };
   for (const s of [4.0, 6.9, 12.0]) win(Fv, s, 0.9, 1.0, 1.8, 3, 4, greenK);
   for (const s of [1.8, 9.6, 14.1]) {
-    wq(greenK, Fv, s - 0.6, s + 0.6, 0, 2.55, 0.02); wq(KEYS.render('#2c4a3a'), Fv, s - 0.5, s + 0.5, 0, 2.1, 0.06);
-    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render('#3a5c4a'), Fv, s - 0.36, s + 0.36, a, b, 0.09);
+    wq(greenK, Fv, s - 0.6, s + 0.6, 0, 2.55, 0.02); wq(KEYS.render('#3e4e34'), Fv, s - 0.5, s + 0.5, 0, 2.1, 0.06);
+    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render('#4c6044'), Fv, s - 0.36, s + 0.36, a, b, 0.09);
     wq(ATHOL_INT, Fv, s - 0.5, s + 0.5, 2.15, 2.5, 0.05); bars(Fv, s, 2.15, 1.0, 0.35, 4, 2, whiteK);
   }
   for (const s of [2.1, 4.1, 6.3, 7.4, 11.8, 13.8]) {
