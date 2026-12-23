@@ -365,6 +365,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot62', { minX: 153.29, maxX: 183.4, custom: 'gerard', groundFloor: 'custom', sign: null, marquee: false, floors: 13, height: 44.2, fronts: ['S'], style: 'limestone_block', tower: null });
   // Round 28 (L215): 1921 Georgian Revival concert-hall front on W 43rd St (lot74's south 30.6 m; remainders hall_rear / hall_east are appended above)
   nar('lot74', { maxX: 208.31, minZ: 79.4, custom: 'concert_hall', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 24, fronts: ['S'], style: 'brick_commercial', tower: null });
+  // Round 29 (L221): 1931 Art Deco hotel street front on W 47th St (lot37; extents, floors and height unchanged, the tower stays in the backdrop)
+  nar('lot37', { custom: 'deco_hotel', groundFloor: 'custom', sign: null, marquee: false });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }

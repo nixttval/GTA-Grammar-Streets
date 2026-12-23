@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -1947,6 +1947,77 @@ export function addTheatres(G, h) {
     F.b(T, 0.1, W - 0.1, 23.2, 23.3, 0.15, 0.65); for (let x = 0.35; x < W - 0.3; x += 0.35) F.b(T, x, x + 0.14, 23.3, 23.85, 0.3, 0.5); F.b(T, 0.1, W - 0.1, 23.85, 24.0, 0.2, 0.6);
     for (const u of [0.25, ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => EB + BW * k), W - 0.25]) F.b(T, u - 0.25, u + 0.25, 23.2, 24.0, 0.2, 0.7);
     solid(l, HT); light({ type: 'point', pos: F.P(W / 2, 3.4, 2.2), color: 0xffd8a0, intensity: 100, distance: 8 }); light({ type: 'point', pos: F.P(W / 2, 10, 3.5), color: 0xffc890, intensity: 60, distance: 14 });
+  }
+
+  // ---- Round 29 (L221): 1931 Art Deco hotel front on W 47th St (lot 'deco_hotel', 66 m frontage, u = 0 at the east end). Only the street storeys: a tan granite base with shop glass and
+  // gilt grilles, a recessed entrance under a black canopy with gold fans, a zigzag frieze with a green ribbon, then five brick storeys with chevron spandrels and louvres that meet
+  // the tower (backdrop/times-square-towers.js buildEdison) above. The skin stands 0.55 m out to cover that tower's base box; the piers sit on its pier lines (u = 3.36 + 6k)
+  // and the storey pitch is its 3.1 m. Canopy, plaques and blade board are blank (no names). Sizes are estimates from photographs.
+  for (const l of lots.filter((o) => o.custom === 'deco_hotel')) {
+    const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), EC = 33, BASE = 10.1, FZ = 11.0, TOP = 26.35;
+    std('dh_granite', 0x8c7356, 0.7); std('dh_granited', 0x4a3d32, 0.6); std('dh_louvre', 0x3a332b, 0.8); std('dh_ribbon', 0x3f5a46, 0.6); std('dh_black', 0x161616, 0.35, { metalness: 0.2 });
+    std('dh_stone', 0x9a8c74, 0.9); std('dh_hedge', 0x24382a, 0.95); std('dh_brass', 0x8a7344, 0.45, { metalness: 0.5 }); lit('dh_shop', 0xffc27a, 0.22, 0x17130f);
+    const pat = (n, draw, repU, repV) => { const key = `dh_${n}_${repU.toFixed(1)}_${repV.toFixed(1)}`; if (custom.has('@th_' + key)) return '@th_' + key;
+      const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d'));
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(repU, repV);
+      custom.set('@th_' + key, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + key; };
+    // pale cream-grey brick, 1.2 m tile
+    const brk = (w, h) => pat('br', (g) => { g.fillStyle = '#a89e8a'; g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 20; r++) for (let x = r % 2 ? -10 : 0; x < 128; x += 21.3) { const sh = (((r * 7 + Math.round(x + 10) * 3) % 5) - 2) * 3; g.fillStyle = `rgb(${156 + sh},${144 + sh},${121 + sh})`; g.fillRect(x + 0.5, r * 6.4 + 0.5, 20.3, 5.4); if (x + 21.3 > 128) g.fillRect(x - 128 + 0.5, r * 6.4 + 0.5, 20.3, 5.4); } },
+      Math.max(0.5, Math.round(w / 1.2)), Math.max(0.5, Math.round(h / 1.2)));
+    const chevron = pat('chev', (g) => { g.fillStyle = '#8a7558'; g.fillRect(0, 0, 128, 128); g.lineWidth = 10;
+      for (let k = -1; k < 5; k++) { g.strokeStyle = k % 2 ? '#b09a74' : '#5c4e3a'; g.beginPath(); for (let i = 0; i <= 4; i++) g.lineTo(i * 32, k * 30 + (i % 2 ? 6 : 34)); g.stroke(); } }, 1, 1);
+    const zig = (w) => pat('zig', (g) => { g.fillStyle = '#3f5a46'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#a08a62'; g.beginPath(); g.moveTo(0, 128);
+      for (let i = 0; i < 2; i++) { const x = i * 64; g.lineTo(x, 92); g.lineTo(x + 16, 92); g.lineTo(x + 16, 58); g.lineTo(x + 32, 24); g.lineTo(x + 48, 58); g.lineTo(x + 48, 92); g.lineTo(x + 64, 92); } g.lineTo(128, 128); g.fill(); }, Math.round(w / 1.1), 1);
+    const grille = (w, h) => pat('gr', (g) => { g.fillStyle = '#2a241a'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#a58c52'; g.lineWidth = 11;
+      for (const x of [0, 32, 64, 96, 128]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke(); } g.lineWidth = 8; for (const y of [0, 64, 128]) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
+      g.beginPath(); g.moveTo(0, 64); g.lineTo(64, 0); g.lineTo(128, 64); g.lineTo(64, 128); g.closePath(); g.stroke(); }, Math.max(1, Math.round(w / 1.1)), Math.max(1, Math.round(h / 1.1)));
+    const G0 = '@th_dh_granite', GD = '@th_dh_granited', ST = '@th_dh_stone', BK = '@th_dh_black', AU = '@th_gold', BR = '@th_dh_brass', IR = '@th_iron';
+    // ---- body: only the ground storey (the tower mass fills the lot above 4.6 m)
+    F.b(GD, 0, W, 0, 4.6, 0, -dep);
+    // ---- base skin, split around the entrance recess; plinth and cap
+    const EA = EC - 3.6, EZ = EC + 3.6;
+    F.b(G0, -0.4, EA, 0, BASE, 0, 0.55); F.b(G0, EZ, W + 0.4, 0, BASE, 0, 0.55); F.b(G0, EA, EZ, 4.5, BASE, 0, 0.55);
+    F.b(GD, -0.42, EA, 0, 0.45, 0.55, 0.66); F.b(GD, EZ, W + 0.42, 0, 0.45, 0.55, 0.66); F.b(GD, -0.42, W + 0.42, 9.0, 9.14, 0.55, 0.62);
+    // shop bays both sides of the entrance: glass, a transom, then a gilt grille panel above
+    for (const [a, z] of [[0.3, 25.9], [40.1, W - 0.3]]) { const n = 5, bw = (z - a) / n;
+      for (let k = 0; k <= n; k++) F.b(G0, a + bw * k - 0.35, a + bw * k + 0.35, 0.45, 8.8, 0.55, 0.72);
+      for (let k = 0; k < n; k++) { const u0 = a + bw * k + 0.55, u1 = a + bw * (k + 1) - 0.55, um = (u0 + u1) / 2;
+        F.b(q() < 0.55 ? '@th_dh_shop' : '@th_win', u0, u1, 0.6, 4.4, 0.55, 0.59); F.b(IR, um - 0.04, um + 0.04, 0.6, 4.4, 0.59, 0.62); F.b(IR, u0, u1, 3.45, 3.55, 0.59, 0.62);
+        for (const u of [u0 - 0.08, u1]) F.b(BR, u, u + 0.08, 0.5, 4.5, 0.55, 0.65); F.b(BR, u0, u1, 4.4, 4.52, 0.55, 0.65); F.b(GD, u0, u1, 0.45, 0.6, 0.55, 0.65);
+        F.b(grille(u1 - u0, 3.2), u0, u1, 5.1, 8.3, 0.55, 0.61); F.b(ST, u0 - 0.15, u1 + 0.15, 8.3, 8.48, 0.55, 0.7); F.b(ST, u0 - 0.15, u1 + 0.15, 4.92, 5.1, 0.55, 0.7); } }
+    // ---- entrance: recessed dark doors, two blank plaques, two planter boxes
+    F.b(BK, EA, EZ, 0, 4.5, 0.0, 0.03);
+    for (const u of [EC - 1.6, EC + 1.6]) { F.b('@th_dh_shop', u - 1.0, u + 1.0, 0.1, 3.3, 0.03, 0.06); F.b(BR, u - 0.04, u + 0.04, 0.1, 3.3, 0.06, 0.1); for (const e of [-1.06, 1.0]) F.b(BR, u + e, u + e + 0.06, 0.1, 3.36, 0.03, 0.1); F.b(BR, u - 1.06, u + 1.06, 3.3, 3.42, 0.03, 0.1); }
+    F.b('@th_winlit', EC - 2.8, EC + 2.8, 3.8, 4.1, 0.03, 0.07);
+    for (const s of [-1, 1]) { const u = EC + s * 4.9;
+      F.b(BR, u - 0.6, u + 0.6, 2.4, 3.1, 0.55, 0.62);                                                  // blank plaque
+      F.b(BK, u - 0.95, u + 0.95, 0, 0.75, 0.55, 1.35); F.b('@th_dh_hedge', u - 0.85, u + 0.85, 0.75, 1.75, 0.65, 1.25); }
+    // ---- canopy: blank black fascia, gold edges, three stepped fans, soffit lamps
+    const CA = 25.9, CZ = 40.1;
+    F.b(BK, CA, CZ, 6.7, 7.9, 0.55, 3.2);
+    for (const y of [6.7, 7.82]) { F.b(AU, CA - 0.04, CZ + 0.04, y, y + 0.1, 3.18, 3.24); for (const u of [CA - 0.04, CZ - 0.02]) F.b(AU, u, u + 0.06, y, y + 0.1, 0.55, 3.18); }
+    for (const u of [CA + 0.45, EC, CZ - 0.45]) for (let k = 0; k < 5; k++) { const hw = 0.18 + k * 0.14; F.b(k % 2 ? BR : AU, u - hw, u + hw, 6.75 + k * 0.34, 7.09 + k * 0.34, 3.2, 3.36 - k * 0.01); }
+    for (let u = CA + 1.2; u < CZ - 0.8; u += 1.7) for (const d of [1.3, 2.5]) F.b('@th_winlit', u - 0.14, u + 0.14, 6.66, 6.7, d - 0.14, d + 0.14);
+    // ---- zigzag frieze with its green ribbon and a cap ledge
+    F.b(ST, -0.45, W + 0.45, BASE, BASE + 0.12, 0, 0.75); F.b(zig(W + 0.9), -0.45, W + 0.45, BASE + 0.12, FZ - 0.25, 0, 0.66);
+    F.b('@th_dh_ribbon', -0.47, W + 0.47, FZ - 0.25, FZ - 0.14, 0, 0.72); F.b(ST, -0.5, W + 0.5, FZ - 0.14, FZ, 0, 0.82);
+    // ---- shaft: brick skin, piers on the tower's pier lines, three window columns a bay with chevron spandrels and louvres
+    F.b(brk(W + 0.8, TOP - FZ), -0.4, W + 0.4, FZ, TOP, 0, 0.55);
+    for (let k = 0; k <= 10; k++) { const u = 3.36 + 6 * k; F.b(brk(1, TOP - FZ), u - 0.5, u + 0.5, FZ, TOP, 0.55, 0.8); }
+    F.b(brk(W + 1.6, 1.2), -0.8, W + 0.8, 14.55, 15.15, 0.0, 0.82);                                   // spandrel course: hides the tower's dark band
+    const cols = [1.4]; for (let k = 0; k < 10; k++) for (const o of [1.1, 3.0, 4.9]) cols.push(3.36 + 6 * k + o); cols.push(64.9);
+    for (const u of cols) for (let f = 0; f < 5; f++) { const s = 12.05 + 3.1 * f, a = u - 0.5, z = u + 0.5;
+      F.b(q() < 0.22 ? '@th_winlit' : '@th_win', a, z, s, s + 1.45, 0.55, 0.59);
+      F.b(IR, a, z, s + 0.72, s + 0.79, 0.59, 0.61); F.b(IR, u - 0.03, u + 0.03, s, s + 1.45, 0.59, 0.61);
+      F.b(ST, a - 0.06, z + 0.06, s + 1.45, s + 1.57, 0.55, 0.66);
+      if (f === 1) F.b(chevron, a, z, 14.57, 15.13, 0.82, 0.85);                                       // this storey's spandrel sits on the course
+      else { F.b(chevron, a, z, s - 0.72, s - 0.04, 0.55, 0.64); if (f > 0) F.b('@th_dh_louvre', a, z, s - 1.38, s - 0.8, 0.55, 0.6); } }
+    F.b(ST, -0.5, W + 0.5, TOP, TOP + 0.25, 0, 0.85); F.b(ST, -0.45, W + 0.45, TOP + 0.25, TOP + 0.4, 0, 0.68);     // belt ledge where the tower takes over
+    // ---- a blank blade board on two arms near the east end
+    F.b(BK, 7.85, 8.15, 12.4, 19.4, 1.1, 2.0); for (const y of [12.9, 18.8]) F.b(IR, 7.95, 8.05, y, y + 0.1, 0.55, 1.1);
+    for (const y of [12.4, 19.32]) F.b(AU, 7.83, 8.17, y, y + 0.08, 1.08, 2.02);
+    solid(l, l.height); light({ type: 'point', pos: F.P(EC, 4.2, 2.4), color: 0xffd8a0, intensity: 160, distance: 10 }); light({ type: 'point', pos: F.P(12, 4, 2.2), color: 0xffc890, intensity: 60, distance: 10 }); light({ type: 'point', pos: F.P(52, 4, 2.2), color: 0xffc890, intensity: 60, distance: 10 });
   }
 
   if (sIdx.length) {
