@@ -5186,7 +5186,7 @@ function bryntirion(L, byId) {
   ids.add(R0.id);
   const Yf = 49.0, Ye = 49.6, Y = (h) => Yf + h, YE = (h) => Ye + h, Wp = (u, v, y) => P3(Fo, u, v, y), nv = (s) => [s * Fo.v[0], 0, s * Fo.v[1]], nu = (s) => [s * Fo.u[0], 0, s * Fo.u[1]];
   const yel = KEYS.timber('#eebe5c'), yelW = KEYS.timber('#dcab4c'), stuc = KEYS.render('#e8cc92'), stucD = KEYS.render('#d4b374'), cream = KEYS.render('#f2e4b0'), mar = KEYS.render('#8e3e34'), marD = KEYS.render('#6e342c');
-  const roofA = KEYS.matte('#485870'), roofB = KEYS.matte('#405068'), soffK = KEYS.matte('#7a6048'), cup = KEYS.matte('#767a6c'), brd = KEYS.render('#44503f'), lat = KEYS.matte('#262e27'), pier = KEYS.render('#d4a458');
+  const roofA = KEYS.matte('#485068'), roofB = KEYS.matte('#404860'), soffK = KEYS.matte('#7a6048'), cup = KEYS.matte('#767a6c'), brd = KEYS.render('#44503f'), lat = KEYS.matte('#262e27'), pier = KEYS.render('#d4a458');
   const brick = KEYS.brick('#a8603e'), pot = KEYS.matte('#b86c48'), backK = KEYS.matte('#6a584a'), stepK = KEYS.brick('#a85a48'), copK = KEYS.render('#a04c3e');
   const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const wv = (k, v, u0, u1, y0, y1, o = 1) => M.quad(k, Wp(u0, v, y0), Wp(u1, v, y0), Wp(u1, v, y1), Wp(u0, v, y1), nv(o));      // wall plane v = const
@@ -5263,7 +5263,7 @@ function bryntirion(L, byId) {
   { const rib = KEYS.matte('#303848'), hw = (vF - vB) / 2, S = (Y(7.2) - wTop) / hw, yO = wTop - 0.5 * S, vm = (vB + vF) / 2;
     for (let u = u0 - 0.2; u < u1 + 0.4; u += 0.35) { const d = Math.min(u - (u0 - 0.5), u1 + 0.5 - u), t = Math.min(1, d / (hw + 0.5)), v1 = vF + 0.5, v2 = v1 + (vm - v1) * t, y2 = yO + (Y(7.2) - yO) * t;
       M.quad(rib, Wp(u, v1, yO + 0.03), Wp(u + 0.05, v1, yO + 0.03), Wp(u + 0.05, v2, y2 + 0.03), Wp(u, v2, y2 + 0.03), [0, 1, 0]); }
-    bx(rib, u0 + hw - 0.1, u1 - hw + 0.1, vm - 0.12, vm + 0.12, Y(7.18), Y(7.32)); }
+    for (const d of [-0.16, 0.16]) M.quad(KEYS.matte('#404858'), Wp(u0 + hw - 0.1, vm, Y(7.25)), Wp(u1 - hw + 0.1, vm, Y(7.25)), Wp(u1 - hw + 0.1, vm + d, Y(7.22) - 0.16 * S), Wp(u0 + hw - 0.1, vm + d, Y(7.22) - 0.16 * S), [0, 1, 0]); }
   // rear extension and the 1930s west addition: low gabled roofs
   { const wt = Y(3.0), vE = -17.2, vA = -19.75;
     wu(yel, u0, vA, vB, Yf, wt, -1); wv(yel, vA, u0, 5.45, Yf, wt, -1); wu(yel, 5.45, vA, vE, Yf, wt, 1); wv(yel, vE, 5.45, 11.65, Yf, wt, -1); wu(yel, 11.65, vE, vB, Yf, wt, 1);
@@ -5316,8 +5316,9 @@ function bryntirion(L, byId) {
     { const out = (v) => 0.3 * (v / 1.7) * (v / 1.7), uw = (v) => 9.8 - out(v), ue = (v) => 12.2 + out(v), rk = 0.09;   // cheek inner faces at depth v
       const rise = (Yf - Math.max(...[1.2, 1.5].flatMap((v) => [gy(uw(v), v), gy(ue(v), v)])) - 0.03) / 5, gmin = Math.min(gy(9.2, 1.8), gy(9.2, 0)) - 0.15, yP = Yf - rise * 6;
       // the upper risers sit between treads and get much less sky light than the bottom one, hence the two riser colours
-      const riserUp = KEYS.render('#d88070'), riserLo = KEYS.render('#a04838'), tread = KEYS.render('#c87058'), nose = KEYS.render('#f8c0a0');
+      const riserUp = KEYS.render('#984c3c'), riserLo = KEYS.render('#804030'), tread = KEYS.render('#985040'), nose = KEYS.render('#a87060');
       const row = (k, va, vb, ya, yb, n) => M.quad(k, Wp(uw(va), va, ya), Wp(ue(va), va, ya), Wp(ue(vb), vb, yb), Wp(uw(vb), vb, yb), n);
+      row(riserUp, rk, 0.004, Yf - rise, Yf, nv(1)); wv(nose, 0.016, uw(0), ue(0), Yf - 0.035, Yf);   // closes the step up from the top tread to the porch deck
       for (let k = 1; k <= 5; k++) { const v0 = 0.3 * (k - 1), v1 = 0.3 * k, t = Yf - rise * k;
         row(tread, v0, v1 - rk, t, t, [0, 1, 0]);
         row(k < 5 ? riserUp : riserLo, v1, v1 - rk, t - rise, t, nv(1));   // leans back so it catches sky light
