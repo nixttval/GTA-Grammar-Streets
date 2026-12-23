@@ -1962,8 +1962,8 @@ export function addTheatres(G, h) {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(repU, repV);
       custom.set('@th_' + key, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + key; };
     // pale cream-grey brick, 1.2 m tile
-    const brk = (w, h) => pat('br', (g) => { g.fillStyle = '#a89e8a'; g.fillRect(0, 0, 128, 128);
-      for (let r = 0; r < 20; r++) for (let x = r % 2 ? -10 : 0; x < 128; x += 21.3) { const sh = (((r * 7 + Math.round(x + 10) * 3) % 5) - 2) * 3; g.fillStyle = `rgb(${156 + sh},${144 + sh},${121 + sh})`; g.fillRect(x + 0.5, r * 6.4 + 0.5, 20.3, 5.4); if (x + 21.3 > 128) g.fillRect(x - 128 + 0.5, r * 6.4 + 0.5, 20.3, 5.4); } },
+    const brk = (w, h, pier) => pat(pier ? 'brp' : 'br', (g) => { const t = (r, gg, b) => pier ? `rgb(${Math.min(255, Math.round(r * 1.23))},${Math.min(255, Math.round(gg * 1.27))},${Math.min(255, Math.round(b * 1.34))})` : `rgb(${r},${gg},${b})`; g.fillStyle = t(168, 158, 138); g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 20; r++) for (let x = r % 2 ? -10 : 0; x < 128; x += 21.3) { const sh = (((r * 7 + Math.round(x + 10) * 3) % 5) - 2) * 3; g.fillStyle = t(156 + sh, 144 + sh, 121 + sh); g.fillRect(x + 0.5, r * 6.4 + 0.5, 20.3, 5.4); if (x + 21.3 > 128) g.fillRect(x - 128 + 0.5, r * 6.4 + 0.5, 20.3, 5.4); } },
       Math.max(0.5, Math.round(w / 1.2)), Math.max(0.5, Math.round(h / 1.2)));
     const chevron = pat('chev', (g) => { g.fillStyle = '#8a7558'; g.fillRect(0, 0, 128, 128); g.lineWidth = 10;
       for (let k = -1; k < 5; k++) { g.strokeStyle = k % 2 ? '#b09a74' : '#5c4e3a'; g.beginPath(); for (let i = 0; i <= 4; i++) g.lineTo(i * 32, k * 30 + (i % 2 ? 6 : 34)); g.stroke(); } }, 1, 1);
@@ -2004,7 +2004,7 @@ export function addTheatres(G, h) {
     F.b('@th_dh_ribbon', -0.47, W + 0.47, FZ - 0.25, FZ - 0.14, 0, 0.72); F.b(ST, -0.5, W + 0.5, FZ - 0.14, FZ, 0, 0.82);
     // ---- shaft: brick skin, piers on the tower's pier lines, three window columns a bay with chevron spandrels and louvres
     F.b(brk(W + 0.8, TOP - FZ), -0.4, W + 0.4, FZ, TOP, 0, 0.55);
-    for (let k = 0; k <= 10; k++) { const u = 3.36 + 6 * k; F.b(brk(1, TOP - FZ), u - 0.5, u + 0.5, FZ, TOP, 0.55, 0.8); }
+    for (let k = 0; k <= 10; k++) { const u = 3.36 + 6 * k; F.b(brk(1, TOP - FZ, true), u - 0.5, u + 0.5, FZ, TOP, 0.55, 0.84); }
     F.b(brk(W + 1.6, 1.2), -0.8, W + 0.8, 14.55, 15.15, 0.0, 0.82);                                   // spandrel course: hides the tower's dark band
     const cols = [1.4]; for (let k = 0; k < 10; k++) for (const o of [1.1, 3.0, 4.9]) cols.push(3.36 + 6 * k + o); cols.push(64.9);
     for (const u of cols) for (let f = 0; f < 5; f++) { const s = 12.05 + 3.1 * f, a = u - 0.5, z = u + 0.5;
