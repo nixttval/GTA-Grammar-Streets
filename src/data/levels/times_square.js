@@ -281,6 +281,9 @@ addLot({ id: 'hall_rear', block: 'C5', minX: 170.21085411310196, maxX: 208.31, m
 lots[lots.length - 1].height = 37.2;
 addLot({ id: 'hall_east', block: 'C5', minX: 208.31, maxX: 218.0975393112749, minZ: 49, maxZ: 110, fronts: ['N', 'S'], floors: 10, style: 'curtain_blue', groundFloor: 'garage', sign: null, outer: true });
 lots[lots.length - 1].height = 37.2;
+// Round 30 (L223): 1928 theatre front at 243 W 47th St (30.5 m frontage, flush against the Broadway tower podium); lot27 keeps the west 8 m as a low garage
+addLot({ id: 'drama_1928', custom: 'drama_1928', block: 'B1', minX: -175.48, maxX: -145, minZ: -238, maxZ: -208, fronts: ['S'], floors: 4, groundFloor: 'custom', style: 'limestone_block', sign: null, marquee: false, outer: true });
+lots[lots.length - 1].height = 19;
 // Shubert Alley stays a through passage: the two end shops were full-width and sealed it, so they are dropped here and the
 // booth builder (theatres.js) puts narrower kiosks, bollards and paving in their place (splice, so lot rng seeds do not shift)
 for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l) => l.id === id); if (i >= 0) lots.splice(i, 1); }
@@ -367,6 +370,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot74', { maxX: 208.31, minZ: 79.4, custom: 'concert_hall', groundFloor: 'custom', sign: null, marquee: false, floors: 4, height: 24, fronts: ['S'], style: 'brick_commercial', tower: null });
   // Round 29 (L221): 1931 Art Deco hotel street front on W 47th St (lot37; extents, floors and height unchanged, the tower stays in the backdrop)
   nar('lot37', { custom: 'deco_hotel', groundFloor: 'custom', sign: null, marquee: false });
+  // Round 30 (L223): lot27 gives its east 30.5 m to the 'drama_1928' theatre front (appended above)
+  nar('lot27', { maxX: -175.48, floors: 5, height: 19.7, style: 'prewar_brick', groundFloor: 'garage', sign: null, tower: null });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }

@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -2020,6 +2020,125 @@ export function addTheatres(G, h) {
     F.b(BK, 7.85, 8.15, 12.4, 19.4, 1.1, 2.0); for (const y of [12.9, 18.8]) F.b(IR, 7.95, 8.05, y, y + 0.1, 0.55, 1.1);
     for (const y of [12.4, 19.32]) F.b(AU, 7.83, 8.17, y, y + 0.08, 1.08, 2.02);
     solid(l, l.height); light({ type: 'point', pos: F.P(EC, 4.2, 2.4), color: 0xffd8a0, intensity: 160, distance: 10 }); light({ type: 'point', pos: F.P(12, 4, 2.2), color: 0xffc890, intensity: 60, distance: 10 }); light({ type: 'point', pos: F.P(52, 4, 2.2), color: 0xffc890, intensity: 60, distance: 10 });
+  }
+
+  // ---- Round 30 (L223): 1928 theatre front on W 47th St (lot 'drama_1928', 30.5 m, u = 0 at the west end): a rusticated limestone-painted terracotta ground storey with two arched door
+  // groups and a small door between, a blank marquee on scrolled bronze brackets, grey-cream brick above with a terracotta grid screen under a curved cord moulding, a fire escape,
+  // a blank blade board and a framed blank panel, and a parapet with short flat ends and a broad arched crown. No names or text anywhere. Below 4.5 m everything stays within 0.15 m of the lot line.
+  // Sizes are estimates from photographs.
+  for (const l of lots.filter((o) => o.custom === 'drama_1928')) {
+    const W = l.maxX - l.minX, F = mk(l.maxZ, +1, l.minX, l.maxX), c = W / 2;
+    std('eb_stone', 0x9f9783, 0.9); std('eb_trim', 0xada284, 0.9); std('eb_joint', 0x6a685f, 0.95); std('eb_black', 0x060505, 0.5); std('eb_bronze', 0x4e3f28, 0.5, { metalness: 0.5 });
+    const tile = (n, draw) => { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128; draw(cv2.getContext('2d'));
+      const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + n; };
+    // grey-cream brick, 1.2 m tile
+    const brick = tile('eb_brick', (g) => { g.fillStyle = 'rgb(150,145,134)'; g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 20; r++) for (let k = 0; k < 6; k++) { const x = k * 64 / 3 - (r % 2 ? 32 / 3 : 0), sh = (((r * 7 + k * 3) % 5) - 2) * 3; g.fillStyle = `rgb(${138 + sh},${133 + sh},${122 + sh})`; g.fillRect(x + 0.5, r * 6.4 + 0.5, 20.3, 5.4); if (x < 0) g.fillRect(x + 128.5, r * 6.4 + 0.5, 20.3, 5.4); } });
+    // one screen cell: a framed square, + and x bars and a round medallion
+    const grid = tile('eb_grid', (g) => { g.fillStyle = '#211e19'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#989079'; g.lineWidth = 20; g.strokeRect(0, 0, 128, 128); g.lineWidth = 8;
+      g.beginPath(); g.moveTo(64, 0); g.lineTo(64, 128); g.moveTo(0, 64); g.lineTo(128, 64); g.moveTo(0, 0); g.lineTo(128, 128); g.moveTo(128, 0); g.lineTo(0, 128); g.stroke();
+      g.fillStyle = '#989079'; g.beginPath(); g.arc(64, 64, 23, 0, 7); g.fill(); g.fillStyle = '#6d675a'; g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); });
+    // Greek-key strip: a 0.6 m repeat
+    const key = tile('eb_key', (g) => { g.fillStyle = '#ada284'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#5f5a4c'; g.lineWidth = 13; g.beginPath(); g.moveTo(0, 108); g.lineTo(108, 108); g.lineTo(108, 22); g.lineTo(22, 22); g.lineTo(22, 70); g.lineTo(66, 70); g.stroke(); });
+    const T = '@th_eb_trim', ST = '@th_eb_stone', J = '@th_eb_joint', BK = '@th_eb_black', BZ = '@th_eb_bronze', IR = '@th_iron', DK = '@th_dark', GL = '@th_goldline';
+    // a prism on a simple polygon of [u, y] points (counter-clockwise), from depth d0 to d1; the front face is mapped in metres / (tu, ty) from (ou, oy)
+    const poly = (k, pts, d0, d1, tu = 1.2, ty = 1.2, ou = 0, oy = 0, back = false) => {   // back: also close the face at d0
+      if (pts.reduce((t, [u, y], i) => { const [u2, y2] = pts[(i + 1) % pts.length]; return t + u * y2 - u2 * y; }, 0) < 0) pts = [...pts].reverse();   // the side walls need counter-clockwise
+      const g = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([u, y]) => new THREE.Vector2(u, y)))), p = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) { const u = p.getX(i), y = p.getY(i); uv.setXY(i, (u - ou) / tu, (y - oy) / ty); p.setXYZ(i, ...F.P(u, y, d1)); }
+      put(k, g);
+      if (back) { const h = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([u, y]) => new THREE.Vector2(u, y)))), hp = h.attributes.position, huv = h.attributes.uv, ix = Array.from(h.index.array);
+        for (let i = 0; i < hp.count; i++) { const u = hp.getX(i), y = hp.getY(i); huv.setXY(i, (u - ou) / tu, (y - oy) / ty); hp.setXYZ(i, ...F.P(u, y, d0)); h.attributes.normal.setXYZ(i, 0, 0, -1); }
+        for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; h.setIndex(ix); put(k, h); }
+      pts.forEach(([u, y], i) => { const [u2, y2] = pts[(i + 1) % pts.length], s = new THREE.BufferGeometry(), n = Math.hypot(y2 - y, u2 - u) || 1, nx = (y2 - y) / n, ny = -(u2 - u) / n;
+        s.setAttribute('position', new THREE.Float32BufferAttribute([...F.P(u, y, d1), ...F.P(u, y, d0), ...F.P(u2, y2, d0), ...F.P(u2, y2, d1)], 3));
+        s.setAttribute('normal', new THREE.Float32BufferAttribute([nx, ny, 0, nx, ny, 0, nx, ny, 0, nx, ny, 0], 3));
+        s.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0], 2)); s.setIndex([0, 1, 2, 0, 2, 3]); put(k, s); });
+    };
+    const rect = (k, u0, u1, y0, y1, d0, d1, tu, ty, ou, oy) => poly(k, [[u0, y0], [u1, y0], [u1, y1], [u0, y1]], d0, d1, tu, ty, ou, oy);
+    // half-ellipse outline from the left springing over the crown to the right one
+    const curve = (uc, hw, y0, rise, n = 20) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * (1 - i / n); return [uc + hw * Math.cos(a), y0 + rise * Math.sin(a)]; });
+    // ---- body and brick skin (flat ground storey behind it)
+    F.b(ST, 0, W, 0, 4.75, 0, -30); F.b(ST, 0, W, 4.75, 17.3, -0.02, -30); F.b('@th_slate', 0.3, W - 0.3, 17.3, 17.45, -0.3, -29.7);
+    rect(brick, 0, W, 5.2, 16.6, 0, 0.02);
+    // ---- ground storey: water table, rusticated courses with staggered joints, openings cut out
+    const AR = [10.65, 19.85], HW = 2.05, SP = 3.2, RI = 1.55, RW = 0.6;
+    const half = (y) => (y <= SP ? HW + RW : (HW + RW) * Math.sqrt(Math.max(0, 1 - ((y - SP) / (RI + RW)) ** 2)));
+    const openings = [[0.4, 2.6, 3.6], [3.05, 4.35, 3.5], [14.3, 16.2, 3.0], [26.15, 27.45, 3.5], [27.9, 30.0, 3.6]];
+    F.b(J, 0, W, 0.7, 4.75, 0, 0.04);
+    for (let k = 0; k < 7; k++) { const y0 = 0.7 + 0.55 * k + 0.05, y1 = Math.min(0.7 + 0.55 * (k + 1), 4.6);
+      const gaps = [...openings, ...AR.map((uc) => [uc - half(y1) + 0.05, uc + half(y1) - 0.05, half(y1) > 0.05 ? 9 : 0])];
+      let segs = [[0, W]]; for (const [a, z, top] of gaps) { if (y0 >= top) continue; segs = segs.flatMap(([s, e]) => (z <= s || a >= e) ? [[s, e]] : [[s, Math.min(e, a)], [Math.max(s, z), e]]).filter(([s, e]) => e - s > 0.04); }
+      for (const [s, e] of segs) { let u = s; for (let j = (k % 2 ? 0.8 : 1.6); j < W; j += 1.6) if (j > u + 0.2 && j < e - 0.2) { F.b(ST, u, j - 0.025, y0, y1, 0.04, 0.11); u = j + 0.025; } F.b(ST, u, e, y0, y1, 0.04, 0.11); } }
+    for (const [s, e] of [[0, 0.4], [2.6, AR[0] - HW], [AR[0] + HW, 14.3], [16.2, AR[1] - HW], [AR[1] + HW, 27.9], [30.0, W]]) F.b('@th_granite', s, e, 0, 0.7, 0.04, 0.14);
+    // ---- the two arched door groups: four glazed leaves in gilt frames, black tiled tympanum, a ring of voussoirs and a bracket keystone
+    for (const uc of AR) {
+      poly(BK, [[uc - HW, 0], [uc + HW, 0], ...curve(uc, HW, SP, RI).reverse()], 0.0, 0.05);
+      for (let k = 0; k < 4; k++) { const a = uc - HW + k * HW / 2 + 0.07, z = a + HW / 2 - 0.14;
+        F.b(q() < 0.6 ? '@th_winlit' : '@th_win', a + 0.09, z - 0.09, 0.35, 2.75, 0.05, 0.07);
+        for (const u of [a, z - 0.09]) F.b(GL, u, u + 0.09, 0.1, 2.85, 0.05, 0.1); for (const y of [0.1, 1.15, 2.76]) F.b(GL, a, z, y, y + 0.09, 0.05, 0.1);
+        F.b(GL, (a + z) / 2 - 0.02, (a + z) / 2 + 0.02, 1.2, 2.76, 0.07, 0.09); }
+      F.b(BZ, uc - HW, uc + HW, 2.95, 3.2, 0.05, 0.13);
+      const inner = curve(uc, HW, SP, RI, 44), outer = curve(uc, HW + RW, SP, RI + RW, 44);
+      for (let i = 0; i < 44; i += 4) poly(ST, [...inner.slice(i, i + 5), ...outer.slice(i, i + 5).reverse()].map(([u, y], j) => [j === 4 || j === 5 ? u - 0.04 : u, y]).reverse(), 0.04, 0.14);
+      for (const s of [-1, 1]) for (let y = 0.7; y < 3.2; y += 0.625) F.b(ST, uc + s * HW, uc + s * (HW + RW), y, y + 0.57, 0.04, 0.14);
+      poly(T, [[uc - 0.2, 4.45], [uc + 0.2, 4.45], [uc + 0.38, 5.2], [uc - 0.38, 5.2]], 0.04, 0.15);
+    }
+    // ---- the middle door, its surround and keystone
+    F.b(DK, 14.3, 16.2, 0, 3.0, 0.0, 0.05); for (const u of [14.42, 15.3]) { F.b('@th_winlit', u + 0.07, u + 0.71, 0.4, 2.4, 0.05, 0.07); for (const e of [0, 0.72]) F.b(GL, u + e, u + e + 0.06, 0.1, 2.5, 0.05, 0.1); for (const y of [0.1, 2.44]) F.b(GL, u, u + 0.78, y, y + 0.06, 0.05, 0.1); }
+    F.b(T, 14.1, 16.4, 3.0, 3.25, 0.04, 0.14); for (const u of [14.1, 16.2]) F.b(T, u, u + 0.2, 0.7, 3.0, 0.04, 0.14);
+    poly(T, [[c - 0.25, 3.25], [c + 0.25, 3.25], [c + 0.55, 4.2], [c - 0.55, 4.2]], 0.04, 0.15);
+    // ---- sign niches: blank boards, a wreath and a curved pediment over the outer pair; small blank boards beside the arches
+    for (const [a, z] of [[3.1, 4.3], [26.2, 27.4]]) { const um = (a + z) / 2;
+      F.b(BZ, a - 0.05, z + 0.05, 1.45, 3.45, 0.0, 0.08); F.b(BK, a + 0.08, z - 0.08, 1.58, 3.32, 0.08, 0.1);
+      disc(F, um, 4.0, 0.52, 0.07, BZ); disc(F, um, 4.0, 0.34, 0.085, ST);
+      const o = curve(um, 0.95, 4.45, 0.4, 10), i = curve(um, 0.75, 4.45, 0.22, 10); poly(T, [...o, ...i.reverse()].reverse(), 0.04, 0.14); }
+    for (const [a, z] of [[6.4, 7.8], [22.7, 24.1]]) { F.b(BZ, a, z, 1.5, 2.7, 0.11, 0.13); F.b(BK, a + 0.1, z - 0.1, 1.6, 2.6, 0.13, 0.145); }
+    // ---- side opening (west) and stage door (east), recessed and dark
+    for (const [a, z] of [[0.4, 2.6], [27.9, 30.0]]) { F.b(BK, a, z, 0, 3.6, 0.0, 0.05); F.b(IR, (a + z) / 2 - 0.03, (a + z) / 2 + 0.03, 0, 3.0, 0.05, 0.08); F.b(IR, a, z, 3.0, 3.08, 0.05, 0.08); F.b(T, a - 0.12, z + 0.12, 3.6, 3.82, 0.04, 0.14); }
+    // ---- leaf-and-wave frieze over the ground storey, broken at the arch keystones
+    for (const [s, e] of [[0, AR[0] - 1.5], [AR[0] + 1.5, AR[1] - 1.5], [AR[1] + 1.5, W]]) { F.b(T, s, e, 4.75, 5.2, 0, 0.1); F.b(T, s, e, 5.12, 5.24, 0, 0.2); for (let u = s + 0.2; u < e - 0.25; u += 0.5) F.b(J, u, u + 0.2, 4.83, 5.05, 0.1, 0.12); }
+    for (const uc of AR) F.b(T, uc - 1.5, uc + 1.5, 5.12, 5.24, 0, 0.14);
+    // ---- marquee: blank dark fascia, thin gold edges, lamp soffit, on four stepped bronze scroll brackets
+    const M0 = 3.9, M1 = 26.6;
+    F.b(DK, M0, M1, 5.5, 8.1, 0.02, 2.7);
+    for (const y of [5.5, 5.92, 7.7, 8.02]) { F.b(GL, M0, M1, y, y + 0.08, 2.7, 2.73); for (const u of [M0 - 0.03, M1]) F.b(GL, u, u + 0.03, y, y + 0.08, 0.05, 2.73); }
+    F.b('@bulbs', M0 + 0.2, M1 - 0.2, 5.46, 5.5, 0.2, 2.5);
+    for (const u of [5.5, 13.4, 17.1, 25.0]) {
+      poly(BZ, [[u - 0.13, 2.7], [u + 0.13, 2.7], [u + 0.22, 3.5], [u + 0.6, 4.2], [u + 0.62, 4.5], [u - 0.62, 4.5], [u - 0.6, 4.2], [u - 0.22, 3.5]], 0.1, 0.15);
+      disc(F, u, 2.9, 0.24, 0.085, BZ); for (const e of [-0.44, 0.44]) disc(F, u + e, 4.2, 0.24, 0.089, BZ);
+      [[0.62, 0.5], [0.45, 1.05], [0.28, 1.7]].forEach(([w, d], k) => F.b(BZ, u - w, u + w, 4.5 + k * 0.33, 4.85 + k * 0.33, 0.1, d)); }
+    // ---- the terracotta screen: 11 by 6 cells under a segmental head, ringed by a cord moulding
+    const S0 = 7.3, S1 = 23.15, SY = 7.8, SS = 13.8, SA = 15.0, sc = (S0 + S1) / 2;
+    const seg = (hw, spring, apex, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const t = -1 + 2 * i / n; return [sc + hw * t, spring + (apex - spring) * (1 - t * t)]; });
+    poly(grid, [[S0, SY], [S1, SY], ...seg((S1 - S0) / 2, SS, SA).reverse()], 0.02, 0.05, (S1 - S0) / 11, 1.2, S0, 8.1);
+    { const hi = (S1 - S0) / 2, i = seg(hi, SS, SA), o = seg(hi + 0.7, SS + 0.35, SA + 0.9);
+      for (let k = 0; k < 28; k++) { poly(T, [i[k], i[k + 1], o[k + 1], o[k]], 0.02, 0.2); }
+      const m0 = seg(hi + 0.27, SS + 0.14, SA + 0.34), m1 = seg(hi + 0.43, SS + 0.22, SA + 0.56); for (let k = 0; k < 28; k++) poly(J, [m0[k], m0[k + 1], m1[k + 1], m1[k]], 0.2, 0.215);
+      for (const [a, z] of [[S0 - 0.7, S0], [S1, S1 + 0.7]]) { F.b(T, a, z, SY, SS + 0.35, 0.02, 0.2); F.b(J, a + 0.27, z - 0.27, SY, SS + 0.2, 0.2, 0.215); for (let y = SY + 0.3; y < SS; y += 0.45) F.b(T, a + 0.2, z - 0.2, y, y + 0.14, 0.2, 0.235); } }
+    // ---- wings: a small sash, a key-band cornice, brick piers stopping under it
+    for (const u of [1.1, 29.3]) { F.b(T, u - 0.55, u + 0.55, 6.05, 7.45, 0.02, 0.1); F.b('@th_win', u - 0.4, u + 0.4, 6.2, 7.3, 0.1, 0.12); F.b(T, u - 0.4, u + 0.4, 6.72, 6.8, 0.12, 0.14); F.b(T, u - 0.65, u + 0.65, 5.9, 6.05, 0.02, 0.22); }
+    const P0 = 4.6, P1 = 25.85;   // ends of the raised parapet
+    for (const [a, z] of [[0, S0 - 0.7], [S1 + 0.7, W]]) { rect(key, a, z, 16.6, 17.1, 0, 0.16, 0.6, 0.5, a, 16.6); F.b(T, a, z, 16.45, 16.6, 0, 0.24); }
+    for (const [a, z] of [[0, P0], [P1, W]]) F.b(T, a, z, 17.1, 17.35, -0.4, 0.4);
+    for (const [a, z] of [[5.0, 6.0], [24.5, 25.5]]) { rect(brick, a, z, 5.2, 16.45, 0, 0.18); F.b(T, a, z, 16.45, 16.65, 0.18, 0.3); }
+    // ---- parapet: flat ends at 17.6 m easing into a broad arch (crown about 18.9 m), with a moulded cornice, fillet and dentils following it; closed at the back
+    { const raw = (u) => 17.6 + 1.3 * Math.max(0, 1 - ((u - sc) / 8.4) ** 2);
+      const top = (u) => Array.from({ length: 19 }, (_, i) => raw(u + (i - 9) / 10)).reduce((s, y) => s + y, 0) / 19;   // eases the foot of the arch
+      const us = Array.from({ length: 49 }, (_, i) => P0 + (P1 - P0) * i / 48);
+      poly(brick, [[P0, 16.6], [P1, 16.6], ...us.map((u) => [u, top(u) - 0.2]).reverse()], -0.45, 0.02, 1.2, 1.2, 0, 0, true);
+      for (let k = 0; k < 48; k++) { const a = us[k], z = us[k + 1], band = (k2, lo, hi, d0, d1, back) => poly(k2, [[a, top(a) + lo], [z, top(z) + lo], [z, top(z) + hi], [a, top(a) + hi]], d0, d1, 1.2, 1.2, 0, 0, back);
+        band(T, -0.2, 0, -0.55, 0.36, true); band(T, -0.55, -0.45, 0.02, 0.17); }
+      for (let u = P0 + 0.2; u < P1 - 0.2; u += 0.4) F.b(T, u - 0.09, u + 0.09, top(u) - 0.34, top(u) - 0.2, 0.02, 0.22); }
+    // ---- fire escape on the west side
+    for (const y of [11.0, 13.8, 16.5]) { F.b(IR, 2.6, 5.0, y, y + 0.08, 0.02, 1.0); F.b(IR, 2.6, 5.0, y + 0.95, y + 1.0, 0.95, 1.0); for (const u of [2.6, 4.95]) F.b(IR, u, u + 0.05, y + 0.95, y + 1.0, 0.02, 1.0); for (let u = 2.6; u <= 4.96; u += 0.29) F.b(IR, u, u + 0.035, y, y + 0.95, 0.96, 0.995); }
+    for (const [y0, y1, dir] of [[8.3, 11.0, 1], [11.0, 13.8, -1], [13.8, 16.5, 1]]) for (let k = 0; k < 10; k++) { const t = (k + 0.5) / 10, u = dir > 0 ? 2.8 + 1.8 * t : 4.6 - 1.8 * t, y = y0 + (y1 - y0) * t; F.b(IR, u - 0.14, u + 0.14, y, y + 0.06, 0.35, 0.85); for (const d of [0.35, 0.82]) F.b(IR, u - 0.11, u + 0.11, y - 0.14, y + 0.14, d, d + 0.03); }
+    // ---- blank blade board on two arms, and a framed blank panel on the east side
+    F.b(BK, 1.62, 1.98, 10.2, 19.9, 0.45, 1.8); for (const d of [0.42, 1.8]) F.b(GL, 1.6, 2.0, 10.2, 19.9, d, d + 0.05); for (const y of [10.14, 19.84]) F.b(GL, 1.6, 2.0, y, y + 0.1, 0.42, 1.85);
+    for (const y of [11.6, 17.0]) F.b(IR, 1.75, 1.85, y, y + 0.12, 0.02, 0.45);
+    F.b(IR, 25.0, 27.4, 9.0, 14.8, 0.5, 0.56); F.b(BK, 25.14, 27.26, 9.14, 14.66, 0.56, 0.66); for (const u of [25.3, 27.0]) for (const y of [9.5, 14.2]) F.b(IR, u, u + 0.1, y, y + 0.1, 0.02, 0.5);
+    solid(l, l.height); light({ type: 'point', pos: F.P(c, 4.6, 2.2), color: 0xffd8a0, intensity: 100, distance: 10 });
   }
 
   if (sIdx.length) {
