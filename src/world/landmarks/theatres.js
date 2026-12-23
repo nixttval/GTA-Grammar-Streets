@@ -1267,9 +1267,9 @@ export function addTheatres(G, h) {
     // L209: coursed brick with pale mortar (0.075 m courses, 0.24 m bricks, 1.2 m tile); UVs are per box face, so the repeat is set per material from the box size
     const bhBrk = (w, h, k = 'br') => { const key = `bh${k}_${w.toFixed(2)}_${h.toFixed(2)}`; if (custom.has('@th_' + key)) return '@th_' + key;
       const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-      g.fillStyle = k === 'st' ? 'rgb(70,68,64)' : 'rgb(78,76,72)'; g.fillRect(0, 0, 128, 128);
-      for (let r = 0; r < 16; r++) for (let n = 0; n < 5; n++) { const x = n * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + n * 13) % 5) - 2) * 3; const b = k === 'st' ? [50 + sh, 46 + sh, 43 + sh] : [55 + sh, 49 + sh, 44 + sh];
-        g.fillStyle = `rgb(${b[0]},${b[1]},${b[2]})`; g.fillRect(x + 1.2, r * 8 + 1.2, 23.2, 5.6); if (x + 25.6 > 128) g.fillRect(x - 128 + 1.2, r * 8 + 1.2, 23.2, 5.6); }
+      g.fillStyle = k === 'st' ? 'rgb(94,92,91)' : 'rgb(98,95,93)'; g.fillRect(0, 0, 128, 128);   // L219: neutral grey-brown brick, 1 px joints
+      for (let r = 0; r < 16; r++) for (let n = 0; n < 5; n++) { const x = n * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + n * 13) % 5) - 2) * 3; const b = k === 'st' ? [40 + sh, 40 + sh, 42 + sh] : [42 + sh, 41 + sh, 43 + sh];
+        g.fillStyle = `rgb(${b[0]},${b[1]},${b[2]})`; g.fillRect(x + 0.5, r * 8 + 0.5, 24.6, 7.0); if (x + 25.6 > 128) g.fillRect(x - 128 + 0.5, r * 8 + 0.5, 24.6, 7.0); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(w / 1.2, h / 1.2);
       custom.set('@th_' + key, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + key; };
     { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgb(40,62,66)'); gr.addColorStop(1, 'rgb(30,34,38)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128);
@@ -1817,7 +1817,7 @@ export function addTheatres(G, h) {
       F.b(DK, 20.43, 20.83, 10.6, 16.3, 1.9, 3.4);
       F.b(IR, 20.38, 20.88, 10.5, 10.62, 1.85, 3.45); F.b(IR, 20.38, 20.88, 16.28, 16.4, 1.85, 3.45); F.b(IR, 20.38, 20.88, 10.62, 16.28, 1.85, 1.97); F.b(IR, 20.38, 20.88, 10.62, 16.28, 3.33, 3.45);
       for (const y of [10.85, 15.85]) { F.b(IR, 20.57, 20.69, y, y + 0.12, 0.25, 1.9); F.b(IR, 20.52, 20.74, y - 0.28, y + 0.4, 0.25, 0.4);
-        for (let s = 0; s < 4; s++) F.b(IR, 20.58, 20.68, y - 0.45 + s * 0.1, y - 0.35 + s * 0.1, 0.45 + s * 0.35, 0.6 + s * 0.35); } }
+        for (let s = 0; s < 12; s++) F.b(IR, 20.58, 20.68, y - 0.3 + s * 0.025, y - 0.2 + s * 0.025, 0.4 + s * 0.121, 0.4 + s * 0.121 + 0.17); } }
     // ---- bowed bay stacks (floors 3-6): a stepped bow with three narrow windows per floor, stone spandrel bands, corbelled bases and a stone cap
     const BAYS = [3.0, 7.2, 12.4, 17.7, 22.9, 27.1], BY = 9.6, BT = 34.8;
     for (const c of BAYS) {
@@ -1892,8 +1892,8 @@ export function addTheatres(G, h) {
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + n; };
     // brown brick in Flemish bond (headers and stretchers alternate in a course); 1.2 m tile, UVs per box face so the repeat follows the box size
     const brk = (w, h) => { const rw = Math.max(1, Math.round(w)), rh = Math.max(1, Math.round(h)), key = `thbr_${rw}_${rh}`; if (custom.has('@th_' + key)) return '@th_' + key;
-      return pat(key, (g) => { g.fillStyle = '#7d7066'; g.fillRect(0, 0, 128, 128);
-        for (let r = 0; r < 20; r++) for (let k = 0; k < 8; k++) { const hdr = (k + r) % 2, x = k * 16 + (r % 2 ? 8 : 0), ww = hdr ? 9.2 : 22, sh = (((r * 7 + k * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${72 + sh},${42 + sh},${36 + sh})`; g.fillRect(x + 0.7, r * 6.4 + 0.8, ww, 5.0); if (x + 16 > 128) g.fillRect(x - 128 + 0.7, r * 6.4 + 0.8, ww, 5.0); } }, rw / 1.2, rh / 1.2); };
+      return pat(key, (g) => { g.fillStyle = 'rgb(126,118,108)'; g.fillRect(0, 0, 128, 128);   // L219: true Flemish bond, greyer red-brown brick, 1 px joints
+        for (let r = 0; r < 20; r++) { let x = r % 2 ? -16 : 0, st = true; while (x < 128) { const w = st ? 21.3 : 10.7, sh = (((r * 7 + Math.round(x + 16) * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${54 + sh},${37 + sh},${35 + sh})`; g.fillRect(x + 0.5, r * 6.4 + 0.5, w - 1.0, 5.4); if (x + w > 128) g.fillRect(x - 128 + 0.5, r * 6.4 + 0.5, w - 1.0, 5.4); x += w; st = !st; } } }, rw / 1.2, rh / 1.2); };
     const T = '@th_thlime', TD = '@th_thlimed', IR = '@th_iron', DK = '@th_dark', CN = '@th_thcan', BP = '@th_thbrp';
     // semicircular head from y0 up: n slices of half-width hw; glass key, ring of limestone ringW wide at depth dr
     const arch = (uc, hw, y0, n, ringW, dr, glass, d = 0.0) => { const R = hw + ringW;
