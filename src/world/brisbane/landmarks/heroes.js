@@ -5138,8 +5138,8 @@ function atholPlace(L, byId) {
   };
   for (const s of [4.0, 6.9, 12.0]) win(Fv, s, 0.9, 1.0, 1.8, 3, 4, greenK);
   for (const s of [1.8, 9.6, 14.1]) {
-    wq(greenK, Fv, s - 0.6, s + 0.6, 0, 2.55, 0.02); wq(KEYS.render('#3e4e34'), Fv, s - 0.5, s + 0.5, 0, 2.1, 0.06);
-    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render('#4c6044'), Fv, s - 0.36, s + 0.36, a, b, 0.09);
+    wq(greenK, Fv, s - 0.6, s + 0.6, 0, 2.55, 0.02); const dc = s < 14 ? ['#385838', '#406040'] : ['#305038', '#385838']; wq(KEYS.render(dc[0]), Fv, s - 0.5, s + 0.5, 0, 2.1, 0.06);   // the east leaf catches more sky light, so it is painted a step darker
+    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render(dc[1]), Fv, s - 0.36, s + 0.36, a, b, 0.09);
     wq(ATHOL_INT, Fv, s - 0.5, s + 0.5, 2.15, 2.5, 0.05); bars(Fv, s, 2.15, 1.0, 0.35, 4, 2, whiteK);
   }
   for (const s of [2.1, 4.1, 6.3, 7.4, 11.8, 13.8]) {
@@ -5186,7 +5186,7 @@ function bryntirion(L, byId) {
   ids.add(R0.id);
   const Yf = 49.0, Ye = 49.6, Y = (h) => Yf + h, YE = (h) => Ye + h, Wp = (u, v, y) => P3(Fo, u, v, y), nv = (s) => [s * Fo.v[0], 0, s * Fo.v[1]], nu = (s) => [s * Fo.u[0], 0, s * Fo.u[1]];
   const yel = KEYS.timber('#eebe5c'), yelW = KEYS.timber('#dcab4c'), stuc = KEYS.render('#e8cc92'), stucD = KEYS.render('#d4b374'), cream = KEYS.render('#f2e4b0'), mar = KEYS.render('#8e3e34'), marD = KEYS.render('#6e342c');
-  const roofA = KEYS.matte('#4a5058'), roofB = KEYS.matte('#454b53'), soffK = KEYS.matte('#7a6048'), cup = KEYS.matte('#767a6c'), brd = KEYS.render('#44503f'), lat = KEYS.matte('#262e27'), pier = KEYS.render('#d4a458');
+  const roofA = KEYS.matte('#485870'), roofB = KEYS.matte('#405068'), soffK = KEYS.matte('#7a6048'), cup = KEYS.matte('#767a6c'), brd = KEYS.render('#44503f'), lat = KEYS.matte('#262e27'), pier = KEYS.render('#d4a458');
   const brick = KEYS.brick('#a8603e'), pot = KEYS.matte('#b86c48'), backK = KEYS.matte('#6a584a'), stepK = KEYS.brick('#a85a48'), copK = KEYS.render('#a04c3e');
   const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const wv = (k, v, u0, u1, y0, y1, o = 1) => M.quad(k, Wp(u0, v, y0), Wp(u1, v, y0), Wp(u1, v, y1), Wp(u0, v, y1), nv(o));      // wall plane v = const
@@ -5260,6 +5260,10 @@ function bryntirion(L, byId) {
   wv(yelW, vF, 3.6, 8.6, Yf, wTop); wv(yel, vF, u0, 3.6, Yf, wTop); wv(yel, vF, 8.6, u1, Yf, wTop);
   wu(yel, u0, vB, vF, Yf, wTop, -1); wu(yel, u1, vB, vF, Yf, wTop, 1); wv(yel, vB, u0, u1, Yf, wTop, -1);
   hR(u0, u1, vB, vF, wTop, Y(7.2), 0.5, 10);
+  { const rib = KEYS.matte('#303848'), hw = (vF - vB) / 2, S = (Y(7.2) - wTop) / hw, yO = wTop - 0.5 * S, vm = (vB + vF) / 2;
+    for (let u = u0 - 0.2; u < u1 + 0.4; u += 0.35) { const d = Math.min(u - (u0 - 0.5), u1 + 0.5 - u), t = Math.min(1, d / (hw + 0.5)), v1 = vF + 0.5, v2 = v1 + (vm - v1) * t, y2 = yO + (Y(7.2) - yO) * t;
+      M.quad(rib, Wp(u, v1, yO + 0.03), Wp(u + 0.05, v1, yO + 0.03), Wp(u + 0.05, v2, y2 + 0.03), Wp(u, v2, y2 + 0.03), [0, 1, 0]); }
+    bx(rib, u0 + hw - 0.1, u1 - hw + 0.1, vm - 0.12, vm + 0.12, Y(7.18), Y(7.32)); }
   // rear extension and the 1930s west addition: low gabled roofs
   { const wt = Y(3.0), vE = -17.2, vA = -19.75;
     wu(yel, u0, vA, vB, Yf, wt, -1); wv(yel, vA, u0, 5.45, Yf, wt, -1); wu(yel, 5.45, vA, vE, Yf, wt, 1); wv(yel, vE, 5.45, 11.65, Yf, wt, -1); wu(yel, 11.65, vE, vB, Yf, wt, 1);
@@ -5307,9 +5311,27 @@ function bryntirion(L, byId) {
     M.arch(BRYN_INT, Wp(c, -0.2, Y(ci)), Fo.u, Fo.v, 2 * hw, hw, 'round', 0, 8);
     for (const a of [30, 60, 90, 120, 150]) { const q = a * Math.PI / 180, x = c + Math.cos(q) * hw, h = ci + Math.sin(q) * hw; M.quad(cream, Wp(c - 0.02, -0.17, Y(ci)), Wp(c + 0.02, -0.17, Y(ci)), Wp(x + 0.02, -0.17, Y(h)), Wp(x - 0.02, -0.17, Y(h)), nv(1)); }
     for (const [dx, dy] of [[-0.8, 0], [0.8, 0]]) bx(cream, c + dx - 0.05, c + dx + 0.05, -0.1, 0.0, Y(1.9), Y(2.3));
-    // steps (four risers) with curved-end cheeks
-    for (let k = 0; k < 4; k++) bx(stepK, 9.8, 12.2, 0, 0.3 * (k + 1), 47.7, Y(-0.2 * (k + 1)), { top: true });
-    for (const [a, b] of [[9.45, 9.8], [12.2, 12.55]]) { bx(mar, a, b, 0, 1.3, 47.7, Y(-0.15)); bx(mar, a, b, 0, 0.3, Y(-0.15), Y(0.4)); }
+    // steps: five brick-red treads and raked risers running out to flared, curved cheek walls. The rise comes from the highest ground under
+    // the bottom tread, so no tread is buried on the east; a darker plinth takes the flight down to the lowest ground so nothing floats on the west
+    { const out = (v) => 0.3 * (v / 1.7) * (v / 1.7), uw = (v) => 9.8 - out(v), ue = (v) => 12.2 + out(v), rk = 0.09;   // cheek inner faces at depth v
+      const rise = (Yf - Math.max(...[1.2, 1.5].flatMap((v) => [gy(uw(v), v), gy(ue(v), v)])) - 0.03) / 5, gmin = Math.min(gy(9.2, 1.8), gy(9.2, 0)) - 0.15, yP = Yf - rise * 6;
+      // the upper risers sit between treads and get much less sky light than the bottom one, hence the two riser colours
+      const riserUp = KEYS.render('#d88070'), riserLo = KEYS.render('#a04838'), tread = KEYS.render('#c87058'), nose = KEYS.render('#f8c0a0');
+      const row = (k, va, vb, ya, yb, n) => M.quad(k, Wp(uw(va), va, ya), Wp(ue(va), va, ya), Wp(ue(vb), vb, yb), Wp(uw(vb), vb, yb), n);
+      for (let k = 1; k <= 5; k++) { const v0 = 0.3 * (k - 1), v1 = 0.3 * k, t = Yf - rise * k;
+        row(tread, v0, v1 - rk, t, t, [0, 1, 0]);
+        row(k < 5 ? riserUp : riserLo, v1, v1 - rk, t - rise, t, nv(1));   // leans back so it catches sky light
+        wv(nose, v1 - rk + 0.012, uw(v1 - rk), ue(v1 - rk), t - 0.035, t); }
+      wv(marD, 1.5, uw(1.5), ue(1.5), gmin, yP, 1); wv(mar, 1.512, uw(1.5), ue(1.5), yP - 0.3, yP - 0.27, 1);
+      const yTop = Yf + 0.05, yFoot = Yf - rise * 5 + 0.3, top = (s) => yFoot + (yTop - yFoot) * (1 - s) * (1 - s);
+      for (const [edge, sg] of [[uw, -1], [ue, 1]]) {
+        const at = (s, th, y) => Wp(edge(1.7 * s) + sg * th, 1.7 * s, y);
+        for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4;
+          M.quad(mar, at(a, 0, gmin), at(b, 0, gmin), at(b, 0, top(b)), at(a, 0, top(a)), nu(-sg)); M.quad(mar, at(a, 0.3, gmin), at(b, 0.3, gmin), at(b, 0.3, top(b)), at(a, 0.3, top(a)), nu(sg));
+          M.quad(copK, at(a, -0.03, top(a) + 0.01), at(b, -0.03, top(b) + 0.01), at(b, 0.33, top(b) + 0.01), at(a, 0.33, top(a) + 0.01), [0, 1, 0]); }
+        M.quad(mar, at(1, 0, gmin), at(1, 0.3, gmin), at(1, 0.3, yFoot), at(1, 0, yFoot), nv(1));
+      }
+    }
     // west side of the porch: glazed arch (above the verandah roof)
     { const F = face(p0, -1.55, 180); fq(cream, F, -0.85, 0.85, 0.02, 1.0, 3.0); fq(BRYN_INT, F, -0.75, 0.75, 0.05, 1.05, 2.95);
       M.arch(BRYN_INT, Wp(p0 - 0.05, -1.55, Y(2.95)), Fo.v, [-Fo.u[0], -Fo.u[1]], 1.5, 0.75, 'round', 0, 6); bars(F, 0, 1.05, 1.5, 1.9, 3, 4, cream, 0.12); wu(stuc, p0, -3.1, 0, 47.4, Y(5.0), -1); }
@@ -5341,6 +5363,7 @@ function bryntirion(L, byId) {
     // verandah roofs: south slope and west slope meeting in a hip crease
     { const A = Wp(13.3, 5.85, YE(3.0)), B = Wp(21.0, 5.85, YE(3.0)), C = Wp(21.0, eT, YE(3.9)), D = Wp(eU0, eT, YE(3.9)), Fp = Wp(13.3, -3.45, YE(3.0)), Ee = Wp(eU0, -3.45, YE(3.9));
       strips(A, B, D, C, 8); strips(Fp, A, Ee, D, 8, 1); M.quad(soffK, A, B, C, D, [0, -1, 0]); M.quad(soffK, Fp, A, D, Ee, [0, -1, 0]); }
+    M.quad(KEYS.render('#dcab4c'), Wp(13.1, -3.45, YE(-0.3)), Wp(15.6, -3.45, YE(-0.3)), Wp(15.6, -3.45, YE(3.9)), Wp(13.1, -3.45, Y(4.1)), nv(1));
     // lean-to between the house and the range, and the rear wing blocks (roofs at about grade)
     { const q0 = Wp(15.6, -14.88, YE(3.0)), q1 = Wp(15.6, -3.45, YE(3.0)), r0 = Wp(13.1, -14.88, Y(4.1)), r1 = Wp(13.1, -3.45, Y(4.1)); strips(q0, q1, r0, r1, 6); M.quad(soffK, q0, q1, r1, r0, [0, -1, 0]); wv(yelW, -14.88, 13.1, 15.6, 51.0, YE(3.2), -1); }
     wu(yelW, 11.7, -24.75, -14.9, 51.2, 54.2, -1); wu(yel, 22.65, -24.75, -14.9, 51.2, 54.2, 1); wv(yel, -24.75, 11.7, 22.65, 51.2, 54.2, -1); wv(yelW, -14.9, 11.7, 22.65, 51.2, 54.2, 1);
