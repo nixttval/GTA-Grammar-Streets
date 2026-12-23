@@ -5096,9 +5096,9 @@ function atholPlace(L, byId) {
   }
   M.quad(soffK, [c0[0], Y(ye) - 0.06, c0[2]], [c1[0], Y(ye) - 0.06, c1[2]], [c2[0], Y(ye) - 0.06, c2[2]], [c3[0], Y(ye) - 0.06, c3[2]], [0, -1, 0]);   // soffit / verandah ceiling
   // white fascia boards round the eave and the front beam
-  M.box(whiteK, Fo, -ov, W + ov, ov - 0.04, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true });
-  M.box(whiteK, Fo, -ov, -ov + 0.04, vb - ov, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true }); M.box(whiteK, Fo, W + ov - 0.04, W + ov, vb - ov, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true });
-  M.box(whiteK, Fo, -ov, W + ov, vb - ov, vb - ov + 0.04, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true });
+  M.box(whiteK, Fo, -ov, W + ov, ov - 0.04, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true, top: false });
+  M.box(whiteK, Fo, -ov, -ov + 0.04, vb - ov, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true, top: false }); M.box(whiteK, Fo, W + ov - 0.04, W + ov, vb - ov, ov, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true, top: false });
+  M.box(whiteK, Fo, -ov, W + ov, vb - ov, vb - ov + 0.04, Y(ye) - 0.22, Y(ye) + 0.04, { bottom: true, top: false });
   // lean-to wing roof (falls to the rear)
   { const a0 = P(-ov, vb, 4.8), a1 = P(W + ov, vb, 4.8), b1 = P(W + ov, -D - ov, 3.7), b0 = P(-ov, -D - ov, 3.7);
     const nn = upn(a0, a1, b1); const m = 14; for (let i = 0; i < m; i++) M.quad(i % 2 ? roofB : roofA, lp(a0, a1, i / m), lp(a0, a1, (i + 1) / m), lp(b0, b1, (i + 1) / m), lp(b0, b1, i / m), nn);
@@ -5138,8 +5138,8 @@ function atholPlace(L, byId) {
   };
   for (const s of [4.0, 6.9, 12.0]) win(Fv, s, 0.9, 1.0, 1.8, 3, 4, greenK);
   for (const s of [1.8, 9.6, 14.1]) {
-    wq(greenK, Fv, s - 0.6, s + 0.6, 0, 2.55, 0.02); wq(greenK, Fv, s - 0.5, s + 0.5, 0, 2.1, 0.06);
-    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render('#1b3528'), Fv, s - 0.36, s + 0.36, a, b, 0.09);
+    wq(greenK, Fv, s - 0.6, s + 0.6, 0, 2.55, 0.02); wq(KEYS.render('#2c4a24'), Fv, s - 0.5, s + 0.5, 0, 2.1, 0.06);
+    for (const [a, b] of [[0.12, 0.92], [1.0, 1.9]]) wq(KEYS.render('#3c5c30'), Fv, s - 0.36, s + 0.36, a, b, 0.09);
     wq(ATHOL_INT, Fv, s - 0.5, s + 0.5, 2.15, 2.5, 0.05); bars(Fv, s, 2.15, 1.0, 0.35, 4, 2, whiteK);
   }
   for (const s of [2.1, 4.1, 6.3, 7.4, 11.8, 13.8]) {
@@ -5185,9 +5185,9 @@ function bryntirion(L, byId) {
   if (Math.abs(Fo.u[0] - tu[0]) > 0.01 || E[0].n[0] * Fo.v[0] + E[0].n[1] * Fo.v[1] < 0.9) return { key, name, ids, M };
   ids.add(R0.id);
   const Yf = 49.0, Ye = 49.6, Y = (h) => Yf + h, YE = (h) => Ye + h, Wp = (u, v, y) => P3(Fo, u, v, y), nv = (s) => [s * Fo.v[0], 0, s * Fo.v[1]], nu = (s) => [s * Fo.u[0], 0, s * Fo.u[1]];
-  const yel = KEYS.render('#eebe5c'), yelW = KEYS.render('#dcab4c'), stuc = KEYS.render('#e8cc92'), stucD = KEYS.render('#d4b374'), cream = KEYS.render('#f2e4b0'), mar = KEYS.render('#8e3e34'), marD = KEYS.render('#6e342c');
-  const roofA = KEYS.matte('#54595f'), roofB = KEYS.matte('#4d5258'), soffK = KEYS.matte('#7a6048'), cup = KEYS.matte('#85836c'), brd = KEYS.render('#486040'), lat = KEYS.matte('#566a58'), pier = KEYS.render('#d4a458');
-  const brick = KEYS.brick('#a8603e'), pot = KEYS.matte('#b86c48'), backK = KEYS.matte('#6a584a'), stepK = KEYS.render('#7a4034'), copK = KEYS.render('#a04c3e');
+  const yel = KEYS.timber('#eebe5c'), yelW = KEYS.timber('#dcab4c'), stuc = KEYS.render('#e8cc92'), stucD = KEYS.render('#d4b374'), cream = KEYS.render('#f2e4b0'), mar = KEYS.render('#8e3e34'), marD = KEYS.render('#6e342c');
+  const roofA = KEYS.matte('#4a5058'), roofB = KEYS.matte('#454b53'), soffK = KEYS.matte('#7a6048'), cup = KEYS.matte('#767a6c'), brd = KEYS.render('#44503f'), lat = KEYS.matte('#262e27'), pier = KEYS.render('#d4a458');
+  const brick = KEYS.brick('#a8603e'), pot = KEYS.matte('#b86c48'), backK = KEYS.matte('#6a584a'), stepK = KEYS.brick('#a85a48'), copK = KEYS.render('#a04c3e');
   const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const wv = (k, v, u0, u1, y0, y1, o = 1) => M.quad(k, Wp(u0, v, y0), Wp(u1, v, y0), Wp(u1, v, y1), Wp(u0, v, y1), nv(o));      // wall plane v = const
   const wu = (k, u, v0, v1, y0, y1, o = 1) => M.quad(k, Wp(u, v0, y0), Wp(u, v1, y0), Wp(u, v1, y1), Wp(u, v0, y1), nu(o));      // wall plane u = const
@@ -5244,8 +5244,8 @@ function bryntirion(L, byId) {
   const gy = (u, v) => { const q = Fo.w(u, v); return L.terrainY(q[0], q[1]); };
   // lattice skirt on a vertical plane between two plan points: bottom follows the ground, top yt; a grid of thin laths over a dark base
   const skirt = (p0, p1, yt, o = 1, grid = true, drop = 0.3) => {
-    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L2 = Math.hypot(dx, dy), nn = o > 0 ? [dy / L2, 0, -dx / L2] : [-dy / L2, 0, dx / L2];
-    const nS = Math.max(1, Math.round(L2 / 2.5)), pp = (t, y, d) => P3(Fo, p0[0] + dx * t + (dy / L2) * d * o, p0[1] + dy * t - (dx / L2) * d * o, y);
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L2 = Math.hypot(dx, dy), ox = -dy / L2 * o, oy = dx / L2 * o, nn = [Fo.u[0] * ox + Fo.v[0] * oy, 0, Fo.u[1] * ox + Fo.v[1] * oy];
+    const nS = Math.max(1, Math.round(L2 / 2.5)), pp = (t, y, d) => P3(Fo, p0[0] + dx * t + ox * d, p0[1] + dy * t + oy * d, y);
     const yb = (t) => Math.min(gy(p0[0] + dx * t, p0[1] + dy * t) - drop, yt - 0.04);
     for (let s = 0; s < nS; s++) { const t0 = s / nS, t1 = (s + 1) / nS; M.quad(lat, pp(t0, yb(t0), 0), pp(t1, yb(t1), 0), pp(t1, yt, 0), pp(t0, yt, 0), nn); }
     if (!grid) return;
@@ -5281,7 +5281,9 @@ function bryntirion(L, byId) {
     for (const a of [0, 60, 120, 180, 240]) { const aa = a * Math.PI / 180; pierAt(cu + R * Math.cos(aa), cv + R * Math.sin(aa), Yf - 0.02); }
     cy(yel, R, R, Yf, Y(1.27)); cy(mar, R + 0.06, R + 0.06, Y(1.22), Y(1.32)); cy(yelW, R, R, Y(1.32), Y(2.45)); cy(cream, R + 0.03, R + 0.03, Y(2.45), Y(2.58)); cy(yel, R, R, Y(2.58), Y(3.9));
     cy(marD, R + 0.38, R + 0.38, Y(3.9), Y(4.4), true); bot(marD, R + 0.38, Y(3.9));
-    for (const [r0, r1, y0, y1] of [[R * 0.93, R * 0.86, 4.4, 4.75], [R * 0.86, R * 0.64, 4.75, 5.1], [R * 0.64, R * 0.34, 5.1, 5.45], [R * 0.34, 0.03, 5.45, 5.9]]) cy(cup, r0, r1, Y(y0), Y(y1));
+    { const og = [[0, .93], [.2, .92], [.4, .86], [.6, .74], [.8, .58], [1, .42], [1.2, .3], [1.4, .2], [1.6, .12], [1.8, .07], [2, .045]];   // ogee dome + finial
+      for (let i = 0; i + 1 < og.length; i++) cy(cup, R * og[i][1], R * og[i + 1][1], Y(4.4 + og[i][0]), Y(4.4 + og[i + 1][0]));
+      M.cylinder(cup, c[0], c[2], 0.045, 0.045, Y(6.4), Y(6.75), 6, true, 0); M.cylinder(cup, c[0], c[2], 0.1, 0.1, Y(6.55), Y(6.6), 6, true, 0); }
     for (const ph of [30, 90, 150, 210, 330]) { const a = ph * Math.PI / 180, F = face(cu + ap * Math.cos(a), cv + ap * Math.sin(a), ph);
       for (const s of [-0.42, 0.42]) win(F, s, 1.35, 0.72, 1.07, 1, 2, marD); win(F, 0, 2.66, 1.0, 0.7, 3, 2, marD); }
   }
