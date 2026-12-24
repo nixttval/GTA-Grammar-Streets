@@ -11034,6 +11034,7 @@ function clivedenMansions(L, byId) {
   { const A = faceOf(segs[0].a, segs[0].b, segs[0].o), B = faceOf(segs[1].a, segs[1].b, segs[1].o), C = Ou[1];
     const p0 = (y) => A.pt(A.l - 0.55, 0.014, y), p1 = (y) => B.pt(0.55, 0.014, y), n = [A.n[0] + B.n[0], 0, A.n[2] + B.n[2]];
     M.quad(wall, p0(Y(3.0)), p1(Y(3.0)), p1(Y(4.93)), p0(Y(4.93)), n);
+    for (const [a, b] of [[3.0, 3.16], [4.38, 4.44]]) { const q0 = (y) => A.pt(A.l - 0.55, 0.028, y), q1 = (y) => B.pt(0.55, 0.028, y); M.quad(wallS, q0(Y(a)), q1(Y(a)), q1(Y(b)), q0(Y(b)), n); }
     M.tri(wall, p0(Y(4.93)), p1(Y(4.93)), Wp(C[0], C[1], Y(4.93)), up); M.tri(soff, p0(Y(3.0)), p1(Y(3.0)), Wp(C[0], C[1], Y(3.0)), down);
   }
   // skirt roof over the verandahs: outer edge 0.35 proud at 6.5, up to the inner wall line at 7.3 (mitred)
@@ -11059,7 +11060,7 @@ function clivedenMansions(L, byId) {
   }
   // main hip behind the verandahs, chimneys
   hR(2.8, 18.75, -12.7, -1.4, Y(7.3), Y(11.5), 0);
-  for (const [cu, cv] of [[8.5, -6.2], [16.2, -5.6]]) { bx(chim, cu - 0.35, cu + 0.35, cv - 0.3, cv + 0.3, Y(9.4), Y(12.15), { top: false }); bx(wallS, cu - 0.43, cu + 0.43, cv - 0.38, cv + 0.38, Y(12.15), Y(12.35), { bottom: true }); bx(chim, cu - 0.22, cu + 0.22, cv - 0.18, cv + 0.18, Y(12.35), Y(12.6)); }
+  for (const [cu, cv] of [[8.5, -6.2], [16.2, -5.6]]) { bx(chim, cu - 0.35, cu + 0.35, cv - 0.3, cv + 0.3, Y(8.5), Y(12.15), { top: false }); bx(wallS, cu - 0.43, cu + 0.43, cv - 0.38, cv + 0.38, Y(12.15), Y(12.35), { bottom: true }); bx(chim, cu - 0.22, cu + 0.22, cv - 0.18, cv + 0.18, Y(12.35), Y(12.6)); }
 
   // ======== A: front-gabled north wing
   { const u0 = 0, u1 = 4.6, um = 2.3, vF = 0, vB = -5.9, eave = Y(7.2), apex = Y(9.5), yb = Math.min(gy(0, vF), gy(u1, vF), Y(0)) - 0.3, F = faceV(vF);
@@ -11081,9 +11082,9 @@ function clivedenMansions(L, byId) {
     for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03, white, CLIV_DOOR);
     fq(white, F, 0.85, 4.05, 0.015, Y(0.86), Y(0.98));
     for (const [a, b, y1, dy, proud] of [[1.15, 3.45, Y(6.3), 0.4, 0.45], [0.6, 4.3, Y(3.1), 0.32, 0.5]]) {   // window hoods
-      const q = [Wp(a, vF, y1), Wp(b, vF, y1), Wp(b, vF + proud, y1 - dy), Wp(a, vF + proud, y1 - dy)];
+      const q = [Wp(a, vF + 0.1, y1), Wp(b, vF + 0.1, y1), Wp(b, vF + proud, y1 - dy), Wp(a, vF + proud, y1 - dy)];
       M.quad(hoodK, ...q, up); M.quad(soff, ...q, down); fq(white, F, a, b, proud, y1 - dy - 0.08, y1 - dy);
-      for (const u of [a + 0.04, b - 0.04]) M.tri(hoodK, Wp(u, vF + 0.01, y1), Wp(u, vF + proud, y1 - dy), Wp(u, vF + 0.01, y1 - dy - 0.25), nu(u < um ? -1 : 1));
+      for (const u of [a + 0.04, b - 0.04]) M.tri(hoodK, Wp(u, vF + 0.1, y1), Wp(u, vF + proud, y1 - dy), Wp(u, vF + 0.1, y1 - dy - 0.2), nu(u < um ? -1 : 1));
     }
   }
   // ======== walls behind the front house, middle section
