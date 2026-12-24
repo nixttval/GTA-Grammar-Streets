@@ -5373,6 +5373,7 @@ function bryntirion(L, byId) {
   }
   return { key, name, ids, M };
 }
+const CLIV_INT = KEYS.matte('#8a8ea0');   // [L227] Cliveden Mansions casement / door interiors: mid grey-blue by day, dim night glow via profile[6]
 const SOA_INT = KEYS.matte('#70707a');   // [L224] School of Arts window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 const BRYN_INT = KEYS.matte('#7c8090');   // [L218] Bryntirion window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 
@@ -5436,6 +5437,7 @@ const GLOW_PROFILE = {
   athol_place: ['office', 0.35, 0.5, WARM, 0.2, undefined, [ATHOL_INT, 0.12]],   // [L214] doctors' rooms below, flats above; dim
   bryntirion: ['office', 0.30, 0.5, WARM, 0.2, undefined, [BRYN_INT, 0.12]],   // [L218] dim
   school_of_arts: ['office', 0.55, 0.95, WARM, 0.2, undefined, [SOA_INT, 0.12]],   // [L224] dim
+  cliveden_mansions: ['office', 0.45, 0.95, WARM, 0.2, undefined, [CLIV_INT, 0.12]],   // [L227] dim
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
@@ -10924,10 +10926,195 @@ function schoolOfArts(L, byId) {
   return { key, name, ids, M };
 }
 
+// ---- [L227] Cliveden Mansions, 17 Gregory Tce (G.H.M. Addison 1888, rear wing 1915; QHR 602186) ----------------------
+// Two-storey rendered house with a faceted room bay, enclosed verandahs (open ground floor, cream sheeted band, white casements) on the
+// west front and south return, a front-gabled north wing, rusty iron roofs, a three-level chamferboard rear wing and the front fence.
+// Frame: O = ring[12] (north-west corner of the front verandah), v out to the street (west), u south. Heights from the 1930 / 2000 photos, about +-0.5 m.
+function clivedenMansions(L, byId) {
+  const M = meshSet(), ids = new Set(), key = 'cliveden_mansions', name = 'Cliveden Mansions (17 Gregory Tce)';
+  const R0 = (byId.get(1312341622) || [])[0];
+  if (!R0 || R0.ring.length !== 15) return { key, name, ids, M };
+  const R = R0.ring, len = (a, b) => Math.hypot(R[b][0] - R[a][0], R[b][1] - R[a][1]);
+  if (Math.abs(len(14, 0) - 4.71) > 0.2 || Math.abs(len(12, 13) - 10.25) > 0.3) return { key, name, ids, M };   // unexpected outline: keep the placeholder
+  const Fo = foF(R[12], [-0.9848, -0.1736]);
+  { const q = Fo.w(10.25, 0); if (Math.hypot(q[0] - R[13][0], q[1] - R[13][1]) > 0.3) return { key, name, ids, M }; }
+  ids.add(R0.id);
+  const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
+  const gy = (u, v) => { const q = Fo.w(u, v); return gnd(q[0], q[1]); };
+  const Yd = gy(14, 2.6), Y = (h) => Yd + h, Wp = (u, v, y) => P3(Fo, u, v, y);
+  const wall = KEYS.render('#f0e6bc'), wallS = KEYS.render('#d8cc9c'), back = KEYS.render('#bca478'), teal = KEYS.render('#28484a'), capK = KEYS.render('#38585a'), white = KEYS.render('#f6f3e6'), hoodK = KEYS.render('#4a685a');
+  const roofA = KEYS.matte('#522822'), roofB = KEYS.matte('#60342a'), roofC = KEYS.matte('#421e1a'), soff = KEYS.matte('#8a7a62'), deckK = KEYS.matte('#8a8272'), chim = KEYS.render('#cfc4a8');
+  const rear = KEYS.render('#e4c27a'), rearS = KEYS.render('#b8985a'), rPost = KEYS.render('#3a4e40'), rail = KEYS.render('#ece6d2'), path = KEYS.matte('#a6a198');
+  const up = [0, 1, 0], down = [0, -1, 0];
+  const nv = (s) => [s * Fo.v[0], 0, s * Fo.v[1]], nu = (s) => [s * Fo.u[0], 0, s * Fo.u[1]];
+  const wv = (k, v, u0, u1, y0, y1, o = 1) => M.quad(k, Wp(u0, v, y0), Wp(u1, v, y0), Wp(u1, v, y1), Wp(u0, v, y1), nv(o));   // wall plane v = const
+  const wu = (k, u, v0, v1, y0, y1, o = 1) => M.quad(k, Wp(u, v0, y0), Wp(u, v1, y0), Wp(u, v1, y1), Wp(u, v0, y1), nu(o));   // wall plane u = const
+  const bx = (k, u0, u1, v0, v1, y0, y1, o = {}) => M.box(k, Fo, u0, u1, v0, v1, y0, y1, o);
+  const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  // rusty corrugated iron: strips from an eave edge a0-a1 up to a ridge / wall edge b0-b1, three rust tones
+  const tone = [roofA, roofA, roofB, roofA, roofC, roofA, roofB, roofA, roofA, roofC];
+  const strips = (a0, a1, b0, b1, n, off = 0) => { for (let i = 0; i < n; i++) M.quad(tone[(i + off) % tone.length], lp(a0, a1, i / n), lp(a0, a1, (i + 1) / n), lp(b0, b1, (i + 1) / n), lp(b0, b1, i / n), up); };
+  const fan = (a0, a1, apex, n, off = 0) => { for (let i = 0; i < n; i++) M.tri(tone[(i + off) % tone.length], lp(a0, a1, i / n), lp(a0, a1, (i + 1) / n), apex, up); };
+  // hip roof on [u0,u1] x [v0,v1], ridge along the longer side
+  const hR = (u0, u1, v0, v1, yE, yR, ns = 10, ov = 0.3) => {
+    const alongU = u1 - u0 >= v1 - v0, hw = Math.min(u1 - u0, v1 - v0) / 2, yO = yE - ov * (yR - yE) / hw, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
+    const c = [[u0 - ov, v0 - ov], [u1 + ov, v0 - ov], [u1 + ov, v1 + ov], [u0 - ov, v1 + ov]].map(([u, v]) => Wp(u, v, yO));
+    const ra = alongU ? Wp(u0 + hw, vm, yR) : Wp(um, v0 + hw, yR), rb = alongU ? Wp(u1 - hw, vm, yR) : Wp(um, v1 - hw, yR);
+    if (alongU) { strips(c[0], c[1], ra, rb, ns); strips(c[3], c[2], ra, rb, ns, 3); fan(c[1], c[2], rb, 5, 1); fan(c[0], c[3], ra, 5, 5); }
+    else { strips(c[0], c[3], ra, rb, ns); strips(c[1], c[2], ra, rb, ns, 3); fan(c[0], c[1], ra, 5, 1); fan(c[3], c[2], rb, 5, 5); }
+    M.quad(soff, c[0], c[1], c[2], c[3], down);
+  };
+  // one casement pane (lit at night) with its white frame: a face fr = { pt(s, d, y), n }
+  const pane = (fr, s, w, y0, y1, d, k = white) => {
+    const q = (key2, s0, s1, dd, a, b) => M.quad(key2, fr.pt(s0, dd, a), fr.pt(s1, dd, a), fr.pt(s1, dd, b), fr.pt(s0, dd, b), fr.n);
+    q(CLIV_INT, s - w / 2, s + w / 2, d, y0, y1);
+    for (const e of [-1, 1]) q(k, s + e * w / 2 - 0.045, s + e * w / 2 + 0.045, d + 0.07, y0, y1);
+    q(k, s - w / 2, s + w / 2, d + 0.075, y0 - 0.04, y0 + 0.07); q(k, s - w / 2, s + w / 2, d + 0.075, y1 - 0.07, y1 + 0.04);
+    q(k, s - w / 2, s + w / 2, d + 0.072, y0 + (y1 - y0) * 0.66, y0 + (y1 - y0) * 0.66 + 0.05);
+  };
+  const faceV = (v) => ({ pt: (s, d, y) => Wp(s, v + d, y), n: nv(1) });
+
+  // ======== verandahs: outer line (u, v) across the straight front, the faceted bay and the south return; inner wall line offset inward
+  const Ou = [[4.6, 0], [10.25, 0], [12.53, 2.7], [17.23, 2.41], [19.96, 0.11], [19.95, -12.66]], dep = [1.4, 1.4, 1.4, 1.4, 1.2];
+  const segs = dep.map((d, i) => { const a = Ou[i], b = Ou[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, b, l, t, o: [-t[1], t[0]], d }; });   // o: outward (u, v)
+  const onL = (g) => [g.a[0] - g.o[0] * g.d, g.a[1] - g.o[1] * g.d];
+  const In = Ou.map((p, i) => {
+    if (i === 0) return onL(segs[0]);
+    if (i === Ou.length - 1) { const g = segs[i - 1]; return [p[0] - g.o[0] * g.d, p[1] - g.o[1] * g.d]; }
+    const g = segs[i - 1], h = segs[i], P = onL(g), Q = onL(h), den = g.t[0] * h.t[1] - g.t[1] * h.t[0], s = ((Q[0] - P[0]) * h.t[1] - (Q[1] - P[1]) * h.t[0]) / den;
+    return [P[0] + g.t[0] * s, P[1] + g.t[1] * s];
+  });
+  const faceOf = (a, b, o) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { l, n: [Fo.u[0] * o[0] + Fo.v[0] * o[1], 0, Fo.u[1] * o[0] + Fo.v[1] * o[1]], uv: (s, d) => [a[0] + (b[0] - a[0]) * s / l + o[0] * d, a[1] + (b[1] - a[1]) * s / l + o[1] * d], pt(s, d, y) { const q = this.uv(s, d); return Wp(q[0], q[1], y); } }; };
+  const fq = (k, F, s0, s1, d, y0, y1) => M.quad(k, F.pt(s0, d, y0), F.pt(s1, d, y0), F.pt(s1, d, y1), F.pt(s0, d, y1), F.n);
+  const deck = (q) => Math.max(Y(0.3), gy(q[0], q[1]) + 0.08);
+  const post = (F, s, d, y0, y1, w = 0.13) => { const q = F.uv(s, d); bx(teal, q[0] - w / 2, q[0] + w / 2, q[1] - w / 2, q[1] + w / 2, y0, y1, { top: false }); };
+  const nPane = [5, 4, 6, 4, 12];
+  segs.forEach((g, i) => {
+    const F = faceOf(g.a, g.b, g.o), W = faceOf(In[i], In[i + 1], g.o), lift = 0.4 / g.d;
+    // plinth face, ground floor deck and ceiling
+    const m = i === 4 ? 6 : 1;
+    for (let j = 0; j < m; j++) {
+      const s0 = F.l * j / m, s1 = F.l * (j + 1) / m, A = F.uv(s0, 0), B = F.uv(s1, 0), C = W.uv(W.l * (j + 1) / m, 0), D = W.uv(W.l * j / m, 0);
+      M.quad(wallS, F.pt(s0, 0, Math.min(gy(A[0], A[1]) - 0.25, Y(-0.3))), F.pt(s1, 0, Math.min(gy(B[0], B[1]) - 0.25, Y(-0.3))), F.pt(s1, 0, deck(B)), F.pt(s0, 0, deck(A)), F.n);
+      M.quad(deckK, Wp(A[0], A[1], deck(A)), Wp(B[0], B[1], deck(B)), Wp(C[0], C[1], deck(C)), Wp(D[0], D[1], deck(D)), up);
+    }
+    M.quad(soff, F.pt(0, 0, Y(3.0)), F.pt(F.l, 0, Y(3.0)), W.pt(W.l, 0, Y(3.0)), W.pt(0, 0, Y(3.0)), down);
+    // back wall (ground floor) and the wall above it to the roof, with french doors behind the open verandah
+    fq(back, W, 0, W.l, 0, Y(-0.6), Y(3.0));
+    const nd = i === 4 ? 5 : i === 0 ? 2 : 1;
+    for (let j = 0; j < nd; j++) { const s = W.l * (j + (i === 0 ? 0.28 : 0.5)) / nd, q = W.uv(s, 0.05), y0 = deck(q) + 0.04; if (y0 < Y(1.2)) pane(W, s, 1.0, y0, Y(2.55), 0.03); }
+    if (i === 0) { fq(white, W, 2.65, 4.05, 0.03, Y(0.3), Y(2.85)); fq(CLIV_INT, W, 2.8, 3.9, 0.05, Y(0.3), Y(2.65)); fq(white, W, 3.32, 3.38, 0.07, Y(0.3), Y(2.65)); }   // entry door
+    // ground floor posts
+    const np = Math.max(1, Math.round(F.l / (i === 0 ? 2.0 : 3.2))), ps = [];
+    for (let j = 0; j <= np; j++) ps.push(i === 0 ? [0.1, 2.3, 4.15, F.l][Math.min(j, 3)] : F.l * j / np);
+    for (const s of new Set(ps)) { const sc = Math.min(F.l - 0.07, Math.max(0.07, s)), q = F.uv(sc, -0.1); post(F, sc, -0.1, deck(q), Y(3.0)); for (const e of [-1, 1]) M.tri(teal, F.pt(sc, -0.06, Y(3.0)), F.pt(sc + e * 0.35, -0.06, Y(3.0)), F.pt(sc, -0.06, Y(2.65)), F.n); }
+    // upper storey: sheeted cream band, mouldings, casements, head rail and skirt roof
+    fq(wall, F, 0, F.l, 0, Y(3.0), Y(5.0));
+    fq(wallS, F, 0, F.l, 0.012, Y(3.0), Y(3.16)); fq(wallS, F, 0, F.l, 0.012, Y(4.38), Y(4.44));
+    M.quad(white, F.pt(0, 0.09, Y(5.04)), F.pt(F.l, 0.09, Y(5.04)), F.pt(F.l, -0.06, Y(5.04)), F.pt(0, -0.06, Y(5.04)), up); fq(white, F, 0, F.l, 0.09, Y(4.94), Y(5.04));
+    fq(teal, F, 0, F.l, -0.09, Y(5.0), Y(6.55));   // dark frame ground behind the casements
+    const n = nPane[i], p = (F.l - 0.16) / n;
+    for (let j = 0; j < n; j++) pane(F, 0.08 + (j + 0.5) * p, Math.min(0.85, p - 0.17), Y(5.12), Y(6.4), -0.06);
+    for (const e of [0.07, F.l - 0.07]) post(F, e, -0.02, Y(5.0), Y(6.6), 0.14);
+    if (i < 4) for (let j = 1; j < n; j += 2) { const s = 0.08 + j * p;   // a few casements standing open
+      M.quad(white, F.pt(s, 0.02, Y(5.16)), F.pt(s + 0.07, 0.34, Y(5.16)), F.pt(s + 0.07, 0.34, Y(6.36)), F.pt(s, 0.02, Y(6.36)), F.n); }
+    fq(white, F, 0, F.l, 0.015, Y(6.45), Y(6.66));
+  });
+  // skirt roof over the verandahs: outer edge 0.35 proud at 6.5, up to the inner wall line at 7.3 (mitred)
+  const Ov = Ou.map((p, i) => {
+    if (i === 0) return [p[0], p[1] + 0.35];
+    if (i === Ou.length - 1) return [p[0] + 0.35 * segs[i - 1].o[0], p[1] + 0.35 * segs[i - 1].o[1]];
+    const g = segs[i - 1], h = segs[i], P = [g.a[0] + g.o[0] * 0.35, g.a[1] + g.o[1] * 0.35], Q = [h.a[0] + h.o[0] * 0.35, h.a[1] + h.o[1] * 0.35], den = g.t[0] * h.t[1] - g.t[1] * h.t[0], s = ((Q[0] - P[0]) * h.t[1] - (Q[1] - P[1]) * h.t[0]) / den;
+    return [P[0] + g.t[0] * s, P[1] + g.t[1] * s];
+  });
+  segs.forEach((g, i) => {
+    const a = Wp(Ov[i][0], Ov[i][1], Y(6.55)), b = Wp(Ov[i + 1][0], Ov[i + 1][1], Y(6.55)), c = Wp(In[i + 1][0], In[i + 1][1], Y(7.3)), d = Wp(In[i][0], In[i][1], Y(7.3));
+    strips(a, b, d, c, Math.max(3, Math.round(g.l / 0.9)), i * 3);
+    M.quad(soff, a, b, c, d, down);
+    const n3 = faceOf(g.a, g.b, g.o).n; M.quad(teal, Wp(Ov[i][0], Ov[i][1], Y(6.47)), Wp(Ov[i + 1][0], Ov[i + 1][1], Y(6.47)), b, a, n3);   // gutter
+  });
+  // end walls of the verandahs (south end of the return, north end against the gable wing)
+  M.quad(wall, Wp(18.75, -12.66, Y(-0.3)), Wp(19.95, -12.66, Y(-0.3)), Wp(19.95, -12.66, Y(6.55)), Wp(18.75, -12.66, Y(7.3)), nv(-1));
+
+  // faceted roof over the room bay
+  { const base = [[In[1][0], In[1][1]], In[2], In[3], In[4], [18.75, -4.6], [11.0, -4.6]], apex = Wp(15.0, -1.7, Y(9.8));
+    base.forEach((p, i) => { const q = base[(i + 1) % base.length]; fan(Wp(p[0], p[1], Y(7.3)), Wp(q[0], q[1], Y(7.3)), apex, 4, i * 2); });
+    const c = Wp(15.0, -1.7, 0); M.cylinder(teal, c[0], c[2], 0.07, 0.02, Y(9.75), Y(10.3), 6, false);
+  }
+  // main hip behind the verandahs, chimneys
+  hR(2.8, 18.75, -12.7, -1.4, Y(7.3), Y(9.0), 16, 0);
+  for (const [cu, cv] of [[8.5, -6.2], [16.2, -5.6]]) { bx(chim, cu - 0.35, cu + 0.35, cv - 0.3, cv + 0.3, Y(7.6), Y(10.45), { top: false }); bx(wallS, cu - 0.43, cu + 0.43, cv - 0.38, cv + 0.38, Y(10.45), Y(10.65), { bottom: true }); bx(chim, cu - 0.22, cu + 0.22, cv - 0.18, cv + 0.18, Y(10.65), Y(10.9)); }
+
+  // ======== A: front-gabled north wing
+  { const u0 = 0, u1 = 4.6, um = 2.3, vF = -0.2, vB = -5.9, eave = Y(7.2), apex = Y(9.3), yb = Math.min(gy(0, vF), gy(u1, vF), Y(0)) - 0.3, F = faceV(vF);
+    wv(wall, vF, u0, u1, yb, eave); wu(wallS, u0, -5.93, vF, Math.min(gy(0, -5.9) - 0.3, yb), eave, -1); wu(wall, u1, -1.4, vF, yb, eave, 1); wu(wall, u1, vB, -1.4, Y(7.0), eave, 1);
+    for (const [v, o] of [[vF, 1], [vB, -1]]) M.tri(wall, Wp(u0, v, eave), Wp(u1, v, eave), Wp(um, v, apex), nv(o));
+    const S = (apex - eave) / um, ov = 0.3, yO = eave - ov * S;
+    for (const [ue, off] of [[u0 - ov, 0], [u1 + ov, 4]]) strips(Wp(ue, vF + 0.35, yO), Wp(ue, vB, yO), Wp(um, vF + 0.35, apex + 0.04), Wp(um, vB, apex + 0.04), 7, off);
+    for (const sg of [-1, 1]) { const ue = um + sg * (um + ov);   // barge boards: white with a dark edge
+      M.quad(white, Wp(ue, vF + 0.36, yO - 0.26), Wp(um, vF + 0.36, apex - 0.26), Wp(um, vF + 0.36, apex - 0.02), Wp(ue, vF + 0.36, yO - 0.02), nv(1));
+      M.quad(teal, Wp(ue, vF + 0.37, yO - 0.02), Wp(um, vF + 0.37, apex - 0.02), Wp(um, vF + 0.37, apex + 0.08), Wp(ue, vF + 0.37, yO + 0.08), nv(1)); }
+    for (let k = -4; k <= 4; k++) { const u = um + k * 0.3, top = apex - Math.abs(k * 0.3) * S - 0.32; if (top > eave + 0.2) fq(hoodK, F, u - 0.05, u + 0.05, 0.02, eave + 0.1, top); }
+    fq(white, F, u0, u1, 0.015, eave - 0.04, eave + 0.1);
+    fq(white, F, 1.28, 3.32, 0.015, Y(4.5), Y(5.9)); for (const s of [1.84, 2.76]) pane(F, s, 0.82, Y(4.62), Y(5.8), 0.03);
+    for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03);
+    fq(white, F, 0.85, 4.05, 0.015, Y(0.86), Y(0.98));
+    for (const [a, b, y1, dy, proud] of [[1.15, 3.45, Y(6.3), 0.4, 0.45], [0.6, 4.3, Y(3.1), 0.32, 0.5]]) {   // window hoods
+      const q = [Wp(a, vF, y1), Wp(b, vF, y1), Wp(b, vF + proud, y1 - dy), Wp(a, vF + proud, y1 - dy)];
+      M.quad(hoodK, ...q, up); M.quad(soff, ...q, down); fq(white, F, a, b, proud, y1 - dy - 0.08, y1 - dy);
+      for (const u of [a + 0.04, b - 0.04]) M.tri(hoodK, Wp(u, vF + 0.01, y1), Wp(u, vF + proud, y1 - dy), Wp(u, vF + 0.01, y1 - dy - 0.25), nu(u < um ? -1 : 1));
+    }
+  }
+  // ======== walls behind the front house, middle section
+  { const yb = (u, v) => gy(u, v) - 0.3;
+    const run = (k, a, b, top, n) => M.quad(k, Wp(a[0], a[1], yb(...a)), Wp(b[0], b[1], yb(...b)), Wp(b[0], b[1], top), Wp(a[0], a[1], top), n);
+    run(wallS, [0, -5.93], [2.8, -5.94], Y(7.2), nv(-1)); run(wall, [2.8, -5.94], [2.77, -19.83], Y(7.0), nu(-1));
+    run(wallS, [2.77, -19.83], [7.31, -19.83], Y(6.8), nv(-1)); run(wall, [7.31, -19.83], [7.31, -18.0], Y(6.8), nu(1)); run(wallS, [7.31, -18.0], [10.67, -18.0], Y(6.8), nv(-1));
+    run(wallS, [2.8, -12.66], [11.7, -12.66], Y(7.3), nv(-1)); run(wallS, [18.75, -12.66], [20.1, -12.66], Y(7.3), nv(-1));
+    hR(2.8, 10.64, -19.8, -12.7, Y(6.8), Y(8.3), 8, 0.25);
+    for (const v of [-8.2, -11.0, -15.0, -17.6]) { const F = faceOf([2.8, v - 0.6], [2.8, v + 0.6], [-1, 0]); for (const [y0, y1] of [[1.0, 2.5], [4.2, 5.8]]) if (Y(y0) > gy(2.6, v) + 0.1) pane(F, 0.6, 0.9, Y(y0), Y(y1), 0.02); }
+  }
+  // ======== rear timber wing (1915): three levels, verandahs north and south, hip ridge along v
+  { const uN = 11.7, uS = 20.1, pN = 10.75, pS = 21.05, v0 = -32.0, v1 = -12.7, eave = 8.4;
+    const low = (a, b) => Math.min(gy(a, b), Y(0)) - 0.3;
+    const boards = (F, l) => { for (let h = 0.3; h < eave - 0.2; h += 0.42) fq(rearS, F, 0, l, 0.008, Y(h), Y(h + 0.035)); };
+    for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave)), Wp(u, v0, Y(eave)), nu(o)); boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
+    M.quad(rear, Wp(uN, v0, low(uN, v0)), Wp(uS, v0, low(uS, v0)), Wp(uS, v0, Y(eave)), Wp(uN, v0, Y(eave)), nv(-1)); boards(faceOf([uN, v0], [uS, v0], [0, -1]), uS - uN);
+    wv(rear, v1, uN, uS, Y(6.0), Y(eave), 1);
+    hR(pN, pS, v0, v1, Y(eave), Y(9.9), 16, 0.15);
+    for (const [u, pu, o] of [[uN, pN, -1], [uS, pS, 1]]) {
+      const F = faceOf([u, v0], [u, v1], [o, 0]), l = v1 - v0, nb = 6;
+      for (let j = 0; j <= nb; j++) { const v = v0 + 0.08 + (l - 0.16) * j / nb, g = gy(pu, v); bx(rPost, pu - 0.07, pu + 0.07, v - 0.07, v + 0.07, g - 0.2, Y(eave - 0.05), { top: false }); }
+      for (const h of [0, 2.9, 5.8]) {
+        for (let j = 0; j < nb; j++) { const s = l * (j + 0.5) / nb, v = v0 + s; if (Y(h) > gy(u + o * 0.1, v) - 0.05) pane(F, s, 0.9, Y(h + 0.06), Y(h + 2.25), 0.02); }
+        if (h === 0) continue;
+        bx(rPost, Math.min(u, pu), Math.max(u, pu), v0, v1, Y(h - 0.14), Y(h), { bottom: true });
+        for (let v = v0 + 0.2; v < v1; v += 0.42) for (const e of [-1, 1]) M.quad(rail, Wp(pu, v - 0.03, Y(h)), Wp(pu, v + 0.03, Y(h)), Wp(pu, v + 0.03, Y(h + 0.95)), Wp(pu, v - 0.03, Y(h + 0.95)), nu(e));
+        bx(rail, pu - 0.05, pu + 0.05, v0, v1, Y(h + 0.95), Y(h + 1.03), { bottom: true });
+      }
+    }
+  }
+  // ======== front fence on the street side: white rendered base, cream iron lattice, square pillars with blue-green caps, gate gap u 6.6..9.0
+  { const vf = 3.4;
+    for (const [a, b] of [[0, 6.6], [9.0, 20]]) {
+      const m = Math.ceil((b - a) / 2.3);
+      for (let j = 0; j < m; j++) { const u0 = a + (b - a) * j / m, u1 = a + (b - a) * (j + 1) / m, g = gy((u0 + u1) / 2, vf);
+        bx(white, u0, u1, vf - 0.11, vf + 0.11, g - 0.3, g + 0.75);
+        for (const e of [-1, 1]) { const q = (k, s0, s1, h0, h1) => M.quad(k, Wp(s0, vf, g + h0), Wp(s1, vf, g + h0), Wp(s1, vf, g + h1), Wp(s0, vf, g + h1), nv(e));
+          q(wall, u0, u1, 1.28, 1.35); q(wall, u0, u1, 1.0, 1.04); for (let s = u0 + 0.14; s < u1; s += 0.3) q(wall, s - 0.025, s + 0.025, 0.75, 1.28); } }
+    }
+    for (const u of [0.22, 6.6, 9.0, 19.8]) { const g = gy(u, vf); bx(white, u - 0.22, u + 0.22, vf - 0.22, vf + 0.22, g - 0.3, g + 1.65); bx(capK, u - 0.29, u + 0.29, vf - 0.29, vf + 0.29, g + 1.65, g + 1.77, { bottom: true });
+      const c = [[-0.27, -0.27], [0.27, -0.27], [0.27, 0.27], [-0.27, 0.27]].map(([du, dv]) => Wp(u + du, vf + dv, g + 1.77)), top = Wp(u, vf, g + 2.02);
+      for (let i = 0; i < 4; i++) M.tri(capK, c[i], c[(i + 1) % 4], top, up); }
+    for (let j = 0; j < 4; j++) { const va = vf - j * 1.1, vb = Math.max(0, va - 1.1), p = (u, v) => Wp(u, v, gy(u, v) + 0.03); if (va > vb) M.quad(path, p(7.0, va), p(8.6, va), p(8.6, vb), p(7.0, vb), up); }
+  }
+  return { key, name, ids, M };
+}
+
 export function buildHeroes(L) {
   const byId = new Map(); for (const b of L.map.buildings) { if (!byId.has(b.id)) byId.set(b.id, []); byId.get(b.id).push(b); }
   const sites = [];
-  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse, deanery, trusteesChambers, queenStRow, castlemainePerkins, mcdonnellEast, queenslandBrewery, brisbaneDentalHospital, espieDodsHouse, atholPlace, bryntirion, schoolOfArts]) {
+  for (const f of [bgs, cityHall, parliament, windmill, romaStation, stStephens, treasury, lands, customs, gpo, oldMuseum, stJohns, albertSt, arcade, anzacShrine, anzacTrees, oldStateLibrary, printingOffice, harrisTerrace, commissariat, dpiBuilding, oldGovHouse, goma, slq, qpac, qag, qmuseum, queensGardens, skytower, riparian, waterfront, oneWilliam, bcec, brisbaneSquare, stStephensChapel, annStPresbyterian, stAndrews, masonicTemple, qnBank, riverside, tabernacle, qldClub, mansions, nab, naldham, mineralHouse, tattersalls, portOffice, metroArts, navalOffices, spencers, macarthur, peoplesPalace, regent, perryHouse, commonwealth, anzacSquareBuilding, manor, shellHouse, colonialMutual, synagogue, bankNSW, craigston, webberHouse, churchHouse, inchcolm, unitedService, wickhamHouse, theosophical, orientHotel, treasuryHotel, huntersBuildings, johnMills, stLukes, smelliesBuilding, portOfficeHotel, catholicCentre, exchangeHotel, victoryHotel, youngsBuilding, rMartinCo, embassyHotel, invictaHouse, pioneerHouse, henryBoxBuilding, heckelmannsBuilding, taraHouse, mooneysBuilding, perkinsStorehouse, maryStreet169, rowesRothwells, telecomHouse, charlotteHouse, watsonBrothersBuilding, acmeEngineeringWorks, faulding, transcontinentalHotel, palingsBuilding, stMartinsHouse, ballowChambers, listerHouse, deanery, trusteesChambers, queenStRow, castlemainePerkins, mcdonnellEast, queenslandBrewery, brisbaneDentalHospital, espieDodsHouse, atholPlace, bryntirion, schoolOfArts, clivedenMansions]) {
     try { const s = f(L, byId); try { litGlass(s); if (s.key === 'customs_house') floodPass(s); } catch (e2) { console.warn('[landmarks] glow ' + f.name + ': ' + e2); } if (s.M.out.size) sites.push(s); } catch (err) { console.warn('[landmarks] ' + f.name + ': ' + (err && err.stack || err)); }
   }
   const ids = new Set(); for (const s of sites) for (const id of s.ids) ids.add(id);
