@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928' || l.custom === 'paramount');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -2139,6 +2139,125 @@ export function addTheatres(G, h) {
     for (const y of [11.6, 17.0]) F.b(IR, 1.75, 1.85, y, y + 0.12, 0.02, 0.45);
     F.b(IR, 25.0, 27.4, 9.0, 14.8, 0.5, 0.56); F.b(BK, 25.14, 27.26, 9.14, 14.66, 0.56, 0.66); for (const u of [25.3, 27.0]) for (const y of [9.5, 14.2]) F.b(IR, u, u + 0.1, y, y + 0.1, 0.02, 0.5);
     solid(l, l.height); light({ type: 'point', pos: F.P(c, 4.6, 2.2), color: 0xffd8a0, intensity: 100, distance: 10 });
+  }
+
+  // ---- Round 31 (L225): 1926-27 limestone-and-brick office block with a theatre wing (lot 'paramount', 63 m on W 44th St, under the backdrop tower): a ground storey of shop glazing between
+  // limestone piers, three-storey iron-mullioned openings between rusticated piers, a sash floor with oval cartouches, three brick storeys, a ninth storey with alternating windows and oval
+  // openings, acroteria, and the taller westernmost bay. No clock, globe, names or text. Below 4.5 m relief stays within 0.15 m; behind the screens within 0.3 m. Heights are estimates.
+  for (const l of lots.filter((o) => o.custom === 'paramount')) {
+    const W = l.maxX - l.minX, D = l.maxZ - l.minZ, H = l.height;
+    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x1b1a19, 0.7); std('pm_glass', 0x1c242a, 0.65, { metalness: 0.3 });   // matte shop glass: the glossy '@th_win' showed the street lamps as bare white blobs
+    { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgb(134,113,86)'; g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 16; r++) for (let k = -1; k < 5; k++) { const x = k * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + (k + 5) % 5 * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${127 + sh},${92 + sh},${61 + sh})`; g.fillRect(x + 0.7, r * 8 + 0.7, 24.2, 6.6); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      custom.set('@th_pm_brick', new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); }
+    const ST = '@th_pm_stone', TR = '@th_pm_trim', J = '@th_pm_joint', IR = '@th_pm_iron', RL = '@th_pm_relief', FA = '@th_pm_fascia', BR = '@th_pm_brick', GL = '@th_win', BZ = '@th_bronze';
+    // a brick box with its texture mapped in world metres (1.2 m tile), so every face and every size shows the same courses
+    const brick = (x0, x1, y0, y1, z0, z1) => {
+      const g = new THREE.BoxGeometry(Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / 1.2, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / 1.2);
+      put(BR, g);
+    };
+    const bb = (F, u0, u1, y0, y1, d0, d1) => { const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1); brick(Math.min(a[0], z[0]), Math.max(a[0], z[0]), y0, y1, Math.min(a[2], z[2]), Math.max(a[2], z[2])); };
+    // frames: N is 44th St (u = 0 at the east corner), S is 43rd (u = 0 at the west corner), E is Broadway (u = 0 at the south corner), Wf is the party wall
+    const N = mk(l.minZ, -1, l.minX, l.maxX), So = mk(l.maxZ, +1, l.minX, l.maxX);
+    const E = { P: (u, y, d) => [l.maxX + d, y, l.maxZ - u], b: (k, u0, u1, y0, y1, d0, d1) => box(k, l.maxX + d0, l.maxX + d1, y0, y1, l.maxZ - u0, l.maxZ - u1) };
+    const Wf = { P: (u, y, d) => [l.minX - d, y, l.minZ + u], b: (k, u0, u1, y0, y1, d0, d1) => box(k, l.minX - d0, l.minX - d1, y0, y1, l.minZ + u0, l.minZ + u1) };
+    // ---- body: limestone to the sixth floor, brick above, a flat roof under the tower
+    box(ST, l.minX, l.maxX, 0, 22.6, l.minZ, l.maxZ); brick(l.minX, l.maxX, 22.6, 36.9, l.minZ, l.maxZ); box('@th_mansard', l.minX, l.maxX, 36.9, H, l.minZ, l.maxZ);
+    // the '@' materials cast no sun shadow: a box hidden inside the walls keeps the shadow the kit building threw on 44th St
+    box('metal_dark', l.minX + 0.5, l.maxX - 0.5, 0.1, 36.8, l.minZ + 0.5, l.maxZ - 0.5); N.b('metal_dark', 55.5, W - 0.5, 36.8, 51.5, -9.5, -0.5);
+    const oval = (F, u, y, r, d, key) => { disc(F, u, y - r * 0.45, r, d, key); disc(F, u, y + r * 0.45, r, d + 0.002, key); };
+    // one street face: L long in n bays; (s0, s1) is the u range that carries screens; fine = carved detail
+    const face = (F, L, n, s0, s1, fine, doors) => {
+      const bw = L / n, PW = 0.8;   // half a pier
+      const ext = (d) => (F === E && d > 0 ? d : 0);   // the Broadway face runs its bands past both ends, closing the two street corners
+      // a moulded band, kept shallow where a screen hangs in front of it
+      const band = (key, y0, y1, d) => { for (const [a, z, dd] of [[0, s0, d], [s0, s1, Math.min(d, 0.28)], [s1, L, d]]) if (z - a > 0.01) F.b(key, a === 0 ? -ext(dd) : a, z === L ? L + ext(dd) : z, y0, y1, 0, dd); };
+      { let from = 0; for (const k of [...doors].sort((a, b) => a - b)) { const um = (k + 0.5) * bw; F.b('stone_granite', from, um - 1.15, 0, 0.7, 0, 0.14); from = um + 1.15; } F.b('stone_granite', from, L, 0, 0.7, 0, 0.14); }   // the plinth stops at the doors
+      for (let k = 0; k < n; k++) {
+        const u0 = k * bw + PW, u1 = (k + 1) * bw - PW, um = (u0 + u1) / 2, door = doors.includes(k);
+        // ground storey: bronze-framed glazing or a door, a blank dark fascia over it
+        F.b(q() < 0.3 ? '@th_winlit' : '@th_pm_glass', u0, u1, 0.7, 3.9, 0.0, 0.03);
+        for (const u of [u0, u0 + (u1 - u0) / 3 - 0.04, u1 - (u1 - u0) / 3 - 0.04, u1 - 0.08]) F.b(BZ, u, u + 0.08, 0.7, 3.9, 0.03, 0.09);
+        for (const y of [0.7, 3.05, 3.82]) F.b(BZ, u0, u1, y, y + 0.08, 0.03, 0.09);
+        if (door) { F.b('@th_dark', um - 1.15, um + 1.15, 0, 3.05, 0.03, 0.1); for (const u of [um - 1.0, um + 0.08]) { F.b('@th_lobby', u + 0.1, u + 0.82, 0.5, 2.7, 0.1, 0.11); for (const e of [0, 0.86]) F.b(BZ, u + e, u + e + 0.06, 0.05, 2.85, 0.1, 0.14); for (const y of [0.05, 2.8]) F.b(BZ, u, u + 0.92, y, y + 0.07, 0.1, 0.14); } }
+        F.b(FA, u0 + 0.1, u1 - 0.1, 4.05, 4.45, 0.0, 0.1);
+        // floors 2-4: one tall opening, narrow-wide-narrow lights in three tiers, iron mullions and two carved spandrel bands
+        const nw = (u1 - u0) * 0.2, lights = [[u0, u0 + nw], [u0 + nw, u1 - nw], [u1 - nw, u1]];
+        for (const [a, z] of lights) for (const [y0, y1] of [[5.9, 8.8], [10.1, 12.9], [14.2, 16.9]]) { F.b(q() < 0.12 ? '@th_winlit' : GL, a, z, y0, y1, 0.0, 0.04); F.b(IR, a, z, y1 - 0.85, y1 - 0.79, 0.04, 0.08); }
+        for (const u of [u0, u0 + nw - 0.09, u1 - nw - 0.09, u1 - 0.18]) F.b(IR, u, u + 0.18, 5.6, 17.2, 0.04, 0.16);
+        for (const y of [5.6, 16.9]) F.b(IR, u0, u1, y, y + 0.3, 0.04, 0.14);
+        for (const y of [8.8, 12.9]) {
+          F.b(IR, u0, u1, y, y + 1.3, 0.02, 0.1);
+          for (const [a, z] of lights) { F.b(RL, a + 0.2, z - 0.2, y + 0.2, y + 1.1, 0.1, 0.12); if (!fine) continue;
+            const c = (a + z) / 2, hw = (z - a) / 2 - 0.28;
+            F.b(IR, c - 0.16, c + 0.16, y + 0.62, y + 1.0, 0.12, 0.18);                              // mask
+            for (let i = -3; i <= 3; i++) if (i) { const x = c + hw * i / 3.4, yy = y + 0.34 + 0.4 * (i / 3) ** 2; F.b(IR, x - hw / 8, x + hw / 8, yy, yy + 0.16, 0.12, 0.17); } }   // swag
+        }
+        // floor 5: two one-over-one sashes with a narrow plain pilaster between
+        for (const c of [um - 1.3, um + 1.3]) { F.b(TR, c - 0.93, c + 0.93, 18.35, 21.3, 0, 0.06); F.b(q() < 0.18 ? '@th_winlit' : GL, c - 0.75, c + 0.75, 18.5, 21.1, 0.06, 0.08); F.b(TR, c - 0.75, c + 0.75, 19.75, 19.85, 0.08, 0.12); F.b(TR, c - 0.95, c + 0.95, 18.2, 18.45, 0, 0.2); }
+        F.b(TR, um - 0.28, um + 0.28, 18.2, 21.4, 0, 0.18);
+        // floors 6-8: paired double-hung windows in brick
+        for (const y0 of [23.4, 26.85, 30.3]) for (const c of [um - 1.15, um + 1.15]) {
+          F.b(q() < 0.28 ? '@th_winlit' : GL, c - 0.68, c + 0.68, y0, y0 + 2.25, 0, 0.04); F.b(TR, c - 0.68, c + 0.68, y0 + 1.08, y0 + 1.16, 0.04, 0.08);
+          F.b(TR, c - 0.82, c + 0.82, y0 - 0.18, y0, 0, 0.18); F.b(TR, c - 0.76, c + 0.76, y0 + 2.25, y0 + 2.45, 0, 0.1); }
+        // floor 9: bays of windows alternate with bays of oval openings under festoons
+        for (const c of [um - 1.15, um + 1.15]) {
+          if (k % 2 === 0) { F.b(q() < 0.28 ? '@th_winlit' : GL, c - 0.68, c + 0.68, 33.6, 35.7, 0, 0.04); F.b(TR, c - 0.68, c + 0.68, 34.62, 34.7, 0.04, 0.08); F.b(TR, c - 0.82, c + 0.82, 33.4, 33.6, 0, 0.18); F.b(TR, c - 0.76, c + 0.76, 35.7, 35.9, 0, 0.14); continue; }
+          oval(F, c, 34.45, 0.72, 0.02, TR); oval(F, c, 34.45, 0.52, 0.085, GL);
+          for (let i = -3; i <= 3; i++) { const x = c + i * 0.26, yy = 35.35 + 0.3 * (i / 3) ** 2; F.b(TR, x - 0.15, x + 0.15, yy, yy + 0.2, 0, 0.2); }
+          for (const s of [-1, 1]) F.b(TR, c + s * 0.78 - 0.09, c + s * 0.78 + 0.09, 34.9, 35.75, 0, 0.16);
+        }
+      }
+      // piers: limestone below (rusticated on floors 2-4), brick above, with cartouches on floor 5
+      for (let k = 0; k <= n; k++) {
+        const uc = k * bw, a = Math.max(0, uc - PW), z = Math.min(L, uc + PW);
+        F.b(ST, a, z, 0.7, 5.6, 0, 0.14); F.b(ST, a, z, 5.6, 17.2, 0, 0.26);
+        for (let y = 1.25; y < 4.5; y += 0.55) F.b(J, a, z, y, y + 0.05, 0.14, 0.148);
+        for (let y = 6.15; y < 17.0; y += 0.58) F.b(J, a, z, y, y + 0.07, 0.26, 0.275);
+        F.b(TR, a, z, 18.2, 21.4, 0, 0.1);
+        if (k > 0 && k < n) {
+          F.b(J, uc - 0.66, uc + 0.66, 18.55, 21.05, 0.1, 0.115); F.b(TR, uc - 0.56, uc + 0.56, 18.65, 20.95, 0.115, 0.14);
+          oval(F, uc, 19.8, 0.46, 0.14, J); oval(F, uc, 19.8, 0.33, 0.2, ST);
+          if (fine) { for (const [du, y] of [[0, 20.62], [-0.3, 20.52], [0.3, 20.52], [-0.45, 20.25], [0.45, 20.25], [-0.45, 19.2], [0.45, 19.2]]) F.b(ST, uc + du - 0.11, uc + du + 0.11, y, y + 0.2, 0.14, 0.22); F.b(ST, uc - 0.5, uc + 0.5, 18.75, 18.92, 0.14, 0.24); }
+        }
+        const b0 = Math.max(0, uc - 0.6), b1 = Math.min(L, uc + 0.6); bb(F, b0, b1, 22.6, 36.3, 0, 0.24);
+      }
+      // bands: over the ground storey, over floor 4, the heavier moulded one over floor 5, the stone coping and the acroteria
+      band(TR, 4.6, 5.3, 0.15); band(TR, 5.3, 5.6, 0.4);
+      band(ST, 17.2, 17.85, 0.34); band(TR, 17.85, 18.2, 0.5);
+      band(ST, 21.4, 21.9, 0.3); band(J, 21.9, 22.05, 0.4); band(TR, 22.05, 22.35, 0.65); band(TR, 22.35, 22.6, 0.75);
+      band(TR, 32.95, 33.15, 0.3);
+      F.b(ST, -ext(0.32), L + ext(0.32), 36.3, 36.95, 0, 0.32); F.b(TR, -ext(0.5), L + ext(0.5), 36.95, H + 0.05, -0.4, 0.5);
+      F.b(ST, 0, F === N ? 55 : L, H, H + 0.3, -0.35, 0);
+      for (let k = 0; k <= n; k++) { const c = Math.min(L - 0.5, Math.max(0.5, k * bw)); if ((F === N && c > 54.5) || (F === E && (k === 0 || k === n))) continue; F.b(TR, c - 0.45, c + 0.45, H + 0.05, H + 0.4, -0.3, 0.2); F.b(TR, c - 0.28, c + 0.28, H + 0.4, H + 0.75, -0.2, 0.12); F.b(TR, c - 0.13, c + 0.13, H + 0.75, H + 1.05, -0.12, 0.05); }
+    };
+    face(N, W, 10, 0, 18, true, [1, 4, 7]);
+    face(E, D, 10, 0, D, false, [4, 5]);
+    face(So, W, 10, 45, W, false, [2, 7]);
+    // the two Broadway corners: fill the square that neither face's piers reach
+    for (const [zc, s] of [[l.minZ, -1], [l.maxZ, 1]]) {
+      const zs = (d) => [Math.min(zc, zc + s * d), Math.max(zc, zc + s * d)];
+      const fill = (key, y0, y1, d) => box(key, l.maxX, l.maxX + d, y0, y1, ...zs(d));
+      fill('stone_granite', 0, 0.7, 0.14); fill(ST, 0.7, 5.6, 0.14); fill(ST, 5.6, 17.2, 0.26); fill(TR, 18.2, 21.4, 0.1);
+      for (let y = 1.25; y < 4.5; y += 0.55) fill(J, y, y + 0.05, 0.148);
+      for (let y = 6.15; y < 17.0; y += 0.58) fill(J, y, y + 0.07, 0.275);
+      brick(l.maxX, l.maxX + 0.24, 22.6, 36.3, ...zs(0.24));
+    }
+    // ---- the westernmost bay of the 44th St wing runs on above the parapet (outside the tower's footprint)
+    { const a = 55, z = W, top = 52;
+      bb(N, a, z, H, top, -10, 0);
+      for (const [y, d] of [[47, 0.35], [top - 0.3, 0.4]]) N.b(TR, a - 0.2, z, y, y + 0.35, -10.2, d);
+      for (const y0 of [38.4, 41.3, 44.2, 48.2]) {
+        for (const u of [a + 2.6, a + 5.4]) { N.b(q() < 0.28 ? '@th_winlit' : GL, u - 0.6, u + 0.6, y0, y0 + 1.9, 0, 0.04); N.b(TR, u - 0.75, u + 0.75, y0 - 0.18, y0, 0, 0.16); }
+        for (const zc of [l.minZ + 3, l.minZ + 7]) Wf.b(q() < 0.28 ? '@th_winlit' : GL, zc - l.minZ - 0.6, zc - l.minZ + 0.6, y0, y0 + 1.9, 0, 0.04);
+      }
+      N.b(TR, a + 1.2, z - 1.2, top + 0.05, top + 0.6, -0.6, 0.1); }
+    // ---- west party wall above the neighbour: a few small sashes
+    for (const y0 of [24.2, 27.6, 31.0, 34.2]) for (const u of [6, 12.5, 19, 25.5]) { Wf.b(q() < 0.2 ? '@th_winlit' : GL, u - 0.5, u + 0.5, y0, y0 + 1.6, 0, 0.04); Wf.b(TR, u - 0.62, u + 0.62, y0 - 0.14, y0, 0, 0.14); }
+    solid(l, l.height);
+    for (const [F, u] of [[N, 12], [N, 31.5], [N, 50], [E, D / 2], [So, W / 2]]) light({ type: 'point', pos: F.P(u, 3.6, 1.6), color: 0xffdca8, intensity: 120, distance: 11 });
   }
 
   if (sIdx.length) {

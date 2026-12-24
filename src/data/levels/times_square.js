@@ -372,6 +372,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot37', { custom: 'deco_hotel', groundFloor: 'custom', sign: null, marquee: false });
   // Round 30 (L223): lot27 gives its east 30.5 m to the 'drama_1928' theatre front (appended above)
   nar('lot27', { maxX: -175.48, floors: 5, height: 19.7, style: 'prewar_brick', groundFloor: 'garage', sign: null, tower: null });
+  // Round 31 (L225): 1926-27 office block and theatre wing on Broadway, 43rd to 44th (lot paramount; extents, floors, height, tower and screens unchanged)
+  nar('paramount', { custom: 'paramount', groundFloor: 'custom', sign: null, marquee: false });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }
