@@ -5373,7 +5373,8 @@ function bryntirion(L, byId) {
   }
   return { key, name, ids, M };
 }
-const CLIV_INT = KEYS.matte('#8a8ea0');   // [L227] Cliveden Mansions casement / door interiors: mid grey-blue by day, dim night glow via profile[6]
+const CLIV_INT = KEYS.matte('#484850');   // [L227] Cliveden Mansions upper casement glazing: dark by day, dim night glow via profile[6]
+const CLIV_DOOR = KEYS.matte('#8a8ea0');   // [L227] its ground-floor doors / windows: kept mid grey-blue so the verandah is not black by day
 const SOA_INT = KEYS.matte('#70707a');   // [L224] School of Arts window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 const BRYN_INT = KEYS.matte('#7c8090');   // [L218] Bryntirion window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 
@@ -10943,7 +10944,7 @@ function clivedenMansions(L, byId) {
   const gy = (u, v) => { const q = Fo.w(u, v); return gnd(q[0], q[1]); };
   const Yd = gy(14, 2.6), Y = (h) => Yd + h, Wp = (u, v, y) => P3(Fo, u, v, y);
   const wall = KEYS.render('#f0e6bc'), wallS = KEYS.render('#d8cc9c'), back = KEYS.render('#b4a688'), teal = KEYS.render('#28484a'), capK = KEYS.render('#38585a'), white = KEYS.render('#f6f3e6'), hoodK = KEYS.render('#4a685a');
-  const roofA = KEYS.matte('#42221e'), roofB = KEYS.matte('#4c2a26'), roofC = KEYS.matte('#361a18'), soff = KEYS.matte('#8a7a62'), deckK = KEYS.matte('#8a8272'), chim = KEYS.render('#cfc4a8');
+  const ROOFC = ['#300800', '#441c08', '#280000'], soff = KEYS.matte('#8a7a62'), deckK = KEYS.matte('#8a8272'), chim = KEYS.render('#cfc4a8');
   const rear = KEYS.render('#e4c27a'), rearS = KEYS.render('#b8985a'), rPost = KEYS.render('#3a4e40'), rail = KEYS.render('#ece6d2'), path = KEYS.matte('#a6a198');
   const up = [0, 1, 0], down = [0, -1, 0];
   const nv = (s) => [s * Fo.v[0], 0, s * Fo.v[1]], nu = (s) => [s * Fo.u[0], 0, s * Fo.u[1]];
@@ -10951,23 +10952,31 @@ function clivedenMansions(L, byId) {
   const wu = (k, u, v0, v1, y0, y1, o = 1) => M.quad(k, Wp(u, v0, y0), Wp(u, v1, y0), Wp(u, v1, y1), Wp(u, v0, y1), nu(o));   // wall plane u = const
   const bx = (k, u0, u1, v0, v1, y0, y1, o = {}) => M.box(k, Fo, u0, u1, v0, v1, y0, y1, o);
   const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  // rusty corrugated iron: strips from an eave edge a0-a1 up to a ridge / wall edge b0-b1, three rust tones
-  const tone = [roofA, roofA, roofB, roofA, roofC, roofA, roofB, roofA, roofA, roofC];
-  const strips = (a0, a1, b0, b1, n, off = 0) => { for (let i = 0; i < n; i++) M.quad(tone[(i + off) % tone.length], lp(a0, a1, i / n), lp(a0, a1, (i + 1) / n), lp(b0, b1, (i + 1) / n), lp(b0, b1, i / n), up); };
-  const fan = (a0, a1, apex, n, off = 0) => { for (let i = 0; i < n; i++) M.tri(tone[(i + off) % tone.length], lp(a0, a1, i / n), lp(a0, a1, (i + 1) / n), apex, up); };
+  // rusty corrugated iron: constant-width strips square to the eave e0-e1, running up to the ridge r0-r1 (one point = hip end), clipped by the hip lines
+  const tone = (n) => [n[0], n[0], n[1], n[0], n[2], n[0], n[1], n[0], n[0], n[2]].map((h) => KEYS.matte(h)), rust = tone(ROOFC);
+  const sheet = (e0, e1, r0, r1, off = 0, t = rust) => {
+    const l = Math.hypot(e1[0] - e0[0], e1[2] - e0[2]), d = [(e1[0] - e0[0]) / l, (e1[2] - e0[2]) / l];
+    const at = (r) => (r[0] - e0[0]) * d[0] + (r[2] - e0[2]) * d[1], a = at(r0), c = at(r1), h = [r0[0] - e0[0] - d[0] * a, r0[1] - e0[1], r0[2] - e0[2] - d[1] * a];
+    const clip = (poly, x, sg) => poly.flatMap((p, i) => { const q = poly[(i + 1) % poly.length], fp = sg * (p[0] - x), fq2 = sg * (q[0] - x), out = fp >= 0 ? [p] : []; if (fp * fq2 < 0) out.push(lp([p[0], p[1], 0], [q[0], q[1], 0], fp / (fp - fq2))); return out; });
+    const x0 = Math.min(0, a), x1 = Math.max(l, c), n = Math.max(1, Math.round((x1 - x0) / 0.65));
+    for (let i = 0; i < n; i++) {
+      const poly = clip(clip([[0, 0], [l, 0], [c, 1], [a, 1]], x0 + (x1 - x0) * i / n, 1), x0 + (x1 - x0) * (i + 1) / n, -1);
+      M.fan(t[(i + off) % t.length], poly.map(([x, y]) => [e0[0] + d[0] * x + h[0] * y, e0[1] + h[1] * y, e0[2] + d[1] * x + h[2] * y]), up);
+    }
+  };
   // hip roof on [u0,u1] x [v0,v1], ridge along the longer side
-  const hR = (u0, u1, v0, v1, yE, yR, ns = 10, ov = 0.3) => {
+  const hR = (u0, u1, v0, v1, yE, yR, ov = 0.3) => {
     const alongU = u1 - u0 >= v1 - v0, hw = Math.min(u1 - u0, v1 - v0) / 2, yO = yE - ov * (yR - yE) / hw, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
     const c = [[u0 - ov, v0 - ov], [u1 + ov, v0 - ov], [u1 + ov, v1 + ov], [u0 - ov, v1 + ov]].map(([u, v]) => Wp(u, v, yO));
     const ra = alongU ? Wp(u0 + hw, vm, yR) : Wp(um, v0 + hw, yR), rb = alongU ? Wp(u1 - hw, vm, yR) : Wp(um, v1 - hw, yR);
-    if (alongU) { strips(c[0], c[1], ra, rb, ns); strips(c[3], c[2], ra, rb, ns, 3); fan(c[1], c[2], rb, 5, 1); fan(c[0], c[3], ra, 5, 5); }
-    else { strips(c[0], c[3], ra, rb, ns); strips(c[1], c[2], ra, rb, ns, 3); fan(c[0], c[1], ra, 5, 1); fan(c[3], c[2], rb, 5, 5); }
+    if (alongU) { sheet(c[0], c[1], ra, rb); sheet(c[3], c[2], ra, rb, 3); sheet(c[1], c[2], rb, rb, 1); sheet(c[0], c[3], ra, ra, 5); }
+    else { sheet(c[0], c[3], ra, rb); sheet(c[1], c[2], ra, rb, 3); sheet(c[0], c[1], ra, ra, 1); sheet(c[3], c[2], rb, rb, 5); }
     M.quad(soff, c[0], c[1], c[2], c[3], down);
   };
   // one casement pane (lit at night) with its white frame: a face fr = { pt(s, d, y), n }
-  const pane = (fr, s, w, y0, y1, d, k = white) => {
+  const pane = (fr, s, w, y0, y1, d, k = white, g = CLIV_INT) => {
     const q = (key2, s0, s1, dd, a, b) => M.quad(key2, fr.pt(s0, dd, a), fr.pt(s1, dd, a), fr.pt(s1, dd, b), fr.pt(s0, dd, b), fr.n);
-    q(CLIV_INT, s - w / 2, s + w / 2, d, y0, y1);
+    q(g, s - w / 2, s + w / 2, d, y0, y1);
     for (const e of [-1, 1]) q(k, s + e * w / 2 - 0.045, s + e * w / 2 + 0.045, d + 0.07, y0, y1);
     q(k, s - w / 2, s + w / 2, d + 0.075, y0 - 0.04, y0 + 0.07); q(k, s - w / 2, s + w / 2, d + 0.075, y1 - 0.07, y1 + 0.04);
     q(k, s - w / 2, s + w / 2, d + 0.072, y0 + (y1 - y0) * 0.66, y0 + (y1 - y0) * 0.66 + 0.05);
@@ -11002,11 +11011,12 @@ function clivedenMansions(L, byId) {
     // back wall (ground floor) and the wall above it to the roof, with french doors behind the open verandah
     fq(back, W, 0, W.l, 0, Y(-0.6), Y(3.0));
     const nd = i === 4 ? 5 : 1;
-    for (let j = 0; j < nd; j++) { const s = W.l * (j + (i === 0 ? 0.14 : 0.5)) / nd, q = W.uv(s, 0.05), y0 = deck(q) + 0.04; if (y0 < Y(1.2)) pane(W, s, 1.0, y0, Y(2.55), 0.03); }
-    if (i === 0) { const q = W.uv(5.3, 0.05); pane(W, 5.3, 1.0, deck(q) + 0.04, Y(2.55), 0.03); fq(white, W, 2.65, 4.05, 0.03, Y(0.3), Y(2.85)); fq(CLIV_INT, W, 2.8, 3.9, 0.05, Y(0.3), Y(2.65)); fq(white, W, 3.32, 3.38, 0.07, Y(0.3), Y(2.65)); }   // entry door
+    for (let j = 0; j < nd; j++) { const s = W.l * (j + (i === 0 ? 0.14 : 0.5)) / nd, q = W.uv(s, 0.05), y0 = deck(q) + 0.04; if (y0 < Y(1.2)) pane(W, s, 1.0, y0, Y(2.55), 0.03, white, CLIV_DOOR); }
+    if (i === 0) { const q = W.uv(5.3, 0.05); pane(W, 5.3, 1.0, deck(q) + 0.04, Y(2.55), 0.03, white, CLIV_DOOR); fq(white, W, 2.65, 4.05, 0.03, Y(0.3), Y(2.85)); fq(CLIV_DOOR, W, 2.8, 3.9, 0.05, Y(0.3), Y(2.65)); fq(white, W, 3.32, 3.38, 0.07, Y(0.3), Y(2.65)); }   // entry door
     // ground floor posts
     const np = Math.max(1, Math.round(F.l / (i === 0 ? 2.0 : 3.2))), ps = [];
     for (let j = 0; j <= np; j++) ps.push(i === 0 ? [0.1, 2.3, 4.15, F.l][Math.min(j, 3)] : F.l * j / np);
+    if (i < 4) ps.pop();   // the next face's first post stands on the fold
     for (const s of new Set(ps)) { const sc = Math.min(F.l - 0.07, Math.max(0.07, s)), q = F.uv(sc, -0.1); post(F, sc, -0.1, deck(q), Y(3.0)); for (const e of [-1, 1]) M.tri(teal, F.pt(sc, -0.06, Y(3.0)), F.pt(sc + e * 0.35, -0.06, Y(3.0)), F.pt(sc, -0.06, Y(2.65)), F.n); }
     // upper storey: sheeted cream band, mouldings, casements, head rail and skirt roof
     fq(wall, F, 0, F.l, 0, Y(3.0), Y(5.0));
@@ -11015,11 +11025,17 @@ function clivedenMansions(L, byId) {
     fq(teal, F, 0, F.l, -0.09, Y(5.0), Y(6.55));   // dark frame ground behind the casements
     const n = nPane[i], p = (F.l - 0.16) / n;
     for (let j = 0; j < n; j++) pane(F, 0.08 + (j + 0.5) * p, Math.min(0.85, p - 0.17), Y(5.12), Y(6.4), -0.06);
-    for (const e of [0.07, F.l - 0.07]) post(F, e, -0.02, Y(5.0), Y(6.6), 0.14);
+    for (const e of i < 4 ? [0.07] : [0.07, F.l - 0.07]) post(F, e, -0.02, Y(5.0), Y(6.6), 0.14);
     if (i < 4) for (let j = 1; j < n; j += 2) { const s = 0.08 + j * p;   // a few casements standing open
       M.quad(white, F.pt(s, 0.02, Y(5.16)), F.pt(s + 0.07, 0.34, Y(5.16)), F.pt(s + 0.07, 0.34, Y(6.36)), F.pt(s, 0.02, Y(6.36)), F.n); }
     fq(white, F, 0, F.l, 0.015, Y(6.45), Y(6.66));
   });
+  // fillet across the inward fold of the cream band (straight front to bay): splits the corner so the screen-space AO does not smear it
+  { const A = faceOf(segs[0].a, segs[0].b, segs[0].o), B = faceOf(segs[1].a, segs[1].b, segs[1].o), C = Ou[1];
+    const p0 = (y) => A.pt(A.l - 0.55, 0.014, y), p1 = (y) => B.pt(0.55, 0.014, y), n = [A.n[0] + B.n[0], 0, A.n[2] + B.n[2]];
+    M.quad(wall, p0(Y(3.0)), p1(Y(3.0)), p1(Y(4.93)), p0(Y(4.93)), n);
+    M.tri(wall, p0(Y(4.93)), p1(Y(4.93)), Wp(C[0], C[1], Y(4.93)), up); M.tri(soff, p0(Y(3.0)), p1(Y(3.0)), Wp(C[0], C[1], Y(3.0)), down);
+  }
   // skirt roof over the verandahs: outer edge 0.35 proud at 6.5, up to the inner wall line at 7.3 (mitred)
   const Ov = Ou.map((p, i) => {
     if (i === 0) return [p[0], p[1] + 0.35];
@@ -11029,36 +11045,40 @@ function clivedenMansions(L, byId) {
   });
   segs.forEach((g, i) => {
     const a = Wp(Ov[i][0], Ov[i][1], Y(6.55)), b = Wp(Ov[i + 1][0], Ov[i + 1][1], Y(6.55)), c = Wp(In[i + 1][0], In[i + 1][1], Y(7.3)), d = Wp(In[i][0], In[i][1], Y(7.3));
-    strips(a, b, d, c, Math.max(3, Math.round(g.l / 0.9)), i * 3);
+    sheet(a, b, d, c, i * 3);
     M.quad(soff, a, b, c, d, down);
     const n3 = faceOf(g.a, g.b, g.o).n; M.quad(teal, Wp(Ov[i][0], Ov[i][1], Y(6.47)), Wp(Ov[i + 1][0], Ov[i + 1][1], Y(6.47)), b, a, n3);   // gutter
   });
-  // end walls of the verandahs (south end of the return, north end against the gable wing)
-  wu(wall, 4.6, -0.2, 0, Y(3.0), Y(6.6), -1);
+  // end wall at the south end of the return (the north end butts the flush gable wing)
   M.quad(wall, Wp(18.75, -12.66, Y(-0.3)), Wp(19.95, -12.66, Y(-0.3)), Wp(19.95, -12.66, Y(6.55)), Wp(18.75, -12.66, Y(7.3)), nv(-1));
 
   // faceted roof over the room bay
-  { const base = [[In[1][0], In[1][1]], In[2], In[3], In[4], [18.75, -4.6], [11.0, -4.6]], apex = Wp(15.0, -1.7, Y(9.8));
-    base.forEach((p, i) => { const q = base[(i + 1) % base.length]; fan(Wp(p[0], p[1], Y(7.3)), Wp(q[0], q[1], Y(7.3)), apex, 4, i * 2); });
-    const c = Wp(15.0, -1.7, 0); M.cylinder(teal, c[0], c[2], 0.07, 0.02, Y(9.75), Y(10.3), 6, false);
+  { const base = [[In[1][0], In[1][1]], In[2], In[3], In[4], [18.75, -4.6], [11.0, -4.6]], apex = Wp(15.0, -1.7, Y(11.1));
+    base.forEach((p, i) => { const q = base[(i + 1) % base.length]; sheet(Wp(p[0], p[1], Y(7.3)), Wp(q[0], q[1], Y(7.3)), apex, apex, i * 2); });
+    const c = Wp(15.0, -1.7, 0); M.cylinder(teal, c[0], c[2], 0.07, 0.02, Y(11.05), Y(11.6), 6, false);
   }
   // main hip behind the verandahs, chimneys
-  hR(2.8, 18.75, -12.7, -1.4, Y(7.3), Y(9.0), 16, 0);
-  for (const [cu, cv] of [[8.5, -6.2], [16.2, -5.6]]) { bx(chim, cu - 0.35, cu + 0.35, cv - 0.3, cv + 0.3, Y(7.6), Y(10.45), { top: false }); bx(wallS, cu - 0.43, cu + 0.43, cv - 0.38, cv + 0.38, Y(10.45), Y(10.65), { bottom: true }); bx(chim, cu - 0.22, cu + 0.22, cv - 0.18, cv + 0.18, Y(10.65), Y(10.9)); }
+  hR(2.8, 18.75, -12.7, -1.4, Y(7.3), Y(11.5), 0);
+  for (const [cu, cv] of [[8.5, -6.2], [16.2, -5.6]]) { bx(chim, cu - 0.35, cu + 0.35, cv - 0.3, cv + 0.3, Y(9.4), Y(12.15), { top: false }); bx(wallS, cu - 0.43, cu + 0.43, cv - 0.38, cv + 0.38, Y(12.15), Y(12.35), { bottom: true }); bx(chim, cu - 0.22, cu + 0.22, cv - 0.18, cv + 0.18, Y(12.35), Y(12.6)); }
 
   // ======== A: front-gabled north wing
-  { const u0 = 0, u1 = 4.6, um = 2.3, vF = -0.2, vB = -5.9, eave = Y(7.2), apex = Y(9.3), yb = Math.min(gy(0, vF), gy(u1, vF), Y(0)) - 0.3, F = faceV(vF);
+  { const u0 = 0, u1 = 4.6, um = 2.3, vF = 0, vB = -5.9, eave = Y(7.2), apex = Y(9.5), yb = Math.min(gy(0, vF), gy(u1, vF), Y(0)) - 0.3, F = faceV(vF);
     wv(wall, vF, u0, u1, yb, eave); wu(wallS, u0, -5.93, vF, Math.min(gy(0, -5.9) - 0.3, yb), eave, -1); wu(wall, u1, -1.4, vF, yb, eave, 1); wu(wall, u1, vB, -1.4, Y(7.0), eave, 1);
-    for (const [v, o] of [[vF, 1], [vB, -1]]) M.tri(wall, Wp(u0, v, eave), Wp(u1, v, eave), Wp(um, v, apex), nv(o));
+    for (const [v, o] of [[vF, 1], [vB, -1]]) M.tri(wall, Wp(u0, v, eave + 0.04), Wp(u1, v, eave + 0.04), Wp(um, v, apex + 0.04), nv(o));
+    wv(wall, vF, u0, u1, eave, eave + 0.04); wv(wallS, vB, u0, u1, eave, eave + 0.04, -1);
     const S = (apex - eave) / um, ov = 0.3, yO = eave - ov * S;
-    for (const [ue, off] of [[u0 - ov, 0], [u1 + ov, 4]]) strips(Wp(ue, vF + 0.35, yO), Wp(ue, vB, yO), Wp(um, vF + 0.35, apex + 0.04), Wp(um, vB, apex + 0.04), 7, off);
+    for (const [ue, off] of [[u0 - ov, 0], [u1 + ov, 4]]) {
+      const e0 = Wp(ue, vF + 0.35, yO + 0.09), e1 = Wp(ue, vB, yO + 0.09), r0 = Wp(um, vF + 0.35, apex + 0.09), r1 = Wp(um, vB, apex + 0.09), low = (q) => [q[0], q[1] - 0.05, q[2]];
+      sheet(e0, e1, r0, r1, off);
+      M.quad(soff, low(e0), low(e1), low(r1), low(r0), down);   // verge and eave soffit
+      M.quad(white, low(e0), e0, e1, low(e1), nu(ue < um ? -1 : 1));
+    }
     for (const sg of [-1, 1]) { const ue = um + sg * (um + ov);   // barge boards: white with a dark edge
-      M.quad(white, Wp(ue, vF + 0.36, yO - 0.26), Wp(um, vF + 0.36, apex - 0.26), Wp(um, vF + 0.36, apex - 0.02), Wp(ue, vF + 0.36, yO - 0.02), nv(1));
-      M.quad(teal, Wp(ue, vF + 0.37, yO - 0.02), Wp(um, vF + 0.37, apex - 0.02), Wp(um, vF + 0.37, apex + 0.08), Wp(ue, vF + 0.37, yO + 0.08), nv(1)); }
-    for (let k = -4; k <= 4; k++) { const u = um + k * 0.3, top = apex - Math.abs(k * 0.3) * S - 0.32; if (top > eave + 0.2) fq(hoodK, F, u - 0.05, u + 0.05, 0.02, eave + 0.1, top); }
+      for (const [dv, o] of [[0.36, 1], [0.34, -1]]) M.quad(white, Wp(ue, vF + dv, yO - 0.2), Wp(um, vF + dv, apex - 0.2), Wp(um, vF + dv, apex + 0.05), Wp(ue, vF + dv, yO + 0.05), nv(o));
+      M.quad(teal, Wp(ue, vF + 0.37, yO + 0.01), Wp(um, vF + 0.37, apex + 0.01), Wp(um, vF + 0.37, apex + 0.11), Wp(ue, vF + 0.37, yO + 0.11), nv(1)); }
     fq(white, F, u0, u1, 0.015, eave - 0.04, eave + 0.1);
     fq(white, F, 1.28, 3.32, 0.015, Y(4.5), Y(5.9)); for (const s of [1.84, 2.76]) pane(F, s, 0.82, Y(4.62), Y(5.8), 0.03);
-    for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03);
+    for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03, white, CLIV_DOOR);
     fq(white, F, 0.85, 4.05, 0.015, Y(0.86), Y(0.98));
     for (const [a, b, y1, dy, proud] of [[1.15, 3.45, Y(6.3), 0.4, 0.45], [0.6, 4.3, Y(3.1), 0.32, 0.5]]) {   // window hoods
       const q = [Wp(a, vF, y1), Wp(b, vF, y1), Wp(b, vF + proud, y1 - dy), Wp(a, vF + proud, y1 - dy)];
@@ -11069,25 +11089,25 @@ function clivedenMansions(L, byId) {
   // ======== walls behind the front house, middle section
   { const yb = (u, v) => gy(u, v) - 0.3;
     const run = (k, a, b, top, n) => M.quad(k, Wp(a[0], a[1], yb(...a)), Wp(b[0], b[1], yb(...b)), Wp(b[0], b[1], top), Wp(a[0], a[1], top), n);
-    run(wallS, [0, -5.93], [2.8, -5.94], Y(7.2), nv(-1)); run(wall, [2.8, -5.94], [2.77, -19.83], Y(7.0), nu(-1));
-    run(wallS, [2.77, -19.83], [7.31, -19.83], Y(6.8), nv(-1)); run(wall, [7.31, -19.83], [7.31, -18.0], Y(6.8), nu(1)); run(wallS, [7.31, -18.0], [10.67, -18.0], Y(6.8), nv(-1));
-    run(wallS, [2.8, -12.66], [11.7, -12.66], Y(7.3), nv(-1)); run(wallS, [18.75, -12.66], [20.1, -12.66], Y(7.3), nv(-1));
-    hR(2.8, 10.64, -19.8, -12.7, Y(6.8), Y(8.3), 8, 0.25);
-    for (const v of [-8.2, -11.0, -15.0, -17.6]) { const F = faceOf([2.8, v - 0.6], [2.8, v + 0.6], [-1, 0]); for (const [y0, y1] of [[1.0, 2.5], [4.2, 5.8]]) if (Y(y0) > gy(2.6, v) + 0.1) pane(F, 0.6, 0.9, Y(y0), Y(y1), 0.02); }
+    run(wallS, [0, -5.93], [2.8, -5.94], Y(7.2), nv(-1)); run(wall, [2.8, -5.94], [2.77, -19.83], Y(6.75), nu(-1));
+    run(wallS, [2.77, -19.83], [7.31, -19.83], Y(6.75), nv(-1)); run(wall, [7.31, -19.83], [7.31, -18.0], Y(6.75), nu(1)); run(wallS, [7.31, -18.0], [10.67, -18.0], Y(6.75), nv(-1));
+    run(wallS, [2.8, -12.66], [11.7, -12.66], Y(7.25), nv(-1)); run(wallS, [18.75, -12.66], [20.1, -12.66], Y(7.25), nv(-1));
+    hR(2.8, 10.64, -19.8, -12.7, Y(6.8), Y(8.3), 0.25);
+    for (const v of [-8.2, -11.0, -15.0, -17.6]) { const F = faceOf([2.8, v - 0.6], [2.8, v + 0.6], [-1, 0]); for (const [y0, y1] of [[1.0, 2.5], [4.2, 5.8]]) if (Y(y0) > gy(2.6, v) + 0.1) pane(F, 0.6, 0.9, Y(y0), Y(y1), 0.02, white, y0 < 2 ? CLIV_DOOR : CLIV_INT); }
   }
   // ======== rear timber wing (1915): three levels, verandahs north and south, hip ridge along v
   { const uN = 11.7, uS = 20.1, pN = 10.75, pS = 21.05, v0 = -32.0, v1 = -12.7, eave = 8.4;
     const low = (a, b) => Math.min(gy(a, b), Y(0)) - 0.3;
     const boards = (F, l) => { for (let h = 0.3; h < eave - 0.2; h += 0.42) fq(rearS, F, 0, l, 0.008, Y(h), Y(h + 0.035)); };
-    for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave)), Wp(u, v0, Y(eave)), nu(o)); boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
-    M.quad(rear, Wp(uN, v0, low(uN, v0)), Wp(uS, v0, low(uS, v0)), Wp(uS, v0, Y(eave)), Wp(uN, v0, Y(eave)), nv(-1)); boards(faceOf([uN, v0], [uS, v0], [0, -1]), uS - uN);
-    wv(rear, v1, uN, uS, Y(6.0), Y(eave), 1);
-    hR(pN, pS, v0, v1, Y(eave), Y(9.9), 16, 0.15);
+    for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave - 0.06)), Wp(u, v0, Y(eave - 0.06)), nu(o)); boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
+    M.quad(rear, Wp(uN, v0, low(uN, v0)), Wp(uS, v0, low(uS, v0)), Wp(uS, v0, Y(eave - 0.06)), Wp(uN, v0, Y(eave - 0.06)), nv(-1)); boards(faceOf([uN, v0], [uS, v0], [0, -1]), uS - uN);
+    wv(rear, v1, uN, uS, Y(6.0), Y(eave - 0.06), 1);
+    hR(pN, pS, v0, v1, Y(eave), Y(9.9), 0.15);
     for (const [u, pu, o] of [[uN, pN, -1], [uS, pS, 1]]) {
       const F = faceOf([u, v0], [u, v1], [o, 0]), l = v1 - v0, nb = 6;
       for (let j = 0; j <= nb; j++) { const v = v0 + 0.08 + (l - 0.16) * j / nb, g = gy(pu, v); bx(rPost, pu - 0.07, pu + 0.07, v - 0.07, v + 0.07, g - 0.2, Y(eave - 0.05), { top: false }); }
       for (const h of [0, 2.9, 5.8]) {
-        for (let j = 0; j < nb; j++) { const s = l * (j + 0.5) / nb, v = v0 + s; if (Y(h) > gy(u + o * 0.1, v) - 0.05) pane(F, s, 0.9, Y(h + 0.06), Y(h + 2.25), 0.02); }
+        for (let j = 0; j < nb; j++) { const s = l * (j + 0.5) / nb, v = v0 + s; if (Y(h) > gy(u + o * 0.1, v) - 0.05) pane(F, s, 0.9, Y(h + 0.06), Y(h + 2.25), 0.02, white, h === 0 ? CLIV_DOOR : CLIV_INT); }
         if (h === 0) continue;
         bx(rPost, Math.min(u, pu), Math.max(u, pu), v0, v1, Y(h - 0.14), Y(h), { bottom: true });
         for (let v = v0 + 0.2; v < v1; v += 0.42) for (const e of [-1, 1]) M.quad(rail, Wp(pu, v - 0.03, Y(h)), Wp(pu, v + 0.03, Y(h)), Wp(pu, v + 0.03, Y(h + 0.95)), Wp(pu, v - 0.03, Y(h + 0.95)), nu(e));

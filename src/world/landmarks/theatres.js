@@ -2115,7 +2115,7 @@ export function addTheatres(G, h) {
     for (const u of [5.5, 13.4, 17.1, 25.0]) {
       poly(BZ, [[u - 0.13, 2.7], [u + 0.13, 2.7], [u + 0.22, 3.5], [u + 0.6, 4.2], [u + 0.62, 4.5], [u - 0.62, 4.5], [u - 0.6, 4.2], [u - 0.22, 3.5]], 0.1, 0.15);
       disc(F, u, 2.9, 0.24, 0.085, BZ); for (const e of [-0.44, 0.44]) disc(F, u + e, 4.2, 0.24, 0.089, BZ);
-      for (const [e, w] of (u === 5.5 || u === 25.0 ? [[-0.34, 0.2], [0.34, 0.2]] : [[0, 0.3]])) { cheek(u + e - w / 2, u + e + w / 2); volute(u + e, w + 0.06, 1.82, 5.24, 0.2); volute(u + e, w + 0.06, 0.35, 4.8, 0.28); } }
+      for (const [e, w] of (u === 5.5 || u === 25.0 ? [[-0.36, 0.34], [0.36, 0.34]] : [[0, 0.56]])) { cheek(u + e - w / 2, u + e + w / 2); volute(u + e, w + 0.06, 1.82, 5.24, 0.2); volute(u + e, w + 0.06, 0.35, 4.8, 0.28); } }
     // ---- the terracotta screen: 11 by 6 cells under a segmental head, ringed by a cord moulding
     const S0 = 7.3, S1 = 23.15, SY = 7.8, SS = 13.8, SA = 15.0, sc = (S0 + S1) / 2;
     const seg = (hw, spring, apex, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const t = -1 + 2 * i / n; return [sc + hw * t, spring + (apex - spring) * (1 - t * t)]; });
@@ -2143,6 +2143,12 @@ export function addTheatres(G, h) {
     // ---- blank blade board on two arms, and a framed blank panel on the east side
     F.b(BK, 1.62, 1.98, 10.2, 19.9, 0.45, 1.8); for (const d of [0.42, 1.8]) F.b(GL, 1.6, 2.0, 10.2, 19.9, d, d + 0.05); for (const y of [10.14, 19.84]) F.b(GL, 1.6, 2.0, y, y + 0.1, 0.42, 1.85);
     for (const y of [11.6, 13.6]) F.b(IR, 1.75, 1.85, y, y + 0.12, 0.02, 0.45);
+    // the part of the board above the lower west wing: a mast standing on the wing cornice, stand-off arms to the board and a braced tie across to the raised centre block
+    F.b(IR, 1.73, 1.87, TW, 19.5, 0.02, 0.16);
+    for (const y of [15.6, 17.1, 19.3]) F.b(IR, 1.75, 1.85, y, y + 0.12, 0.16, 0.45);
+    F.b(IR, 1.87, P0, 17.1, 17.22, 0.02, 0.1);
+    poly(IR, [[1.87, TW + 0.1], [2.01, TW + 0.1], [P0, 17.1], [P0 - 0.14, 17.1]], 0.02, 0.09, 1.2, 1.2, 0, 0, true);
+    poly(IR, [[1.87, 19.14], [1.87, 19.3], [P0, 17.38], [P0, 17.22]], 0.02, 0.09, 1.2, 1.2, 0, 0, true);
     F.b(IR, 25.0, 27.4, 9.0, 14.8, 0.5, 0.56); F.b(BK, 25.14, 27.26, 9.14, 14.66, 0.56, 0.66); for (const u of [25.3, 27.0]) for (const y of [9.5, 14.2]) F.b(IR, u, u + 0.1, y, y + 0.1, 0.02, 0.5);
     // modest warm wash on the upper front after dark (off by day; the landmarks handler scales the intensity)
     { const wash = [['eb_brick', 0.25], ['eb_grid', 0.65], ['eb_trim', 0.25]].map(([n, i]) => { const m = custom.get('@th_' + n); m.emissiveMap = m.map; m.emissiveIntensity = i; m.emissive.setHex(0xffb470); return m; });
@@ -2155,7 +2161,12 @@ export function addTheatres(G, h) {
   // openings, acroteria, and the taller westernmost bay. No clock, globe, names or text. Below 4.5 m relief stays within 0.15 m; behind the screens within 0.3 m. Heights are estimates.
   for (const l of lots.filter((o) => o.custom === 'paramount')) {
     const W = l.maxX - l.minX, D = l.maxZ - l.minZ, H = l.height;
-    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x1b1a19, 0.7); std('pm_glass', 0x4a3620, 0.85, { metalness: 0 });   // matte dark bronze shop glazing (a blue-grey tint read violet under the screens at night)
+    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x1b1a19, 0.7); // dark bronze shop glazing: a warm vertical fall-off with two soft slanted reflections, one image per pane (a blue-grey tint read violet under the screens at night)
+    { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128; const g = cv2.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 128);
+      fall.addColorStop(0, 'rgb(100,74,44)'); fall.addColorStop(0.45, 'rgb(68,48,26)'); fall.addColorStop(1, 'rgb(40,29,17)'); g.fillStyle = fall; g.fillRect(0, 0, 128, 128);
+      for (const [x, w, k] of [[18, 22, 0.2], [52, 9, 0.13]]) { g.fillStyle = `rgba(196,166,116,${k})`; g.beginPath(); g.moveTo(x + 48, 0); g.lineTo(x + 48 + w, 0); g.lineTo(x + w, 128); g.lineTo(x, 128); g.fill(); }
+      const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      custom.set('@th_pm_glass', new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.85, metalness: 0 })); }
     { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgb(134,113,86)'; g.fillRect(0, 0, 128, 128);
       for (let r = 0; r < 16; r++) for (let k = -1; k < 5; k++) { const x = k * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + (k + 5) % 5 * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${127 + sh},${92 + sh},${61 + sh})`; g.fillRect(x + 0.7, r * 8 + 0.7, 24.2, 6.6); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
