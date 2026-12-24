@@ -2165,13 +2165,15 @@ export function addTheatres(G, h) {
     const Wf = { P: (u, y, d) => [l.minX - d, y, l.minZ + u], b: (k, u0, u1, y0, y1, d0, d1) => box(k, l.minX - d0, l.minX - d1, y0, y1, l.minZ + u0, l.minZ + u1) };
     // ---- body: limestone to the sixth floor, brick above, a flat roof under the tower
     box(ST, l.minX, l.maxX, 0, 22.6, l.minZ, l.maxZ); brick(l.minX, l.maxX, 22.6, 36.9, l.minZ, l.maxZ); box('@th_mansard', l.minX, l.maxX, 36.9, H, l.minZ, l.maxZ);
+    // the '@' materials cast no sun shadow: a box hidden inside the walls keeps the shadow the kit building threw on 44th St
+    box('metal_dark', l.minX + 0.5, l.maxX - 0.5, 0.1, 36.8, l.minZ + 0.5, l.maxZ - 0.5); N.b('metal_dark', 55.5, W - 0.5, 36.8, 51.5, -9.5, -0.5);
     const oval = (F, u, y, r, d, key) => { disc(F, u, y - r * 0.45, r, d, key); disc(F, u, y + r * 0.45, r, d + 0.002, key); };
     // one street face: L long in n bays; (s0, s1) is the u range that carries screens; fine = carved detail
     const face = (F, L, n, s0, s1, fine, doors) => {
       const bw = L / n, PW = 0.8;   // half a pier
       // a moulded band, kept shallow where a screen hangs in front of it
       const band = (key, y0, y1, d) => { for (const [a, z, dd] of [[0, s0, d], [s0, s1, Math.min(d, 0.28)], [s1, L, d]]) if (z - a > 0.01) F.b(key, a, z, y0, y1, 0, dd); };
-      F.b('stone_granite', 0, L, 0, 0.7, 0, 0.14);
+      { let from = 0; for (const k of [...doors].sort((a, b) => a - b)) { const um = (k + 0.5) * bw; F.b('stone_granite', from, um - 1.15, 0, 0.7, 0, 0.14); from = um + 1.15; } F.b('stone_granite', from, L, 0, 0.7, 0, 0.14); }   // the plinth stops at the doors
       for (let k = 0; k < n; k++) {
         const u0 = k * bw + PW, u1 = (k + 1) * bw - PW, um = (u0 + u1) / 2, door = doors.includes(k);
         // ground storey: bronze-framed glazing or a door, a blank dark fascia over it
@@ -2227,7 +2229,7 @@ export function addTheatres(G, h) {
       band(ST, 21.4, 21.9, 0.3); band(J, 21.9, 22.05, 0.4); band(TR, 22.05, 22.35, 0.65); band(TR, 22.35, 22.6, 0.75);
       band(TR, 32.95, 33.15, 0.3);
       F.b(ST, 0, L, 36.3, 36.95, 0, 0.32); F.b(TR, 0, L, 36.95, H + 0.05, -0.4, 0.5);
-      F.b(ST, 0, L, H, H + 0.3, -0.35, 0);
+      F.b(ST, 0, F === N ? 55 : L, H, H + 0.3, -0.35, 0);
       for (let k = 0; k <= n; k++) { const c = Math.min(L - 0.5, Math.max(0.5, k * bw)); if (F === N && c > 54.5) continue; F.b(TR, c - 0.45, c + 0.45, H + 0.05, H + 0.4, -0.3, 0.2); F.b(TR, c - 0.28, c + 0.28, H + 0.4, H + 0.75, -0.2, 0.12); F.b(TR, c - 0.13, c + 0.13, H + 0.75, H + 1.05, -0.12, 0.05); }
     };
     face(N, W, 10, 0, 18, true, [1, 4, 7]);
