@@ -371,7 +371,7 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   // Round 29 (L221): 1931 Art Deco hotel street front on W 47th St (lot37; extents, floors and height unchanged, the tower stays in the backdrop)
   nar('lot37', { custom: 'deco_hotel', groundFloor: 'custom', sign: null, marquee: false });
   // Round 30 (L223): lot27 gives its east 30.5 m to the 'drama_1928' theatre front (appended above)
-  nar('lot27', { maxX: -175.48, floors: 5, height: 19.7, style: 'prewar_brick', groundFloor: 'garage', sign: null, tower: null });
+  nar('lot27', { maxX: -175.48, floors: 5, height: 19.7, style: 'prewar_brick', groundFloor: 'lobby', sign: null, tower: null });
   // Round 31 (L225): 1926-27 office block and theatre wing on Broadway, 43rd to 44th (lot paramount; extents, floors, height, tower and screens unchanged)
   nar('paramount', { custom: 'paramount', groundFloor: 'custom', sign: null, marquee: false });
 }
