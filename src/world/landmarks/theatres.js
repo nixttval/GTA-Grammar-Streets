@@ -2060,8 +2060,10 @@ export function addTheatres(G, h) {
     // half-ellipse outline from the left springing over the crown to the right one
     const curve = (uc, hw, y0, rise, n = 20) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * (1 - i / n); return [uc + hw * Math.cos(a), y0 + rise * Math.sin(a)]; });
     // ---- body and brick skin (flat ground storey behind it)
-    F.b(ST, 0, W, 0, 4.75, 0, -30); F.b(ST, 0, W, 4.75, 17.3, -0.02, -30); F.b('@th_slate', 0.3, W - 0.3, 17.3, 17.45, -0.3, -29.7);
-    rect(brick, 0, W, 5.2, 16.6, 0, 0.02);
+    const P0 = 4.6, P1 = 25.85, TW = 14.6, TE = 15.9;   // ends of the raised parapet; cornice tops of the lower west and east wings
+    F.b(ST, 0, W, 0, 4.75, 0, -30); F.b(ST, P0, P1, 4.75, 17.3, -0.02, -30); F.b(ST, 0, P0, 4.75, TW - 0.05, -0.02, -30); F.b(ST, P1, W, 4.75, TE - 0.05, -0.02, -30);
+    F.b('@th_slate', P0, P1, 17.3, 17.45, -0.3, -29.7); F.b('@th_slate', 0.3, P0, TW - 0.05, TW + 0.1, -0.3, -29.7); F.b('@th_slate', P1, W - 0.3, TE - 0.05, TE + 0.1, -0.3, -29.7);
+    rect(brick, P0, P1, 5.2, 16.6, 0, 0.02); rect(brick, 0, P0, 5.2, TW - 0.75, 0, 0.02); rect(brick, P1, W, 5.2, TE - 0.75, 0, 0.02);
     // ---- ground storey: water table, rusticated courses with staggered joints, openings cut out
     const AR = [10.65, 19.85], HW = 2.05, SP = 3.2, RI = 1.55, RW = 0.6;
     const half = (y) => (y <= SP ? HW + RW : (HW + RW) * Math.sqrt(Math.max(0, 1 - ((y - SP) / (RI + RW)) ** 2)));
@@ -2105,10 +2107,15 @@ export function addTheatres(G, h) {
     F.b(DK, M0, M1, 5.5, 8.1, 0.02, 2.7);
     for (const y of [5.5, 5.92, 7.7, 8.02]) { F.b(GL, M0, M1, y, y + 0.08, 2.7, 2.73); for (const u of [M0 - 0.03, M1]) F.b(GL, u, u + 0.03, y, y + 0.08, 0.05, 2.73); }
     F.b('@bulbs', M0 + 0.2, M1 - 0.2, 5.46, 5.5, 0.2, 2.5);
+    // scroll cheek: an S-curved profile in (depth, height) extruded across u0..u1
+    const cheek = (u0, u1) => { const s = new THREE.Shape(); s.moveTo(0.1, 4.5); s.lineTo(0.15, 4.5); s.bezierCurveTo(0.3, 5.15, 1.0, 4.75, 1.9, 5.3); s.lineTo(2.05, 5.46); s.lineTo(0.1, 5.46);
+      const g = new THREE.ExtrudeGeometry(s, { depth: u1 - u0, bevelEnabled: false, curveSegments: 10 });
+      g.rotateY(-Math.PI / 2).translate(l.minX + u1, 0, l.maxZ); g.setIndex([...Array(g.attributes.position.count).keys()]); g.clearGroups(); put(GL, g); };   // matte gilt: the metallic bronze read black from below
+    const volute = (u, w, d, y, r) => put(GL, new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2).translate(l.minX + u, y, l.maxZ + d));
     for (const u of [5.5, 13.4, 17.1, 25.0]) {
       poly(BZ, [[u - 0.13, 2.7], [u + 0.13, 2.7], [u + 0.22, 3.5], [u + 0.6, 4.2], [u + 0.62, 4.5], [u - 0.62, 4.5], [u - 0.6, 4.2], [u - 0.22, 3.5]], 0.1, 0.15);
       disc(F, u, 2.9, 0.24, 0.085, BZ); for (const e of [-0.44, 0.44]) disc(F, u + e, 4.2, 0.24, 0.089, BZ);
-      [[0.62, 0.5], [0.45, 1.05], [0.28, 1.7]].forEach(([w, d], k) => F.b(BZ, u - w, u + w, 4.5 + k * 0.33, 4.85 + k * 0.33, 0.1, d)); }
+      for (const [e, w] of (u === 5.5 || u === 25.0 ? [[-0.36, 0.34], [0.36, 0.34]] : [[0, 0.56]])) { cheek(u + e - w / 2, u + e + w / 2); volute(u + e, w + 0.06, 1.82, 5.24, 0.2); volute(u + e, w + 0.06, 0.35, 4.8, 0.28); } }
     // ---- the terracotta screen: 11 by 6 cells under a segmental head, ringed by a cord moulding
     const S0 = 7.3, S1 = 23.15, SY = 7.8, SS = 13.8, SA = 15.0, sc = (S0 + S1) / 2;
     const seg = (hw, spring, apex, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const t = -1 + 2 * i / n; return [sc + hw * t, spring + (apex - spring) * (1 - t * t)]; });
@@ -2119,9 +2126,8 @@ export function addTheatres(G, h) {
       for (const [a, z] of [[S0 - 0.7, S0], [S1, S1 + 0.7]]) { F.b(T, a, z, SY, SS + 0.35, 0.02, 0.2); F.b(J, a + 0.27, z - 0.27, SY, SS + 0.2, 0.2, 0.215); for (let y = SY + 0.3; y < SS; y += 0.45) F.b(T, a + 0.2, z - 0.2, y, y + 0.14, 0.2, 0.235); } }
     // ---- wings: a small sash, a key-band cornice, brick piers stopping under it
     for (const u of [1.1, 29.3]) { F.b(T, u - 0.55, u + 0.55, 6.05, 7.45, 0.02, 0.1); F.b('@th_win', u - 0.4, u + 0.4, 6.2, 7.3, 0.1, 0.12); F.b(T, u - 0.4, u + 0.4, 6.72, 6.8, 0.12, 0.14); F.b(T, u - 0.65, u + 0.65, 5.9, 6.05, 0.02, 0.22); }
-    const P0 = 4.6, P1 = 25.85;   // ends of the raised parapet
-    for (const [a, z] of [[0, S0 - 0.7], [S1 + 0.7, W]]) { rect(key, a, z, 16.6, 17.1, 0, 0.16, 0.6, 0.5, a, 16.6); F.b(T, a, z, 16.45, 16.6, 0, 0.24); }
-    for (const [a, z] of [[0, P0], [P1, W]]) F.b(T, a, z, 17.1, 17.35, -0.4, 0.4);
+    for (const [a, z] of [[P0, S0 - 0.7], [S1 + 0.7, P1]]) { rect(key, a, z, 16.6, 17.1, 0, 0.16, 0.6, 0.5, a, 16.6); F.b(T, a, z, 16.45, 16.6, 0, 0.24); }
+    for (const [a, z, top] of [[0, P0, TW], [P1, W, TE]]) { rect(key, a, z, top - 0.75, top - 0.25, 0, 0.16, 0.6, 0.5, a, top - 0.75); F.b(T, a, z, top - 0.9, top - 0.75, 0, 0.24); F.b(T, a, z, top - 0.25, top, -0.4, 0.4); }
     for (const [a, z] of [[5.0, 6.0], [24.5, 25.5]]) { rect(brick, a, z, 5.2, 16.45, 0, 0.18); F.b(T, a, z, 16.45, 16.65, 0.18, 0.3); }
     // ---- parapet: flat ends at 17.6 m easing into a broad arch (crown about 18.9 m), with a moulded cornice, fillet and dentils following it; closed at the back
     { const raw = (u) => 17.6 + 1.3 * Math.max(0, 1 - ((u - sc) / 8.4) ** 2);
@@ -2132,12 +2138,21 @@ export function addTheatres(G, h) {
         band(T, -0.2, 0, -0.55, 0.36, true); band(T, -0.55, -0.45, 0.02, 0.17); }
       for (let u = P0 + 0.2; u < P1 - 0.2; u += 0.4) F.b(T, u - 0.09, u + 0.09, top(u) - 0.34, top(u) - 0.2, 0.02, 0.22); }
     // ---- fire escape on the west side
-    for (const y of [11.0, 13.8, 16.5]) { F.b(IR, 2.6, 5.0, y, y + 0.08, 0.02, 1.0); F.b(IR, 2.6, 5.0, y + 0.95, y + 1.0, 0.95, 1.0); for (const u of [2.6, 4.95]) F.b(IR, u, u + 0.05, y + 0.95, y + 1.0, 0.02, 1.0); for (let u = 2.6; u <= 4.96; u += 0.29) F.b(IR, u, u + 0.035, y, y + 0.95, 0.96, 0.995); }
-    for (const [y0, y1, dir] of [[8.3, 11.0, 1], [11.0, 13.8, -1], [13.8, 16.5, 1]]) for (let k = 0; k < 10; k++) { const t = (k + 0.5) / 10, u = dir > 0 ? 2.8 + 1.8 * t : 4.6 - 1.8 * t, y = y0 + (y1 - y0) * t; F.b(IR, u - 0.14, u + 0.14, y, y + 0.06, 0.35, 0.85); for (const d of [0.35, 0.82]) F.b(IR, u - 0.11, u + 0.11, y - 0.14, y + 0.14, d, d + 0.03); }
+    for (const y of [10.0, 11.9, 13.8]) { F.b(IR, 2.6, 5.0, y, y + 0.08, 0.02, 1.0); F.b(IR, 2.6, 5.0, y + 0.95, y + 1.0, 0.95, 1.0); for (const u of [2.6, 4.95]) F.b(IR, u, u + 0.05, y + 0.95, y + 1.0, 0.02, 1.0); for (let u = 2.6; u <= 4.96; u += 0.29) F.b(IR, u, u + 0.035, y, y + 0.95, 0.96, 0.995); }
+    for (const [y0, y1, dir] of [[8.3, 10.0, 1], [10.0, 11.9, -1], [11.9, 13.8, 1]]) for (let k = 0; k < 10; k++) { const t = (k + 0.5) / 10, u = dir > 0 ? 2.8 + 1.8 * t : 4.6 - 1.8 * t, y = y0 + (y1 - y0) * t; F.b(IR, u - 0.14, u + 0.14, y, y + 0.06, 0.35, 0.85); for (const d of [0.35, 0.82]) F.b(IR, u - 0.11, u + 0.11, y - 0.14, y + 0.14, d, d + 0.03); }
     // ---- blank blade board on two arms, and a framed blank panel on the east side
     F.b(BK, 1.62, 1.98, 10.2, 19.9, 0.45, 1.8); for (const d of [0.42, 1.8]) F.b(GL, 1.6, 2.0, 10.2, 19.9, d, d + 0.05); for (const y of [10.14, 19.84]) F.b(GL, 1.6, 2.0, y, y + 0.1, 0.42, 1.85);
-    for (const y of [11.6, 17.0]) F.b(IR, 1.75, 1.85, y, y + 0.12, 0.02, 0.45);
+    for (const y of [11.6, 13.6]) F.b(IR, 1.75, 1.85, y, y + 0.12, 0.02, 0.45);
+    // the part of the board above the lower west wing: a mast standing on the wing cornice, stand-off arms to the board and a braced tie across to the raised centre block
+    F.b(IR, 1.73, 1.87, TW, 19.5, 0.02, 0.16);
+    for (const y of [15.6, 17.1, 19.3]) F.b(IR, 1.75, 1.85, y, y + 0.12, 0.16, 0.45);
+    F.b(IR, 1.87, P0, 17.1, 17.22, 0.02, 0.1);
+    poly(IR, [[1.87, TW + 0.1], [2.01, TW + 0.1], [P0, 17.1], [P0 - 0.14, 17.1]], 0.02, 0.09, 1.2, 1.2, 0, 0, true);
+    poly(IR, [[1.87, 19.14], [1.87, 19.3], [P0, 17.38], [P0, 17.22]], 0.02, 0.09, 1.2, 1.2, 0, 0, true);
     F.b(IR, 25.0, 27.4, 9.0, 14.8, 0.5, 0.56); F.b(BK, 25.14, 27.26, 9.14, 14.66, 0.56, 0.66); for (const u of [25.3, 27.0]) for (const y of [9.5, 14.2]) F.b(IR, u, u + 0.1, y, y + 0.1, 0.02, 0.5);
+    // modest warm wash on the upper front after dark (off by day; the landmarks handler scales the intensity)
+    { const wash = [['eb_brick', 0.25], ['eb_grid', 0.65], ['eb_trim', 0.25]].map(([n, i]) => { const m = custom.get('@th_' + n); m.emissiveMap = m.map; m.emissiveIntensity = i; m.emissive.setHex(0xffb470); return m; });
+      G.tod?.on((p) => { const night = 1 - Math.min(1, (p.sky?.gain ?? 0.3) / 1.9); for (const m of wash) m.emissive.setHex(0xffb470).multiplyScalar(night); }, 'drama wash'); }
     solid(l, l.height); light({ type: 'point', pos: F.P(c, 4.6, 2.2), color: 0xffd8a0, intensity: 100, distance: 10 });
   }
 
@@ -2146,7 +2161,12 @@ export function addTheatres(G, h) {
   // openings, acroteria, and the taller westernmost bay. No clock, globe, names or text. Below 4.5 m relief stays within 0.15 m; behind the screens within 0.3 m. Heights are estimates.
   for (const l of lots.filter((o) => o.custom === 'paramount')) {
     const W = l.maxX - l.minX, D = l.maxZ - l.minZ, H = l.height;
-    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x1b1a19, 0.7); std('pm_glass', 0x1c242a, 0.65, { metalness: 0.3 });   // matte shop glass: the glossy '@th_win' showed the street lamps as bare white blobs
+    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x1b1a19, 0.7); // dark bronze shop glazing: a warm vertical fall-off with two soft slanted reflections, one image per pane (a blue-grey tint read violet under the screens at night)
+    { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128; const g = cv2.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 128);
+      fall.addColorStop(0, 'rgb(100,74,44)'); fall.addColorStop(0.45, 'rgb(68,48,26)'); fall.addColorStop(1, 'rgb(40,29,17)'); g.fillStyle = fall; g.fillRect(0, 0, 128, 128);
+      for (const [x, w, k] of [[18, 22, 0.2], [52, 9, 0.13]]) { g.fillStyle = `rgba(196,166,116,${k})`; g.beginPath(); g.moveTo(x + 48, 0); g.lineTo(x + 48 + w, 0); g.lineTo(x + w, 128); g.lineTo(x, 128); g.fill(); }
+      const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      custom.set('@th_pm_glass', new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.85, metalness: 0 })); }
     { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgb(134,113,86)'; g.fillRect(0, 0, 128, 128);
       for (let r = 0; r < 16; r++) for (let k = -1; k < 5; k++) { const x = k * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + (k + 5) % 5 * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${127 + sh},${92 + sh},${61 + sh})`; g.fillRect(x + 0.7, r * 8 + 0.7, 24.2, 6.6); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
@@ -2159,15 +2179,29 @@ export function addTheatres(G, h) {
       put(BR, g);
     };
     const bb = (F, u0, u1, y0, y1, d0, d1) => { const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1); brick(Math.min(a[0], z[0]), Math.max(a[0], z[0]), y0, y1, Math.min(a[2], z[2]), Math.max(a[2], z[2])); };
+    // a flat polygon of [u, y] points (counter-clockwise as seen from the street) at depth d
+    const flat = (key, F, pts, d) => { const o = F.P(0, 0, 0), e = F.P(0, 0, 1), g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([u, y]) => F.P(u, y, d)), 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(pts.flatMap(() => [e[0] - o[0], 0, e[2] - o[2]]), 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pts.length * 2).fill(0), 2));
+      g.setIndex(pts.slice(2).flatMap((_, i) => [0, i + 1, i + 2])); put(key, g); };
+    // lot-only triangle saving on a wall frame: relief standing on the wall drops its face against the wall, and thin upper-storey relief becomes its front face alone
+    const lean = (F) => { const G0 = { P: F.P, b: (k, u0, u1, y0, y1, d0, d1) => {
+      if (d0 < 0 || k[0] !== '@') return F.b(k, u0, u1, y0, y1, d0, d1);
+      if (y0 >= 5.6 && d1 - d0 <= 0.0601) return flat(k, G0, [[u0, y0], [u1, y0], [u1, y1], [u0, y1]], d1);
+      const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1), o = F.P(0, 0, 0), e = F.P(0, 0, 1), nx = e[0] - o[0], nz = e[2] - o[2];
+      const g = new THREE.BoxGeometry(Math.abs(z[0] - a[0]), y1 - y0, Math.abs(z[2] - a[2])).translate((a[0] + z[0]) / 2, (y0 + y1) / 2, (a[2] + z[2]) / 2);
+      const back = nx > 0.5 ? 1 : nx < -0.5 ? 0 : nz > 0 ? 5 : 4;   // BoxGeometry face order +x, -x, +y, -y, +z, -z
+      g.setIndex(Array.from(g.index.array).filter((_, i) => Math.floor(i / 6) !== back)); g.clearGroups(); put(k, g); } }; return G0; };
     // frames: N is 44th St (u = 0 at the east corner), S is 43rd (u = 0 at the west corner), E is Broadway (u = 0 at the south corner), Wf is the party wall
-    const N = mk(l.minZ, -1, l.minX, l.maxX), So = mk(l.maxZ, +1, l.minX, l.maxX);
-    const E = { P: (u, y, d) => [l.maxX + d, y, l.maxZ - u], b: (k, u0, u1, y0, y1, d0, d1) => box(k, l.maxX + d0, l.maxX + d1, y0, y1, l.maxZ - u0, l.maxZ - u1) };
-    const Wf = { P: (u, y, d) => [l.minX - d, y, l.minZ + u], b: (k, u0, u1, y0, y1, d0, d1) => box(k, l.minX - d0, l.minX - d1, y0, y1, l.minZ + u0, l.minZ + u1) };
+    const N = lean(mk(l.minZ, -1, l.minX, l.maxX)), So = lean(mk(l.maxZ, +1, l.minX, l.maxX));
+    const E = lean({ P: (u, y, d) => [l.maxX + d, y, l.maxZ - u], b: (k, u0, u1, y0, y1, d0, d1) => box(k, l.maxX + d0, l.maxX + d1, y0, y1, l.maxZ - u0, l.maxZ - u1) });
+    const Wf = lean({ P: (u, y, d) => [l.minX - d, y, l.minZ + u], b: (k, u0, u1, y0, y1, d0, d1) => box(k, l.minX - d0, l.minX - d1, y0, y1, l.minZ + u0, l.minZ + u1) });
     // ---- body: limestone to the sixth floor, brick above, a flat roof under the tower
     box(ST, l.minX, l.maxX, 0, 22.6, l.minZ, l.maxZ); brick(l.minX, l.maxX, 22.6, 36.9, l.minZ, l.maxZ); box('@th_mansard', l.minX, l.maxX, 36.9, H, l.minZ, l.maxZ);
     // the '@' materials cast no sun shadow: a box hidden inside the walls keeps the shadow the kit building threw on 44th St
     box('metal_dark', l.minX + 0.5, l.maxX - 0.5, 0.1, 36.8, l.minZ + 0.5, l.maxZ - 0.5); N.b('metal_dark', 55.5, W - 0.5, 36.8, 51.5, -9.5, -0.5);
-    const oval = (F, u, y, r, d, key) => { disc(F, u, y - r * 0.45, r, d, key); disc(F, u, y + r * 0.45, r, d + 0.002, key); };
+    const oval = (F, u, y, r, d, key) => flat(key, F, Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 2 * Math.PI; return [u + 0.97 * r * Math.cos(a), y + 1.45 * r * Math.sin(a)]; }), d + 0.06);
     // one street face: L long in n bays; (s0, s1) is the u range that carries screens; fine = carved detail
     const face = (F, L, n, s0, s1, fine, doors) => {
       const bw = L / n, PW = 0.8;   // half a pier
@@ -2229,7 +2263,7 @@ export function addTheatres(G, h) {
       band(ST, 17.2, 17.85, 0.34); band(TR, 17.85, 18.2, 0.5);
       band(ST, 21.4, 21.9, 0.3); band(J, 21.9, 22.05, 0.4); band(TR, 22.05, 22.35, 0.65); band(TR, 22.35, 22.6, 0.75);
       band(TR, 32.95, 33.15, 0.3);
-      F.b(ST, -ext(0.32), L + ext(0.32), 36.3, 36.95, 0, 0.32); F.b(TR, -ext(0.5), L + ext(0.5), 36.95, H + 0.05, -0.4, 0.5);
+      F.b(ST, -ext(0.32), L + ext(0.32), 36.3, 36.95, 0, 0.32); F.b(TR, F === So ? -0.03 : -ext(0.5), L + (F === N ? 0.03 : ext(0.5)), 36.95, H + 0.05, -0.4, 0.5);
       F.b(ST, 0, F === N ? 55 : L, H, H + 0.3, -0.35, 0);
       for (let k = 0; k <= n; k++) { const c = Math.min(L - 0.5, Math.max(0.5, k * bw)); if ((F === N && c > 54.5) || (F === E && (k === 0 || k === n))) continue; F.b(TR, c - 0.45, c + 0.45, H + 0.05, H + 0.4, -0.3, 0.2); F.b(TR, c - 0.28, c + 0.28, H + 0.4, H + 0.75, -0.2, 0.12); F.b(TR, c - 0.13, c + 0.13, H + 0.75, H + 1.05, -0.12, 0.05); }
     };
@@ -2248,7 +2282,7 @@ export function addTheatres(G, h) {
     // ---- the westernmost bay of the 44th St wing runs on above the parapet (outside the tower's footprint)
     { const a = 55, z = W, top = 52;
       bb(N, a, z, H, top, -10, 0);
-      for (const [y, d] of [[47, 0.35], [top - 0.3, 0.4]]) N.b(TR, a - 0.2, z, y, y + 0.35, -10.2, d);
+      for (const [y, d] of [[47, 0.35], [top - 0.3, 0.4]]) N.b(TR, a - 0.2, z + 0.03, y, y + 0.35, -10.2, d);   // 3 cm past the west wall so the end is not coplanar with the brick
       for (const y0 of [38.4, 41.3, 44.2, 48.2]) {
         for (const u of [a + 2.6, a + 5.4]) { N.b(q() < 0.28 ? '@th_winlit' : GL, u - 0.6, u + 0.6, y0, y0 + 1.9, 0, 0.04); N.b(TR, u - 0.75, u + 0.75, y0 - 0.18, y0, 0, 0.16); }
         for (const zc of [l.minZ + 3, l.minZ + 7]) Wf.b(q() < 0.28 ? '@th_winlit' : GL, zc - l.minZ - 0.6, zc - l.minZ + 0.6, y0, y0 + 1.9, 0, 0.04);
