@@ -10734,7 +10734,7 @@ function queenslandBrewery(L, byId) {
 
 // ---- Brisbane School of Arts (former Servants' Home), 166 Ann St (H. E. Bridges 1865-66; verandahs R. Gailey 1877; rear wing 1884 / 1908; QHR 600072). [S] Wikipedia/QHR text + Commons photos (Ann St front, NE flank, stair).
 // Two storeys on a raised ochre plinth: coursed rubble ground storey with red brick quoins, face brick upper storey with round-arched French doors, two-level verandah (paired posts, crossed balustrades, curved brackets with pierced circles),
-// iron hipped roof with a glazed lantern, long stair to Ann St, white picket fence, brick rear wing. Ring 102234985: 7 vertices, 21 x 37.5 m, front edge 21.03 m facing (0.666, 0.746). u runs SW -> NE along the front, v outward, d = -v.
+// iron hipped roof with a glazed lantern, long stair to Ann St, white picket fence, brick rear wing. Ring 102234985: 7 vertices, 21 x 37.5 m, front edge 21.03 m facing (0.666, 0.746). u runs SW -> NE along the front, v outward, d = -v; v = 0 (plinth face) is 4.8 m inside the front edge, and the rear wing is shortened to fit.
 // Heights h above the verandah floor (stair foot + 17 risers) [I] +-0.3 m. Inferred: tree-hidden facade bays, SW side, rear wing. Trees, lettering and signs omitted.
 function schoolOfArts(L, byId) {
   const M = meshSet(), ids = new Set(), key = 'school_of_arts', name = 'Brisbane School of Arts (166 Ann St)';
@@ -10745,10 +10745,10 @@ function schoolOfArts(L, byId) {
   ids.add(R0.id);
   const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const tu = [fe.n[1], -fe.n[0]], O = (fe.b[0] - fe.a[0]) * tu[0] + (fe.b[1] - fe.a[1]) * tu[1] > 0 ? fe.a : fe.b;
-  const F = foF(O, fe.n);
-  const Yd = (() => { const q = F.w(10.5, 4.8); return gnd(q[0], q[1]) + 3.15; })(), Y = (h) => Yd + h;
+  const F = foF([O[0] - fe.n[0] * 4.8, O[1] - fe.n[1] * 4.8], fe.n);   // set back 4.8 m: stair and fence stand on the ring's street edge, clear of the pavement
+  const Yd = (() => { const q = F.w(10.5, 5.0); return gnd(q[0], q[1]) + 3.15; })(), Y = (h) => Yd + h;
   const G = (u, v) => { const q = F.w(u, v); return gnd(q[0], q[1]); };
-  const UBRICK = KEYS.brick('#aa7a58'), HBRICK = KEYS.brick('#8e6450'), ABRICK = KEYS.brick('#7c3e30'), QBRICK = KEYS.brick('#a45c42'), STONE = KEYS.stone('#70665a'), STONE2 = KEYS.stone('#58504a');
+  const UBRICK = KEYS.brick('#aa7a58'), HBRICK = KEYS.brick('#8e6450'), ABRICK = KEYS.brick('#7c3e30'), QBRICK = KEYS.brick('#a45c42'), STONE = KEYS.stone('#6b5842'), STONE2 = KEYS.stone('#5d4b37'), STONE3 = KEYS.stone('#776143');
   const PLINTH = KEYS.render('#b09a5c'), SURR = KEYS.render('#c8ac6c'), FRAME = KEYS.render('#a87c38'), CREAM = KEYS.render('#e2d2a0'), WHITE = KEYS.render('#f2eee0'), GUT = KEYS.render('#8a4e38');
   const LANT = KEYS.render('#eee0ac'), ROOF = KEYS.matte('#7e878e'), RIB = KEYS.matte('#8a939a'), CEIL = KEYS.matte('#503820'), TREAD = KEYS.matte('#484848'), STEP = KEYS.matte('#68666c'), RISER = KEYS.matte('#545258'), NOSE = KEYS.matte('#a08c48'), PICKET = KEYS.render('#f4f2ea'), STEEL = KEYS.matte('#9a9ea2'), DOORF = KEYS.timber('#6e4a30');
   const n3 = (Fa) => [Fa.v[0], 0, Fa.v[1]];
@@ -10775,7 +10775,13 @@ function schoolOfArts(L, byId) {
   const Fm = foF(F.w(0, -3.2), F.v), Fe = foF(F.w(17.5, 0), F.u), Fw = foF(F.w(3.5, -17.2), [-F.u[0], -F.u[1]]);
   const wallFace = (Fa, a, b) => {
     pan(STONE, Fa, a, b, 0, 0, 3.72); pan(UBRICK, Fa, a, b, 0, 4.2, 9.9);
-    for (let c = 0; c < 10; c++) for (let s = a + 0.6 + (c * 0.73) % 1.5; s < b - 0.7; s += 1.5) pan(STONE2, Fa, s, s + 0.55, 0.009, 0.35 * c + 0.02, 0.35 * c + 0.32);
+    // coursed rubble: blocks of uneven width, spacing and tone (hashed, so the geometry is stable)
+    const rnd = (i, c) => { const x = Math.sin(i * 12.9898 + c * 78.233 + a) * 43758.5453; return x - Math.floor(x); };
+    for (let c = 0; c < 10; c++) for (let s = a + 0.5 + rnd(0, c) * 0.7, i = 1; s < b - 0.8; i++) {
+      const w = 0.3 + rnd(i, c) * 0.55;
+      pan(rnd(i, c + 17) < 0.6 ? STONE2 : STONE3, Fa, s, Math.min(s + w, b - 0.5), 0.009, 0.35 * c + 0.02, 0.35 * c + 0.32);
+      s += w + 0.2 + rnd(i, c + 31) * 0.75;
+    }
     pan(QBRICK, Fa, a, b, 0.012, 3.35, 3.6);
     for (const [s0, sg] of [[a, 1], [b, -1]]) for (let c = 0; c < 10; c++) { const w = c % 2 ? 0.28 : 0.48; pan(QBRICK, Fa, Math.min(s0, s0 + sg * w), Math.max(s0, s0 + sg * w), 0.014, 0.35 * c, 0.35 * c + 0.32); }
   };
@@ -10854,8 +10860,8 @@ function schoolOfArts(L, byId) {
   // ---- main eave, brackets, hipped iron roof, chimneys
   flat(CREAM, 2.9, 18.1, -17.8, -2.6, 9.9, false);
   for (const [u0, u1, v0, v1] of [[2.9, 18.1, -2.7, -2.6], [2.9, 18.1, -17.8, -17.7], [2.9, 3.0, -17.7, -2.7], [18.0, 18.1, -17.7, -2.7]]) { M.box(CREAM, F, u0, u1, v0, v1, Y(9.9), Y(10.24), { bottom: true }); M.box(GUT, F, u0 - 0.03, u1 + 0.03, v0 - 0.03, v1 + 0.03, Y(10.24), Y(10.34), { bottom: true }); }
-  for (const c of [3.8, 6.4, 9.0, 12.0, 14.6, 17.2]) for (const s of [-0.13, 0.13]) M.box(CREAM, Fm, c + s - 0.06, c + s + 0.06, 0, 0.55, Y(9.45), Y(9.9), { bottom: true, top: false });
-  for (const c of [3.5, 6.1, 8.7, 11.3, 13.9, 16.7]) for (const s of [-0.13, 0.13]) M.box(CREAM, Fe, c + s - 0.06, c + s + 0.06, 0, 0.55, Y(9.45), Y(9.9), { bottom: true, top: false });
+  for (const c of [3.8, 6.4, 9.0, 12.0, 14.6, 17.2]) for (const s of [-0.13, 0.13]) M.box(CREAM, Fm, c + s - 0.06, c + s + 0.06, 0, 0.55, Y(9.65), Y(9.9), { bottom: true, top: false });
+  for (const c of [3.5, 6.1, 8.7, 11.3, 13.9, 16.7]) for (const s of [-0.13, 0.13]) M.box(CREAM, Fe, c + s - 0.06, c + s + 0.06, 0, 0.55, Y(9.65), Y(9.9), { bottom: true, top: false });
   {
     const e = [[2.9, -2.6], [18.1, -2.6], [18.1, -17.8], [2.9, -17.8]], t = [[8.2, -7.9], [12.8, -7.9], [12.8, -12.5], [8.2, -12.5]], out = [F.v, F.u, [-F.v[0], -F.v[1]], [-F.u[0], -F.u[1]]];
     for (let i = 0; i < 4; i++) {
@@ -10878,12 +10884,12 @@ function schoolOfArts(L, byId) {
   }
   // ---- rear wing (1884 hall / 1908 library): face brick, iron hip with the ridge along the depth
   {
-    const rr = [[0.6, -17.2], [20.8, -17.2], [20.8, -37.1], [4.8, -37.55], [0.65, -31.2]].map(([u, v]) => F.w(u, v));
+    const rr = [[0.6, -17.2], [20.8, -17.2], [20.8, -32.3], [4.8, -32.75], [0.65, -26.4]].map(([u, v]) => F.w(u, v));
     M.wallRing(HBRICK, rr, (x, z) => gnd(x, z) - 0.3, Y(8.6));
     const F2 = frame(F.w(0, 0), [-F.v[0], -F.v[1]]);   // u = depth, v = along the front
-    M.hip(ROOF, F2, 17.2, 37.2, 0.6, 20.8, Y(8.6), Y(11.6), 0.25);
+    M.hip(ROOF, F2, 17.2, 32.4, 0.6, 20.8, Y(8.6), Y(11.6), 0.25);
     const Fr = foF(F.w(20.8, 0), F.u);
-    for (let i = 0; i < 7; i++) for (const h of [1.2, 5.2]) {
+    for (let i = 0; i < 5; i++) for (const h of [1.2, 5.2]) {
       const s = 18.8 + i * 2.75;
       M.arch(SOA_INT, P3(Fr, s, 0, Y(h)), Fr.u, Fr.v, 0.9, 1.9, 'flat', 0.02);
       pan(CREAM, Fr, s - 0.6, s + 0.6, 0.03, h - 0.14, h); pan(CREAM, Fr, s - 0.6, s + 0.6, 0.03, h + 1.9, h + 2.14); pan(WHITE, Fr, s - 0.45, s + 0.45, 0.1, h + 0.93, h + 1.0);
