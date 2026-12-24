@@ -110,6 +110,7 @@ export const HERO_IDS = new Set([
   118521506,   // Bryntirion, 281-287 Wickham Tce (Furnival 1861, QHR 600166): full replacement of the 2-level placeholder
   102234985,   // Brisbane School of Arts, 166 Ann St (1865-66, QHR 600072): full replacement of the 13-level glass placeholder
   186995046,   // Espie Dods House, 97 Wickham Tce (Robin Dods c1906, QHR 600172): full replacement of the 1-level brick placeholder
+  1312341622,   // Cliveden Mansions, 17 Gregory Tce (Addison 1888 / 1915, QHR 602186): full replacement of the generic 2-level placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
 ]);
 
