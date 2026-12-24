@@ -10942,8 +10942,8 @@ function clivedenMansions(L, byId) {
   const gnd = L.groundY ? L.groundY : (x, z) => L.terrainY(x, z) + (L.maskAt && L.groundField ? [0, L.groundField.lift.road, L.groundField.lift.walk, L.groundField.lift.path, L.groundField.lift.ballast][L.maskAt(x, z)] || 0 : 0);
   const gy = (u, v) => { const q = Fo.w(u, v); return gnd(q[0], q[1]); };
   const Yd = gy(14, 2.6), Y = (h) => Yd + h, Wp = (u, v, y) => P3(Fo, u, v, y);
-  const wall = KEYS.render('#f0e6bc'), wallS = KEYS.render('#d8cc9c'), back = KEYS.render('#bca478'), teal = KEYS.render('#28484a'), capK = KEYS.render('#38585a'), white = KEYS.render('#f6f3e6'), hoodK = KEYS.render('#4a685a');
-  const roofA = KEYS.matte('#522822'), roofB = KEYS.matte('#60342a'), roofC = KEYS.matte('#421e1a'), soff = KEYS.matte('#8a7a62'), deckK = KEYS.matte('#8a8272'), chim = KEYS.render('#cfc4a8');
+  const wall = KEYS.render('#f0e6bc'), wallS = KEYS.render('#d8cc9c'), back = KEYS.render('#b4a688'), teal = KEYS.render('#28484a'), capK = KEYS.render('#38585a'), white = KEYS.render('#f6f3e6'), hoodK = KEYS.render('#4a685a');
+  const roofA = KEYS.matte('#42221e'), roofB = KEYS.matte('#4c2a26'), roofC = KEYS.matte('#361a18'), soff = KEYS.matte('#8a7a62'), deckK = KEYS.matte('#8a8272'), chim = KEYS.render('#cfc4a8');
   const rear = KEYS.render('#e4c27a'), rearS = KEYS.render('#b8985a'), rPost = KEYS.render('#3a4e40'), rail = KEYS.render('#ece6d2'), path = KEYS.matte('#a6a198');
   const up = [0, 1, 0], down = [0, -1, 0];
   const nv = (s) => [s * Fo.v[0], 0, s * Fo.v[1]], nu = (s) => [s * Fo.u[0], 0, s * Fo.u[1]];
@@ -11001,9 +11001,9 @@ function clivedenMansions(L, byId) {
     M.quad(soff, F.pt(0, 0, Y(3.0)), F.pt(F.l, 0, Y(3.0)), W.pt(W.l, 0, Y(3.0)), W.pt(0, 0, Y(3.0)), down);
     // back wall (ground floor) and the wall above it to the roof, with french doors behind the open verandah
     fq(back, W, 0, W.l, 0, Y(-0.6), Y(3.0));
-    const nd = i === 4 ? 5 : i === 0 ? 2 : 1;
-    for (let j = 0; j < nd; j++) { const s = W.l * (j + (i === 0 ? 0.28 : 0.5)) / nd, q = W.uv(s, 0.05), y0 = deck(q) + 0.04; if (y0 < Y(1.2)) pane(W, s, 1.0, y0, Y(2.55), 0.03); }
-    if (i === 0) { fq(white, W, 2.65, 4.05, 0.03, Y(0.3), Y(2.85)); fq(CLIV_INT, W, 2.8, 3.9, 0.05, Y(0.3), Y(2.65)); fq(white, W, 3.32, 3.38, 0.07, Y(0.3), Y(2.65)); }   // entry door
+    const nd = i === 4 ? 5 : 1;
+    for (let j = 0; j < nd; j++) { const s = W.l * (j + (i === 0 ? 0.14 : 0.5)) / nd, q = W.uv(s, 0.05), y0 = deck(q) + 0.04; if (y0 < Y(1.2)) pane(W, s, 1.0, y0, Y(2.55), 0.03); }
+    if (i === 0) { const q = W.uv(5.3, 0.05); pane(W, 5.3, 1.0, deck(q) + 0.04, Y(2.55), 0.03); fq(white, W, 2.65, 4.05, 0.03, Y(0.3), Y(2.85)); fq(CLIV_INT, W, 2.8, 3.9, 0.05, Y(0.3), Y(2.65)); fq(white, W, 3.32, 3.38, 0.07, Y(0.3), Y(2.65)); }   // entry door
     // ground floor posts
     const np = Math.max(1, Math.round(F.l / (i === 0 ? 2.0 : 3.2))), ps = [];
     for (let j = 0; j <= np; j++) ps.push(i === 0 ? [0.1, 2.3, 4.15, F.l][Math.min(j, 3)] : F.l * j / np);
@@ -11034,6 +11034,7 @@ function clivedenMansions(L, byId) {
     const n3 = faceOf(g.a, g.b, g.o).n; M.quad(teal, Wp(Ov[i][0], Ov[i][1], Y(6.47)), Wp(Ov[i + 1][0], Ov[i + 1][1], Y(6.47)), b, a, n3);   // gutter
   });
   // end walls of the verandahs (south end of the return, north end against the gable wing)
+  wu(wall, 4.6, -0.2, 0, Y(3.0), Y(6.6), -1);
   M.quad(wall, Wp(18.75, -12.66, Y(-0.3)), Wp(19.95, -12.66, Y(-0.3)), Wp(19.95, -12.66, Y(6.55)), Wp(18.75, -12.66, Y(7.3)), nv(-1));
 
   // faceted roof over the room bay
