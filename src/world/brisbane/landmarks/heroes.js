@@ -5374,6 +5374,7 @@ function bryntirion(L, byId) {
   return { key, name, ids, M };
 }
 const CLIV_INT = KEYS.matte('#484850');   // [L227] Cliveden Mansions upper casement glazing: dark by day, dim night glow via profile[6]
+const CLIV_GABLE = KEYS.matte('#222636');   // [L229] its gable panes face the sun with shallow hoods: darker, so they match the shaded verandah glass by day; same dim glow
 const SOA_INT = KEYS.matte('#70707a');   // [L224] School of Arts window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 const BRYN_INT = KEYS.matte('#7c8090');   // [L218] Bryntirion window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 
@@ -5437,7 +5438,7 @@ const GLOW_PROFILE = {
   athol_place: ['office', 0.35, 0.5, WARM, 0.2, undefined, [ATHOL_INT, 0.12]],   // [L214] doctors' rooms below, flats above; dim
   bryntirion: ['office', 0.30, 0.5, WARM, 0.2, undefined, [BRYN_INT, 0.12]],   // [L218] dim
   school_of_arts: ['office', 0.55, 0.95, WARM, 0.2, undefined, [SOA_INT, 0.12]],   // [L224] dim
-  cliveden_mansions: ['office', 0.45, 0.95, WARM, 0.2, undefined, [CLIV_INT, 0.12]],   // [L227] dim
+  cliveden_mansions: ['office', 0.45, 0.95, WARM, 0.2, undefined, [CLIV_INT, 0.12, CLIV_GABLE]],   // [L227] dim
   st_martins_house: ['office', 0.3, 0.95, WARM, 0.2, undefined, [MARTIN_INT, 0.12]],
   tara_house: ['office', 0.5, 0.95, WARM, 0.2, undefined, [TARA_INT, 0.3]],
   mooneys_building: ['office', 0.5, 0.95, WARM, 0.2, undefined, [MOONEY_INT, 0.3]],
@@ -5464,7 +5465,7 @@ function litGlass(s) {
   const prof = GLOW_PROFILE[s.key]; if (!prof) return;
   const [kind, p] = prof, pos = [], col = [];
   for (const [key, b] of s.M.out) {
-    if (!/^glass/.test(key) && !(prof[6] && key === prof[6][0])) continue;
+    if (!/^glass/.test(key) && !(prof[6] && (key === prof[6][0] || key === prof[6][2]))) continue;
     const P = b.pos, n = P.length / 9, vk = (i) => P[i * 3].toFixed(2) + ',' + P[i * 3 + 1].toFixed(2) + ',' + P[i * 3 + 2].toFixed(2);
     let i = 0;
     while (i < n) {
@@ -5482,7 +5483,7 @@ function litGlass(s) {
           let g = kind === 'church' ? 0.9 : (prof[2] ?? 1.7), cc = c; const off = 0.05;
           if (kind === 'church') { const mix = 0.45 + 0.2 * hash01(s.key + 'm', cx - cz, y0), vary = 0.72 + 0.28 * hash01(s.key + 'v', cx + cz, y0 * 1.3); cc = [c[0] + (AMBER[0] - c[0]) * mix, c[1] + (AMBER[1] - c[1]) * mix, c[2] + (AMBER[2] - c[2]) * mix]; g *= vary; }
           if (kind !== 'church' && prof[5]) g *= (1 - prof[5]) + prof[5] * 2 * hash01(s.key + 'g', cx * 0.7 + cz, y0 * 1.7);
-          if (prof[6] && key === prof[6][0]) g *= prof[6][1];
+          if (prof[6] && (key === prof[6][0] || key === prof[6][2])) g *= prof[6][1];
           for (let k = i * 9; k < j * 9; k += 3) {
             const t = Math.floor(k / 9);
             pos.push(P[k] + nm[t * 9] * off, P[k + 1] + nm[t * 9 + 1] * off, P[k + 2] + nm[t * 9 + 2] * off);
@@ -11086,8 +11087,8 @@ function clivedenMansions(L, byId) {
       for (const [dv, o] of [[0.36, 1], [0.34, -1]]) M.quad(white, Wp(ue, vF + dv, yO - 0.2), Wp(um, vF + dv, apex - 0.2), Wp(um, vF + dv, apex + 0.05), Wp(ue, vF + dv, yO + 0.05), nv(o));
       M.quad(teal, Wp(ue, vF + 0.37, yO + 0.01), Wp(um, vF + 0.37, apex + 0.01), Wp(um, vF + 0.37, apex + 0.11), Wp(ue, vF + 0.37, yO + 0.11), nv(1)); }
     fq(white, F, u0, u1, 0.015, eave - 0.04, eave + 0.1);
-    fq(white, F, 1.28, 3.32, 0.015, Y(4.5), Y(5.9)); for (const s of [1.84, 2.76]) pane(F, s, 0.82, Y(4.62), Y(5.8), 0.03);
-    for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03, white);
+    fq(white, F, 1.28, 3.32, 0.015, Y(4.5), Y(5.9)); for (const s of [1.84, 2.76]) pane(F, s, 0.82, Y(4.62), Y(5.8), 0.03, white, CLIV_GABLE);
+    for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03, white, CLIV_GABLE);
     fq(white, F, 0.85, 4.05, 0.015, Y(0.86), Y(0.98));
     for (const [a, b, y1, dy, proud] of [[1.15, 3.45, Y(6.3), 0.3, 0.1], [0.6, 4.3, Y(3.1), 0.26, 0.1]]) {   // window hoods [L229] shallow: a deep hood left a black screen-space AO halo above it
       const q = [Wp(a, vF + 0.005, y1), Wp(b, vF + 0.005, y1), Wp(b, vF + proud, y1 - dy), Wp(a, vF + proud, y1 - dy)];
@@ -11108,10 +11109,9 @@ function clivedenMansions(L, byId) {
   { const uN = 11.7, uS = 20.1, pN = 10.75, pS = 21.05, v0 = -32.0, v1 = -12.7, eave = 8.4;
     const low = (a, b) => Math.min(gy(a, b), Y(0)) - 0.3;
     const boards = (F, l) => { for (let h = 0.3; h < eave - 0.2; h += 0.42) fq(rearS, F, 0, l, 0.008, Y(h), Y(h + 0.035)); };
-    for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave - 0.7)), Wp(u, v0, Y(eave - 0.7)), nu(o)); wu(KEYS.matte('#905830'), u, v0, v1, Y(eave - 0.7), Y(eave - 0.06), o);   // [L229] roof-brown top band: the pale wall showed as a dashed line over the roof
-      boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
+    for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave - 0.06)), Wp(u, v0, Y(eave - 0.06)), nu(o)); boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
     M.quad(rear, Wp(uN, v0, low(uN, v0)), Wp(uS, v0, low(uS, v0)), Wp(uS, v0, Y(eave - 0.06)), Wp(uN, v0, Y(eave - 0.06)), nv(-1)); boards(faceOf([uN, v0], [uS, v0], [0, -1]), uS - uN);
-    wv(rear, v1, uN, uS, Y(6.0), Y(eave - 0.7), 1); wv(KEYS.matte('#905830'), v1, uN, uS, Y(eave - 0.7), Y(eave - 0.06), 1);   // [L229] same band on the buried end wall
+    wv(rear, v1, uN, uS, Y(6.0), Y(eave - 0.06), 1);
     hR(pN, pS, v0, v1, Y(eave), Y(9.9), 0.15);
     for (const [u, pu, o] of [[uN, pN, -1], [uS, pS, 1]]) {
       const F = faceOf([u, v0], [u, v1], [o, 0]), l = v1 - v0, nb = 6;
