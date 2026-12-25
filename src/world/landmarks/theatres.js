@@ -2004,17 +2004,20 @@ export function addTheatres(G, h) {
     // ---- zigzag frieze with its green ribbon and a cap ledge
     F.b(ST, -0.45, W + 0.45, BASE, BASE + 0.12, 0, 0.75); F.b(zig(W + 0.9), -0.45, W + 0.45, BASE + 0.12, FZ - 0.25, 0, 0.66);
     F.b('@th_dh_ribbon', -0.47, W + 0.47, FZ - 0.25, FZ - 0.14, 0, 0.72); F.b(ST, -0.5, W + 0.5, FZ - 0.14, FZ, 0, 0.82);
-    // ---- shaft: brick skin, piers on the tower's pier lines, three window columns a bay with chevron spandrels and louvres
+    // ---- shaft: brick skin, piers on the tower's pier lines, one paired or two single windows a bay with chevron spandrels and louvres
     F.b(brk(W + 0.8, TOP - FZ), -0.4, W + 0.4, FZ, TOP, 0, 0.55);
     for (let k = 0; k <= 10; k++) { const u = 3.36 + 6 * k; F.b(brk(1, TOP - FZ, true), u - 0.5, u + 0.5, FZ, TOP, 0.55, 0.84); }
     F.b(brk(W + 1.6, 1.2), -0.8, W + 0.8, 14.55, 15.15, 0.0, 0.82);                                   // spandrel course: hides the tower's dark band
-    const cols = [1.4]; for (let k = 0; k < 10; k++) for (const o of [1.1, 3.0, 4.9]) cols.push(3.36 + 6 * k + o); cols.push(64.9);
-    for (const u of cols) for (let f = 0; f < 5; f++) { const s = 12.05 + 3.1 * f, a = u - 0.5, z = u + 0.5;
-      F.b(q() < 0.22 ? '@th_winlit' : '@th_win', a, z, s, s + 1.45, 0.55, 0.59);
-      F.b(IR, a, z, s + 0.72, s + 0.79, 0.59, 0.61); F.b(IR, u - 0.03, u + 0.03, s, s + 1.45, 0.59, 0.61);
+    // openings [centre, width]: one paired sash, two singles, two singles, repeating from the east end. litQ keeps the 160 draws this loop always took, so later lots are unchanged.
+    const litQ = []; for (let i = 0; i < 160; i++) litQ.push(q() < 0.22);
+    const cols = [[1.4, 1]]; for (let k = 0; k < 10; k++) for (const [o, w] of k % 3 ? [[1.9, 1.1], [4.1, 1.1]] : [[3.0, 2.2]]) cols.push([3.36 + 6 * k + o, w]); cols.push([64.9, 1]);
+    cols.forEach(([u, w], i) => { for (let f = 0; f < 5; f++) { const s = 12.05 + 3.1 * f, a = u - w / 2, z = u + w / 2, pair = w > 2, mw = pair ? 0.06 : 0.03;
+      F.b(litQ[i * 5 + f] ? '@th_winlit' : '@th_win', a, z, s, s + 1.45, 0.55, 0.59);
+      F.b(IR, a, z, s + 0.72, s + 0.79, 0.59, 0.61); F.b(IR, u - mw, u + mw, s, s + 1.45, 0.59, 0.61);
       F.b(ST, a - 0.06, z + 0.06, s + 1.45, s + 1.57, 0.55, 0.66);
-      if (f === 1) F.b(chevron, a, z, 14.57, 15.13, 0.82, 0.85);                                       // this storey's spandrel sits on the course
-      else { F.b(chevron, a, z, s - 0.72, s - 0.04, 0.55, 0.64); if (f > 0) F.b('@th_dh_louvre', a, z, s - 1.38, s - 0.8, 0.55, 0.6); } }
+      for (const [x0, x1] of pair ? [[a, u], [u, z]] : [[a, z]]) {                                       // the pair keeps the chevron scale of a single
+        if (f === 1) F.b(chevron, x0, x1, 14.57, 15.13, 0.82, 0.85);                                     // this storey's spandrel sits on the course
+        else { F.b(chevron, x0, x1, s - 0.72, s - 0.04, 0.55, 0.64); if (f > 0) F.b('@th_dh_louvre', x0, x1, s - 1.38, s - 0.8, 0.55, 0.6); } } } });
     F.b(ST, -0.5, W + 0.5, TOP, TOP + 0.25, 0, 0.85); F.b(ST, -0.45, W + 0.45, TOP + 0.25, TOP + 0.4, 0, 0.68);     // belt ledge where the tower takes over
     // ---- a blank blade board on two arms near the east end
     F.b(BK, 7.85, 8.15, 12.4, 19.4, 1.1, 2.0); for (const y of [12.9, 18.8]) F.b(IR, 7.95, 8.05, y, y + 0.1, 0.55, 1.1);
@@ -2028,7 +2031,7 @@ export function addTheatres(G, h) {
   // Sizes are estimates from photographs.
   for (const l of lots.filter((o) => o.custom === 'drama_1928')) {
     const W = l.maxX - l.minX, F = mk(l.maxZ, +1, l.minX, l.maxX), c = W / 2;
-    std('eb_stone', 0x9f9783, 0.9); std('eb_trim', 0xada284, 0.9); std('eb_joint', 0x6a685f, 0.95); std('eb_black', 0x060505, 0.5); std('eb_bronze', 0x4e3f28, 0.5, { metalness: 0.5 });
+    std('eb_stone', 0x9f9783, 0.9); std('eb_trim', 0xada284, 0.9); std('eb_joint', 0x6a685f, 0.95); std('eb_black', 0x060505, 0.5); std('eb_bronze', 0x4e3f28, 0.5, { metalness: 0.5 }); std('eb_gilt', 0x8a6628, 0.55);
     const tile = (n, draw) => { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128; draw(cv2.getContext('2d'));
       const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + n; };
@@ -2102,7 +2105,7 @@ export function addTheatres(G, h) {
     // ---- leaf-and-wave frieze over the ground storey, broken at the arch keystones
     for (const [s, e] of [[0, AR[0] - 1.5], [AR[0] + 1.5, AR[1] - 1.5], [AR[1] + 1.5, W]]) { F.b(T, s, e, 4.75, 5.2, 0, 0.1); F.b(T, s, e, 5.12, 5.24, 0, 0.2); for (let u = s + 0.2; u < e - 0.25; u += 0.5) F.b(J, u, u + 0.2, 4.83, 5.05, 0.1, 0.12); }
     for (const uc of AR) F.b(T, uc - 1.5, uc + 1.5, 5.12, 5.24, 0, 0.14);
-    // ---- marquee: blank dark fascia, thin gold edges, lamp soffit, on four stepped bronze scroll brackets
+    // ---- marquee: blank dark fascia, thin gold edges, lamp soffit, on gilt scroll brackets over dark bronze backs (paired at each end)
     const M0 = 3.9, M1 = 26.6;
     F.b(DK, M0, M1, 5.5, 8.1, 0.02, 2.7);
     for (const y of [5.5, 5.92, 7.7, 8.02]) { F.b(GL, M0, M1, y, y + 0.08, 2.7, 2.73); for (const u of [M0 - 0.03, M1]) F.b(GL, u, u + 0.03, y, y + 0.08, 0.05, 2.73); }
@@ -2110,12 +2113,19 @@ export function addTheatres(G, h) {
     // scroll cheek: an S-curved profile in (depth, height) extruded across u0..u1
     const cheek = (u0, u1) => { const s = new THREE.Shape(); s.moveTo(0.1, 4.5); s.lineTo(0.15, 4.5); s.bezierCurveTo(0.3, 5.15, 1.0, 4.75, 1.9, 5.3); s.lineTo(2.05, 5.46); s.lineTo(0.1, 5.46);
       const g = new THREE.ExtrudeGeometry(s, { depth: u1 - u0, bevelEnabled: false, curveSegments: 10 });
-      g.rotateY(-Math.PI / 2).translate(l.minX + u1, 0, l.maxZ); g.setIndex([...Array(g.attributes.position.count).keys()]); g.clearGroups(); put(GL, g); };   // matte gilt: the metallic bronze read black from below
-    const volute = (u, w, d, y, r) => put(GL, new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2).translate(l.minX + u, y, l.maxZ + d));
-    for (const u of [5.5, 13.4, 17.1, 25.0]) {
-      poly(BZ, [[u - 0.13, 2.7], [u + 0.13, 2.7], [u + 0.22, 3.5], [u + 0.6, 4.2], [u + 0.62, 4.5], [u - 0.62, 4.5], [u - 0.6, 4.2], [u - 0.22, 3.5]], 0.1, 0.15);
-      disc(F, u, 2.9, 0.24, 0.085, BZ); for (const e of [-0.44, 0.44]) disc(F, u + e, 4.2, 0.24, 0.089, BZ);
-      for (const [e, w] of (u === 5.5 || u === 25.0 ? [[-0.36, 0.34], [0.36, 0.34]] : [[0, 0.56]])) { cheek(u + e - w / 2, u + e + w / 2); volute(u + e, w + 0.06, 1.82, 5.24, 0.2); volute(u + e, w + 0.06, 0.35, 4.8, 0.28); } }
+      g.rotateY(-Math.PI / 2).translate(l.minX + u1, 0, l.maxZ); g.setIndex([...Array(g.attributes.position.count).keys()]); g.clearGroups(); put('@th_eb_gilt', g); };   // matte gilt: the metallic bronze read black from below
+    const volute = (u, w, d, y, r) => put('@th_eb_gilt', new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2).translate(l.minX + u, y, l.maxZ + d));
+    // below 4.5 m each bracket stays within 0.15 m: a flat dark bronze back with an S-curved outline, and on it gilt openwork (rim, spine, two scroll rings with their eyes, a drop)
+    const side = (t) => { const a = 1 - t; return [a * a * a * 0.46 + 3 * a * a * t * 0.5 + 3 * a * t * t * 0.1 + t * t * t * 0.14, a * a * a * 4.5 + 3 * a * a * t * 3.4 + 3 * a * t * t * 3.6 + t * t * t * 2.45]; };
+    const ring = (u, y, R, r) => { for (let k = 0; k < 20; k++) { const p = (rr, j) => [u + rr * Math.cos(j * Math.PI / 10), y + rr * Math.sin(j * Math.PI / 10)]; poly('@th_eb_gilt', [p(r, k), p(R, k), p(R, k + 1), p(r, k + 1)], 0.1, 0.15); } };
+    for (const [u, w] of [[5.02, 0.6], [5.98, 0.6], [13.4, 0.6], [17.1, 0.6], [24.52, 0.6], [25.48, 0.6]]) {
+      const rim = Array.from({ length: 15 }, (_, i) => side(i / 14));
+      poly(BZ, [...rim.map(([x, y]) => [u - x, y]), ...rim.map(([x, y]) => [u + x, y]).reverse()], 0.1, 0.12);
+      for (const m of [-1, 1]) for (let i = 0; i < 14; i++) { const [x0, y0] = rim[i], [x1, y1] = rim[i + 1]; poly('@th_eb_gilt', [[u + m * x0, y0], [u + m * (x0 - 0.07), y0], [u + m * (x1 - 0.07), y1], [u + m * x1, y1]], 0.12, 0.146); }
+      F.b('@th_eb_gilt', u - 0.06, u + 0.06, 2.45, 4.5, 0.1, 0.148); F.b('@th_eb_gilt', u - 0.42, u + 0.42, 4.36, 4.5, 0.1, 0.148);
+      ring(u, 4.0, 0.42, 0.28); ring(u, 3.15, 0.3, 0.19);
+      for (const [y, r] of [[4.0, 0.11], [3.15, 0.08], [2.4, 0.14]]) disc(F, u, y, r, 0.085, '@th_eb_gilt');
+      cheek(u - w / 2, u + w / 2); volute(u, w + 0.06, 1.82, 5.24, 0.2); volute(u, w + 0.06, 0.35, 4.8, 0.28); }
     // ---- the terracotta screen: 11 by 6 cells under a segmental head, ringed by a cord moulding
     const S0 = 7.3, S1 = 23.15, SY = 7.8, SS = 13.8, SA = 15.0, sc = (S0 + S1) / 2;
     const seg = (hw, spring, apex, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const t = -1 + 2 * i / n; return [sc + hw * t, spring + (apex - spring) * (1 - t * t)]; });
@@ -2152,7 +2162,8 @@ export function addTheatres(G, h) {
     F.b(IR, 25.0, 27.4, 9.0, 14.8, 0.5, 0.56); F.b(BK, 25.14, 27.26, 9.14, 14.66, 0.56, 0.66); for (const u of [25.3, 27.0]) for (const y of [9.5, 14.2]) F.b(IR, u, u + 0.1, y, y + 0.1, 0.02, 0.5);
     // modest warm wash on the upper front after dark (off by day; the landmarks handler scales the intensity)
     { const wash = [['eb_brick', 0.25], ['eb_grid', 0.65], ['eb_trim', 0.25]].map(([n, i]) => { const m = custom.get('@th_' + n); m.emissiveMap = m.map; m.emissiveIntensity = i; m.emissive.setHex(0xffb470); return m; });
-      G.tod?.on((p) => { const night = 1 - Math.min(1, (p.sky?.gain ?? 0.3) / 1.9); for (const m of wash) m.emissive.setHex(0xffb470).multiplyScalar(night); }, 'drama wash'); }
+      const gilt = custom.get('@th_eb_gilt'); gilt.emissive.setHex(0x2a1c08);
+      G.tod?.on((p) => { const night = 1 - Math.min(1, (p.sky?.gain ?? 0.3) / 1.9); for (const m of wash) m.emissive.setHex(0xffb470).multiplyScalar(night); gilt.emissive.setHex(0x2a1c08).multiplyScalar(night); }, 'drama wash'); }
     solid(l, l.height); light({ type: 'point', pos: F.P(c, 4.6, 2.2), color: 0xffd8a0, intensity: 100, distance: 10 });
   }
 
@@ -2161,7 +2172,7 @@ export function addTheatres(G, h) {
   // openings, acroteria, and the taller westernmost bay. No clock, globe, names or text. Below 4.5 m relief stays within 0.15 m; behind the screens within 0.3 m. Heights are estimates.
   for (const l of lots.filter((o) => o.custom === 'paramount')) {
     const W = l.maxX - l.minX, D = l.maxZ - l.minZ, H = l.height;
-    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x1b1a19, 0.7); // dark bronze shop glazing: a warm vertical fall-off with two soft slanted reflections, one image per pane (a blue-grey tint read violet under the screens at night)
+    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x9f9783, 0.7); /* fascia: the pier stone (near black, it took the colour of the screens' glow veil at night) */ // dark bronze shop glazing: a warm vertical fall-off with two soft slanted reflections, one image per pane (a blue-grey tint read violet under the screens at night)
     { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128; const g = cv2.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 128);
       fall.addColorStop(0, 'rgb(100,74,44)'); fall.addColorStop(0.45, 'rgb(68,48,26)'); fall.addColorStop(1, 'rgb(40,29,17)'); g.fillStyle = fall; g.fillRect(0, 0, 128, 128);
       for (const [x, w, k] of [[18, 22, 0.2], [52, 9, 0.13]]) { g.fillStyle = `rgba(196,166,116,${k})`; g.beginPath(); g.moveTo(x + 48, 0); g.lineTo(x + 48 + w, 0); g.lineTo(x + w, 128); g.lineTo(x, 128); g.fill(); }
