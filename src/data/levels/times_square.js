@@ -284,6 +284,9 @@ lots[lots.length - 1].height = 37.2;
 // Round 30 (L223): 1928 theatre front at 243 W 47th St (30.5 m frontage, flush against the Broadway tower podium); lot27 keeps the west 8 m as a low garage
 addLot({ id: 'drama_1928', custom: 'drama_1928', block: 'B1', minX: -175.48, maxX: -145, minZ: -238, maxZ: -208, fronts: ['S'], floors: 4, groundFloor: 'custom', style: 'limestone_block', sign: null, marquee: false, outer: true });
 lots[lots.length - 1].height = 19;
+// Round 33 (L230): 1928 loft and office building at 151 W 46th St, the east 16 m of lot41 next to the church's clergy house
+addLot({ id: 'loft_1928', custom: 'loft_1928', block: 'C2', minX: 101.855, maxX: 117.85501320753247, minZ: -159, maxZ: -129, fronts: ['S'], floors: 14, groundFloor: 'custom', style: 'prewar_brick', sign: null, marquee: false, outer: true });
+lots[lots.length - 1].height = 51.2;
 // Shubert Alley stays a through passage: the two end shops were full-width and sealed it, so they are dropped here and the
 // booth builder (theatres.js) puts narrower kiosks, bollards and paving in their place (splice, so lot rng seeds do not shift)
 for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l) => l.id === id); if (i >= 0) lots.splice(i, 1); }
@@ -376,6 +379,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('paramount', { custom: 'paramount', groundFloor: 'custom', sign: null, marquee: false });
   // L228: the 1894 Romanesque school front on W 46th St (no rng draws, so nothing else moves)
   nar('lot52', { custom: 'school_1894', groundFloor: 'custom', sign: null, marquee: false, floors: 5, height: 21.7, style: 'brick_commercial', tower: null, fronts: ['N'] });
+  // L230: lot41 gives its east 16 m to the 'loft_1928' front (appended above); the remainder keeps its look
+  nar('lot41', { maxX: 101.855 });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }

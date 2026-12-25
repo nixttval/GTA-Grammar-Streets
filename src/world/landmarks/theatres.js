@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928' || l.custom === 'paramount' || l.custom === 'school_1894');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928' || l.custom === 'paramount' || l.custom === 'school_1894' || l.custom === 'loft_1928');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -2495,6 +2495,116 @@ export function addTheatres(G, h) {
     }
     solid(l, l.height);
     for (const u of [14.6, 17.6]) light({ type: 'point', pos: F.P(u * k, 3.7, 0.9), color: 0xffd8a0, intensity: 45, distance: 7 });
+  }
+
+  // ---- Round 33 (L230): 1928 fourteen-storey loft and office building at 151 W 46th St (lot 'loft_1928', north side, u = 0 at the west end): tan brick piers running up into capped finials, a stucco
+  // ground storey with a dark arched portal, round-headed windows at the third, fourth and top floors, a blank blade sign, and plain red-brown brick party walls. No names or text. Below 4.5 m relief stays
+  // within 0.15 m. Sizes are estimates from photographs.
+  for (const l of lots.filter((o) => o.custom === 'loft_1928')) {
+    const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX);
+    std('lf_stone', 0x8f8570, 0.9); std('lf_hood', 0x3e2e22, 0.92); std('lf_frame', 0x34332f, 0.7); std('lf_stucco', 0x80442e, 0.95); std('lf_roof', 0x3c3d3c, 0.95); std('lf_blade', 0x4a2a22, 0.8); std('lf_face', 0x8c7a62, 0.85); std('lf_wood', 0x55402e, 0.9);
+    const canvasMat = (n, size, draw) => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); draw(g);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); };
+    const bricks = (n, mortar, rgb) => canvasMat(n, 128, (g) => { g.fillStyle = mortar; g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 5;
+        g.fillStyle = `rgb(${rgb[0] + sh},${rgb[1] + sh},${rgb[2] + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
+    bricks('lf_brick', '#7c6c52', [134, 106, 72]); bricks('lf_span', '#66563f', [106, 82, 56]); bricks('lf_plain', '#594236', [90, 58, 46]);
+    const BR = '@th_lf_brick', PL = '@th_lf_plain', ST = '@th_lf_stone', HD = '@th_lf_hood', FR = '@th_lf_frame', SC = '@th_lf_stucco', RF = '@th_lf_roof', GL = '@th_win', LT = '@th_winlit', DK = '@th_dark', IR = '@th_iron';
+    // a box with its brick texture mapped in metres (1.2 m tile)
+    const tbox = (key, u0, u1, y0, y1, d0, d1) => { const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1);
+      const g = new THREE.BoxGeometry(Math.abs(z[0] - a[0]), y1 - y0, Math.abs(z[2] - a[2])).translate((a[0] + z[0]) / 2, (y0 + y1) / 2, (a[2] + z[2]) / 2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / 1.2, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / 1.2);
+      put(key, g); };
+    // a convex polygon of [u, y] points, counter-clockwise as seen from the street, at depth d
+    const flat = (key, pts, d) => { const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([u, y]) => F.P(u, y, d)), 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(pts.flatMap(() => [0, 0, 1]), 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(pts.flatMap(([u, y]) => [u / 1.2, y / 1.2]), 2));
+      g.setIndex(pts.slice(2).flatMap((_, i) => [0, i + 1, i + 2])); put(key, g); };
+    const rect = (key, u0, u1, y0, y1, d) => flat(key, [[u0, y0], [u1, y0], [u1, y1], [u0, y1]], d);
+    const at = (uc, yc, r, a) => [uc + r * Math.cos(a), yc + r * Math.sin(a)];
+    const head = (key, uc, w, y0, ys, d, n = 6) => flat(key, [[uc - w / 2, y0], [uc + w / 2, y0], ...Array.from({ length: n + 1 }, (_, i) => at(uc, ys, w / 2, Math.PI * i / n))], d);
+    // a half ring r0..r1 about (uc, yc) at depth d; its outer edge returns to depth 0
+    const ring = (key, uc, yc, r0, r1, d, n = 6) => { const C = F.P(uc, yc, d / 2);
+      for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n;
+        flat(key, [at(uc, yc, r1, a), at(uc, yc, r1, b), at(uc, yc, r0, b), at(uc, yc, r0, a)], d);
+        const p = at(uc, yc, r1, a), r = at(uc, yc, r1, b); quad(key, [F.P(p[0], p[1], d), F.P(p[0], p[1], 0), F.P(r[0], r[1], 0), F.P(r[0], r[1], d)], C); } };
+    // a double-hung sash in a dark frame on the wall face; arched = semicircular head above ys = y1
+    const sash = (uc, w, y0, y1, arched = false) => { const g = q() < 0.15 ? LT : GL, t = 0.08;
+      if (arched) { head(FR, uc, w, y0, y1, 0.02); head(g, uc, w - 2 * t, y0 + t, y1, 0.04); rect(FR, uc - w / 2, uc + w / 2, y1 - 0.05, y1 + 0.03, 0.055); }
+      else { rect(FR, uc - w / 2, uc + w / 2, y0, y1, 0.02); rect(g, uc - w / 2 + t, uc + w / 2 - t, y0 + t, y1 - t, 0.04); }
+      rect(FR, uc - w / 2, uc + w / 2, (y0 + y1) / 2 - 0.04, (y0 + y1) / 2 + 0.04, 0.057); };
+
+    // ---- massing: plain brick core (party and back walls), tan brick street skin, stucco ground storey
+    tbox(PL, 0.02, W - 0.09, 0, 49.8, -0.5, -dep);
+    for (const d of [-9, -20]) tbox(PL, W - 0.09, W - 0.03, 0, 49.8, d, d - 1.4);   // two shallow strips up the east wall, inside the lot line
+    F.b(SC, 0.02, W - 0.02, 0, 5.0, -0.5, 0);
+    tbox(BR, 0.02, W - 0.02, 5.0, 49.8, -0.5, 0);
+    box('metal_dark', l.minX + 0.6, l.maxX - 0.6, 0.1, 49.6, l.minZ + 0.6, l.maxZ - 0.6);   // the '@' materials cast no sun shadow
+
+    // ---- ground storey: the arched portal in the west bay, three shopfronts under a blank fascia
+    { const uc = 2.2, ys = 3.2, r = 1.4;
+      head(DK, uc, 2 * r - 0.3, 0, ys, 0.012, 8); ring(ST, uc, ys, r - 0.15, r + 0.12, 0.12, 8);
+      for (const s of [-1, 1]) F.b(ST, uc + s * (r - 0.015) - 0.135, uc + s * (r - 0.015) + 0.135, 0, ys, 0, 0.12);
+      for (const s of [-1, 1]) { rect(FR, uc + s * 0.52 - 0.48, uc + s * 0.52 + 0.48, 0.05, 2.8, 0.025); rect(GL, uc + s * 0.52 - 0.32, uc + s * 0.52 + 0.32, 0.9, 2.55, 0.035); }
+      head(q() < 0.5 ? LT : GL, uc, 1.9, 3.0, 3.2, 0.03, 8); F.b(ST, uc - 1.1, uc + 1.1, 2.86, 3.0, 0, 0.1); }
+    for (let i = 0; i < 3; i++) {
+      const a = 4.2 + i * 3.8 + 0.2, z = 4.2 + (i + 1) * 3.8 - 0.2, door = i === 1 ? (a + z) / 2 : z - 0.65;
+      rect(DK, a, z, 0, 3.6, 0.012);
+      rect(q() < 0.7 ? LT : GL, a + 0.1, z - 0.1, 0.55, 2.75, 0.022); rect(GL, a + 0.1, z - 0.1, 2.9, 3.5, 0.024);
+      for (let k = 0; k <= 4; k++) F.b(FR, a + (z - a - 0.07) * k / 4, a + (z - a - 0.07) * k / 4 + 0.07, 0, 3.6, 0.02, 0.07);
+      F.b(FR, a, z, 2.75, 2.9, 0.02, 0.09); F.b(FR, a, z, 0.45, 0.55, 0.02, 0.09);
+      rect(DK, door - 0.5, door + 0.5, 0, 2.75, 0.075); rect(GL, door - 0.36, door + 0.36, 0.3, 2.55, 0.08); F.b(IR, door + 0.22, door + 0.28, 1.0, 1.4, 0.08, 0.12);
+      F.b(HD, a - 0.1, z + 0.1, 3.9, 4.5, 0, 0.1); F.b(ST, a - 0.15, z + 0.15, 3.6, 3.72, 0, 0.14);
+    }
+    // ---- belt cornice, the wide second-storey windows and the cornice over them
+    F.b(ST, 0.02, W - 0.02, 5.0, 5.22, 0, 0.14); F.b(ST, 0.02, W - 0.02, 5.22, 5.4, 0, 0.26);
+    for (let i = 0; i < 4; i++) { const uc = 0.3 + 1.925 * (2 * i + 1);
+      for (const du of [-1.08, 0, 1.08]) sash(uc + du, du ? 0.86 : 1.14, 6.0, 8.3);
+      F.b(ST, uc - 1.62, uc + 1.62, 5.82, 6.0, 0, 0.18); F.b(HD, uc - 1.6, uc + 1.6, 8.3, 8.55, 0, 0.08); }
+    F.b(ST, 0.02, W - 0.02, 8.7, 8.86, 0, 0.2); F.b(ST, 0.02, W - 0.02, 8.86, 9.0, 0, 0.34);
+    // ---- floors 3 to 14: eight bays; hooded round heads on 3, 4 and 14, flat sashes between
+    for (let f = 3; f <= 14; f++) {
+      const y0 = 9 + (f - 3) * 3.4, round = f <= 4 || f === 14;
+      for (let i = 0; i < 8; i++) { const uc = 0.3 + 1.925 * (i + 0.5);
+        if (round) { const ys = y0 + 2.2; sash(uc, 1.25, y0 + 0.6, ys, true); ring(HD, uc, ys, 0.625, 0.84, 0.11); F.b(ST, uc - 0.09, uc + 0.09, ys + 0.6, ys + 0.93, 0, 0.14); }
+        else { sash(uc, 1.25, y0 + 0.7, y0 + 2.85); F.b(HD, uc - 0.7, uc + 0.7, y0 + 2.85, y0 + 3.05, 0, 0.05); }
+        if (f > 3) rect('@th_lf_span', uc - 0.72, uc + 0.72, y0 + 0.02, y0 + (round ? 0.46 : 0.56), 0.012);   // darker spandrel, so the piers read
+        F.b(ST, uc - 0.72, uc + 0.72, y0 + (round ? 0.46 : 0.56), y0 + (round ? 0.6 : 0.7), 0, 0.14);
+      }
+    }
+    F.b(ST, 0.02, W - 0.02, 42.55, 42.85, 0, 0.12);   // sill band under the 13th floor
+    // ---- piers: the even ones broad and carried above the parapet to capped finials, the odd ones slighter; stone blocks at three sill levels
+    for (let i = 0; i <= 8; i++) {
+      const u = 0.3 + 1.925 * i, major = i % 2 === 0, hw = major ? 0.275 : 0.2, d = major ? 0.3 : 0.18, mid = i >= 2 && i <= 6;
+      const top = major ? (mid ? 52.6 : 51.8) : mid ? 51.2 : 50.4;
+      tbox(BR, u - hw, u + hw, 9.0, top, -0.02, d);
+      for (const y of [9.6, 16.5, 43.7]) F.b(ST, u - hw - 0.015, u + hw + 0.015, y - 0.45, y, 0, d + 0.05);
+      if (!major) continue;
+      F.b(ST, u - hw - 0.015, u + hw + 0.015, 5.4, 6.0, 0, 0.16);
+      tbox(BR, u - hw, u + hw, 6.0, 8.7, -0.02, 0.14);
+      F.b(ST, u - hw - 0.02, u + hw + 0.02, top, top + 0.22, -0.3, d + 0.07); F.b(ST, u - 0.17, u + 0.17, top + 0.22, top + 0.45, -0.1, d);
+      put(ST, new THREE.ConeGeometry(0.2, 0.6, 4).translate(...F.P(u, top + 0.75, (d - 0.1) / 2)));
+    }
+    // ---- parapet, raised over the middle four bays, with stone coping
+    for (const [a, z, y1] of [[0.02, 4.15, 50.4], [4.15, 11.85, 51.2], [11.85, W - 0.02, 50.4]]) { tbox(BR, a, z, 49.8, y1 - 0.14, -0.4, 0); F.b(ST, a, z, y1 - 0.14, y1, -0.45, 0.14); }
+    for (let i = 0; i < 8; i++) { const uc = 0.3 + 1.925 * (i + 0.5); F.b(HD, uc - 0.45, uc + 0.45, 49.95, 50.2, 0, 0.04); }
+    // ---- blank blade sign at the west edge
+    F.b('@th_lf_blade', 0.22, 0.48, 5.5, 13.0, 0.42, 1.1);
+    for (const [a, z] of [[0.19, 0.22], [0.48, 0.51]]) F.b('@th_lf_face', a, z, 5.8, 12.7, 0.5, 1.02);
+    for (const y of [6.2, 12.2]) F.b(IR, 0.31, 0.39, y, y + 0.08, 0, 0.42);
+    // ---- roof: low side and back parapets, a set-back bulkhead, a water tank and two thin masts
+    F.b(RF, 0.3, W - 0.36, 49.8, 49.86, -0.4, -dep + 0.3);
+    tbox(PL, 0.02, 0.3, 49.8, 50.4, -0.4, -dep); tbox(PL, W - 0.36, W - 0.09, 49.8, 50.4, -0.4, -dep); tbox(PL, 0.3, W - 0.36, 49.8, 50.4, -dep + 0.3, -dep);
+    tbox(PL, 7.0, 13.5, 49.86, 53.0, -12, -19); F.b(RF, 6.9, 13.6, 53.0, 53.15, -11.9, -19.1); F.b(DK, 8.0, 9.1, 49.86, 52.0, -11.97, -12);
+    { const p = F.P(3.8, 0, -22);
+      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(IR, new THREE.BoxGeometry(0.14, 2.2, 0.14).translate(p[0] + dx, 50.96, p[2] + dz));
+      put('@th_lf_wood', new THREE.CylinderGeometry(1.6, 1.6, 2.8, 12).translate(p[0], 53.46, p[2])); put(RF, new THREE.ConeGeometry(1.75, 0.9, 12).translate(p[0], 55.31, p[2])); }
+    for (const [u, d, h2] of [[W - 1.2, -1.6, 4.2], [W - 2.4, -3.2, 3.2]]) { const p = F.P(u, 49.86 + h2 / 2, d); put(IR, new THREE.CylinderGeometry(0.03, 0.05, h2, 5).translate(...p)); }
+    solid(l, l.height);
+    light({ type: 'point', pos: F.P(2.2, 3.7, 0.9), color: 0xffd8a0, intensity: 45, distance: 7 });
+    light({ type: 'point', pos: F.P(9.9, 3.7, 1.0), color: 0xffdca8, intensity: 60, distance: 9 });
   }
 
   if (sIdx.length) {
