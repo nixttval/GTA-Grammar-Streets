@@ -11165,7 +11165,7 @@ function bafsBuilding(L, byId) {
   let gmin = Yd; for (const F of [Fg, Ft]) for (let s = -2; s <= (F === Fg ? WG : WT) + 2; s += 2) for (const v of [0, 1]) { const q = F.w(s, v); gmin = Math.min(gmin, gnd(q[0], q[1])); }
   for (const p of ring) gmin = Math.min(gmin, gnd(p[0], p[1]));
   const B = gmin - 0.5 - Yd;
-  const BRICK = KEYS.brick('#854a38'), BRICK2 = KEYS.brick('#7c4434'), CREAM = KEYS.render('#f1e0b0'), TRIM = KEYS.render('#f5e8c0'), GREY = KEYS.render('#878f91'), VENT = KEYS.render('#7c8486');
+  const BRICK = KEYS.brick('#805038'), BRICK2 = KEYS.brick('#784830'), CREAM = KEYS.render('#f1e0b0'), TRIM = KEYS.render('#f5e8c0'), GREY = KEYS.render('#878f91'), VENT = KEYS.render('#7c8486');
   const GREEN = KEYS.render('#4f9c8a'), ROOF = KEYS.matte('#8e949a'), WHITE = KEYS.timber('#f3f1e8'), DOOR = KEYS.timber('#8a6a50'), FASCIA = KEYS.render('#e8e4d8'), SOFFIT = KEYS.render('#f0ecdc'), RAIL = KEYS.roofM('#4a4c4e');
   const U = (F) => [F.u[0], 0, F.u[1]], mU = (F) => [-F.u[0], 0, -F.u[1]], nF = (F) => [F.v[0], 0, F.v[1]];
   const Q = (k, F, pts, n) => M.quad(k, ...pts.map(([s, v, h]) => P3(F, s, v, Y(h))), n);
