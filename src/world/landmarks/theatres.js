@@ -2308,9 +2308,9 @@ export function addTheatres(G, h) {
       for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 6;
         g.fillStyle = `rgb(${153 + sh},${122 + sh},${96 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
     // painted red-brown side brick, 1.2 m tile
-    canvasMat('sc_sidebrick', 128, (g) => { g.fillStyle = '#583e36'; g.fillRect(0, 0, 128, 128);
+    canvasMat('sc_sidebrick', 128, (g) => { g.fillStyle = '#32201c'; g.fillRect(0, 0, 128, 128);
       for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 4;
-        g.fillStyle = `rgb(${80 + sh},${42 + sh},${36 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
+        g.fillStyle = `rgb(${62 + sh},${24 + sh},${19 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
     // rock-faced brownstone, 1.4 m tile: four 0.35 m courses of uneven blocks, broken faces with a lit top and shaded foot
     canvasMat('sc_rock', 256, (g) => { g.fillStyle = '#4a3830'; g.fillRect(0, 0, 256, 256);
       [[0, 150], [44, 108, 196], [20, 126], [70, 172, 232]].forEach((cuts, r) => { const y = r * 64;
@@ -2526,7 +2526,7 @@ export function addTheatres(G, h) {
         for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.ellipse(cx + dx, cy + dy, rx, ry, 0, 0, Math.PI * 2); g.fill(); } } });
     mottle('lf_brick', '#5e4f3d', [106, 83, 60], 10, 32, 13, 14);
     // plain party brick in three close tones, so the big walls read as patched brickwork without a repeating blotch
-    mottle('lf_plain', '#4a3a32', [76, 53, 42], 20, 64, 11, 0); mottle('lf_plain2', '#42322c', [66, 44, 35], 20, 64, 11, 0); mottle('lf_plain3', '#52423a', [85, 61, 49], 20, 64, 11, 0);
+    mottle('lf_plain', '#46332a', [78, 49, 36], 20, 64, 11, 0); mottle('lf_plain2', '#3e2c25', [68, 40, 30], 20, 64, 11, 0); mottle('lf_plain3', '#4e3a30', [87, 57, 43], 20, 64, 11, 0);
     const BR = '@th_lf_brick', PL = '@th_lf_plain', ST = '@th_lf_stone', HD = '@th_lf_hood', FR = '@th_lf_frame', SC = '@th_lf_stucco', RF = '@th_lf_roof', GL = '@th_win', LT = '@th_winlit', DK = '@th_dark', IR = '@th_iron';
     // a box with its brick texture mapped in metres (tile: front brick 2.4 m, plain brick 4.8 m, else 1.2 m)
     const tbox = (key, u0, u1, y0, y1, d0, d1) => { const T = key === BR ? 2.4 : key.startsWith(PL) ? 4.8 : 1.2; const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1);
