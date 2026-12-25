@@ -2299,14 +2299,18 @@ export function addTheatres(G, h) {
   // blank-dialled clock gable. No flag, names or text. Below 4.5 m relief stays within 0.15 m. All sizes are estimates from photographs.
   for (const l of lots.filter((o) => o.custom === 'school_1894')) {
     const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), k = W / 32.2;
-    std('sc_trim', 0x6a554a, 0.9); std('sc_stone', 0x5e4a44, 0.92); std('sc_red', 0x5a2228, 0.7); std('sc_side', 0x6e3c32, 0.95); std('sc_cor', 0x2e3436, 0.8); std('sc_roof', 0x454e50, 0.75); std('sc_carve', 0x4e3d36, 0.95); std('sc_vous', 0x7d5c44, 0.93); std('sc_door', 0x7e2428, 0.6); std('sc_dial', 0xb9b09a, 0.8); lit('sc_lit', 0xffd29a, 0.42, 0x1c1a18);
+    std('sc_trim', 0x6a554a, 0.9); std('sc_stone', 0x5e4a44, 0.92); std('sc_red', 0x5a2228, 0.7); std('sc_cor', 0x2e3436, 0.8); std('sc_roof', 0x454e50, 0.75); std('sc_carve', 0x4e3d36, 0.95); std('sc_vous', 0x7d5e52, 0.93); std('sc_door', 0x7e2428, 0.6); std('sc_dial', 0xb9b09a, 0.8); lit('sc_lit', 0xffd29a, 0.42, 0x1c1a18);
     const canvasMat = (n, size, draw) => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); draw(g);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); };
-    // buff brick, 1.2 m tile
-    canvasMat('sc_brick', 128, (g) => { g.fillStyle = '#96846e'; g.fillRect(0, 0, 128, 128);
+    // pink-buff brick, 1.2 m tile
+    canvasMat('sc_brick', 128, (g) => { g.fillStyle = '#95877d'; g.fillRect(0, 0, 128, 128);
       for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 6;
-        g.fillStyle = `rgb(${157 + sh},${119 + sh},${83 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
+        g.fillStyle = `rgb(${153 + sh},${122 + sh},${96 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
+    // painted red-brown side brick, 1.2 m tile
+    canvasMat('sc_sidebrick', 128, (g) => { g.fillStyle = '#32201c'; g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 4;
+        g.fillStyle = `rgb(${62 + sh},${24 + sh},${19 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
     // rock-faced brownstone, 1.4 m tile: four 0.35 m courses of uneven blocks, broken faces with a lit top and shaded foot
     canvasMat('sc_rock', 256, (g) => { g.fillStyle = '#4a3830'; g.fillRect(0, 0, 256, 256);
       [[0, 150], [44, 108, 196], [20, 126], [70, 172, 232]].forEach((cuts, r) => { const y = r * 64;
@@ -2315,7 +2319,7 @@ export function addTheatres(G, h) {
             for (let n = 0; n < w / 4; n++) { const a = X + 3 + (n * 47 + r * 31 + i * 17) % w, b = y + 3 + (n * 29 + i * 23 + r * 11) % 56, sz = 10 + (n * 7) % 18; g.fillStyle = (n * 29 + i * 23 + r * 11) % 56 < 24 ? 'rgba(186,154,130,0.28)' : 'rgba(34,22,18,0.28)';
               g.beginPath(); g.moveTo(a - sz, b); g.lineTo(a, b - sz * 0.45); g.lineTo(a + sz * 0.8, b + sz * 0.1); g.lineTo(a - sz * 0.1, b + sz * 0.5); g.fill(); }
             g.fillStyle = 'rgba(206,176,152,0.3)'; g.fillRect(X + 3, y + 3, w, 4); g.fillStyle = 'rgba(24,14,10,0.4)'; g.fillRect(X + 3, y + 54, w, 8); g.restore(); } }); }); });
-    const BR = '@th_sc_brick', RK = '@th_sc_rock', TR = '@th_sc_trim', ST = '@th_sc_stone', RD = '@th_sc_red', SIDE = '@th_sc_side', CO = '@th_sc_cor', RF = '@th_sc_roof', CV = '@th_sc_carve', VO = '@th_sc_vous', GL = '@th_win', LT = '@th_sc_lit', DR = '@th_sc_door', IR = '@th_iron', DK = '@th_dark';
+    const BR = '@th_sc_brick', RK = '@th_sc_rock', TR = '@th_sc_trim', ST = '@th_sc_stone', RD = '@th_sc_red', SIDE = '@th_sc_sidebrick', CO = '@th_sc_cor', RF = '@th_sc_roof', CV = '@th_sc_carve', VO = '@th_sc_vous', GL = '@th_win', LT = '@th_sc_lit', DR = '@th_sc_door', IR = '@th_iron', DK = '@th_dark';
     // a box with its texture mapped in facade metres
     const tbox = (key, T, u0, u1, y0, y1, d0, d1) => { const a = F.P(u0 * k, y0, d0), z = F.P(u1 * k, y1, d1);
       const g = new THREE.BoxGeometry(Math.abs(z[0] - a[0]), y1 - y0, Math.abs(z[2] - a[2])).translate((a[0] + z[0]) / 2, (y0 + y1) / 2, (a[2] + z[2]) / 2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
@@ -2338,7 +2342,8 @@ export function addTheatres(G, h) {
         const p = at(uc, yc, r1, a), r = at(uc, yc, r1, b); quad(key, [F.P(p[0] * k, p[1], d), F.P(p[0] * k, p[1], db), F.P(r[0] * k, r[1], db), F.P(r[0] * k, r[1], d)], C); } };
     // an engaged half-shaft standing on depth d
     const shaft = (key, u, r, y0, y1, d, seg = 6) => { const p = F.P(u * k, (y0 + y1) / 2, d); put(key, new THREE.CylinderGeometry(r, r, y1 - y0, seg, 1, true, Math.PI / 2, Math.PI).translate(...p)); };
-    const col = (u, y0, y1, d, r = 0.09) => { shaft(ST, u, r, y0 + 0.14, y1 - 0.2, d); bx(ST, u - r - 0.04, u + r + 0.04, y0, y0 + 0.14, d, d + r + 0.03); bx(TR, u - r - 0.06, u + r + 0.06, y1 - 0.2, y1, d, d + r + 0.06); };
+    const col = (u, y0, y1, d, r = 0.09) => { const out = (e, y) => y < 4.5 ? Math.min(d + r + e, 0.15) : d + r + e;   // below 4.5 m keep within 0.15 m
+      shaft(ST, u, r, y0 + 0.14, y1 - 0.2, d); bx(ST, u - r - 0.04, u + r + 0.04, y0, y0 + 0.14, d, out(0.03, y0)); bx(TR, u - r - 0.06, u + r + 0.06, y1 - 0.2, y1, d, out(0.06, y1 - 0.2)); };
     // a double-hung sash in a red frame on the wall face at depth d; arched = round head above y1 - w/2
     const sash = (uc, w, y0, y1, d, arched = false) => { const g = q() < 0.16 ? LT : GL, t = 0.07;
       if (arched) { const ys = y1 - w / 2; head(RD, uc, w, y0, ys, d + 0.02); head(g, uc, w - 2 * t, y0 + t, ys, d + 0.04); rect(RD, uc - w / 2, uc + w / 2, ys - 0.04, ys + 0.04, d + 0.06); }
@@ -2350,13 +2355,13 @@ export function addTheatres(G, h) {
     const boss = (u, y, w, h, d) => { bx(CV, u - w / 2, u + w / 2, y - h / 2, y + h / 2, d, d + 0.14); bx(TR, u - w / 2 - 0.04, u + w / 2 + 0.04, y + h / 2, y + h / 2 + 0.08, d, d + 0.2); for (const [du, dy] of [[-0.25, 0.15], [0.25, -0.1], [0, -0.2], [0.05, 0.2]]) bx(TR, u + du * w - 0.06, u + du * w + 0.06, y + dy * h - 0.05, y + dy * h + 0.05, d + 0.14, d + 0.18); };
 
     // ---- massing: painted red brick core behind the skins; buff front slabs (links set back 0.25)
-    bx(SIDE, 0, 32.2, 0, 18.6, -0.5, -dep); bx(SIDE, 11.82, 20.38, 18.6, 21.7, -0.5, -8);
+    tbox(SIDE, 1.2, 0, 32.2, 0, 18.6, -0.5, -dep); tbox(SIDE, 1.2, 11.82, 20.38, 18.6, 21.7, -0.5, -8);
     std('sc_flat', 0x3c3d3c, 0.95); bx('@th_sc_flat', 0.02, 32.18, 18.6, 18.66, -9, -dep + 0.02);
-    box('metal_dark', l.minX + 0.6, l.maxX - 0.6, 0.1, 18.4, l.minZ + 0.6, l.maxZ - 0.6);   // the '@' materials cast no sun shadow: this hidden box keeps the kit building's
+    box('metal_dark', l.minX + 0.6, l.maxX - 0.6, 0.1, 18.4, l.minZ + 0.6, l.maxZ - 0.6);   // the '@' materials cast no sun shadow: this hidden box keeps the kit building's shadow
     for (const [a, z] of [[0, 7.44], [24.76, 32.2]]) tbox(BR, 1.2, a, z, 5.2, 18.6, -0.5, 0);
     for (const [a, z] of [[7.44, 11.82], [20.38, 24.76]]) tbox(BR, 1.2, a, z, 5.2, 18.6, -0.5, -0.25);
     tbox(BR, 1.2, 11.82, 20.38, 5.2, 21.7, -0.5, 0);
-    for (const [a, z] of [[0, 7.44], [24.76, 32.2], [11.82, 20.38]]) bx(SIDE, a, z, 18.6, 18.62, -0.45, -0.02);
+    for (const [a, z] of [[0, 7.44], [24.76, 32.2], [11.82, 20.38]]) bx(CO, a, z, 18.6, 18.62, -0.45, -0.02);
 
     // ---- ground storey: framed window / red door / window groups in the pavilions and links, a round-arched centre door
     const group = (uc, fw, sw, dw, d) => {
@@ -2369,9 +2374,9 @@ export function addTheatres(G, h) {
       rect(DR, ua + 0.08, ub - 0.08, 3.15, 4.02, d - rc + 0.02); rect(q() < 0.5 ? LT : GL, ua + 0.16, ub - 0.16, 3.25, 3.92, d - rc + 0.03);
       for (const [a, z] of [[u0 + 0.18, u0 + 0.18 + sw], [u1 - 0.18 - sw, u1 - 0.18]]) {
         const c = (a + z) / 2; sash(c, sw, 1.5, 3.9, d); for (let x = a + 0.14; x < z - 0.1; x += 0.16) rect(IR, x, x + 0.025, 1.55, 2.6, d + 0.07); rect(IR, a + 0.07, z - 0.07, 2.56, 2.62, d + 0.072);
-        bx(TR, a - 0.08, z + 0.08, 1.28, 1.5, d, d + 0.14); }
+        bx(TR, a - 0.08, z + 0.08, 1.28, 1.5, d, d + 0.13); }
       for (const u of [ua - 0.14, ub + 0.14]) { col(u, 1.5, 3.95, d, 0.08); bx(ST, u - 0.13, u + 0.13, 0, 1.5, d, d + 0.12); }
-      bx(TR, u0, u1, 4.1, 4.42, d, d + 0.15); bx(TR, u0, u0 + 0.14, 0.9, 4.1, d, d + 0.11); bx(TR, u1 - 0.14, u1, 0.9, 4.1, d, d + 0.11);
+      bx(TR, u0, u1, 4.1, 4.42, d, d + 0.13); bx(TR, u0, u0 + 0.14, 0.9, 4.1, d, d + 0.11); bx(TR, u1 - 0.14, u1, 0.9, 4.1, d, d + 0.11);
     };
     for (const [a, z, uc, fw, sw, dw, d] of [[0, 7.44, 3.72, 4.0, 0.95, 1.3, 0.02], [24.76, 32.2, 28.48, 4.0, 0.95, 1.3, 0.02], [7.44, 11.82, 9.63, 3.1, 0.7, 1.0, -0.23], [20.38, 24.76, 22.57, 3.1, 0.7, 1.0, -0.23]]) {
       const ua = uc - dw / 2, ub = uc + dw / 2;
@@ -2395,7 +2400,7 @@ export function addTheatres(G, h) {
       for (const s of [-1, 1]) { col(uc + s * (r + 0.18), 0.5, ys + 0.1, d, 0.11); bx(ST, uc + s * (r + 0.45) - 0.45, uc + s * (r + 0.45) + 0.45, 0, 0.5, 0, 0.13); bx(CV, uc + s * (r + 0.45) - 0.45, uc + s * (r + 0.45) + 0.45, ys - 0.2, ys + 0.1, 0, 0.13); }
       // engaged shafts, balustrade panel and roundels over the arch
       for (const s of [-1, 1]) { const u = uc + s * 2.3; shaft(ST, u, 0.14, 0.3, 6.5, 0.0, 8); bx(ST, u - 0.2, u + 0.2, 0, 0.3, 0, 0.15); bx(CV, u - 0.22, u + 0.22, 4.95, 5.35, 0, 0.3); bx(CV, u - 0.22, u + 0.22, 6.5, 6.75, 0, 0.3); bx(TR, u - 0.26, u + 0.26, 6.75, 6.9, 0, 0.34); shaft(TR, u, 0.13, 6.9, 7.15, 0.08, 8);
-        const cu = uc + s * 1.7; head(TR, cu, 0.62, 4.62, 4.62, 0.16, 8); flat(TR, Array.from({ length: 12 }, (_, i) => at(cu, 4.62, 0.31, Math.PI * 2 * i / 12)), 0.165); flat(CV, Array.from({ length: 12 }, (_, i) => at(cu, 4.62, 0.19, Math.PI * 2 * i / 12)), 0.17); }
+        const cu = uc + s * 1.7; head(TR, cu, 0.62, 4.62, 4.62, 0.135, 8); flat(TR, Array.from({ length: 12 }, (_, i) => at(cu, 4.62, 0.31, Math.PI * 2 * i / 12)), 0.14); flat(CV, Array.from({ length: 12 }, (_, i) => at(cu, 4.62, 0.19, Math.PI * 2 * i / 12)), 0.145); }
       bx(TR, uc - 2.15, uc + 2.15, 5.3, 5.48, 0, 0.3); bx(CV, uc - 2.15, uc + 2.15, 5.48, 6.2, 0, 0.03); for (let u = uc - 1.95; u <= uc + 1.96; u += 0.3) bx(TR, u - 0.07, u + 0.07, 5.48, 6.2, 0.03, 0.14); bx(TR, uc - 2.15, uc + 2.15, 6.2, 6.4, 0, 0.26);
     }
     // water table and the belt over the brownstone
@@ -2502,19 +2507,31 @@ export function addTheatres(G, h) {
   // within 0.15 m. Sizes are estimates from photographs.
   for (const l of lots.filter((o) => o.custom === 'loft_1928')) {
     const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX);
-    std('lf_stone', 0x8f8570, 0.9); std('lf_hood', 0x3e2e22, 0.92); std('lf_frame', 0x34332f, 0.7); std('lf_stucco', 0x80442e, 0.95); std('lf_roof', 0x3c3d3c, 0.95); std('lf_blade', 0x4a2a22, 0.8); std('lf_face', 0x8c7a62, 0.85); std('lf_wood', 0x55402e, 0.9);
+    std('lf_stone', 0x8f8570, 0.9); std('lf_hood', 0x3e2e22, 0.92); std('lf_frame', 0x34332f, 0.7); std('lf_stucco', 0x80442e, 0.95); std('lf_roof', 0x3c3d3c, 0.95); std('lf_blade', 0x4a2a22, 0.8); std('lf_face', 0x8c7a62, 0.85); std('lf_wood', 0x55402e, 0.9); std('lf_arch', 0x221a14, 0.92);
     const canvasMat = (n, size, draw) => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); draw(g);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); };
     const bricks = (n, mortar, rgb) => canvasMat(n, 128, (g) => { g.fillStyle = mortar; g.fillRect(0, 0, 128, 128);
       for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 5;
         g.fillStyle = `rgb(${rgb[0] + sh},${rgb[1] + sh},${rgb[2] + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
-    bricks('lf_brick', '#7c6c52', [134, 106, 72]); bricks('lf_span', '#66563f', [106, 82, 56]); bricks('lf_plain', '#594236', [90, 58, 46]);
+    bricks('lf_span', '#544434', [88, 68, 48]);
+    // mottled brick: a 256 px tile with a fixed per-brick shade and a few soft blotches, both wrapping at the edges (no rng draws)
+    const hash = (a, b) => { let h = Math.imul(a + 1, 0x27d4eb2d) ^ Math.imul(b + 7, 0x165667b1); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+    const mottle = (n, mortar, rgb, cols, rows, amp, blots) => canvasMat(n, 256, (g) => { g.fillStyle = mortar; g.fillRect(0, 0, 256, 256);
+      const bw = 256 / cols, bh = 256 / rows;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = c * bw + (r % 2 ? bw / 2 : 0), sh = Math.round((hash(r, c) * 2 - 1) * amp);
+        g.fillStyle = `rgb(${rgb[0] + sh},${rgb[1] + sh},${rgb[2] + sh})`; for (const X of [x, x - 256]) g.fillRect(X + 0.5, r * bh + 0.5, bw - 1, bh - 1); }
+      for (let i = 0; i < blots; i++) { const cx = hash(i, 101) * 256, cy = hash(i, 202) * 256, rx = 14 + hash(i, 303) * 34, ry = 8 + hash(i, 404) * 22;
+        g.fillStyle = i % 2 ? 'rgba(30,16,8,0.11)' : 'rgba(255,214,170,0.07)';
+        for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.ellipse(cx + dx, cy + dy, rx, ry, 0, 0, Math.PI * 2); g.fill(); } } });
+    mottle('lf_brick', '#5e4f3d', [106, 83, 60], 10, 32, 13, 14);
+    // plain party brick in three close tones, so the big walls read as patched brickwork without a repeating blotch
+    mottle('lf_plain', '#46332a', [78, 49, 36], 20, 64, 11, 0); mottle('lf_plain2', '#3e2c25', [68, 40, 30], 20, 64, 11, 0); mottle('lf_plain3', '#4e3a30', [87, 57, 43], 20, 64, 11, 0);
     const BR = '@th_lf_brick', PL = '@th_lf_plain', ST = '@th_lf_stone', HD = '@th_lf_hood', FR = '@th_lf_frame', SC = '@th_lf_stucco', RF = '@th_lf_roof', GL = '@th_win', LT = '@th_winlit', DK = '@th_dark', IR = '@th_iron';
-    // a box with its brick texture mapped in metres (1.2 m tile)
-    const tbox = (key, u0, u1, y0, y1, d0, d1) => { const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1);
+    // a box with its brick texture mapped in metres (tile: front brick 2.4 m, plain brick 4.8 m, else 1.2 m)
+    const tbox = (key, u0, u1, y0, y1, d0, d1) => { const T = key === BR ? 2.4 : key.startsWith(PL) ? 4.8 : 1.2; const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1);
       const g = new THREE.BoxGeometry(Math.abs(z[0] - a[0]), y1 - y0, Math.abs(z[2] - a[2])).translate((a[0] + z[0]) / 2, (y0 + y1) / 2, (a[2] + z[2]) / 2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
-      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / 1.2, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / 1.2);
+      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / T, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / T);
       put(key, g); };
     // a convex polygon of [u, y] points, counter-clockwise as seen from the street, at depth d
     const flat = (key, pts, d) => { const g = new THREE.BufferGeometry();
@@ -2530,6 +2547,15 @@ export function addTheatres(G, h) {
       for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n;
         flat(key, [at(uc, yc, r1, a), at(uc, yc, r1, b), at(uc, yc, r0, b), at(uc, yc, r0, a)], d);
         const p = at(uc, yc, r1, a), r = at(uc, yc, r1, b); quad(key, [F.P(p[0], p[1], d), F.P(p[0], p[1], 0), F.P(r[0], r[1], 0), F.P(r[0], r[1], d)], C); } };
+    // the deep dark hood over a round head: face, outer return and soffit, clipped to u = uc +/- 0.69 between the piers
+    const hood = (uc, ys, n = 10) => { const r0 = 0.625, r1 = 0.98, d = 0.16, C = F.P(uc, ys, d / 2);
+      const out = (a) => { const p = at(uc, ys, r1, a); return [Math.min(uc + 0.69, Math.max(uc - 0.69, p[0])), p[1]]; };
+      for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n, p = out(a), r = out(b), s = at(uc, ys, r0, a), t = at(uc, ys, r0, b);
+        flat('@th_lf_arch', [p, r, t, s], d);
+        quad('@th_lf_arch', [F.P(p[0], p[1], d), F.P(p[0], p[1], 0), F.P(r[0], r[1], 0), F.P(r[0], r[1], d)], C);
+        const o = at(uc, ys, r1 + 0.5, (a + b) / 2);
+        quad('@th_lf_arch', [F.P(s[0], s[1], d), F.P(s[0], s[1], 0), F.P(t[0], t[1], 0), F.P(t[0], t[1], d)], F.P(o[0], o[1], d / 2)); }
+      for (const k of [-1, 1]) F.b('@th_lf_arch', uc + k * 0.66 - 0.06, uc + k * 0.66 + 0.06, ys - 0.1, ys + 0.05, 0, d); };   // impost blocks
     // a double-hung sash in a dark frame on the wall face; arched = semicircular head above ys = y1
     const sash = (uc, w, y0, y1, arched = false) => { const g = q() < 0.15 ? LT : GL, t = 0.08;
       if (arched) { head(FR, uc, w, y0, y1, 0.02); head(g, uc, w - 2 * t, y0 + t, y1, 0.04); rect(FR, uc - w / 2, uc + w / 2, y1 - 0.05, y1 + 0.03, 0.055); }
@@ -2537,10 +2563,13 @@ export function addTheatres(G, h) {
       rect(FR, uc - w / 2, uc + w / 2, (y0 + y1) / 2 - 0.04, (y0 + y1) / 2 + 0.04, 0.057); };
 
     // ---- massing: plain brick core (party and back walls), tan brick street skin, stucco ground storey
-    tbox(PL, 0.02, W - 0.09, 0, 49.8, -0.5, -dep);
+    // the core as abutting panels [y0, y1, d0, d1, tone]: repairs and old roof lines on the party and back walls
+    for (const [y0, y1, d0, d1, t] of [[0, 21.5, -0.5, -dep, '2'], [21.5, 33.2, -0.5, -13, ''], [21.5, 27.4, -13, -dep, '3'], [27.4, 33.2, -13, -dep, ''],
+      [33.2, 46.6, -0.5, -7.5, '3'], [33.2, 41.8, -7.5, -dep, ''], [41.8, 46.6, -7.5, -21, '2'], [41.8, 46.6, -21, -dep, ''], [46.6, 49.8, -0.5, -dep, '2']]) tbox(PL + t, 0.02, W - 0.09, y0, y1, d0, d1);
     for (const d of [-9, -20]) tbox(PL, W - 0.09, W - 0.03, 0, 49.8, d, d - 1.4);   // two shallow strips up the east wall, inside the lot line
     F.b(SC, 0.02, W - 0.02, 0, 5.0, -0.5, 0);
     tbox(BR, 0.02, W - 0.02, 5.0, 49.8, -0.5, 0);
+    tbox(BR, W - 0.09, W - 0.025, 5.0, 50.26, -0.5, -1.9);   // the tan front brick returns round the exposed east corner
     box('metal_dark', l.minX + 0.6, l.maxX - 0.6, 0.1, 49.6, l.minZ + 0.6, l.maxZ - 0.6);   // the '@' materials cast no sun shadow
 
     // ---- ground storey: the arched portal in the west bay, three shopfronts under a blank fascia
@@ -2568,7 +2597,7 @@ export function addTheatres(G, h) {
     for (let f = 3; f <= 14; f++) {
       const y0 = 9 + (f - 3) * 3.4, round = f <= 4 || f === 14;
       for (let i = 0; i < 8; i++) { const uc = 0.3 + 1.925 * (i + 0.5);
-        if (round) { const ys = y0 + 2.2; sash(uc, 1.25, y0 + 0.6, ys, true); ring(HD, uc, ys, 0.625, 0.84, 0.11); F.b(ST, uc - 0.09, uc + 0.09, ys + 0.6, ys + 0.93, 0, 0.14); }
+        if (round) { const ys = y0 + 2.2; sash(uc, 1.25, y0 + 0.6, ys, true); hood(uc, ys); F.b(ST, uc - 0.09, uc + 0.09, ys + 0.72, ys + 1.06, 0, 0.18); }
         else { sash(uc, 1.25, y0 + 0.7, y0 + 2.85); F.b(HD, uc - 0.7, uc + 0.7, y0 + 2.85, y0 + 3.05, 0, 0.05); }
         if (f > 3) rect('@th_lf_span', uc - 0.72, uc + 0.72, y0 + 0.02, y0 + (round ? 0.46 : 0.56), 0.012);   // darker spandrel, so the piers read
         F.b(ST, uc - 0.72, uc + 0.72, y0 + (round ? 0.46 : 0.56), y0 + (round ? 0.6 : 0.7), 0, 0.14);
