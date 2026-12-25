@@ -374,6 +374,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot27', { maxX: -175.48, floors: 5, height: 19.7, style: 'prewar_brick', groundFloor: 'lobby', sign: null, tower: null });
   // Round 31 (L225): 1926-27 office block and theatre wing on Broadway, 43rd to 44th (lot paramount; extents, floors, height, tower and screens unchanged)
   nar('paramount', { custom: 'paramount', groundFloor: 'custom', sign: null, marquee: false });
+  // L228: the 1894 Romanesque school front on W 46th St (no rng draws, so nothing else moves)
+  nar('lot52', { custom: 'school_1894', groundFloor: 'custom', sign: null, marquee: false, floors: 5, height: 21.7, style: 'brick_commercial', tower: null, fronts: ['N'] });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }

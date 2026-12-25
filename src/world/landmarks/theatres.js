@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928' || l.custom === 'paramount');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928' || l.custom === 'paramount' || l.custom === 'school_1894');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -2292,6 +2292,209 @@ export function addTheatres(G, h) {
     for (const y0 of [24.2, 27.6, 31.0, 34.2]) for (const u of [6, 12.5, 19, 25.5]) { Wf.b(q() < 0.2 ? '@th_winlit' : GL, u - 0.5, u + 0.5, y0, y0 + 1.6, 0, 0.04); Wf.b(TR, u - 0.62, u + 0.62, y0 - 0.14, y0, 0, 0.14); }
     solid(l, l.height);
     for (const [F, u] of [[N, 12], [N, 31.5], [N, 50], [E, D / 2], [So, W / 2]]) light({ type: 'point', pos: F.P(u, 3.6, 1.6), color: 0xffdca8, intensity: 120, distance: 11 });
+  }
+
+  // ---- Round 32 (L228): 1894 Romanesque Revival school on W 46th St (lot 'lot52', south side, u = 0 at the east end): a rock-faced brownstone ground storey with red doors and a round
+  // arched centre entrance, buff brick above with round-arched bays, two set-back three-light links, a taller centre with brownstone turret shafts, a dentil cornice, gabled dormers and a
+  // blank-dialled clock gable. No flag, names or text. Below 4.5 m relief stays within 0.15 m. All sizes are estimates from photographs.
+  for (const l of lots.filter((o) => o.custom === 'school_1894')) {
+    const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), k = W / 32.2;
+    std('sc_trim', 0x6a554a, 0.9); std('sc_stone', 0x5e4a44, 0.92); std('sc_red', 0x5a2228, 0.7); std('sc_side', 0x6e3c32, 0.95); std('sc_cor', 0x2e3436, 0.8); std('sc_roof', 0x454e50, 0.75); std('sc_carve', 0x4e3d36, 0.95); std('sc_vous', 0x7d5c44, 0.93); std('sc_door', 0x7e2428, 0.6); std('sc_dial', 0xb9b09a, 0.8); lit('sc_lit', 0xffd29a, 0.42, 0x1c1a18);
+    const canvasMat = (n, size, draw) => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); draw(g);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); };
+    // buff brick, 1.2 m tile
+    canvasMat('sc_brick', 128, (g) => { g.fillStyle = '#96846e'; g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 6;
+        g.fillStyle = `rgb(${157 + sh},${119 + sh},${83 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
+    // rock-faced brownstone, 1.4 m tile: four 0.35 m courses of uneven blocks, broken faces with a lit top and shaded foot
+    canvasMat('sc_rock', 256, (g) => { g.fillStyle = '#4a3830'; g.fillRect(0, 0, 256, 256);
+      [[0, 150], [44, 108, 196], [20, 126], [70, 172, 232]].forEach((cuts, r) => { const y = r * 64;
+        cuts.forEach((c, i) => { const next = i + 1 < cuts.length ? cuts[i + 1] : cuts[0] + 256, w = next - c - 5, sh = (((r * 5 + i * 3) % 5) - 2) * 7;
+          for (const X of [c, c - 256]) { g.save(); g.beginPath(); g.rect(X + 3, y + 3, w, 59); g.clip(); g.fillStyle = `rgb(${108 + sh},${81 + sh},${67 + sh})`; g.fillRect(X + 3, y + 3, w, 59);
+            for (let n = 0; n < w / 4; n++) { const a = X + 3 + (n * 47 + r * 31 + i * 17) % w, b = y + 3 + (n * 29 + i * 23 + r * 11) % 56, sz = 10 + (n * 7) % 18; g.fillStyle = (n * 29 + i * 23 + r * 11) % 56 < 24 ? 'rgba(186,154,130,0.28)' : 'rgba(34,22,18,0.28)';
+              g.beginPath(); g.moveTo(a - sz, b); g.lineTo(a, b - sz * 0.45); g.lineTo(a + sz * 0.8, b + sz * 0.1); g.lineTo(a - sz * 0.1, b + sz * 0.5); g.fill(); }
+            g.fillStyle = 'rgba(206,176,152,0.3)'; g.fillRect(X + 3, y + 3, w, 4); g.fillStyle = 'rgba(24,14,10,0.4)'; g.fillRect(X + 3, y + 54, w, 8); g.restore(); } }); }); });
+    const BR = '@th_sc_brick', RK = '@th_sc_rock', TR = '@th_sc_trim', ST = '@th_sc_stone', RD = '@th_sc_red', SIDE = '@th_sc_side', CO = '@th_sc_cor', RF = '@th_sc_roof', CV = '@th_sc_carve', VO = '@th_sc_vous', GL = '@th_win', LT = '@th_sc_lit', DR = '@th_sc_door', IR = '@th_iron', DK = '@th_dark';
+    // a box with its texture mapped in facade metres
+    const tbox = (key, T, u0, u1, y0, y1, d0, d1) => { const a = F.P(u0 * k, y0, d0), z = F.P(u1 * k, y1, d1);
+      const g = new THREE.BoxGeometry(Math.abs(z[0] - a[0]), y1 - y0, Math.abs(z[2] - a[2])).translate((a[0] + z[0]) / 2, (y0 + y1) / 2, (a[2] + z[2]) / 2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / T, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / T);
+      put(key, g); };
+    const bx = (key, u0, u1, y0, y1, d0, d1) => F.b(key, u0 * k, u1 * k, y0, y1, d0, d1);
+    // a convex (or fan-able) polygon of [u, y] points, counter-clockwise as seen from the street, at depth d
+    const flat = (key, pts, d, T = 1.2) => { const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([u, y]) => F.P(u * k, y, d)), 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(pts.flatMap(() => [0, 0, -1]), 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(pts.flatMap(([u, y]) => [u * k / T, y / T]), 2));
+      g.setIndex(pts.slice(2).flatMap((_, i) => [0, i + 1, i + 2])); put(key, g); };
+    const rect = (key, u0, u1, y0, y1, d) => flat(key, [[u0, y0], [u1, y0], [u1, y1], [u0, y1]], d);
+    const at = (uc, yc, r, a) => [uc + r * Math.cos(a), yc + r * Math.sin(a)];
+    const head = (key, uc, w, y0, ys, d, n = 6) => flat(key, [[uc - w / 2, y0], [uc + w / 2, y0], ...Array.from({ length: n + 1 }, (_, i) => at(uc, ys, w / 2, Math.PI * i / n))], d);
+    // a half ring r0..r1 about (uc, yc) at depth d; its outer edge returns to depth db
+    const ring = (key, uc, yc, r0, r1, d, db, n = 10) => { const C = F.P(uc * k, yc, (d + db) / 2);
+      for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n;
+        flat(key, [at(uc, yc, r1, a), at(uc, yc, r1, b), at(uc, yc, r0, b), at(uc, yc, r0, a)], d);
+        const p = at(uc, yc, r1, a), r = at(uc, yc, r1, b); quad(key, [F.P(p[0] * k, p[1], d), F.P(p[0] * k, p[1], db), F.P(r[0] * k, r[1], db), F.P(r[0] * k, r[1], d)], C); } };
+    // an engaged half-shaft standing on depth d
+    const shaft = (key, u, r, y0, y1, d, seg = 6) => { const p = F.P(u * k, (y0 + y1) / 2, d); put(key, new THREE.CylinderGeometry(r, r, y1 - y0, seg, 1, true, Math.PI / 2, Math.PI).translate(...p)); };
+    const col = (u, y0, y1, d, r = 0.09) => { shaft(ST, u, r, y0 + 0.14, y1 - 0.2, d); bx(ST, u - r - 0.04, u + r + 0.04, y0, y0 + 0.14, d, d + r + 0.03); bx(TR, u - r - 0.06, u + r + 0.06, y1 - 0.2, y1, d, d + r + 0.06); };
+    // a double-hung sash in a red frame on the wall face at depth d; arched = round head above y1 - w/2
+    const sash = (uc, w, y0, y1, d, arched = false) => { const g = q() < 0.16 ? LT : GL, t = 0.07;
+      if (arched) { const ys = y1 - w / 2; head(RD, uc, w, y0, ys, d + 0.02); head(g, uc, w - 2 * t, y0 + t, ys, d + 0.04); rect(RD, uc - w / 2, uc + w / 2, ys - 0.04, ys + 0.04, d + 0.06); }
+      else { rect(RD, uc - w / 2, uc + w / 2, y0, y1, d + 0.02); rect(g, uc - w / 2 + t, uc + w / 2 - t, y0 + t, y1 - t, d + 0.04); }
+      rect(RD, uc - w / 2, uc + w / 2, (y0 + y1) / 2 - 0.04, (y0 + y1) / 2 + 0.04, d + 0.06); rect(RD, uc - 0.02, uc + 0.02, y0, y1 - 0.02, d + 0.055); };
+    const dentils = (u0, u1, y0, d) => { for (let u = u0 + 0.1; u < u1 - 0.2; u += 0.42) bx(CO, u, u + 0.2, y0, y0 + 0.28, d, d + 0.2); };
+    const cornice = (u0, u1, y0, d) => { bx(TR, u0, u1, y0, y0 + 0.22, d, d + 0.14); bx(CV, u0, u1, y0 + 0.22, y0 + 0.5, d, d + 0.06); dentils(u0, u1, y0 + 0.46, d); bx(CO, u0, u1, y0 + 0.74, y0 + 0.94, d, d + 0.45); bx(CO, u0, u1, y0 + 0.94, y0 + 1.1, d, d + 0.6); };
+    // a carved boss or impost block
+    const boss = (u, y, w, h, d) => { bx(CV, u - w / 2, u + w / 2, y - h / 2, y + h / 2, d, d + 0.14); bx(TR, u - w / 2 - 0.04, u + w / 2 + 0.04, y + h / 2, y + h / 2 + 0.08, d, d + 0.2); for (const [du, dy] of [[-0.25, 0.15], [0.25, -0.1], [0, -0.2], [0.05, 0.2]]) bx(TR, u + du * w - 0.06, u + du * w + 0.06, y + dy * h - 0.05, y + dy * h + 0.05, d + 0.14, d + 0.18); };
+
+    // ---- massing: painted red brick core behind the skins; buff front slabs (links set back 0.25)
+    bx(SIDE, 0, 32.2, 0, 18.6, -0.5, -dep); bx(SIDE, 11.82, 20.38, 18.6, 21.7, -0.5, -8);
+    std('sc_flat', 0x3c3d3c, 0.95); bx('@th_sc_flat', 0.02, 32.18, 18.6, 18.66, -9, -dep + 0.02);
+    box('metal_dark', l.minX + 0.6, l.maxX - 0.6, 0.1, 18.4, l.minZ + 0.6, l.maxZ - 0.6);   // the '@' materials cast no sun shadow: this hidden box keeps the kit building's
+    for (const [a, z] of [[0, 7.44], [24.76, 32.2]]) tbox(BR, 1.2, a, z, 5.2, 18.6, -0.5, 0);
+    for (const [a, z] of [[7.44, 11.82], [20.38, 24.76]]) tbox(BR, 1.2, a, z, 5.2, 18.6, -0.5, -0.25);
+    tbox(BR, 1.2, 11.82, 20.38, 5.2, 21.7, -0.5, 0);
+    for (const [a, z] of [[0, 7.44], [24.76, 32.2], [11.82, 20.38]]) bx(SIDE, a, z, 18.6, 18.62, -0.45, -0.02);
+
+    // ---- ground storey: framed window / red door / window groups in the pavilions and links, a round-arched centre door
+    const group = (uc, fw, sw, dw, d) => {
+      const u0 = uc - fw / 2, u1 = uc + fw / 2, ua = uc - dw / 2, ub = uc + dw / 2;
+      const rc = d < -0.1 ? 0.24 : 0.4;   // the links sit 0.25 back, so their doors are shallower (the core starts at -0.5)
+      rect(DK, ua, ub, 0, 4.1, d - rc);
+      for (const [a, z] of [[ua, ua + 0.01], [ub - 0.01, ub]]) bx(ST, a, z, 0, 4.1, d - rc - 0.02, d);
+      bx(ST, ua, ub, 4.08, 4.14, d - rc - 0.02, d);
+      for (const [a, z] of [[ua + 0.08, uc - 0.02], [uc + 0.02, ub - 0.08]]) { rect(DR, a, z, 0.05, 3.1, d - rc + 0.02); for (const [y0, y1] of [[0.35, 1.3], [1.55, 2.8]]) { bx(DR, a + 0.08, z - 0.08, y0, y1, d - rc + 0.02, d - rc + 0.05); } }
+      rect(DR, ua + 0.08, ub - 0.08, 3.15, 4.02, d - rc + 0.02); rect(q() < 0.5 ? LT : GL, ua + 0.16, ub - 0.16, 3.25, 3.92, d - rc + 0.03);
+      for (const [a, z] of [[u0 + 0.18, u0 + 0.18 + sw], [u1 - 0.18 - sw, u1 - 0.18]]) {
+        const c = (a + z) / 2; sash(c, sw, 1.5, 3.9, d); for (let x = a + 0.14; x < z - 0.1; x += 0.16) rect(IR, x, x + 0.025, 1.55, 2.6, d + 0.07); rect(IR, a + 0.07, z - 0.07, 2.56, 2.62, d + 0.072);
+        bx(TR, a - 0.08, z + 0.08, 1.28, 1.5, d, d + 0.14); }
+      for (const u of [ua - 0.14, ub + 0.14]) { col(u, 1.5, 3.95, d, 0.08); bx(ST, u - 0.13, u + 0.13, 0, 1.5, d, d + 0.12); }
+      bx(TR, u0, u1, 4.1, 4.42, d, d + 0.15); bx(TR, u0, u0 + 0.14, 0.9, 4.1, d, d + 0.11); bx(TR, u1 - 0.14, u1, 0.9, 4.1, d, d + 0.11);
+    };
+    for (const [a, z, uc, fw, sw, dw, d] of [[0, 7.44, 3.72, 4.0, 0.95, 1.3, 0.02], [24.76, 32.2, 28.48, 4.0, 0.95, 1.3, 0.02], [7.44, 11.82, 9.63, 3.1, 0.7, 1.0, -0.23], [20.38, 24.76, 22.57, 3.1, 0.7, 1.0, -0.23]]) {
+      const ua = uc - dw / 2, ub = uc + dw / 2;
+      tbox(RK, 1.4, a, ua, 0, 4.14, d - 0.5, d); tbox(RK, 1.4, ub, z, 0, 4.14, d - 0.5, d); tbox(RK, 1.4, a, z, 4.14, 5.2, d - 0.5, d);
+      group(uc, fw, sw, dw, d);
+    }
+    { const uc = 16.1, r = 1.1, ys = 2.9, d = 0.02, n = 12;
+      tbox(RK, 1.4, 11.82, uc - r, 0, ys + r, -0.48, d); tbox(RK, 1.4, uc + r, 20.38, 0, ys + r, -0.48, d); tbox(RK, 1.4, 11.82, 20.38, ys + r, 5.2, -0.48, d);
+      flat(RK, [[uc - r, ys + r], ...Array.from({ length: n / 2 + 1 }, (_, i) => at(uc, ys, r, Math.PI - Math.PI * i / n))], d, 1.4);
+      flat(RK, [[uc + r, ys + r], ...Array.from({ length: n / 2 + 1 }, (_, i) => at(uc, ys, r, Math.PI / 2 - Math.PI * i / n))], d, 1.4);
+      for (let i = 0; i < n; i++) { const a = at(uc, ys, r, Math.PI * i / n), b = at(uc, ys, r, Math.PI * (i + 1) / n);
+        quad(ST, [F.P(a[0] * k, a[1], d), F.P(a[0] * k, a[1], -0.42), F.P(b[0] * k, b[1], -0.42), F.P(b[0] * k, b[1], d)], F.P(uc * k + 2 * (a[0] - uc), ys + 2 * (a[1] - ys), -0.2)); }
+      for (const s of [-1, 1]) bx(ST, uc + s * r - 0.01, uc + s * r + 0.01, 0, ys, -0.42, d);
+      head(DK, uc, 2 * r, 0, ys, -0.41, n);
+      for (const [a, z] of [[uc - 0.95, uc - 0.03], [uc + 0.03, uc + 0.95]]) { rect(DR, a, z, 0.05, 2.8, -0.39); for (const [y0, y1] of [[0.35, 1.2], [1.45, 2.55]]) bx(DR, a + 0.14, z - 0.14, y0, y1, -0.39, -0.36); }
+      head(DR, uc, 1.9, 2.86, 2.9, -0.385, n); head(LT, uc, 1.55, 2.98, 3.0, -0.375, n);
+      for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) { const p = at(uc, 3.0, 0.78, a); flat(RD, [[uc - 0.03, 3.0], [uc + 0.03, 3.0], [p[0] + 0.03, p[1]], [p[0] - 0.03, p[1]]], -0.365); }
+      // voussoirs: two orders of carved ring with dark joints, half-shafts at the jambs
+      ring(TR, uc, ys, r, r + 0.3, 0.09, 0, 12); ring(ST, uc, ys, r + 0.3, r + 0.75, 0.06, 0, 12); ring(CV, uc, ys, r + 0.75, 2.0, 0.13, 0, 12);
+      for (let i = 1; i < 12; i++) { const a = Math.PI * i / 12; flat(CV, [at(uc, ys, r + 0.3, a - 0.008), at(uc, ys, r + 0.75, a - 0.008), at(uc, ys, r + 0.75, a + 0.008), at(uc, ys, r + 0.3, a + 0.008)], 0.07); }
+      for (const s of [-1, 1]) { col(uc + s * (r + 0.18), 0.5, ys + 0.1, d, 0.11); bx(ST, uc + s * (r + 0.45) - 0.45, uc + s * (r + 0.45) + 0.45, 0, 0.5, 0, 0.13); bx(CV, uc + s * (r + 0.45) - 0.45, uc + s * (r + 0.45) + 0.45, ys - 0.2, ys + 0.1, 0, 0.13); }
+      // engaged shafts, balustrade panel and roundels over the arch
+      for (const s of [-1, 1]) { const u = uc + s * 2.3; shaft(ST, u, 0.14, 0.3, 6.5, 0.0, 8); bx(ST, u - 0.2, u + 0.2, 0, 0.3, 0, 0.15); bx(CV, u - 0.22, u + 0.22, 4.95, 5.35, 0, 0.3); bx(CV, u - 0.22, u + 0.22, 6.5, 6.75, 0, 0.3); bx(TR, u - 0.26, u + 0.26, 6.75, 6.9, 0, 0.34); shaft(TR, u, 0.13, 6.9, 7.15, 0.08, 8);
+        const cu = uc + s * 1.7; head(TR, cu, 0.62, 4.62, 4.62, 0.16, 8); flat(TR, Array.from({ length: 12 }, (_, i) => at(cu, 4.62, 0.31, Math.PI * 2 * i / 12)), 0.165); flat(CV, Array.from({ length: 12 }, (_, i) => at(cu, 4.62, 0.19, Math.PI * 2 * i / 12)), 0.17); }
+      bx(TR, uc - 2.15, uc + 2.15, 5.3, 5.48, 0, 0.3); bx(CV, uc - 2.15, uc + 2.15, 5.48, 6.2, 0, 0.03); for (let u = uc - 1.95; u <= uc + 1.96; u += 0.3) bx(TR, u - 0.07, u + 0.07, 5.48, 6.2, 0.03, 0.14); bx(TR, uc - 2.15, uc + 2.15, 6.2, 6.4, 0, 0.26);
+    }
+    // water table and the belt over the brownstone
+    for (const [a, z, d] of [[0, 7.44, 0.02], [24.76, 32.2, 0.02], [7.44, 11.82, -0.23], [20.38, 24.76, -0.23], [11.82, 20.38, 0.02]]) {
+      bx(TR, a, z, 4.95, 5.1, d, d + 0.14); bx(TR, a, z, 5.1, 5.3, d, d + 0.22); }
+    for (const [a, z, d] of [[0, 2.4, 0.02], [5.05, 7.44, 0.02], [24.76, 27.15, 0.02], [29.8, 32.2, 0.02], [7.44, 8.9, -0.23], [10.36, 11.82, -0.23], [20.38, 21.84, -0.23], [23.3, 24.76, -0.23]]) bx(ST, a, z, 0, 0.35, d, d + 0.12);
+
+    // ---- pavilions: two bays of paired sashes, great brick arches over round-headed pairs, a four-light arcade
+    for (const uc of [3.72, 28.48]) {
+      for (const c of [uc - 1.53, uc + 1.53]) {
+        for (const s of [-0.54, 0.54]) { sash(c + s, 0.92, 5.35, 7.9, 0); sash(c + s, 0.92, 9.6, 12.27, 0, true); }
+        bx(ST, c - 0.08, c + 0.08, 5.3, 7.9, 0, 0.12); bx(TR, c - 1.12, c + 1.12, 7.9, 8.22, 0, 0.14); bx(TR, c - 1.1, c + 1.1, 9.4, 9.6, 0, 0.18); tbox(BR, 1.2, c - 0.95, c + 0.95, 8.5, 9.15, 0, 0.03);
+        // tympanum between the two small heads and the great arch
+        flat(VO, Array.from({ length: 11 }, (_, i) => at(c, 12.3, 1.1, Math.PI * i / 10)), 0.012);
+        for (const [du, y, r] of [[0, 12.75, 0.26], [-0.34, 12.55, 0.15], [0.34, 12.55, 0.15], [0, 13.14, 0.11]]) flat(CV, Array.from({ length: 8 }, (_, i) => at(c + du, y, r, Math.PI * 2 * i / 8)), 0.07);
+        for (const s of [-0.54, 0.54]) ring(TR, c + s, 11.81, 0.46, 0.55, 0.075, 0, 8);
+        shaft(ST, c, 0.09, 9.6, 11.65, 0, 6); bx(TR, c - 0.16, c + 0.16, 11.65, 11.85, 0, 0.16);
+        for (const s of [-1, 1]) bx(VO, c + s * 1.28 - 0.17, c + s * 1.28 + 0.17, 9.6, 12.3, 0, 0.05);
+        ring(VO, c, 12.3, 1.11, 1.43, 0.09, 0); ring(CV, c, 12.3, 1.43, 1.53, 0.16, 0);
+      }
+      for (const u of [uc - 3.02, uc, uc + 3.02]) boss(u, 12.15, u === uc ? 0.34 : 0.62, 0.42, 0);
+      bx(TR, uc - 3.72, uc + 3.72, 13.95, 14.14, 0, 0.14); bx(TR, uc - 3.72, uc + 3.72, 14.14, 14.26, 0, 0.22);
+      for (const du of [-1.95, -0.65, 0.65, 1.95]) { sash(uc + du, 0.84, 14.3, 16.5, 0, true); ring(VO, uc + du, 16.08, 0.43, 0.6, 0.07, 0, 8); ring(CV, uc + du, 16.08, 0.6, 0.68, 0.12, 0, 8); bx(TR, uc + du - 0.5, uc + du + 0.5, 14.2, 14.3, 0, 0.18); }
+      for (const du of [-2.65, 2.65]) boss(uc + du, 16.0, 0.42, 0.34, 0);
+    }
+    // ---- links: two stone-framed three-light storeys with a carved panel between, a third under the cornice
+    for (const uc of [9.63, 22.57]) {
+      const d = -0.25;
+      for (const [y0, y1] of [[5.45, 8.2], [9.7, 12.6], [14.4, 16.8]]) {
+        for (const du of [-1.12, 0, 1.12]) sash(uc + du, 0.9, y0, y1, d);
+        for (const du of [-0.56, 0.56]) col(uc + du, y0, y1, d, 0.1);
+        for (const du of [-1.72, 1.72]) bx(TR, uc + du - 0.13, uc + du + 0.13, y0, y1, d, d + 0.14);
+        bx(TR, uc - 1.9, uc + 1.9, y1, y1 + 0.26, d, d + 0.18); bx(TR, uc - 1.9, uc + 1.9, y0 - 0.18, y0, d, d + 0.2);
+      }
+      bx(ST, uc - 1.75, uc + 1.75, 8.62, 9.42, d, d + 0.05);
+      for (let i = -5; i <= 5; i++) { const u = uc + i * 0.29; flat(CV, Array.from({ length: 8 }, (_, j) => at(u, 9.02 + (i % 2 ? 0.08 : -0.08), i ? 0.16 : 0.3, Math.PI * 2 * j / 8)), d + 0.07); }
+      bx(TR, uc - 2.19, uc + 2.19, 13.55, 13.75, d, d + 0.16);
+    }
+    // ---- centre: six narrow lights, six tall arched lights under three great arches, six small arches, a colonnade
+    { const uc = 16.1;
+      for (const c of [uc - 2.6, uc, uc + 2.6]) {
+        for (const s of [-0.52, 0.52]) {
+          sash(c + s, 0.66, 6.4, 8.6, 0); bx(TR, c + s - 0.42, c + s + 0.42, 8.6, 8.86, 0, 0.13); bx(TR, c + s - 0.4, c + s + 0.4, 6.26, 6.4, 0, 0.16);
+          sash(c + s, 0.68, 9.8, 13.15, 0, true); ring(VO, c + s, 12.81, 0.35, 0.5, 0.06, 0, 8); bx(TR, c + s - 0.42, c + s + 0.42, 9.66, 9.8, 0, 0.16);
+          sash(c + s, 0.64, 15.2, 17.3, 0, true); ring(VO, c + s, 16.98, 0.33, 0.47, 0.06, 0, 8); bx(TR, c + s - 0.4, c + s + 0.4, 15.06, 15.2, 0, 0.16);
+        }
+        ring(VO, c, 13.0, 0.98, 1.24, 0.1, 0); ring(CV, c, 13.0, 1.24, 1.33, 0.17, 0);
+      }
+      for (const du of [-3.9, -1.3, 1.3, 3.9]) { tbox(BR, 1.2, uc + du - 0.28, uc + du + 0.28, 6.9, 13.0, 0, 0.14); boss(uc + du, 13.0, 0.5, 0.36, 0.06); }
+      bx(TR, 11.82, 20.38, 14.8, 14.96, 0, 0.14); bx(TR, 11.82, 20.38, 14.96, 15.06, 0, 0.22);
+      bx(TR, 11.82, 20.38, 17.65, 17.82, 0, 0.16); bx(TR, 11.82, 20.38, 17.82, 17.96, 0, 0.28);
+      for (let i = 0; i < 6; i++) sash(uc + (i - 2.5) * 1.18, 0.82, 18.12, 20.2, 0);
+      for (let i = 0; i <= 6; i++) col(uc + (i - 3) * 1.18, 18.0, 20.3, 0, 0.13);
+      bx(TR, 11.82, 20.38, 20.3, 20.5, 0, 0.2); cornice(11.82, 20.38, 20.5, 0); bx(CO, 11.82, 20.38, 21.6, 21.72, -0.6, 0.6);
+      // turret shafts on carved corbels
+      for (const u of [12.12, 20.08]) {
+        boss(u, 14.3, 0.4, 0.55, 0); bx(CV, u - 0.26, u + 0.26, 14.6, 14.85, 0, 0.3); bx(TR, u - 0.34, u + 0.34, 14.85, 15.1, 0, 0.38);
+        shaft(ST, u, 0.3, 15.1, 22.7, 0.08, 8); for (const y of [17.75, 20.4, 22.55]) shaft(TR, u, 0.38, y, y + 0.2, 0.08, 8);
+        const p = F.P(u * k, 22.95, 0.08); put(TR, new THREE.CylinderGeometry(0.4, 0.3, 0.4, 8).translate(...p)); put(CV, new THREE.ConeGeometry(0.3, 0.5, 8).translate(p[0], 23.4, p[2]));
+      }
+      // bare flagpole raking out over the entrance
+      { const a = new THREE.Vector3(...F.P(uc * k, 9.5, 0.12)), b = new THREE.Vector3(...F.P(uc * k, 12.3, 2.5)), v = b.clone().sub(a), g = new THREE.CylinderGeometry(0.035, 0.05, v.length(), 6);
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize())); g.translate(...a.clone().add(b).multiplyScalar(0.5).toArray()); put(IR, g); bx(IR, uc - 0.12, uc + 0.12, 9.35, 9.65, 0, 0.14); }
+    }
+    // pavilion and link cornices, downpipes at the outer joints
+    for (const [a, z, d] of [[0, 7.44, 0], [24.76, 32.2, 0], [7.44, 11.82, -0.25], [20.38, 24.76, -0.25]]) cornice(a, z, 17.5, d);
+    for (const u of [7.56, 24.64]) { bx(DK, u - 0.08, u + 0.08, 5.3, 17.5, -0.25, -0.09); bx(DK, u - 0.16, u + 0.16, 17.1, 17.5, -0.25, 0.04); for (let y = 7; y < 17; y += 2.4) bx(IR, u - 0.11, u + 0.11, y, y + 0.08, -0.25, -0.07); }
+
+    // ---- roofs: truncated hips behind the cornices, a steeper one over the centre
+    const hip = (u0, u1, y0, y1, d0, d1, in0, in1) => {
+      const P = (u, y, d) => F.P(u * k, y, d), ins = P((u0 + u1) / 2, y0 - 3, (d0 + d1) / 2);
+      const A = P(u0, y0, d0), B = P(u1, y0, d0), C = P(u1, y0, d1), D = P(u0, y0, d1), a = P(u0 + in0, y1, d0 - in1), b = P(u1 - in0, y1, d0 - in1), c = P(u1 - in0, y1, d1 + in1), e = P(u0 + in0, y1, d1 + in1);
+      quad(RF, [A, B, b, a], ins); quad(RF, [B, C, c, b], ins); quad(RF, [C, D, e, c], ins); quad(RF, [D, A, a, e], ins); quad(CO, [a, b, c, e], ins);
+    };
+    hip(0.1, 11.82, 18.6, 20.7, -0.35, -9, 1.2, 1.7); hip(20.38, 32.1, 18.6, 20.7, -0.35, -9, 1.2, 1.7); hip(11.9, 20.3, 21.7, 24.1, -0.45, -8, 1.8, 2.2);
+
+    // ---- gabled dormers with finials, and the blank-dialled clock gable
+    const finial = (u, y, d) => { bx(CO, u - 0.07, u + 0.07, y, y + 0.45, d - 0.14, d); bx(CO, u - 0.15, u + 0.15, y + 0.18, y + 0.3, d - 0.2, d + 0.05); put(CO, new THREE.ConeGeometry(0.07, 0.35, 6).translate(...F.P(u * k, y + 0.62, d - 0.07))); };
+    const gable = (uc, w, y0, ye, ya, d) => {
+      const hw = w / 2, ins = F.P(uc * k, y0, d - 1.5);
+      bx(CO, uc - hw, uc + hw, y0, ye, d, d - 2.4);
+      flat(CO, [[uc - hw, ye], [uc + hw, ye], [uc, ya]], d);
+      for (const s of [-1, 1]) {
+        quad(RF, [F.P((uc + s * (hw + 0.12)) * k, ye - 0.05, d + 0.12), F.P(uc * k, ya + 0.1, d + 0.12), F.P(uc * k, ya + 0.1, d - 2.4), F.P((uc + s * (hw + 0.12)) * k, ye - 0.05, d - 2.4)], ins);
+        const e = uc + s * (hw + 0.12), rake = [[e, ye - 0.1], [uc, ya + 0.05], [uc, ya + 0.3], [e, ye + 0.15]]; flat(ST, s < 0 ? [rake[0], rake[1], rake[2], rake[3]] : [rake[1], rake[0], rake[3], rake[2]], d + 0.14);
+        finial(uc + s * (hw - 0.05), ye, d + 0.1); bx(ST, uc + s * hw - 0.14, uc + s * hw + 0.14, y0, ye, d, d + 0.12);
+      }
+      bx(ST, uc - hw - 0.1, uc + hw + 0.1, ye - 0.14, ye + 0.06, d, d + 0.18); bx(ST, uc - hw - 0.1, uc + hw + 0.1, y0, y0 + 0.2, d, d + 0.18);
+      finial(uc, ya + 0.2, d + 0.1);
+    };
+    for (const uc of [3.72, 28.48]) { gable(uc, 2.4, 18.6, 21.1, 22.4, -0.2); for (const s of [-0.48, 0.48]) sash(uc + s, 0.72, 19.0, 20.8, -0.2); flat(CV, Array.from({ length: 10 }, (_, i) => at(uc, 21.5, 0.3, Math.PI * 2 * i / 10)), -0.17); }
+    for (const uc of [9.63, 22.57]) { gable(uc, 1.6, 18.6, 20.5, 21.4, -0.3); sash(uc, 0.76, 18.95, 20.25, -0.3, true); }
+    { const uc = 16.1, d = -0.15; gable(uc, 2.6, 21.72, 24.1, 25.8, d);
+      for (const [r, key, dd] of [[0.88, ST, 0.02], [0.72, '@th_sc_dial', 0.04]]) { flat(key, Array.from({ length: 16 }, (_, i) => at(uc, 23.35, r, Math.PI * 2 * i / 16)), d + 0.14 + dd); }
+      rect(DK, uc - 0.035, uc + 0.035, 23.35, 23.9, d + 0.2); flat(DK, [[uc, 23.31], [uc + 0.38, 23.07], [uc + 0.42, 23.14], [uc, 23.39]], d + 0.2);
+      for (let i = 0; i < 12; i++) { const p = at(uc, 23.35, 0.6, Math.PI * i / 6); rect(DK, p[0] - 0.03, p[0] + 0.03, p[1] - 0.03, p[1] + 0.03, d + 0.2); }
+    }
+    solid(l, l.height);
+    for (const u of [14.6, 17.6]) light({ type: 'point', pos: F.P(u * k, 3.7, 0.9), color: 0xffd8a0, intensity: 45, distance: 7 });
   }
 
   if (sIdx.length) {
