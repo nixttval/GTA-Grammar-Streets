@@ -5374,7 +5374,6 @@ function bryntirion(L, byId) {
   return { key, name, ids, M };
 }
 const CLIV_INT = KEYS.matte('#484850');   // [L227] Cliveden Mansions upper casement glazing: dark by day, dim night glow via profile[6]
-const CLIV_DOOR = KEYS.matte('#8a8ea0');   // [L227] its ground-floor doors / windows: kept mid grey-blue so the verandah is not black by day
 const SOA_INT = KEYS.matte('#70707a');   // [L224] School of Arts window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 const BRYN_INT = KEYS.matte('#7c8090');   // [L218] Bryntirion window / door interiors: mid grey-blue by day, dim night glow via profile[6]
 
@@ -9573,10 +9572,17 @@ function deanery(L, byId) {
   M.box(dress, F, MU0 - 0.08, MU1 + 0.08, MV0 - 0.08, MV1 + 0.08, Y(3.2), Y(3.5), { bottom: true });   // tooled sandstone band at the first-floor deck
   // rubble tuff: flush courses of small random blocks (0.012 proud), brown tones with sandstone, seeded per face
   const BLK = [KEYS.stone('#6a5644'), KEYS.stone('#76604a'), KEYS.stone('#7e664f'), KEYS.stone('#94795c'), KEYS.stone('#52402f')];
+  // [L229] rubble wholly behind the plinth, a window surround / door / porch pier, the NE bay or the rear wing is never seen ([s0, s1, y0, y1] per face, face-local s)
+  const sq = (c, w, y, h) => [c - w / 2 - 0.12, c + w / 2 + 0.12, y - 0.08, y + h + 0.08], at = (us, f, w, y, h) => us.map((u) => sq(f(u), w, y, h));
+  const HID = [
+    [...at([4.6, 8.4], (u) => MU1 - u, 0.93, 4.85, 1.6), ...at([4.6, 8.4], (u) => MU1 - u, 0.93, 1.6, 1.4), [MU1 - 2.0, MU1 - MU0, 0, 4.0]],
+    [...at([9.8, 14.2], (v) => MV1 - v, 0.93, 4.85, 1.6), ...at([9.8, 14.2], (v) => MV1 - v, 0.93, 1.6, 1.4)],
+    [...at([-4.7, -2.3, 3.5, 5.3, 8.3], (u) => u - MU0, 0.9, 0.9, 1.4), ...at([-4.8, -2.4, 0.3, 3.0, 5.4], (u) => u - MU0, 0.95, 3.65, 2.35), [0.3 - MU0 - 0.85, 0.3 - MU0 + 0.85, 0, 2.6], [0.3 - MU0 - 1.0, 0.3 - MU0 + 1.0, 2.7, 3.12], ...at([-1.15, 1.65], (u) => u - MU0, 0.16, 0.08, 3.0), [6.63 - MU0, MU1 - 0.1 - MU0, 3.5, 6.95]],
+    [...at([9.2, 14.6], (v) => v - MV0, 0.93, 4.85, 1.6), sq(9.2 - MV0, 0.93, 1.6, 1.4), sq(12.0 - MV0, 0.65, 1.6, 1.4), sq(14.7 - MV0, 0.93, 1.6, 1.4)]];
   MS.forEach(({ Fo, len }, si) => { let row = 0; for (let yy = 0.15; yy < 6.9; yy += 0.24, row++) { if (yy > 2.95 && yy < 3.6) continue;
-    let s0 = hash01('dr' + si, row, 9) * 0.3, k = 0; while (s0 < len - 0.25) { const w = 0.16 + Math.pow(hash01('dr' + si, row, k + 20), 1.6) * 0.75, r = hash01('dr' + si, row * 31 + k, 5);
+    let s0 = hash01('dr' + si, row, 9) * 0.3, k = 0; while (s0 < len - 0.25) { const w = 0.24 + Math.pow(hash01('dr' + si, row, k + 20), 1.6) * 0.75, r = hash01('dr' + si, row * 31 + k, 5);
       if (r < 0.78) { const q = hash01('dr' + si, row * 17 + k, 6), ci = q < 0.16 ? 4 : q < 0.4 ? 0 : q < 0.68 ? 1 : q < 0.92 ? 2 : 3, w2 = Math.min(w, len - 0.1 - s0), h = 0.2 + hash01('dr' + si, row, k + 50) * 0.03;
-        M.quad(BLK[ci], P3(Fo, s0, 0.012, Y(yy)), P3(Fo, s0 + w2, 0.012, Y(yy)), P3(Fo, s0 + w2, 0.012, Y(yy + h)), P3(Fo, s0, 0.012, Y(yy + h)), nOf(Fo)); }
+        if (!(yy + h <= 0.55 || HID[si].some(([a, b, c, d]) => s0 >= a && s0 + w2 <= b && yy >= c && yy + h <= d))) M.quad(BLK[ci], P3(Fo, s0, 0.012, Y(yy)), P3(Fo, s0 + w2, 0.012, Y(yy)), P3(Fo, s0 + w2, 0.012, Y(yy + h)), P3(Fo, s0, 0.012, Y(yy + h)), nOf(Fo)); }
       s0 += w + 0.03; k++; } } });
   // ---- SE (Adelaide St) face windows: ground storey barred, upper level French doors behind the verandah
   { const Fo = MS[2].Fo; for (const u of [-4.7, -2.3, 3.5, 5.3, 8.3]) { const s = u - MU0; sash(Fo, s, 0.9, 0.9, 1.4, { nv: 1, nh: 1, bar: BARK }); rods(Fo, s, 0.9, 0.9, 1.4, 5); }
@@ -9635,7 +9641,8 @@ function deanery(L, byId) {
   const rail = (ua, va, ub, vb) => { const du = ub - ua, dv = vb - va, len = Math.hypot(du, dv), n = Math.max(1, Math.round(len / 0.2));
     const L1 = frame(F.w(ua, va), [du / len * F.u[0] + dv / len * F.v[0], du / len * F.u[1] + dv / len * F.v[1]]);
     M.box(white, L1, 0, len, -0.04, 0.04, Y(4.5), Y(4.6)); M.box(white, L1, 0, len, -0.04, 0.04, Y(3.58), Y(3.66));
-    for (let i = 0; i < n; i++) { const s = (i + 0.5) * len / n; M.box(white, L1, s - 0.025, s + 0.025, -0.025, 0.025, Y(3.6), Y(4.5), { top: false }); } };
+    for (let i = 0; i < n; i++) { const s = (i + 0.5) * len / n; { const m = L1.w(len / 2, 0), c = F.w((PU0 + PU1) / 2, MV1), out = (m[0] - c[0]) * L1.v[0] + (m[1] - c[1]) * L1.v[1] < 0 ? -1 : 1, q = (a, b, c, d, n) => M.quad(white, P3(L1, a, b, Y(3.6)), P3(L1, c, d, Y(3.6)), P3(L1, c, d, Y(4.5)), P3(L1, a, b, Y(4.5)), n);   // [L229] no house-side face: `out` points away from the porch centre, so both returns keep their outer face
+      q(s - 0.025, out * 0.025, s + 0.025, out * 0.025, [out * L1.v[0], 0, out * L1.v[1]]); for (const e of [-1, 1]) q(s + e * 0.025, -0.025, s + e * 0.025, 0.025, [e * L1.u[0], 0, e * L1.u[1]]); } } };
   rail(VU0 + 0.1, VV - 0.12, PU0, VV - 0.12); rail(PU1, VV - 0.12, VU1 - 0.05, VV - 0.12); rail(PU0, VV - 0.12, PU0, PV - 0.12); rail(PU1, VV - 0.12, PU1, PV - 0.12); rail(PU0, PV - 0.12, PU1, PV - 0.12);
   // verandah roof: shallow silver sheet from the eave (6.6) up to the wall (7.05), soffit pale; entry bay gable with a white pediment face
   { const y0 = Y(6.62), y1 = Y(7.02), vE = VV + 0.28;
@@ -11008,11 +11015,12 @@ function clivedenMansions(L, byId) {
       M.quad(deckK, Wp(A[0], A[1], deck(A)), Wp(B[0], B[1], deck(B)), Wp(C[0], C[1], deck(C)), Wp(D[0], D[1], deck(D)), up);
     }
     M.quad(soff, F.pt(0, 0, Y(3.0)), F.pt(F.l, 0, Y(3.0)), W.pt(W.l, 0, Y(3.0)), W.pt(0, 0, Y(3.0)), down);
+    M.quad(soff, F.pt(0, -0.02, Y(3.35)), F.pt(F.l, -0.02, Y(3.35)), W.pt(W.l, -0.1, Y(3.35)), W.pt(0, -0.1, Y(3.35)), down);   // [L229] hidden shade sheet: stops a sunlit shadow-bias streak along the top of the back wall
     // back wall (ground floor) and the wall above it to the roof, with french doors behind the open verandah
     fq(back, W, 0, W.l, 0, Y(-0.6), Y(3.0));
     const nd = i === 4 ? 5 : 1;
-    for (let j = 0; j < nd; j++) { const s = W.l * (j + (i === 0 ? 0.14 : 0.5)) / nd, q = W.uv(s, 0.05), y0 = deck(q) + 0.04; if (y0 < Y(1.2)) pane(W, s, 1.0, y0, Y(2.55), 0.03, white, CLIV_DOOR); }
-    if (i === 0) { const q = W.uv(5.3, 0.05); pane(W, 5.3, 1.0, deck(q) + 0.04, Y(2.55), 0.03, white, CLIV_DOOR); fq(white, W, 2.65, 4.05, 0.03, Y(0.3), Y(2.85)); fq(CLIV_DOOR, W, 2.8, 3.9, 0.05, Y(0.3), Y(2.65)); fq(white, W, 3.32, 3.38, 0.07, Y(0.3), Y(2.65)); }   // entry door
+    for (let j = 0; j < nd; j++) { const s = W.l * (j + (i === 0 ? 0.14 : 0.5)) / nd, q = W.uv(s, 0.05), y0 = deck(q) + 0.04; if (y0 < Y(1.2)) pane(W, s, 1.0, y0, Y(2.55), 0.03, white); }
+    if (i === 0) { const q = W.uv(5.3, 0.05); pane(W, 5.3, 1.0, deck(q) + 0.04, Y(2.55), 0.03, white); fq(white, W, 2.65, 4.05, 0.03, Y(0.3), Y(2.85)); fq(CLIV_INT, W, 2.8, 3.9, 0.05, Y(0.3), Y(2.65)); fq(white, W, 3.32, 3.38, 0.07, Y(0.3), Y(2.65)); }   // entry door
     // ground floor posts
     const np = Math.max(1, Math.round(F.l / (i === 0 ? 2.0 : 3.2))), ps = [];
     for (let j = 0; j <= np; j++) ps.push(i === 0 ? [0.1, 2.3, 4.15, F.l][Math.min(j, 3)] : F.l * j / np);
@@ -11079,12 +11087,12 @@ function clivedenMansions(L, byId) {
       M.quad(teal, Wp(ue, vF + 0.37, yO + 0.01), Wp(um, vF + 0.37, apex + 0.01), Wp(um, vF + 0.37, apex + 0.11), Wp(ue, vF + 0.37, yO + 0.11), nv(1)); }
     fq(white, F, u0, u1, 0.015, eave - 0.04, eave + 0.1);
     fq(white, F, 1.28, 3.32, 0.015, Y(4.5), Y(5.9)); for (const s of [1.84, 2.76]) pane(F, s, 0.82, Y(4.62), Y(5.8), 0.03);
-    for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03, white, CLIV_DOOR);
+    for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03, white);
     fq(white, F, 0.85, 4.05, 0.015, Y(0.86), Y(0.98));
-    for (const [a, b, y1, dy, proud] of [[1.15, 3.45, Y(6.3), 0.4, 0.45], [0.6, 4.3, Y(3.1), 0.32, 0.5]]) {   // window hoods
-      const q = [Wp(a, vF + 0.1, y1), Wp(b, vF + 0.1, y1), Wp(b, vF + proud, y1 - dy), Wp(a, vF + proud, y1 - dy)];
+    for (const [a, b, y1, dy, proud] of [[1.15, 3.45, Y(6.3), 0.3, 0.1], [0.6, 4.3, Y(3.1), 0.26, 0.1]]) {   // window hoods [L229] shallow: a deep hood left a black screen-space AO halo above it
+      const q = [Wp(a, vF + 0.005, y1), Wp(b, vF + 0.005, y1), Wp(b, vF + proud, y1 - dy), Wp(a, vF + proud, y1 - dy)];
       M.quad(hoodK, ...q, up); M.quad(soff, ...q, down); fq(white, F, a, b, proud, y1 - dy - 0.08, y1 - dy);
-      for (const u of [a + 0.04, b - 0.04]) M.tri(hoodK, Wp(u, vF + 0.1, y1), Wp(u, vF + proud, y1 - dy), Wp(u, vF + 0.1, y1 - dy - 0.2), nu(u < um ? -1 : 1));
+      for (const u of [a + 0.04, b - 0.04]) M.tri(hoodK, Wp(u, vF + 0.005, y1), Wp(u, vF + proud, y1 - dy), Wp(u, vF + 0.005, y1 - dy - 0.2), nu(u < um ? -1 : 1));
     }
   }
   // ======== walls behind the front house, middle section
@@ -11094,21 +11102,22 @@ function clivedenMansions(L, byId) {
     run(wallS, [2.77, -19.83], [7.31, -19.83], Y(6.75), nv(-1)); run(wall, [7.31, -19.83], [7.31, -18.0], Y(6.75), nu(1)); run(wallS, [7.31, -18.0], [10.67, -18.0], Y(6.75), nv(-1));
     run(wallS, [2.8, -12.66], [11.7, -12.66], Y(7.25), nv(-1)); run(wallS, [18.75, -12.66], [20.1, -12.66], Y(7.25), nv(-1));
     hR(2.8, 10.64, -19.8, -12.7, Y(6.8), Y(8.3), 0.25);
-    for (const v of [-8.2, -11.0, -15.0, -17.6]) { const F = faceOf([2.8, v - 0.6], [2.8, v + 0.6], [-1, 0]); for (const [y0, y1] of [[1.0, 2.5], [4.2, 5.8]]) if (Y(y0) > gy(2.6, v) + 0.1) pane(F, 0.6, 0.9, Y(y0), Y(y1), 0.02, white, y0 < 2 ? CLIV_DOOR : CLIV_INT); }
+    for (const v of [-8.2, -11.0, -15.0, -17.6]) { const F = faceOf([2.8, v - 0.6], [2.8, v + 0.6], [-1, 0]); for (const [y0, y1] of [[1.0, 2.5], [4.2, 5.8]]) if (Y(y0) > gy(2.6, v) + 0.1) pane(F, 0.6, 0.9, Y(y0), Y(y1), 0.02); }
   }
   // ======== rear timber wing (1915): three levels, verandahs north and south, hip ridge along v
   { const uN = 11.7, uS = 20.1, pN = 10.75, pS = 21.05, v0 = -32.0, v1 = -12.7, eave = 8.4;
     const low = (a, b) => Math.min(gy(a, b), Y(0)) - 0.3;
     const boards = (F, l) => { for (let h = 0.3; h < eave - 0.2; h += 0.42) fq(rearS, F, 0, l, 0.008, Y(h), Y(h + 0.035)); };
-    for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave - 0.06)), Wp(u, v0, Y(eave - 0.06)), nu(o)); boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
+    for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave - 0.7)), Wp(u, v0, Y(eave - 0.7)), nu(o)); wu(KEYS.matte('#905830'), u, v0, v1, Y(eave - 0.7), Y(eave - 0.06), o);   // [L229] roof-brown top band: the pale wall showed as a dashed line over the roof
+      boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
     M.quad(rear, Wp(uN, v0, low(uN, v0)), Wp(uS, v0, low(uS, v0)), Wp(uS, v0, Y(eave - 0.06)), Wp(uN, v0, Y(eave - 0.06)), nv(-1)); boards(faceOf([uN, v0], [uS, v0], [0, -1]), uS - uN);
-    wv(rear, v1, uN, uS, Y(6.0), Y(eave - 0.06), 1);
+    wv(rear, v1, uN, uS, Y(6.0), Y(eave - 0.7), 1); wv(KEYS.matte('#905830'), v1, uN, uS, Y(eave - 0.7), Y(eave - 0.06), 1);   // [L229] same band on the buried end wall
     hR(pN, pS, v0, v1, Y(eave), Y(9.9), 0.15);
     for (const [u, pu, o] of [[uN, pN, -1], [uS, pS, 1]]) {
       const F = faceOf([u, v0], [u, v1], [o, 0]), l = v1 - v0, nb = 6;
       for (let j = 0; j <= nb; j++) { const v = v0 + 0.08 + (l - 0.16) * j / nb, g = gy(pu, v); bx(rPost, pu - 0.07, pu + 0.07, v - 0.07, v + 0.07, g - 0.2, Y(eave - 0.05), { top: false }); }
       for (const h of [0, 2.9, 5.8]) {
-        for (let j = 0; j < nb; j++) { const s = l * (j + 0.5) / nb, v = v0 + s; if (Y(h) > gy(u + o * 0.1, v) - 0.05) pane(F, s, 0.9, Y(h + 0.06), Y(h + 2.25), 0.02, white, h === 0 ? CLIV_DOOR : CLIV_INT); }
+        for (let j = 0; j < nb; j++) { const s = l * (j + 0.5) / nb, v = v0 + s; if (Y(h) > gy(u + o * 0.1, v) - 0.05) pane(F, s, 0.9, Y(h + 0.06), Y(h + 2.25), 0.02); }
         if (h === 0) continue;
         bx(rPost, Math.min(u, pu), Math.max(u, pu), v0, v1, Y(h - 0.14), Y(h), { bottom: true });
         for (let v = v0 + 0.2; v < v1; v += 0.42) for (const e of [-1, 1]) M.quad(rail, Wp(pu, v - 0.03, Y(h)), Wp(pu, v + 0.03, Y(h)), Wp(pu, v + 0.03, Y(h + 0.95)), Wp(pu, v - 0.03, Y(h + 0.95)), nu(e));
