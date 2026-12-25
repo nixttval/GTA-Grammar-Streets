@@ -11165,8 +11165,9 @@ function bafsBuilding(L, byId) {
   let gmin = Yd; for (const F of [Fg, Ft]) for (let s = -2; s <= (F === Fg ? WG : WT) + 2; s += 2) for (const v of [0, 1]) { const q = F.w(s, v); gmin = Math.min(gmin, gnd(q[0], q[1])); }
   for (const p of ring) gmin = Math.min(gmin, gnd(p[0], p[1]));
   const B = gmin - 0.5 - Yd;
-  const BRICK = KEYS.brick('#805038'), BRICK2 = KEYS.brick('#784830'), CREAM = KEYS.render('#f1e0b0'), TRIM = KEYS.render('#f5e8c0'), GREY = KEYS.render('#878f91'), VENT = KEYS.render('#7c8486');
-  const GREEN = KEYS.render('#4f9c8a'), ROOF = KEYS.matte('#8e949a'), WHITE = KEYS.timber('#f3f1e8'), DOOR = KEYS.timber('#8a6a50'), FASCIA = KEYS.render('#e8e4d8'), SOFFIT = KEYS.render('#f0ecdc'), RAIL = KEYS.roofM('#4a4c4e');
+  const BRICK = KEYS.brick('#805038'), BRICK2 = KEYS.brick('#784830'), CREAM = KEYS.render('#f1e0b0'), TRIM = KEYS.render('#f5e8c0'), GREY = KEYS.render('#878f91'), VENT = KEYS.render('#40484c');
+  const BRICK_G = KEYS.brick('#a06848');   // George St face only: it sits in shade and rendered darker and redder than the photo
+  const GREEN = KEYS.render('#18342c'), ROOF = KEYS.matte('#8e949a'), WHITE = KEYS.timber('#f3f1e8'), DOOR = KEYS.timber('#8a6a50'), DOOR_T = KEYS.render('#38241c'), FASCIA = KEYS.render('#e8e4d8'), SOFFIT = KEYS.render('#f0ecdc');
   const U = (F) => [F.u[0], 0, F.u[1]], mU = (F) => [-F.u[0], 0, -F.u[1]], nF = (F) => [F.v[0], 0, F.v[1]];
   const Q = (k, F, pts, n) => M.quad(k, ...pts.map(([s, v, h]) => P3(F, s, v, Y(h))), n);
   // panels over s0..s1 x h0..h1 on a face, v = d, with rectangular holes [u0,u1,h0,h1]
@@ -11206,8 +11207,8 @@ function bafsBuilding(L, byId) {
   };
   // first-floor arched casement: opening 2.0 wide, sill 6.15, springing 7.5, crown 8.5, cream surround, sill block
   const ARCH_HOLE = (c) => [c - 1.0, c + 1.0, 6.15, 8.5];
-  const archWin = (F, c, sw) => {
-    reveal(CREAM, F, c - 1, c + 1, 6.15, 7.5, 0.11, false); archSpan(M, BRICK, CREAM, F, c - 1, c + 1, 0, Y(7.5), Y(8.5), 0.11, 6);
+  const archWin = (F, c, sw, bk = BRICK) => {
+    reveal(CREAM, F, c - 1, c + 1, 6.15, 7.5, 0.11, false); archSpan(M, bk, CREAM, F, c - 1, c + 1, 0, Y(7.5), Y(8.5), 0.11, 6);
     M.arch(BAFS_INT, P3(F, c, -0.11, Y(6.15)), F.u, F.v, 2.0, 2.35, 'round', 0, 6);
     bar(F, c - 1, c - 0.93, 6.15, 7.5); bar(F, c + 0.93, c + 1, 6.15, 7.5); bar(F, c - 1, c + 1, 6.15, 6.23); bar(F, c - 1, c + 1, 7.44, 7.56);
     for (const d of [-0.5, 0, 0.5]) bar(F, c + d - 0.03, c + d + 0.03, 6.15, d ? 8.3 : 8.48);
@@ -11233,10 +11234,10 @@ function bafsBuilding(L, byId) {
   // quoin bands: s0..s1, courses 0.45 high at 0.8 pitch up to the parapet
   const quoins = (F, s0, s1) => { for (let h = 8.1; h < 15.4; h += 0.8) M.box(TRIM, F, s0, s1, 0, 0.05, Y(h), Y(h + 0.45), { bottom: true }); };
   // freestanding parapet above h = base along a profile [[s, h], ...]: brick front, brick back face, cream coping that follows the curve
-  const parapet = (F, prof, base) => {
+  const parapet = (F, prof, base, bk = BRICK) => {
     for (let i = 0; i + 1 < prof.length; i++) {
       const [a, ha] = prof[i], [b, hb] = prof[i + 1]; if (b - a < 1e-3) continue;
-      Q(BRICK, F, [[a, 0, base], [b, 0, base], [b, 0, hb], [a, 0, ha]], nF(F));
+      Q(bk, F, [[a, 0, base], [b, 0, base], [b, 0, hb], [a, 0, ha]], nF(F));
       Q(BRICK2, F, [[a, -0.3, 12.9], [b, -0.3, 12.9], [b, -0.3, hb], [a, -0.3, ha]], [-F.v[0], 0, -F.v[1]]);
       Q(TRIM, F, [[a, 0.08, ha - 0.1], [b, 0.08, hb - 0.1], [b, 0.08, hb + 0.08], [a, 0.08, ha + 0.08]], nF(F));
       Q(TRIM, F, [[a, 0.08, ha + 0.08], [b, 0.08, hb + 0.08], [b, -0.34, hb + 0.08], [a, -0.34, ha + 0.08]], [0, 1, 0]);
@@ -11250,6 +11251,12 @@ function bafsBuilding(L, byId) {
     const holes = [[BAY[0] - 1.15, BAY[0] + 1.15, 2.1, 4.4], [BAY[1] - 1.0, BAY[1] + 1.0, 0, 2.4]];
     for (const c of BAY.slice(1)) holes.push([c - 1.0, c + 1.0, 3.75, 4.4]);
     for (const c of BAY) holes.push(ARCH_HOLE(c), TOP_HOLE(c));
+    // basement vents [centre s, width, height]: two barred openings at the lane end and a low slot under bay 3, each set just above its local footpath
+    const vents = [[2.9, 1.7, 0.6], [BAY[0], 1.8, 0.6], [BAY[2], 1.9, 0.28]].map(([c, w, ht]) => {
+      const h0 = Math.max(...[c - w / 2, c, c + w / 2].map((u) => { const q = Ft.w(u, 0.3); return gnd(q[0], q[1]) - Yd; })) + 0.14;
+      return [c - w / 2, c + w / 2, h0, h0 + ht];
+    });
+    holes.push(...vents);
     const SP = 22.5, gs = [[SP + 0.35, 24.55], [24.95, WT - 1.0]];   // shopfront under the awning return
     for (const [a, b] of gs) holes.push([a, b, 0.55, 3.15]);
     wallP(GREY, Ft, 0, WT - 1.0, B, 3.05, holes); wallP(CREAM, Ft, 0, WT - 1.0, 3.05, 3.65, holes); wallP(CREAM, Ft, 0, WT, 3.65, 7.55, holes);
@@ -11271,7 +11278,7 @@ function bafsBuilding(L, byId) {
     // door: recessed timber leaves, glazed lights, green hood
     const d = BAY[1];
     reveal(CREAM, Ft, d - 1, d + 1, 0, 2.4, 0.2);
-    wallP(DOOR, Ft, d - 1, d + 1, B, 2.4, [], -0.2);
+    wallP(DOOR_T, Ft, d - 1, d + 1, B, 2.4, [], -0.2);
     for (const s of [-1, 1]) { panel(M, BAFS_INT, Ft, d + (s < 0 ? -0.78 : 0.14), d + (s < 0 ? -0.14 : 0.78), -0.17, Y(1.0), Y(2.15)); }
     bar(Ft, d - 0.03, d + 0.03, 0, 2.4, -0.15);
     Q(GREEN, Ft, [[d - 1.45, 0, 3.55], [d + 1.45, 0, 3.55], [d + 1.45, 0.7, 2.8], [d - 1.45, 0.7, 2.8]], [Ft.v[0], 1, Ft.v[1]]);
@@ -11279,7 +11286,11 @@ function bafsBuilding(L, byId) {
     Q(GREEN, Ft, [[d - 1.45, 0.7, 2.45], [d + 1.45, 0.7, 2.45], [d + 1.45, 0.7, 2.8], [d - 1.45, 0.7, 2.8]], nF(Ft));
     Q(GREEN, Ft, [[d - 1.45, 0.68, 2.45], [d + 1.45, 0.68, 2.45], [d + 1.45, 0.68, 2.8], [d - 1.45, 0.68, 2.8]], [-Ft.v[0], 0, -Ft.v[1]]);
     for (const s of [-1, 1]) { const a = d + s * 1.45, pts = [P3(Ft, a, 0, Y(3.55)), P3(Ft, a, 0.7, Y(2.8)), P3(Ft, a, 0, Y(2.8))]; const n = s < 0 ? mU(Ft) : U(Ft); M.tri(GREEN, ...pts, n); M.tri(GREEN, ...pts, [-n[0], 0, -n[2]]); }
-    for (const c of [BAY[0], BAY[2], BAY[4]]) panel(M, VENT, Ft, c - 0.7, c + 0.7, 0.012, Y(0.1), Y(0.45));
+    for (const [a, b, h0, h1] of vents) {
+      reveal(TRIM, Ft, a, b, h0, h1); panel(M, VENT, Ft, a, b, -0.11, Y(h0), Y(h1));
+      for (const [u0, u1, y0, y1] of [[a - 0.08, b + 0.08, h0 - 0.08, h0], [a - 0.08, b + 0.08, h1, h1 + 0.08], [a - 0.08, a, h0, h1], [b, b + 0.08, h0, h1]]) panel(M, TRIM, Ft, u0, u1, 0.012, Y(y0), Y(y1));
+      if (h1 - h0 > 0.4) for (let u = a + 0.19; u < b - 0.1; u += 0.19) bar(Ft, u - 0.025, u + 0.025, h0, h1);
+    }
     for (const s of [11.9, 15.5]) { M.box(TRIM, Ft, s - 0.06, s + 0.06, 0, 0.1, Y(2.7), Y(12.7), { bottom: true }); M.box(TRIM, Ft, s - 0.2, s + 0.2, 0, 0.2, Y(12.7), Y(13.05), { bottom: true }); }
     quoins(Ft, 0, 0.9); quoins(Ft, WT - 0.9, WT + 0.05);
   }
@@ -11298,10 +11309,10 @@ function bafsBuilding(L, byId) {
     for (const c of WIN) holes.push(ARCH_HOLE(c), TOP_HOLE(c));
     holes.push(TOP_HOLE(C).map((v, i) => (i === 2 ? 9.85 : v)), [C - 0.4, C + 0.4, 5.8, 6.9]);
     wallP(GREY, Fg, 1.0, WG, B, 3.05, holes); wallP(CREAM, Fg, 1.0, WG, 3.05, 3.65, holes); wallP(CREAM, Fg, 0, WG, 3.65, 7.55, holes);
-    wallP(BRICK, Fg, 0, WG, 7.55, 13.25, holes);
+    wallP(BRICK_G, Fg, 0, WG, 7.55, 13.25, holes);
     for (const [a, b] of panes) { reveal(TRIM, Fg, a, b, sill, 3.15); shop(Fg, a, b, sill, 3.15); }
-    parapet(Fg, [[0, 16.1], [WG, 16.1]], 13.25);
-    for (const c of WIN) { archWin(Fg, c, 2.55); topWin(Fg, c); }
+    parapet(Fg, [[0, 16.1], [WG, 16.1]], 13.25, BRICK_G);
+    for (const c of WIN) { archWin(Fg, c, 2.55, BRICK_G); topWin(Fg, c); }
     // French door with fanlight onto the balcony, small square window, round window with festoons
     reveal(TRIM, Fg, C - 0.575, C + 0.575, 9.85, 12.35); sash(Fg, C, 1.15, 9.85, 11.75, 1, 1); sash(Fg, C, 1.15, 11.75, 12.35, 2, 0); hood(Fg, C, 9.85);
     reveal(CREAM, Fg, C - 0.4, C + 0.4, 5.8, 6.9); sash(Fg, C, 0.8, 5.8, 6.9, 1, 1);
@@ -11310,12 +11321,21 @@ function bafsBuilding(L, byId) {
     disc(M, TRIM, c3, Fg.u, n2, 0.82, 0.07, 16); disc(M, BAFS_INT, c3, Fg.u, n2, 0.56, 0.09, 16);
     bar(Fg, C - 0.025, C + 0.025, 8.05, 9.15, 0.155); bar(Fg, C - 0.55, C + 0.55, 8.575, 8.625, 0.155);
     for (const s of [-1, 1]) { M.box(TRIM, Fg, C + s * 0.92 - 0.14, C + s * 0.92 + 0.14, 0, 0.1, Y(8.1), Y(8.9), { bottom: true }); M.box(TRIM, Fg, C + s * 0.92 - 0.08, C + s * 0.92 + 0.08, 0, 0.09, Y(7.55), Y(8.1), { bottom: true, top: false }); }
-    // balcony on two corbels, thin iron rail
+    // balcony on two corbels, cream-painted rail: crossed end and side panels, upright bars between
     M.box(TRIM, Fg, C - 1.22, C + 1.22, 0, 0.65, Y(9.65), Y(9.85), { bottom: true });
     for (const s of [-1, 1]) { const a = C + s * 0.8; M.box(TRIM, Fg, a - 0.13, a + 0.13, 0, 0.5, Y(9.4), Y(9.65), { bottom: true, top: false }); M.box(TRIM, Fg, a - 0.11, a + 0.11, 0, 0.26, Y(9.05), Y(9.4), { bottom: true, top: false }); }
-    M.box(RAIL, Fg, C - 1.2, C + 1.2, 0.56, 0.62, Y(10.8), Y(10.86), { bottom: true });
-    for (let i = 0; i <= 10; i++) { const a = C - 1.18 + i * 0.236; panel(M, RAIL, Fg, a - 0.016, a + 0.016, 0.59, Y(9.85), Y(10.8)); }
-    for (const s of [-1, 1]) { const a = C + s * 1.18; M.box(RAIL, Fg, a - 0.03, a + 0.03, 0.02, 0.6, Y(10.8), Y(10.86), { bottom: true }); for (const v of [0.2, 0.4]) M.box(RAIL, Fg, a - 0.016, a + 0.016, v - 0.016, v + 0.016, Y(9.85), Y(10.8), { top: false }); }
+    {
+      const V = 0.59, H0 = 9.92, H1 = 10.82, HM = (H0 + H1) / 2, t = 0.035;
+      M.box(TRIM, Fg, C - 1.21, C + 1.21, 0.55, 0.62, Y(10.8), Y(10.88), { bottom: true });
+      M.box(TRIM, Fg, C - 1.21, C + 1.21, 0.56, 0.61, Y(9.89), Y(9.95), { bottom: true });
+      for (const u of [-1.18, -0.66, 0.66, 1.18]) panel(M, TRIM, Fg, C + u - 0.03, C + u + 0.03, V, Y(9.85), Y(10.8));
+      for (let u = -0.495; u < 0.6; u += 0.165) panel(M, TRIM, Fg, C + u - 0.022, C + u + 0.022, V, Y(9.95), Y(10.8));
+      for (const [h0, h1] of [[H0, HM], [HM, H1]]) {
+        for (const [u0, u1] of [[C - 1.18, C - 0.66], [C + 0.66, C + 1.18]]) for (const [p, q] of [[h0, h1], [h1, h0]]) Q(TRIM, Fg, [[u0, V, p - t], [u1, V, q - t], [u1, V, q + t], [u0, V, p + t]], nF(Fg));
+        for (const s of [-1, 1]) for (const [p, q] of [[h0, h1], [h1, h0]]) for (const n of [U(Fg), mU(Fg)]) Q(TRIM, Fg, [[C + s * 1.18, 0.1, p - t], [C + s * 1.18, V, q - t], [C + s * 1.18, V, q + t], [C + s * 1.18, 0.1, p + t]], n);
+      }
+      for (const s of [-1, 1]) { const a = C + s * 1.18; M.box(TRIM, Fg, a - 0.03, a + 0.03, 0.04, 0.56, Y(10.8), Y(10.88), { bottom: true }); M.box(TRIM, Fg, a - 0.025, a + 0.025, 0.06, 0.11, Y(9.85), Y(10.8), { top: false }); }
+    }
     // dentilled entablature and the blank name panel, urns on the corners
     for (let u = 2.0; u < 8.35; u += 0.42) M.box(TRIM, Fg, u, u + 0.2, 0, 0.2, Y(13.9), Y(14.1), { bottom: true, top: false });
     M.box(TRIM, Fg, 1.8, WG - 1.8, 0, 0.3, Y(14.1), Y(14.35), { bottom: true });
@@ -11326,7 +11346,7 @@ function bafsBuilding(L, byId) {
   // ------------------------------------------------------------- chamfered corner doorway (ground storey)
   {
     const a = Ft.w(WT - 1.0, 0), b = Fg.w(1.0, 0), l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], Fc = foF(a, [-t[1], t[0]]);
-    wallP(GREY, Fc, 0, l, B, 3.65, [[0.2, l - 0.2, 0, 3.0]]);
+    wallP(GREY, Fc, 0, l, B, 3.05, [[0.2, l - 0.2, 0, 3.0]]); wallP(CREAM, Fc, 0, l, 3.05, 3.65);
     reveal(TRIM, Fc, 0.2, l - 0.2, 0, 3.0, 0.12);
     wallP(DOOR, Fc, 0.2, l - 0.2, B, 0.3, [], -0.12); shop(Fc, 0.2, l - 0.2, 0.3, 3.0);
     const c = ring[0]; M.tri(SOFFIT, [a[0], Y(3.65), a[1]], [c[0], Y(3.65), c[1]], [b[0], Y(3.65), b[1]], [0, -1, 0]);
