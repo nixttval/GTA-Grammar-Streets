@@ -112,6 +112,7 @@ export const HERO_IDS = new Set([
   186995046,   // Espie Dods House, 97 Wickham Tce (Robin Dods c1906, QHR 600172): full replacement of the 1-level brick placeholder
   1312341622,   // Cliveden Mansions, 17 Gregory Tce (Addison 1888 / 1915, QHR 602186): full replacement of the generic 2-level placeholder
   963343041, 963343042, 963343043, 963343044, 963343045, 963343046,   // Brisbane Square podium strips -> coloured pods (the shaft 963343038/39/40 stays generic)
+  102370117,   // BAFS Building, 331-333 George St (Lange L. Powell 1915-16, QHR 601825): full replacement of the 3-level brick placeholder
 ]);
 
 // the Shrine of Remembrance's terrace (heroes.js anzacShrine): centre = OSM memorial node 1548316448, u along (0.755,-0.656),
