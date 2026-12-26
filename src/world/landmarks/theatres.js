@@ -2004,20 +2004,17 @@ export function addTheatres(G, h) {
     // ---- zigzag frieze with its green ribbon and a cap ledge
     F.b(ST, -0.45, W + 0.45, BASE, BASE + 0.12, 0, 0.75); F.b(zig(W + 0.9), -0.45, W + 0.45, BASE + 0.12, FZ - 0.25, 0, 0.66);
     F.b('@th_dh_ribbon', -0.47, W + 0.47, FZ - 0.25, FZ - 0.14, 0, 0.72); F.b(ST, -0.5, W + 0.5, FZ - 0.14, FZ, 0, 0.82);
-    // ---- shaft: brick skin, piers on the tower's pier lines, one paired or two single windows a bay with chevron spandrels and louvres
+    // ---- shaft: brick skin, piers on the tower's pier lines, three window columns a bay with chevron spandrels and louvres
     F.b(brk(W + 0.8, TOP - FZ), -0.4, W + 0.4, FZ, TOP, 0, 0.55);
     for (let k = 0; k <= 10; k++) { const u = 3.36 + 6 * k; F.b(brk(1, TOP - FZ, true), u - 0.5, u + 0.5, FZ, TOP, 0.55, 0.84); }
     F.b(brk(W + 1.6, 1.2), -0.8, W + 0.8, 14.55, 15.15, 0.0, 0.82);                                   // spandrel course: hides the tower's dark band
-    // openings [centre, width]: one paired sash, two singles, two singles, repeating from the east end. litQ keeps the 160 draws this loop always took, so later lots are unchanged.
-    const litQ = []; for (let i = 0; i < 160; i++) litQ.push(q() < 0.22);
-    const cols = [[1.4, 1]]; for (let k = 0; k < 10; k++) for (const [o, w] of k % 3 ? [[1.9, 1.1], [4.1, 1.1]] : [[3.0, 2.2]]) cols.push([3.36 + 6 * k + o, w]); cols.push([64.9, 1]);
-    cols.forEach(([u, w], i) => { for (let f = 0; f < 5; f++) { const s = 12.05 + 3.1 * f, a = u - w / 2, z = u + w / 2, pair = w > 2, mw = pair ? 0.06 : 0.03;
-      F.b(litQ[i * 5 + f] ? '@th_winlit' : '@th_win', a, z, s, s + 1.45, 0.55, 0.59);
-      F.b(IR, a, z, s + 0.72, s + 0.79, 0.59, 0.61); F.b(IR, u - mw, u + mw, s, s + 1.45, 0.59, 0.61);
+    const cols = [1.4]; for (let k = 0; k < 10; k++) for (const o of [1.1, 3.0, 4.9]) cols.push(3.36 + 6 * k + o); cols.push(64.9);
+    for (const u of cols) for (let f = 0; f < 5; f++) { const s = 12.05 + 3.1 * f, a = u - 0.5, z = u + 0.5;
+      F.b(q() < 0.22 ? '@th_winlit' : '@th_win', a, z, s, s + 1.45, 0.55, 0.59);
+      F.b(IR, a, z, s + 0.72, s + 0.79, 0.59, 0.61); F.b(IR, u - 0.03, u + 0.03, s, s + 1.45, 0.59, 0.61);
       F.b(ST, a - 0.06, z + 0.06, s + 1.45, s + 1.57, 0.55, 0.66);
-      for (const [x0, x1] of pair ? [[a, u], [u, z]] : [[a, z]]) {                                       // the pair keeps the chevron scale of a single
-        if (f === 1) F.b(chevron, x0, x1, 14.57, 15.13, 0.82, 0.85);                                     // this storey's spandrel sits on the course
-        else { F.b(chevron, x0, x1, s - 0.72, s - 0.04, 0.55, 0.64); if (f > 0) F.b('@th_dh_louvre', x0, x1, s - 1.38, s - 0.8, 0.55, 0.6); } } } });
+      if (f === 1) F.b(chevron, a, z, 14.57, 15.13, 0.82, 0.85);                                       // this storey's spandrel sits on the course
+      else { F.b(chevron, a, z, s - 0.72, s - 0.04, 0.55, 0.64); if (f > 0) F.b('@th_dh_louvre', a, z, s - 1.38, s - 0.8, 0.55, 0.6); } }
     F.b(ST, -0.5, W + 0.5, TOP, TOP + 0.25, 0, 0.85); F.b(ST, -0.45, W + 0.45, TOP + 0.25, TOP + 0.4, 0, 0.68);     // belt ledge where the tower takes over
     // ---- a blank blade board on two arms near the east end
     F.b(BK, 7.85, 8.15, 12.4, 19.4, 1.1, 2.0); for (const y of [12.9, 18.8]) F.b(IR, 7.95, 8.05, y, y + 0.1, 0.55, 1.1);
@@ -2117,11 +2114,12 @@ export function addTheatres(G, h) {
     const volute = (u, w, d, y, r) => put('@th_eb_gilt', new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2).translate(l.minX + u, y, l.maxZ + d));
     // below 4.5 m each bracket stays within 0.15 m: a flat dark bronze back with an S-curved outline, and on it gilt openwork (rim, spine, two scroll rings with their eyes, a drop)
     const side = (t) => { const a = 1 - t; return [a * a * a * 0.46 + 3 * a * a * t * 0.5 + 3 * a * t * t * 0.1 + t * t * t * 0.14, a * a * a * 4.5 + 3 * a * a * t * 3.4 + 3 * a * t * t * 3.6 + t * t * t * 2.45]; };
-    const ring = (u, y, R, r) => { for (let k = 0; k < 20; k++) { const p = (rr, j) => [u + rr * Math.cos(j * Math.PI / 10), y + rr * Math.sin(j * Math.PI / 10)]; poly('@th_eb_gilt', [p(r, k), p(R, k), p(R, k + 1), p(r, k + 1)], 0.1, 0.15); } };
+    const ring = (u, y, R, r) => { const s = new THREE.Shape(); s.absarc(0, 0, R, 0, Math.PI * 2); s.holes.push(new THREE.Path().absarc(0, 0, r, 0, Math.PI * 2, true));   // one piece: no seams
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false, curveSegments: 20 }); g.translate(l.minX + u, y, l.maxZ + 0.1); g.setIndex([...Array(g.attributes.position.count).keys()]); g.clearGroups(); put('@th_eb_gilt', g); };
     for (const [u, w] of [[5.02, 0.6], [5.98, 0.6], [13.4, 0.6], [17.1, 0.6], [24.52, 0.6], [25.48, 0.6]]) {
       const rim = Array.from({ length: 15 }, (_, i) => side(i / 14));
       poly(BZ, [...rim.map(([x, y]) => [u - x, y]), ...rim.map(([x, y]) => [u + x, y]).reverse()], 0.1, 0.12);
-      for (const m of [-1, 1]) for (let i = 0; i < 14; i++) { const [x0, y0] = rim[i], [x1, y1] = rim[i + 1]; poly('@th_eb_gilt', [[u + m * x0, y0], [u + m * (x0 - 0.07), y0], [u + m * (x1 - 0.07), y1], [u + m * x1, y1]], 0.12, 0.146); }
+      for (const m of [-1, 1]) poly('@th_eb_gilt', [...rim.map(([x, y]) => [u + m * x, y]), ...rim.map(([x, y]) => [u + m * (x - 0.07), y]).reverse()], 0.12, 0.146);
       F.b('@th_eb_gilt', u - 0.06, u + 0.06, 2.45, 4.5, 0.1, 0.148); F.b('@th_eb_gilt', u - 0.42, u + 0.42, 4.36, 4.5, 0.1, 0.148);
       ring(u, 4.0, 0.42, 0.28); ring(u, 3.15, 0.3, 0.19);
       for (const [y, r] of [[4.0, 0.11], [3.15, 0.08], [2.4, 0.14]]) disc(F, u, y, r, 0.085, '@th_eb_gilt');
@@ -2172,7 +2170,7 @@ export function addTheatres(G, h) {
   // openings, acroteria, and the taller westernmost bay. No clock, globe, names or text. Below 4.5 m relief stays within 0.15 m; behind the screens within 0.3 m. Heights are estimates.
   for (const l of lots.filter((o) => o.custom === 'paramount')) {
     const W = l.maxX - l.minX, D = l.maxZ - l.minZ, H = l.height;
-    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x9f9783, 0.7); /* fascia: the pier stone (near black, it took the colour of the screens' glow veil at night) */ // dark bronze shop glazing: a warm vertical fall-off with two soft slanted reflections, one image per pane (a blue-grey tint read violet under the screens at night)
+    std('pm_stone', 0x9f9783, 0.9); std('pm_trim', 0xada284, 0.9); std('pm_joint', 0x6a685f, 0.95); std('pm_iron', 0x3a3733, 0.6, { metalness: 0.4 }); std('pm_relief', 0x55504a, 0.65, { metalness: 0.35 }); std('pm_fascia', 0x1b1a19, 0.7); // dark bronze shop glazing: a warm vertical fall-off with two soft slanted reflections, one image per pane (a blue-grey tint read violet under the screens at night)
     { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128; const g = cv2.getContext('2d'), fall = g.createLinearGradient(0, 0, 0, 128);
       fall.addColorStop(0, 'rgb(100,74,44)'); fall.addColorStop(0.45, 'rgb(68,48,26)'); fall.addColorStop(1, 'rgb(40,29,17)'); g.fillStyle = fall; g.fillRect(0, 0, 128, 128);
       for (const [x, w, k] of [[18, 22, 0.2], [52, 9, 0.13]]) { g.fillStyle = `rgba(196,166,116,${k})`; g.beginPath(); g.moveTo(x + 48, 0); g.lineTo(x + 48 + w, 0); g.lineTo(x + w, 128); g.lineTo(x, 128); g.fill(); }
@@ -2182,6 +2180,8 @@ export function addTheatres(G, h) {
       for (let r = 0; r < 16; r++) for (let k = -1; k < 5; k++) { const x = k * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + (k + 5) % 5 * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${127 + sh},${92 + sh},${61 + sh})`; g.fillRect(x + 0.7, r * 8 + 0.7, 24.2, 6.6); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
       custom.set('@th_pm_brick', new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); }
+    // fascia: dark by day; after dark the pier stone, because near black took the colour of the screens' glow veil
+    { const fm = custom.get('@th_pm_fascia'); G.tod?.on((p) => fm.color.setHex((p.sky?.gain ?? 0.3) < 0.5 ? 0x9f9783 : 0x1b1a19), 'paramount fascia'); }
     const ST = '@th_pm_stone', TR = '@th_pm_trim', J = '@th_pm_joint', IR = '@th_pm_iron', RL = '@th_pm_relief', FA = '@th_pm_fascia', BR = '@th_pm_brick', GL = '@th_win', BZ = '@th_bronze';
     // a brick box with its texture mapped in world metres (1.2 m tile), so every face and every size shows the same courses
     const brick = (x0, x1, y0, y1, z0, z1) => {
