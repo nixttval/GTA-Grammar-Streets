@@ -698,8 +698,8 @@ function buildEdison(box) {
   tier(-139, -128, Z0 + 3, Z1 - 4, 30, 35);
   // tan stone base, thin bronze cornice band above it, entrance canopy, plant block on the east shoulder
   trim((X0 + X1) / 2, yb, (Z0 + Z1) / 2, X1 - X0 + 0.7, 10.2, Z1 - Z0 + 0.7, base);
-  trim((X0 + X1) / 2, -15.2, (Z0 + Z1) / 2, X1 - X0 + 1.5, 0.5, Z1 - Z0 + 1.5, dark);
-  trim(-132, -23, Z0 - 1.6, 14, 1, 3, dark);
+  trim((X0 + X1) / 2, -15.2, (Z0 + Z1) / 2 + 0.375, X1 - X0 + 1.5, 0.5, Z1 - Z0 + 0.75, dark);   // front face kept inside the base, clear of the modelled hotel front's windows
+  trim(-132, -23, Z0 + 5, 14, 1, 3, dark);   // buried in the base: the modelled front has its own canopy (the box stays, so later draws do not shift)
   for (let px = X0 + 3; px < X1 - 2; px += 6) trim(px, -15, Z0 - 0.25, 1.0, 29, 0.5, pierC);
   trim(-111, 19, -176, 6, 3, 6, dark);
 }

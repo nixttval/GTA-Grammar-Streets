@@ -11007,7 +11007,7 @@ function clivedenMansions(L, byId) {
   const fq = (k, F, s0, s1, d, y0, y1) => M.quad(k, F.pt(s0, d, y0), F.pt(s1, d, y0), F.pt(s1, d, y1), F.pt(s0, d, y1), F.n);
   const deck = (q) => Math.max(Y(0.3), gy(q[0], q[1]) + 0.08);
   const post = (F, s, d, y0, y1, w = 0.13) => { const q = F.uv(s, d); bx(teal, q[0] - w / 2, q[0] + w / 2, q[1] - w / 2, q[1] + w / 2, y0, y1, { top: false }); };
-  const nPane = [5, 4, 6, 4, 12], LEAF = [[0.28, 0.22], [0.24, 0.24], [0.16, 0.28], [0.28, 0.22]];
+  const nPane = [5, 4, 6, 4, 12], LEAF = [[0.24, 0.24], [0.24, 0.24], [0.16, 0.28], [0.24, 0.24]];
   segs.forEach((g, i) => {
     const F = faceOf(g.a, g.b, g.o), W = faceOf(In[i], In[i + 1], g.o), lift = 0.4 / g.d;
     // plinth face, ground floor deck and ceiling
@@ -11117,7 +11117,7 @@ function clivedenMansions(L, byId) {
     const boards = (F, l) => { for (let h = 0.3; h < eave - 0.2; h += 0.42) fq(rearS, F, 0, l, 0.008, Y(h), Y(h + 0.035)); };
     for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave - 0.06)), Wp(u, v0, Y(eave - 0.06)), nu(o)); boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
     M.quad(rear, Wp(uN, v0, low(uN, v0)), Wp(uS, v0, low(uS, v0)), Wp(uS, v0, Y(eave - 0.06)), Wp(uN, v0, Y(eave - 0.06)), nv(-1)); boards(faceOf([uN, v0], [uS, v0], [0, -1]), uS - uN);
-    wv(rear, v1, uN, uS, Y(6.0), Y(eave - 0.14), 1); wv(KEYS.matte(ROOFC[0]), v1, uN, uS, Y(eave - 0.14), Y(eave - 0.06), 1);   // [L236] roof-dark top edge: it shows through the hip end as a dashed line, fainter in this tone
+    wv(KEYS.matte(ROOFC[0]), v1, uN, 18.75, Y(6.0), Y(eave - 0.06), 1); wv(rear, v1, 18.75, uS, Y(6.0), Y(eave - 0.06), 1);   // [L236] roof-dark behind the main hip (it showed through the hip end as a pale dashed line); the part seen over the verandah return keeps the board colour
     hR(pN, pS, v0, v1, Y(eave), Y(9.9), 0.15);
     for (const [u, pu, o] of [[uN, pN, -1], [uS, pS, 1]]) {
       const F = faceOf([u, v0], [u, v1], [o, 0]), l = v1 - v0, nb = 6;
