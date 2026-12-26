@@ -2028,7 +2028,7 @@ export function addTheatres(G, h) {
   // Sizes are estimates from photographs.
   for (const l of lots.filter((o) => o.custom === 'drama_1928')) {
     const W = l.maxX - l.minX, F = mk(l.maxZ, +1, l.minX, l.maxX), c = W / 2;
-    std('eb_stone', 0x9f9783, 0.9); std('eb_trim', 0xada284, 0.9); std('eb_joint', 0x6a685f, 0.95); std('eb_black', 0x060505, 0.5); std('eb_bronze', 0x4e3f28, 0.5, { metalness: 0.5 });
+    std('eb_stone', 0x9f9783, 0.9); std('eb_trim', 0xada284, 0.9); std('eb_joint', 0x6a685f, 0.95); std('eb_black', 0x060505, 0.5); std('eb_bronze', 0x4e3f28, 0.5, { metalness: 0.5 }); std('eb_gilt', 0x8a6628, 0.55);
     const tile = (n, draw) => { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128; draw(cv2.getContext('2d'));
       const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + n; };
@@ -2102,7 +2102,7 @@ export function addTheatres(G, h) {
     // ---- leaf-and-wave frieze over the ground storey, broken at the arch keystones
     for (const [s, e] of [[0, AR[0] - 1.5], [AR[0] + 1.5, AR[1] - 1.5], [AR[1] + 1.5, W]]) { F.b(T, s, e, 4.75, 5.2, 0, 0.1); F.b(T, s, e, 5.12, 5.24, 0, 0.2); for (let u = s + 0.2; u < e - 0.25; u += 0.5) F.b(J, u, u + 0.2, 4.83, 5.05, 0.1, 0.12); }
     for (const uc of AR) F.b(T, uc - 1.5, uc + 1.5, 5.12, 5.24, 0, 0.14);
-    // ---- marquee: blank dark fascia, thin gold edges, lamp soffit, on four stepped bronze scroll brackets
+    // ---- marquee: blank dark fascia, thin gold edges, lamp soffit, on gilt scroll brackets over dark bronze backs (paired at each end)
     const M0 = 3.9, M1 = 26.6;
     F.b(DK, M0, M1, 5.5, 8.1, 0.02, 2.7);
     for (const y of [5.5, 5.92, 7.7, 8.02]) { F.b(GL, M0, M1, y, y + 0.08, 2.7, 2.73); for (const u of [M0 - 0.03, M1]) F.b(GL, u, u + 0.03, y, y + 0.08, 0.05, 2.73); }
@@ -2110,12 +2110,20 @@ export function addTheatres(G, h) {
     // scroll cheek: an S-curved profile in (depth, height) extruded across u0..u1
     const cheek = (u0, u1) => { const s = new THREE.Shape(); s.moveTo(0.1, 4.5); s.lineTo(0.15, 4.5); s.bezierCurveTo(0.3, 5.15, 1.0, 4.75, 1.9, 5.3); s.lineTo(2.05, 5.46); s.lineTo(0.1, 5.46);
       const g = new THREE.ExtrudeGeometry(s, { depth: u1 - u0, bevelEnabled: false, curveSegments: 10 });
-      g.rotateY(-Math.PI / 2).translate(l.minX + u1, 0, l.maxZ); g.setIndex([...Array(g.attributes.position.count).keys()]); g.clearGroups(); put(GL, g); };   // matte gilt: the metallic bronze read black from below
-    const volute = (u, w, d, y, r) => put(GL, new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2).translate(l.minX + u, y, l.maxZ + d));
-    for (const u of [5.5, 13.4, 17.1, 25.0]) {
-      poly(BZ, [[u - 0.13, 2.7], [u + 0.13, 2.7], [u + 0.22, 3.5], [u + 0.6, 4.2], [u + 0.62, 4.5], [u - 0.62, 4.5], [u - 0.6, 4.2], [u - 0.22, 3.5]], 0.1, 0.15);
-      disc(F, u, 2.9, 0.24, 0.085, BZ); for (const e of [-0.44, 0.44]) disc(F, u + e, 4.2, 0.24, 0.089, BZ);
-      for (const [e, w] of (u === 5.5 || u === 25.0 ? [[-0.36, 0.34], [0.36, 0.34]] : [[0, 0.56]])) { cheek(u + e - w / 2, u + e + w / 2); volute(u + e, w + 0.06, 1.82, 5.24, 0.2); volute(u + e, w + 0.06, 0.35, 4.8, 0.28); } }
+      g.rotateY(-Math.PI / 2).translate(l.minX + u1, 0, l.maxZ); g.setIndex([...Array(g.attributes.position.count).keys()]); g.clearGroups(); put('@th_eb_gilt', g); };   // matte gilt: the metallic bronze read black from below
+    const volute = (u, w, d, y, r) => put('@th_eb_gilt', new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2).translate(l.minX + u, y, l.maxZ + d));
+    // below 4.5 m each bracket stays within 0.15 m: a flat dark bronze back with an S-curved outline, and on it gilt openwork (rim, spine, two scroll rings with their eyes, a drop)
+    const side = (t) => { const a = 1 - t; return [a * a * a * 0.46 + 3 * a * a * t * 0.5 + 3 * a * t * t * 0.1 + t * t * t * 0.14, a * a * a * 4.5 + 3 * a * a * t * 3.4 + 3 * a * t * t * 3.6 + t * t * t * 2.45]; };
+    const ring = (u, y, R, r) => { const s = new THREE.Shape(); s.absarc(0, 0, R, 0, Math.PI * 2); s.holes.push(new THREE.Path().absarc(0, 0, r, 0, Math.PI * 2, true));   // one piece: no seams
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false, curveSegments: 20 }); g.translate(l.minX + u, y, l.maxZ + 0.1); g.setIndex([...Array(g.attributes.position.count).keys()]); g.clearGroups(); put('@th_eb_gilt', g); };
+    for (const [u, w] of [[5.02, 0.6], [5.98, 0.6], [13.4, 0.6], [17.1, 0.6], [24.52, 0.6], [25.48, 0.6]]) {
+      const rim = Array.from({ length: 15 }, (_, i) => side(i / 14));
+      poly(BZ, [...rim.map(([x, y]) => [u - x, y]), ...rim.map(([x, y]) => [u + x, y]).reverse()], 0.1, 0.12);
+      for (const m of [-1, 1]) poly('@th_eb_gilt', [...rim.map(([x, y]) => [u + m * x, y]), ...rim.map(([x, y]) => [u + m * (x - 0.07), y]).reverse()], 0.12, 0.146);
+      F.b('@th_eb_gilt', u - 0.06, u + 0.06, 2.45, 4.5, 0.1, 0.148); F.b('@th_eb_gilt', u - 0.42, u + 0.42, 4.36, 4.5, 0.1, 0.148);
+      ring(u, 4.0, 0.42, 0.28); ring(u, 3.15, 0.3, 0.19);
+      for (const [y, r] of [[4.0, 0.11], [3.15, 0.08], [2.4, 0.14]]) disc(F, u, y, r, 0.085, '@th_eb_gilt');
+      cheek(u - w / 2, u + w / 2); volute(u, w + 0.06, 1.82, 5.24, 0.2); volute(u, w + 0.06, 0.35, 4.8, 0.28); }
     // ---- the terracotta screen: 11 by 6 cells under a segmental head, ringed by a cord moulding
     const S0 = 7.3, S1 = 23.15, SY = 7.8, SS = 13.8, SA = 15.0, sc = (S0 + S1) / 2;
     const seg = (hw, spring, apex, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const t = -1 + 2 * i / n; return [sc + hw * t, spring + (apex - spring) * (1 - t * t)]; });
@@ -2152,7 +2160,8 @@ export function addTheatres(G, h) {
     F.b(IR, 25.0, 27.4, 9.0, 14.8, 0.5, 0.56); F.b(BK, 25.14, 27.26, 9.14, 14.66, 0.56, 0.66); for (const u of [25.3, 27.0]) for (const y of [9.5, 14.2]) F.b(IR, u, u + 0.1, y, y + 0.1, 0.02, 0.5);
     // modest warm wash on the upper front after dark (off by day; the landmarks handler scales the intensity)
     { const wash = [['eb_brick', 0.25], ['eb_grid', 0.65], ['eb_trim', 0.25]].map(([n, i]) => { const m = custom.get('@th_' + n); m.emissiveMap = m.map; m.emissiveIntensity = i; m.emissive.setHex(0xffb470); return m; });
-      G.tod?.on((p) => { const night = 1 - Math.min(1, (p.sky?.gain ?? 0.3) / 1.9); for (const m of wash) m.emissive.setHex(0xffb470).multiplyScalar(night); }, 'drama wash'); }
+      const gilt = custom.get('@th_eb_gilt'); gilt.emissive.setHex(0x2a1c08);
+      G.tod?.on((p) => { const night = 1 - Math.min(1, (p.sky?.gain ?? 0.3) / 1.9); for (const m of wash) m.emissive.setHex(0xffb470).multiplyScalar(night); gilt.emissive.setHex(0x2a1c08).multiplyScalar(night); }, 'drama wash'); }
     solid(l, l.height); light({ type: 'point', pos: F.P(c, 4.6, 2.2), color: 0xffd8a0, intensity: 100, distance: 10 });
   }
 
@@ -2171,6 +2180,8 @@ export function addTheatres(G, h) {
       for (let r = 0; r < 16; r++) for (let k = -1; k < 5; k++) { const x = k * 25.6 + (r % 2 ? 12.8 : 0), sh = (((r * 7 + (k + 5) % 5 * 13) % 5) - 2) * 4; g.fillStyle = `rgb(${127 + sh},${92 + sh},${61 + sh})`; g.fillRect(x + 0.7, r * 8 + 0.7, 24.2, 6.6); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
       custom.set('@th_pm_brick', new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); }
+    // fascia: dark by day; after dark the pier stone, because near black took the colour of the screens' glow veil
+    { const fm = custom.get('@th_pm_fascia'); G.tod?.on((p) => fm.color.setHex((p.sky?.gain ?? 0.3) < 0.5 ? 0x9f9783 : 0x1b1a19), 'paramount fascia'); }
     const ST = '@th_pm_stone', TR = '@th_pm_trim', J = '@th_pm_joint', IR = '@th_pm_iron', RL = '@th_pm_relief', FA = '@th_pm_fascia', BR = '@th_pm_brick', GL = '@th_win', BZ = '@th_bronze';
     // a brick box with its texture mapped in world metres (1.2 m tile), so every face and every size shows the same courses
     const brick = (x0, x1, y0, y1, z0, z1) => {
