@@ -2315,9 +2315,9 @@ export function addTheatres(G, h) {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); };
     // pink-buff brick, 1.2 m tile
-    canvasMat('sc_brick', 128, (g) => { g.fillStyle = '#95877d'; g.fillRect(0, 0, 128, 128);
+    canvasMat('sc_brick', 128, (g) => { g.fillStyle = '#a68a7a'; g.fillRect(0, 0, 128, 128);
       for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 6;
-        g.fillStyle = `rgb(${153 + sh},${122 + sh},${96 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
+        g.fillStyle = `rgb(${174 + sh},${130 + sh},${96 + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
     // painted red-brown side brick, 1.2 m tile
     canvasMat('sc_sidebrick', 128, (g) => { g.fillStyle = '#32201c'; g.fillRect(0, 0, 128, 128);
       for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 4;
@@ -2518,14 +2518,15 @@ export function addTheatres(G, h) {
   // within 0.15 m. Sizes are estimates from photographs.
   for (const l of lots.filter((o) => o.custom === 'loft_1928')) {
     const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX);
-    std('lf_stone', 0x8f8570, 0.9); std('lf_hood', 0x3e2e22, 0.92); std('lf_frame', 0x34332f, 0.7); std('lf_stucco', 0x80442e, 0.95); std('lf_roof', 0x3c3d3c, 0.95); std('lf_blade', 0x4a2a22, 0.8); std('lf_face', 0x8c7a62, 0.85); std('lf_wood', 0x55402e, 0.9); std('lf_arch', 0x221a14, 0.92);
+    std('lf_stone', 0x8f8570, 0.9); std('lf_hood', 0x3e2e22, 0.92); std('lf_frame', 0x34332f, 0.7); std('lf_stucco', 0x80442e, 0.95); std('lf_roof', 0x3c3d3c, 0.95); std('lf_blade', 0x4a2a22, 0.8); std('lf_face', 0x8c7a62, 0.85); std('lf_wood', 0x55402e, 0.9); std('lf_arch', 0x221a14, 0.92); std('lf_rim', 0x8a705c, 0.9);
+    { const rm = custom.get('@th_lf_rim'); G.tod?.on((p) => rm.color.setHex((p.sky?.gain ?? 0.3) < 0.5 ? 0x8a705c : 0x473a2f), 'loft archivolt'); }   // pale enough to read at night, muted by day
     const canvasMat = (n, size, draw) => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); draw(g);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
       custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); };
     const bricks = (n, mortar, rgb) => canvasMat(n, 128, (g) => { g.fillStyle = mortar; g.fillRect(0, 0, 128, 128);
       for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 5;
         g.fillStyle = `rgb(${rgb[0] + sh},${rgb[1] + sh},${rgb[2] + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } });
-    bricks('lf_span', '#544434', [88, 68, 48]);
+    bricks('lf_span', '#544434', [86, 70, 54]);
     // mottled brick: a 256 px tile with a fixed per-brick shade and a few soft blotches, both wrapping at the edges (no rng draws)
     const hash = (a, b) => { let h = Math.imul(a + 1, 0x27d4eb2d) ^ Math.imul(b + 7, 0x165667b1); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
     const mottle = (n, mortar, rgb, cols, rows, amp, blots) => canvasMat(n, 256, (g) => { g.fillStyle = mortar; g.fillRect(0, 0, 256, 256);
@@ -2533,14 +2534,16 @@ export function addTheatres(G, h) {
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = c * bw + (r % 2 ? bw / 2 : 0), sh = Math.round((hash(r, c) * 2 - 1) * amp);
         g.fillStyle = `rgb(${rgb[0] + sh},${rgb[1] + sh},${rgb[2] + sh})`; for (const X of [x, x - 256]) g.fillRect(X + 0.5, r * bh + 0.5, bw - 1, bh - 1); }
       for (let i = 0; i < blots; i++) { const cx = hash(i, 101) * 256, cy = hash(i, 202) * 256, rx = 14 + hash(i, 303) * 34, ry = 8 + hash(i, 404) * 22;
-        g.fillStyle = i % 2 ? 'rgba(30,16,8,0.11)' : 'rgba(255,214,170,0.07)';
+        g.fillStyle = i % 2 ? 'rgba(30,16,8,0.11)' : 'rgba(240,220,195,0.07)';
         for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { g.beginPath(); g.ellipse(cx + dx, cy + dy, rx, ry, 0, 0, Math.PI * 2); g.fill(); } } });
-    mottle('lf_brick', '#5e4f3d', [106, 83, 60], 10, 32, 13, 14);
-    // plain party brick in three close tones, so the big walls read as patched brickwork without a repeating blotch
-    mottle('lf_plain', '#46332a', [78, 49, 36], 20, 64, 11, 0); mottle('lf_plain2', '#3e2c25', [68, 40, 30], 20, 64, 11, 0); mottle('lf_plain3', '#4e3a30', [87, 57, 43], 20, 64, 11, 0);
+    mottle('lf_brick', '#5a5044', [104, 85, 66], 10, 32, 13, 14);
+    // the same brick without blotches for the narrow east corner, where a repeating blotch stacks into polka dots
+    mottle('lf_ret', '#5e5242', [110, 87, 64], 20, 64, 13, 0);   // a touch warmer: it has no light blotches and mostly sits in shade
+    // plain party brick; the patched tones on the big walls are vertex colours (see party() below), so there are no panel joints
+    mottle('lf_plain', '#46332a', [78, 49, 36], 20, 64, 11, 0);
     const BR = '@th_lf_brick', PL = '@th_lf_plain', ST = '@th_lf_stone', HD = '@th_lf_hood', FR = '@th_lf_frame', SC = '@th_lf_stucco', RF = '@th_lf_roof', GL = '@th_win', LT = '@th_winlit', DK = '@th_dark', IR = '@th_iron';
-    // a box with its brick texture mapped in metres (tile: front brick 2.4 m, plain brick 4.8 m, else 1.2 m)
-    const tbox = (key, u0, u1, y0, y1, d0, d1) => { const T = key === BR ? 2.4 : key.startsWith(PL) ? 4.8 : 1.2; const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1);
+    // a box with its brick texture mapped in metres (tile: front brick 2.4 m, plain and corner brick 4.8 m, else 1.2 m)
+    const tbox = (key, u0, u1, y0, y1, d0, d1) => { const T = key === BR ? 2.4 : key.startsWith(PL) || key === '@th_lf_ret' ? 4.8 : 1.2; const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1);
       const g = new THREE.BoxGeometry(Math.abs(z[0] - a[0]), y1 - y0, Math.abs(z[2] - a[2])).translate((a[0] + z[0]) / 2, (y0 + y1) / 2, (a[2] + z[2]) / 2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / T, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / T);
       put(key, g); };
@@ -2563,6 +2566,7 @@ export function addTheatres(G, h) {
       const out = (a) => { const p = at(uc, ys, r1, a); return [Math.min(uc + 0.69, Math.max(uc - 0.69, p[0])), p[1]]; };
       for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n, p = out(a), r = out(b), s = at(uc, ys, r0, a), t = at(uc, ys, r0, b);
         flat('@th_lf_arch', [p, r, t, s], d);
+        flat('@th_lf_rim', [at(uc, ys, r0 + 0.12, a), at(uc, ys, r0 + 0.12, b), t, s], d + 0.004);   // archivolt line, so the arch reads at night
         quad('@th_lf_arch', [F.P(p[0], p[1], d), F.P(p[0], p[1], 0), F.P(r[0], r[1], 0), F.P(r[0], r[1], d)], C);
         const o = at(uc, ys, r1 + 0.5, (a + b) / 2);
         quad('@th_lf_arch', [F.P(s[0], s[1], d), F.P(s[0], s[1], 0), F.P(t[0], t[1], 0), F.P(t[0], t[1], d)], F.P(o[0], o[1], d / 2)); }
@@ -2574,13 +2578,24 @@ export function addTheatres(G, h) {
       rect(FR, uc - w / 2, uc + w / 2, (y0 + y1) / 2 - 0.04, (y0 + y1) / 2 + 0.04, 0.057); };
 
     // ---- massing: plain brick core (party and back walls), tan brick street skin, stucco ground storey
-    // the core as abutting panels [y0, y1, d0, d1, tone]: repairs and old roof lines on the party and back walls
-    for (const [y0, y1, d0, d1, t] of [[0, 21.5, -0.5, -dep, '2'], [21.5, 33.2, -0.5, -13, ''], [21.5, 27.4, -13, -dep, '3'], [27.4, 33.2, -13, -dep, ''],
-      [33.2, 46.6, -0.5, -7.5, '3'], [33.2, 41.8, -7.5, -dep, ''], [41.8, 46.6, -7.5, -21, '2'], [41.8, 46.6, -21, -dep, ''], [46.6, 49.8, -0.5, -dep, '2']]) tbox(PL + t, 0.02, W - 0.09, y0, y1, d0, d1);
-    for (const d of [-9, -20]) tbox(PL, W - 0.09, W - 0.03, 0, 49.8, d, d - 1.4);   // two shallow strips up the east wall, inside the lot line
+    // the core, the side and back parapets and the two east strips share one vertex-coloured material: repairs and old roof lines on the party
+    // and back walls are tone patches [y0, y1, dBack, dFront, rgb multiplier] that blend over 2 m, with no abutting boxes to leave joint lines
+    custom.set('@th_lf_party', new THREE.MeshStandardMaterial({ map: custom.get('@th_lf_plain').map, vertexColors: true, roughness: 0.92, metalness: 0 }));
+    const dk = [0.77, 0.72, 0.74], pale = [1.22, 1.3, 1.35], E = Infinity;
+    const patches = [[-E, 21.5, -E, E, dk], [21.5, 27.4, -E, -13, pale], [33.2, 46.6, -7.5, E, pale], [41.8, 46.6, -21, -7.5, dk], [46.6, E, -E, E, dk]];
+    const inside = (v, lo, hi) => (lo === -E ? 1 : THREE.MathUtils.smoothstep(v, lo - 1, lo + 1)) * (hi === E ? 1 : 1 - THREE.MathUtils.smoothstep(v, hi - 1, hi + 1));
+    const party = (u0, u1, y0, y1, d0, d1) => { const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1);
+      const g = new THREE.BoxGeometry(Math.abs(z[0] - a[0]), y1 - y0, Math.abs(z[2] - a[2]), 1, Math.ceil(y1 - y0), Math.ceil(Math.abs(d1 - d0))).translate((a[0] + z[0]) / 2, (y0 + y1) / 2, (a[2] + z[2]) / 2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, col = [];
+      for (let i = 0; i < p.count; i++) { uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / 4.8, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / 4.8);
+        const c = [1, 1, 1];
+        for (const [pa, pb, da, db, t] of patches) { const k = inside(p.getY(i), pa, pb) * inside(p.getZ(i) - l.maxZ, da, db); for (let j = 0; j < 3; j++) c[j] += k * (t[j] - 1); }
+        col.push(...c); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); put('@th_lf_party', g); };
+    party(0.02, W - 0.09, 0, 49.8, -0.5, -dep);
+    for (const d of [-9, -20]) party(W - 0.09, W - 0.06, 0, 49.8, d, d - 1.4);   // two shallow strips up the east wall, inside the lot line
     F.b(SC, 0.02, W - 0.02, 0, 5.0, -0.5, 0);
-    tbox(BR, 0.02, W - 0.02, 5.0, 49.8, -0.5, 0);
-    tbox(BR, W - 0.09, W - 0.025, 5.0, 50.26, -0.5, -1.9);   // the tan front brick returns round the exposed east corner
+    tbox(BR, 0.02, W - 0.09, 5.0, 49.8, -0.5, 0);
+    tbox('@th_lf_ret', W - 0.09, W - 0.027, 5.0, 50.26, 0.12, -1.9);   // the tan front brick returns round the exposed east corner, lapping 2 mm inside the corner pier flank so no joint line shows
     box('metal_dark', l.minX + 0.6, l.maxX - 0.6, 0.1, 49.6, l.minZ + 0.6, l.maxZ - 0.6);   // the '@' materials cast no sun shadow
 
     // ---- ground storey: the arched portal in the west bay, three shopfronts under a blank fascia
@@ -2619,16 +2634,17 @@ export function addTheatres(G, h) {
     for (let i = 0; i <= 8; i++) {
       const u = 0.3 + 1.925 * i, major = i % 2 === 0, hw = major ? 0.275 : 0.2, d = major ? 0.3 : 0.18, mid = i >= 2 && i <= 6;
       const top = major ? (mid ? 52.6 : 51.8) : mid ? 51.2 : 50.4;
-      tbox(BR, u - hw, u + hw, 9.0, top, -0.02, d);
+      const key = i === 8 ? '@th_lf_ret' : BR;   // the east corner pier shows its flank, so it takes the unblotched brick
+      tbox(key, u - hw, u + hw, 9.0, top, -0.02, d);
       for (const y of [9.6, 16.5, 43.7]) F.b(ST, u - hw - 0.015, u + hw + 0.015, y - 0.45, y, 0, d + 0.05);
       if (!major) continue;
       F.b(ST, u - hw - 0.015, u + hw + 0.015, 5.4, 6.0, 0, 0.16);
-      tbox(BR, u - hw, u + hw, 6.0, 8.7, -0.02, 0.14);
+      tbox(key, u - hw, u + hw, 6.0, 8.7, -0.02, 0.14);
       F.b(ST, u - hw - 0.02, u + hw + 0.02, top, top + 0.22, -0.3, d + 0.07); F.b(ST, u - 0.17, u + 0.17, top + 0.22, top + 0.45, -0.1, d);
       put(ST, new THREE.ConeGeometry(0.2, 0.6, 4).translate(...F.P(u, top + 0.75, (d - 0.1) / 2)));
     }
     // ---- parapet, raised over the middle four bays, with stone coping
-    for (const [a, z, y1] of [[0.02, 4.15, 50.4], [4.15, 11.85, 51.2], [11.85, W - 0.02, 50.4]]) { tbox(BR, a, z, 49.8, y1 - 0.14, -0.4, 0); F.b(ST, a, z, y1 - 0.14, y1, -0.45, 0.14); }
+    for (const [a, z, y1] of [[0.02, 4.15, 50.4], [4.15, 11.85, 51.2], [11.85, W - 0.09, 50.4]]) { tbox(BR, a, z, 49.8, y1 - 0.14, -0.4, 0); F.b(ST, a, z === W - 0.09 ? W - 0.02 : z, y1 - 0.14, y1, -0.45, 0.14); }
     for (let i = 0; i < 8; i++) { const uc = 0.3 + 1.925 * (i + 0.5); F.b(HD, uc - 0.45, uc + 0.45, 49.95, 50.2, 0, 0.04); }
     // ---- blank blade sign at the west edge
     F.b('@th_lf_blade', 0.22, 0.48, 5.5, 13.0, 0.42, 1.1);
@@ -2636,7 +2652,7 @@ export function addTheatres(G, h) {
     for (const y of [6.2, 12.2]) F.b(IR, 0.31, 0.39, y, y + 0.08, 0, 0.42);
     // ---- roof: low side and back parapets, a set-back bulkhead, a water tank and two thin masts
     F.b(RF, 0.3, W - 0.36, 49.8, 49.86, -0.4, -dep + 0.3);
-    tbox(PL, 0.02, 0.3, 49.8, 50.4, -0.4, -dep); tbox(PL, W - 0.36, W - 0.09, 49.8, 50.4, -0.4, -dep); tbox(PL, 0.3, W - 0.36, 49.8, 50.4, -dep + 0.3, -dep);
+    party(0.02, 0.3, 49.8, 50.4, -0.4, -dep); party(W - 0.36, W - 0.09, 49.8, 50.4, -0.4, -dep); party(0.3, W - 0.36, 49.8, 50.4, -dep + 0.3, -dep);
     tbox(PL, 7.0, 13.5, 49.86, 53.0, -12, -19); F.b(RF, 6.9, 13.6, 53.0, 53.15, -11.9, -19.1); F.b(DK, 8.0, 9.1, 49.86, 52.0, -11.97, -12);
     { const p = F.P(3.8, 0, -22);
       for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(IR, new THREE.BoxGeometry(0.14, 2.2, 0.14).translate(p[0] + dx, 50.96, p[2] + dz));
