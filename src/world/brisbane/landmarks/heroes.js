@@ -11167,7 +11167,7 @@ function bafsBuilding(L, byId) {
   const B = gmin - 0.5 - Yd;
   const BRICK = KEYS.brick('#805038'), BRICK2 = KEYS.brick('#784830'), CREAM = KEYS.render('#f1e0b0'), TRIM = KEYS.render('#f5e8c0'), GREY = KEYS.render('#878f91'), VENT = KEYS.render('#40484c');
   const BRICK_G = KEYS.brick('#a06848');   // George St face only: it sits in shade and rendered darker and redder than the photo
-  const GREEN = KEYS.render('#18342c'), ROOF = KEYS.matte('#8e949a'), WHITE = KEYS.timber('#f3f1e8'), DOOR = KEYS.timber('#8a6a50'), DOOR_T = KEYS.render('#38241c'), FASCIA = KEYS.render('#e8e4d8'), SOFFIT = KEYS.render('#f0ecdc');
+  const GREEN = KEYS.render('#18342c'), ROOF = KEYS.matte('#8e949a'), WHITE = KEYS.render('#f3f1e8'), DOOR = KEYS.timber('#8a6a50'), DOOR_T = KEYS.render('#38241c'), FASCIA = KEYS.render('#e8e4d8'), SOFFIT = KEYS.render('#f0ecdc');
   const U = (F) => [F.u[0], 0, F.u[1]], mU = (F) => [-F.u[0], 0, -F.u[1]], nF = (F) => [F.v[0], 0, F.v[1]];
   const Q = (k, F, pts, n) => M.quad(k, ...pts.map(([s, v, h]) => P3(F, s, v, Y(h))), n);
   // panels over s0..s1 x h0..h1 on a face, v = d, with rectangular holes [u0,u1,h0,h1]
@@ -11322,19 +11322,23 @@ function bafsBuilding(L, byId) {
     bar(Fg, C - 0.025, C + 0.025, 8.05, 9.15, 0.155); bar(Fg, C - 0.55, C + 0.55, 8.575, 8.625, 0.155);
     for (const s of [-1, 1]) { M.box(TRIM, Fg, C + s * 0.92 - 0.14, C + s * 0.92 + 0.14, 0, 0.1, Y(8.1), Y(8.9), { bottom: true }); M.box(TRIM, Fg, C + s * 0.92 - 0.08, C + s * 0.92 + 0.08, 0, 0.09, Y(7.55), Y(8.1), { bottom: true, top: false }); }
     // balcony on two corbels, cream-painted rail: crossed end and side panels, upright bars between
-    M.box(TRIM, Fg, C - 1.22, C + 1.22, 0, 0.65, Y(9.65), Y(9.85), { bottom: true });
-    for (const s of [-1, 1]) { const a = C + s * 0.8; M.box(TRIM, Fg, a - 0.13, a + 0.13, 0, 0.5, Y(9.4), Y(9.65), { bottom: true, top: false }); M.box(TRIM, Fg, a - 0.11, a + 0.11, 0, 0.26, Y(9.05), Y(9.4), { bottom: true, top: false }); }
+    M.box(TRIM, Fg, C - 1.22, C + 1.22, 0, 0.11, Y(9.75), Y(9.85), { bottom: true });
+    for (const s of [-1, 1]) { const a = C + s * 0.8; M.box(TRIM, Fg, a - 0.13, a + 0.13, 0, 0.09, Y(9.5), Y(9.75), { bottom: true, top: false }); M.box(TRIM, Fg, a - 0.11, a + 0.11, 0, 0.05, Y(9.15), Y(9.5), { bottom: true, top: false }); }
     {
-      const V = 0.59, H0 = 9.92, H1 = 10.82, HM = (H0 + H1) / 2, t = 0.035;
-      M.box(TRIM, Fg, C - 1.21, C + 1.21, 0.55, 0.62, Y(10.8), Y(10.88), { bottom: true });
-      M.box(TRIM, Fg, C - 1.21, C + 1.21, 0.56, 0.61, Y(9.89), Y(9.95), { bottom: true });
+      const V = 0.1, H0 = 9.92, H1 = 10.82, HM = (H0 + H1) / 2, t = 0.035;
+      M.box(TRIM, Fg, C - 1.21, C + 1.21, 0.088, 0.122, Y(10.8), Y(10.88), { bottom: true });
+      M.box(TRIM, Fg, C - 1.21, C + 1.21, 0.091, 0.124, Y(9.89), Y(9.95), { bottom: true });
       for (const u of [-1.18, -0.66, 0.66, 1.18]) panel(M, TRIM, Fg, C + u - 0.03, C + u + 0.03, V, Y(9.85), Y(10.8));
       for (let u = -0.495; u < 0.6; u += 0.165) panel(M, TRIM, Fg, C + u - 0.022, C + u + 0.022, V, Y(9.95), Y(10.8));
       for (const [h0, h1] of [[H0, HM], [HM, H1]]) {
         for (const [u0, u1] of [[C - 1.18, C - 0.66], [C + 0.66, C + 1.18]]) for (const [p, q] of [[h0, h1], [h1, h0]]) Q(TRIM, Fg, [[u0, V, p - t], [u1, V, q - t], [u1, V, q + t], [u0, V, p + t]], nF(Fg));
-        for (const s of [-1, 1]) for (const [p, q] of [[h0, h1], [h1, h0]]) for (const n of [U(Fg), mU(Fg)]) Q(TRIM, Fg, [[C + s * 1.18, 0.1, p - t], [C + s * 1.18, V, q - t], [C + s * 1.18, V, q + t], [C + s * 1.18, 0.1, p + t]], n);
+        for (const s of [-1, 1]) for (const [p, q] of [[h0, h1], [h1, h0]]) for (const n of [U(Fg), mU(Fg)]) Q(TRIM, Fg, [[C + s * 1.18, 0.027, p - t], [C + s * 1.18, V, q - t], [C + s * 1.18, V, q + t], [C + s * 1.18, 0.027, p + t]], n);
       }
-      for (const s of [-1, 1]) { const a = C + s * 1.18; M.box(TRIM, Fg, a - 0.03, a + 0.03, 0.04, 0.56, Y(10.8), Y(10.88), { bottom: true }); M.box(TRIM, Fg, a - 0.025, a + 0.025, 0.06, 0.11, Y(9.85), Y(10.8), { top: false }); }
+      // closed backing behind the lattice (brick either side of the dark French door): see-through bars in front of the wall read as a black blob under screen-space AO
+      for (const [a, b] of [[-1.18, -0.66], [0.66, 1.18]]) panel(M, BRICK_G, Fg, C + a, C + b, V - 0.015, Y(9.85), Y(10.8));
+      panel(M, DOOR_T, Fg, C - 0.66, C + 0.66, V - 0.015, Y(9.85), Y(10.8));
+      for (const s of [-1, 1]) for (const n of [U(Fg), mU(Fg)]) Q(BRICK_G, Fg, [[C + s * 1.165, 0, 9.85], [C + s * 1.165, V, 9.85], [C + s * 1.165, V, 10.8], [C + s * 1.165, 0, 10.8]], n);
+      for (const s of [-1, 1]) { const a = C + s * 1.18; M.box(TRIM, Fg, a - 0.03, a + 0.03, 0.007, 0.092, Y(10.8), Y(10.88), { bottom: true }); M.box(TRIM, Fg, a - 0.025, a + 0.025, 0.01, 0.04, Y(9.85), Y(10.8), { top: false }); }
     }
     // dentilled entablature and the blank name panel, urns on the corners
     for (let u = 2.0; u < 8.35; u += 0.42) M.box(TRIM, Fg, u, u + 0.2, 0, 0.2, Y(13.9), Y(14.1), { bottom: true, top: false });
