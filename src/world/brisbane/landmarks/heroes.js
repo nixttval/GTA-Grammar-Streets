@@ -11007,7 +11007,7 @@ function clivedenMansions(L, byId) {
   const fq = (k, F, s0, s1, d, y0, y1) => M.quad(k, F.pt(s0, d, y0), F.pt(s1, d, y0), F.pt(s1, d, y1), F.pt(s0, d, y1), F.n);
   const deck = (q) => Math.max(Y(0.3), gy(q[0], q[1]) + 0.08);
   const post = (F, s, d, y0, y1, w = 0.13) => { const q = F.uv(s, d); bx(teal, q[0] - w / 2, q[0] + w / 2, q[1] - w / 2, q[1] + w / 2, y0, y1, { top: false }); };
-  const nPane = [5, 4, 6, 4, 12];
+  const nPane = [5, 4, 6, 4, 12], LEAF = [[0.28, 0.22], [0.24, 0.24], [0.16, 0.28], [0.28, 0.22]];
   segs.forEach((g, i) => {
     const F = faceOf(g.a, g.b, g.o), W = faceOf(In[i], In[i + 1], g.o), lift = 0.4 / g.d;
     // plinth face, ground floor deck and ceiling
@@ -11033,20 +11033,24 @@ function clivedenMansions(L, byId) {
     fq(wall, F, 0, F.l, 0, Y(3.0), Y(5.0));
     fq(wallS, F, 0, F.l, 0.012, Y(3.0), Y(3.16)); fq(wallS, F, 0, F.l, 0.012, Y(4.38), Y(4.44));
     M.quad(white, F.pt(0, 0.09, Y(5.04)), F.pt(F.l, 0.09, Y(5.04)), F.pt(F.l, -0.06, Y(5.04)), F.pt(0, -0.06, Y(5.04)), up); fq(white, F, 0, F.l, 0.09, Y(4.94), Y(5.04));
-    fq(teal, F, 0, F.l, -0.09, Y(5.0), Y(6.55));   // dark frame ground behind the casements
+    fq(teal, F, 0, F.l, -0.035, Y(5.0), Y(6.55));   // dark frame ground behind the casements
     const n = nPane[i], p = (F.l - 0.16) / n;
-    for (let j = 0; j < n; j++) pane(F, 0.08 + (j + 0.5) * p, Math.min(0.85, p - 0.17), Y(5.12), Y(6.4), -0.06);
+    for (let j = 0; j < n; j++) pane(F, 0.08 + (j + 0.5) * p, Math.min(0.85, p - 0.17), Y(5.12), Y(6.4), -0.022);
     for (const e of i < 4 ? [0.07] : [0.07, F.l - 0.07]) post(F, e, -0.02, Y(5.0), Y(6.6), 0.14);
     if (i < 4) for (let j = 1; j < n; j += 2) { const s = 0.08 + j * p;   // a few casements standing open
-      M.quad(white, F.pt(s, 0.02, Y(5.16)), F.pt(s + 0.07, 0.34, Y(5.16)), F.pt(s + 0.07, 0.34, Y(6.36)), F.pt(s, 0.02, Y(6.36)), F.n); }
+      // [L236] the open leaf is its frame only: a solid leaf standing proud left a dark screen-space AO smear around it
+      const [ld, lw] = LEAF[i], L2 = (t0, t1, a, b) => { const P = (t, y) => F.pt(s + lw * t, 0.02 + (ld - 0.02) * t, y); M.quad(white, P(t0, a), P(t1, a), P(t1, b), P(t0, b), F.n); };
+      L2(0, 0.14, Y(5.16), Y(6.36)); L2(0.83, 1, Y(5.16), Y(6.36)); for (const y of [5.16, 5.96, 6.29]) L2(0.14, 0.83, Y(y), Y(y + 0.07)); }
     fq(white, F, 0, F.l, 0.015, Y(6.45), Y(6.66));
   });
-  // fillet across the inward fold of the cream band (straight front to bay): splits the corner so the screen-space AO does not smear it
-  { const A = faceOf(segs[0].a, segs[0].b, segs[0].o), B = faceOf(segs[1].a, segs[1].b, segs[1].o), C = Ou[1];
-    const p0 = (y) => A.pt(A.l - 0.55, 0.014, y), p1 = (y) => B.pt(0.55, 0.014, y), n = [A.n[0] + B.n[0], 0, A.n[2] + B.n[2]];
-    M.quad(wall, p0(Y(3.0)), p1(Y(3.0)), p1(Y(4.93)), p0(Y(4.93)), n);
-    for (const [a, b] of [[3.0, 3.16], [4.38, 4.44]]) { const q0 = (y) => A.pt(A.l - 0.55, 0.028, y), q1 = (y) => B.pt(0.55, 0.028, y); M.quad(wallS, q0(Y(a)), q1(Y(a)), q1(Y(b)), q0(Y(b)), n); }
-    M.tri(wall, p0(Y(4.93)), p1(Y(4.93)), Wp(C[0], C[1], Y(4.93)), up); M.tri(soff, p0(Y(3.0)), p1(Y(3.0)), Wp(C[0], C[1], Y(3.0)), down);
+  // rounded fillet across the inward fold of the cream band (straight front to bay), so the screen-space AO does not streak the corner
+  { const A = faceOf(segs[0].a, segs[0].b, segs[0].o), B = faceOf(segs[1].a, segs[1].b, segs[1].o), C = Ou[1], T = 1.1, N = 8, n = [A.n[0] + B.n[0], 0, A.n[2] + B.n[2]];
+    const at = (k, d, y) => { const t = k / N, a = A.pt(A.l - T, d, y), c = B.pt(T, d, y), m = Wp(C[0], C[1], y), q = (j) => (1 - t) * (1 - t) * a[j] + 2 * t * (1 - t) * (m[j] + d * (A.n[j] + B.n[j]) / 2) + t * t * c[j]; return [q(0), q(1), q(2)]; };
+    const strip = (k2, i, d, y0, y1) => M.quad(k2, at(i, d, Y(y0)), at(i + 1, d, Y(y0)), at(i + 1, d, Y(y1)), at(i, d, Y(y1)), n);
+    for (let i = 0; i < N; i++) {
+      strip(wall, i, 0.014, 3.0, 4.93); strip(wallS, i, 0.028, 3.0, 3.16); strip(wallS, i, 0.028, 4.38, 4.44);
+      M.tri(wall, at(i, 0.014, Y(4.93)), at(i + 1, 0.014, Y(4.93)), Wp(C[0], C[1], Y(4.93)), up); M.tri(soff, at(i, 0.014, Y(3.0)), at(i + 1, 0.014, Y(3.0)), Wp(C[0], C[1], Y(3.0)), down);
+    }
   }
   // skirt roof over the verandahs: outer edge 0.35 proud at 6.5, up to the inner wall line at 7.3 (mitred)
   const Ov = Ou.map((p, i) => {
@@ -11092,7 +11096,7 @@ function clivedenMansions(L, byId) {
     fq(white, F, 1.28, 3.32, 0.015, Y(4.5), Y(5.9)); for (const s of [1.84, 2.76]) pane(F, s, 0.82, Y(4.62), Y(5.8), 0.03, white, CLIV_GABLE);
     for (let j = 0; j < 4; j++) pane(F, 1.3 + j * 0.75, 0.6, Y(1.0), Y(2.6), 0.03, white, CLIV_GABLE);
     fq(white, F, 0.85, 4.05, 0.015, Y(0.86), Y(0.98));
-    for (const [a, b, y1, dy, proud] of [[1.15, 3.45, Y(6.3), 0.3, 0.1], [0.6, 4.3, Y(3.1), 0.26, 0.1]]) {   // window hoods [L229] shallow: a deep hood left a black screen-space AO halo above it
+    for (const [a, b, y1, dy, proud] of [[1.15, 3.45, Y(6.35), 0.45, 0.24], [0.6, 4.3, Y(3.15), 0.4, 0.24]]) {   // window hoods [L236] 0.24 proud (0.1 read flat); checked at night for a screen-space AO halo
       const q = [Wp(a, vF + 0.005, y1), Wp(b, vF + 0.005, y1), Wp(b, vF + proud, y1 - dy), Wp(a, vF + proud, y1 - dy)];
       M.quad(hoodK, ...q, up); M.quad(soff, ...q, down); fq(white, F, a, b, proud, y1 - dy - 0.08, y1 - dy);
       for (const u of [a + 0.04, b - 0.04]) M.tri(hoodK, Wp(u, vF + 0.005, y1), Wp(u, vF + proud, y1 - dy), Wp(u, vF + 0.005, y1 - dy - 0.2), nu(u < um ? -1 : 1));
@@ -11113,7 +11117,7 @@ function clivedenMansions(L, byId) {
     const boards = (F, l) => { for (let h = 0.3; h < eave - 0.2; h += 0.42) fq(rearS, F, 0, l, 0.008, Y(h), Y(h + 0.035)); };
     for (const [u, o] of [[uN, -1], [uS, 1]]) { M.quad(rear, Wp(u, v0, low(u, v0)), Wp(u, v1, low(u, v1)), Wp(u, v1, Y(eave - 0.06)), Wp(u, v0, Y(eave - 0.06)), nu(o)); boards(faceOf([u, v0], [u, v1], [o, 0]), v1 - v0); }
     M.quad(rear, Wp(uN, v0, low(uN, v0)), Wp(uS, v0, low(uS, v0)), Wp(uS, v0, Y(eave - 0.06)), Wp(uN, v0, Y(eave - 0.06)), nv(-1)); boards(faceOf([uN, v0], [uS, v0], [0, -1]), uS - uN);
-    wv(rear, v1, uN, uS, Y(6.0), Y(eave - 0.06), 1);
+    wv(rear, v1, uN, uS, Y(6.0), Y(eave - 0.14), 1); wv(KEYS.matte(ROOFC[0]), v1, uN, uS, Y(eave - 0.14), Y(eave - 0.06), 1);   // [L236] roof-dark top edge: it shows through the hip end as a dashed line, fainter in this tone
     hR(pN, pS, v0, v1, Y(eave), Y(9.9), 0.15);
     for (const [u, pu, o] of [[uN, pN, -1], [uS, pS, 1]]) {
       const F = faceOf([u, v0], [u, v1], [o, 0]), l = v1 - v0, nb = 6;
@@ -11127,17 +11131,28 @@ function clivedenMansions(L, byId) {
       }
     }
   }
-  // ======== front fence on the street side: white rendered base, cream iron lattice, square pillars with blue-green caps, gate gap u 6.6..9.0
+  // ======== front fence on the street side: white rendered base with a coping, cream cast-iron rings with spike finials, square pillars with flat blue-green caps, gate gap u 6.6..9.0
   { const vf = 3.4;
     for (const [a, b] of [[0, 6.6], [9.0, 20]]) {
       const m = Math.ceil((b - a) / 2.3);
       for (let j = 0; j < m; j++) { const u0 = a + (b - a) * j / m, u1 = a + (b - a) * (j + 1) / m, g = gy((u0 + u1) / 2, vf);
-        bx(white, u0, u1, vf - 0.11, vf + 0.11, g - 0.3, g + 0.75);
-        for (const e of [-1, 1]) { const q = (k, s0, s1, h0, h1) => M.quad(k, Wp(s0, vf, g + h0), Wp(s1, vf, g + h0), Wp(s1, vf, g + h1), Wp(s0, vf, g + h1), nv(e));
-          q(wall, u0, u1, 1.28, 1.35); q(wall, u0, u1, 1.0, 1.04); for (let s = u0 + 0.14; s < u1; s += 0.3) q(wall, s - 0.025, s + 0.025, 0.75, 1.28); } }
+        bx(white, u0, u1, vf - 0.11, vf + 0.11, g - 0.3, g + 0.69); bx(white, u0, u1, vf - 0.15, vf + 0.15, g + 0.69, g + 0.76, { bottom: true });
+        const k = Math.max(1, Math.round((u1 - u0) / 0.4)), w = (u1 - u0) / k;
+        for (const e of [-1, 1]) { const q = (s0, s1, h0, h1) => M.quad(wall, Wp(s0, vf, g + h0), Wp(s1, vf, g + h0), Wp(s1, vf, g + h1), Wp(s0, vf, g + h1), nv(e));
+          q(u0, u1, 0.86, 0.9); q(u0, u1, 1.29, 1.33);
+          for (let i = 0; i < k; i++) { const c = u0 + w * (i + 0.5), t = c + w / 2, P = (r, an) => Wp(c + r * Math.cos(an), vf, g + 1.095 + r * Math.sin(an));
+            for (let n = 0; n < 8; n++) { const A0 = n * Math.PI / 4, A1 = A0 + Math.PI / 4; M.quad(wall, P(0.2, A0), P(0.2, A1), P(0.135, A1), P(0.135, A0), nv(e)); }
+            q(t - 0.018, t + 0.018, 0.76, 1.42);
+            M.tri(wall, Wp(t - 0.045, vf, g + 1.42), Wp(t + 0.045, vf, g + 1.42), Wp(t, vf, g + 1.52), nv(e));
+          } } }
     }
-    for (const u of [0.22, 6.6, 9.0, 19.8]) { const g = gy(u, vf); bx(white, u - 0.22, u + 0.22, vf - 0.22, vf + 0.22, g - 0.3, g + 1.65); bx(capK, u - 0.29, u + 0.29, vf - 0.29, vf + 0.29, g + 1.65, g + 1.77, { bottom: true });
-      const c = [[-0.27, -0.27], [0.27, -0.27], [0.27, 0.27], [-0.27, 0.27]].map(([du, dv]) => Wp(u + du, vf + dv, g + 1.77)), top = Wp(u, vf, g + 2.02);
+    { const G = globalThis.__G; if (G && G.level === L && G.collision) {   // the game only (the offline export has no G): a row of circles along each run, fatter at the gate pillars so no car squeezes through
+      const add = (u, r, h) => { const q = Fo.w(u, vf), g = gy(u, vf); G.collision.addCircle({ x: q[0], z: q[1], r, y0: g - 1, y1: g + h, tag: 'barrier' }); };
+      for (const [a, b] of [[0.22, 6.6], [9.0, 19.8]]) { const n = Math.ceil((b - a) / 0.35); for (let j = 1; j < n; j++) add(a + (b - a) * j / n, 0.16, 1.4); }
+      for (const [u, r] of [[0.22, 0.32], [6.6, 0.42], [9.0, 0.42], [19.8, 0.32]]) add(u, r, 1.8);
+    } }
+    for (const u of [0.22, 6.6, 9.0, 19.8]) { const g = gy(u, vf); bx(white, u - 0.22, u + 0.22, vf - 0.22, vf + 0.22, g - 0.3, g + 1.65); bx(capK, u - 0.33, u + 0.33, vf - 0.33, vf + 0.33, g + 1.65, g + 1.75, { bottom: true });
+      const c = [[-0.31, -0.31], [0.31, -0.31], [0.31, 0.31], [-0.31, 0.31]].map(([du, dv]) => Wp(u + du, vf + dv, g + 1.75)), top = Wp(u, vf, g + 1.9);
       for (let i = 0; i < 4; i++) M.tri(capK, c[i], c[(i + 1) % 4], top, up); }
     for (let j = 0; j < 4; j++) { const va = vf - j * 1.1, vb = Math.max(0, va - 1.1), p = (u, v) => Wp(u, v, gy(u, v) + 0.03); if (va > vb) M.quad(path, p(7.0, va), p(8.6, va), p(8.6, vb), p(7.0, vb), up); }
   }
