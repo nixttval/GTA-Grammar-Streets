@@ -1956,7 +1956,7 @@ export function addTheatres(G, h) {
   for (const l of lots.filter((o) => o.custom === 'deco_hotel')) {
     const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.minZ, -1, l.minX, l.maxX), EC = 33, BASE = 10.1, FZ = 11.0, TOP = 26.35;
     std('dh_granite', 0x8c7356, 0.7); std('dh_granited', 0x4a3d32, 0.6); std('dh_louvre', 0x3a332b, 0.8); std('dh_ribbon', 0x3f5a46, 0.6); std('dh_black', 0x161616, 0.35, { metalness: 0.2 });
-    std('dh_stone', 0x9a8c74, 0.9); std('dh_hedge', 0x24382a, 0.95); std('dh_brass', 0x8a7344, 0.45, { metalness: 0.5 }); lit('dh_shop', 0xffc27a, 0.22, 0x17130f);
+    std('dh_stone', 0x9a8c74, 0.9); std('dh_hedge', 0x24382a, 0.95); std('dh_brass', 0x8a7344, 0.45, { metalness: 0.5 }); lit('dh_shop', 0xffc27a, 0.22, 0x17130f); lit('dh_soffit', 0xffb860, 0.16, 0x2e2418);
     const pat = (n, draw, repU, repV) => { const key = `dh_${n}_${repU.toFixed(1)}_${repV.toFixed(1)}`; if (custom.has('@th_' + key)) return '@th_' + key;
       const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d'));
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(repU, repV);
@@ -1991,35 +1991,38 @@ export function addTheatres(G, h) {
     // ---- entrance: recessed dark doors, two blank plaques, two planter boxes
     F.b(BK, EA, EZ, 0, 4.5, 0.0, 0.03);
     for (const u of [EC - 1.6, EC + 1.6]) { F.b('@th_dh_shop', u - 1.0, u + 1.0, 0.1, 3.3, 0.03, 0.06); F.b(BR, u - 0.04, u + 0.04, 0.1, 3.3, 0.06, 0.1); for (const e of [-1.06, 1.0]) F.b(BR, u + e, u + e + 0.06, 0.1, 3.36, 0.03, 0.1); F.b(BR, u - 1.06, u + 1.06, 3.3, 3.42, 0.03, 0.1); }
-    F.b('@th_winlit', EC - 2.8, EC + 2.8, 3.8, 4.1, 0.03, 0.07);
     for (const s of [-1, 1]) { const u = EC + s * 4.9;
       F.b(BR, u - 0.6, u + 0.6, 2.4, 3.1, 0.04, 0.08);                                                  // blank plaque
       F.b(BK, u - 0.95, u + 0.95, 0, 0.75, 0.04, 0.15); F.b('@th_dh_hedge', u - 0.85, u + 0.85, 0.75, 1.75, 0.05, 0.13); }   // shallow planters, clipped hedge
-    // ---- canopy: blank black fascia, gold edges, three stepped fans, soffit lamps
+    // ---- canopy: blank black fascia, gold edges, three stepped fans, a lit soffit with lamps (soffit 3.5 m, clear of the door frames)
     const CA = 25.9, CZ = 40.1;
-    F.b(BK, CA, CZ, 6.7, 7.9, 0.55, 3.2);
-    for (const y of [6.7, 7.82]) { F.b(AU, CA - 0.04, CZ + 0.04, y, y + 0.1, 3.18, 3.24); for (const u of [CA - 0.04, CZ - 0.02]) F.b(AU, u, u + 0.06, y, y + 0.1, 0.55, 3.18); }
-    for (const u of [CA + 0.45, EC, CZ - 0.45]) for (let k = 0; k < 5; k++) { const hw = 0.18 + k * 0.14; F.b(k % 2 ? BR : AU, u - hw, u + hw, 6.75 + k * 0.34, 7.09 + k * 0.34, 3.2, 3.36 - k * 0.01); }
-    for (let u = CA + 1.2; u < CZ - 0.8; u += 1.7) for (const d of [1.3, 2.5]) F.b('@th_winlit', u - 0.14, u + 0.14, 6.66, 6.7, d - 0.14, d + 0.14);
+    F.b(BK, CA, CZ, 3.5, 4.5, 0.04, 3.2);
+    for (const y of [3.5, 4.42]) { F.b(AU, CA - 0.04, CZ + 0.04, y, y + 0.1, 3.18, 3.24); for (const u of [CA - 0.04, CZ - 0.02]) F.b(AU, u, u + 0.06, y, y + 0.1, 0.04, 3.18); }
+    for (const u of [CA + 0.45, EC, CZ - 0.45]) for (let k = 0; k < 5; k++) { const hw = 0.18 + k * 0.14; F.b(k % 2 ? BR : AU, u - hw, u + hw, 3.52 + k * 0.26, 3.78 + k * 0.26, 3.2, 3.36 - k * 0.01); }
+    F.b('@th_dh_soffit', CA + 0.15, CZ - 0.15, 3.48, 3.5, 0.1, 3.05);
+    for (let u = CA + 1.2; u < CZ - 0.8; u += 1.7) for (const d of [1.3, 2.5]) F.b('@th_winlit', u - 0.14, u + 0.14, 3.46, 3.5, d - 0.14, d + 0.14);
     // ---- zigzag frieze with its green ribbon and a cap ledge
     F.b(ST, -0.45, W + 0.45, BASE, BASE + 0.12, 0, 0.75); F.b(zig(W + 0.9), -0.45, W + 0.45, BASE + 0.12, FZ - 0.25, 0, 0.66);
     F.b('@th_dh_ribbon', -0.47, W + 0.47, FZ - 0.25, FZ - 0.14, 0, 0.72); F.b(ST, -0.5, W + 0.5, FZ - 0.14, FZ, 0, 0.82);
     // ---- shaft: brick skin, piers on the tower's pier lines, three window columns a bay with chevron spandrels and louvres
     F.b(brk(W + 0.8, TOP - FZ), -0.4, W + 0.4, FZ, TOP, 0, 0.55);
     for (let k = 0; k <= 10; k++) { const u = 3.36 + 6 * k; F.b(brk(1, TOP - FZ, true), u - 0.5, u + 0.5, FZ, TOP, 0.55, 0.84); }
-    F.b(brk(W + 1.6, 1.2), -0.8, W + 0.8, 14.55, 15.15, 0.0, 0.82);                                   // spandrel course: hides the tower's dark band
-    const cols = [1.4]; for (let k = 0; k < 10; k++) for (const o of [1.1, 3.0, 4.9]) cols.push(3.36 + 6 * k + o); cols.push(64.9);
-    for (const u of cols) for (let f = 0; f < 5; f++) { const s = 12.05 + 3.1 * f, a = u - 0.5, z = u + 0.5;
-      F.b(q() < 0.22 ? '@th_winlit' : '@th_win', a, z, s, s + 1.45, 0.55, 0.59);
-      F.b(IR, a, z, s + 0.72, s + 0.79, 0.59, 0.61); F.b(IR, u - 0.03, u + 0.03, s, s + 1.45, 0.59, 0.61);
-      F.b(ST, a - 0.06, z + 0.06, s + 1.45, s + 1.57, 0.55, 0.66);
-      if (f === 1) F.b(chevron, a, z, 14.57, 15.13, 0.82, 0.85);                                       // this storey's spandrel sits on the course
-      else { F.b(chevron, a, z, s - 0.72, s - 0.04, 0.55, 0.64); if (f > 0) F.b('@th_dh_louvre', a, z, s - 1.38, s - 0.8, 0.55, 0.6); } }
+    // the windows follow the tower shader above (buildEdison, 2 m columns from the east end, 1.0 x 1.86 m panes, 3.1 m storeys) so no seam shows at the belt; panes are cut back where a pier covers them
+    const cols = [0.18, 2.18]; for (let k = 0; k < 10; k++) for (const o of [0.82, 2.82, 4.82]) cols.push(3.36 + 6 * k + o); cols.push(64.18, 66.18);
+    const litQ = Array.from({ length: 160 }, () => q() < 0.22);                                          // the same 160 draws as before, so later lots do not shift
+    cols.forEach((u, i) => { let a = Math.max(-0.4, u - 0.5); const z = Math.min(W + 0.4, u + 0.5);
+      for (let k = 0; k <= 10; k++) { const p = 3.36 + 6 * k; if (a > p - 0.5 && a < p + 0.5) a = p + 0.5; }
+      for (let f = 0; f < 5; f++) { const s = 11.42 + 3.1 * f;
+        F.b(litQ[(i * 5 + f) % 160] ? '@th_winlit' : '@th_win', a, z, s, s + 1.86, 0.55, 0.59);
+        F.b(IR, a, z, s + 0.9, s + 0.96, 0.59, 0.61);
+        F.b(ST, a - 0.06, z + 0.06, s + 1.86, s + 1.98, 0.55, 0.66);
+        F.b(chevron, a, z, s - (f > 0 ? 0.6 : 0.38), s - 0.04, 0.55, 0.64);
+        if (f > 0) F.b('@th_dh_louvre', a, z, s - 1.08, s - 0.66, 0.55, 0.6); } });
     F.b(ST, -0.5, W + 0.5, TOP, TOP + 0.25, 0, 0.85); F.b(ST, -0.45, W + 0.45, TOP + 0.25, TOP + 0.4, 0, 0.68);     // belt ledge where the tower takes over
     // ---- a blank blade board on two arms near the east end
     F.b(BK, 7.85, 8.15, 12.4, 19.4, 1.1, 2.0); for (const y of [12.9, 18.8]) F.b(IR, 7.95, 8.05, y, y + 0.1, 0.55, 1.1);
     for (const y of [12.4, 19.32]) F.b(AU, 7.83, 8.17, y, y + 0.08, 1.08, 2.02);
-    solid(l, l.height); light({ type: 'point', pos: F.P(EC, 4.2, 2.4), color: 0xffd8a0, intensity: 160, distance: 10 }); light({ type: 'point', pos: F.P(12, 4, 2.2), color: 0xffc890, intensity: 60, distance: 10 }); light({ type: 'point', pos: F.P(52, 4, 2.2), color: 0xffc890, intensity: 60, distance: 10 });
+    solid(l, l.height); light({ type: 'point', pos: F.P(EC, 2.8, 2.4), color: 0xffd8a0, intensity: 70, distance: 8 }); light({ type: 'point', pos: F.P(12, 4, 2.2), color: 0xffc890, intensity: 60, distance: 10 }); light({ type: 'point', pos: F.P(52, 4, 2.2), color: 0xffc890, intensity: 60, distance: 10 });
   }
 
   // ---- Round 30 (L223): 1928 theatre front on W 47th St (lot 'drama_1928', 30.5 m, u = 0 at the west end): a rusticated limestone-painted terracotta ground storey with two arched door
