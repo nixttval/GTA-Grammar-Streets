@@ -18,7 +18,7 @@ export function addTheatres(G, h) {
     const k = sPos.length / 3, u0 = R.x / AT, u1 = (R.x + R.w) / AT, v0 = 1 - (R.y + R.h) / AT, v1 = 1 - R.y / AT;
     sPos.push(...p0, ...p1, ...p2, ...p3); sUv.push(u0, v0, u1, v0, u1, v1, u0, v1); for (let i = 0; i < 4; i++) sCol.push(gain, gain, gain); sIdx.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928' || l.custom === 'paramount' || l.custom === 'school_1894' || l.custom === 'loft_1928');
+  const lots = level.lots.filter((l) => l.custom === 'new_amsterdam' || l.custom === 'new_victory' || l.custom === 'eltinge' || l.custom === 'todd_haimes' || l.custom === 'tst_theatre' || l.custom === 'lyric_e' || l.custom === 'lyric_w' || l.custom === 'candler' || l.custom === 'shubert' || l.custom === 'st_james' || l.custom === 'hayes' || l.custom === 'music_box' || l.custom === 'golden_jacobs' || l.custom === 'booth' || l.custom === 'lambs' || l.custom === 'hudson' || l.custom === 'belasco' || l.custom === 'lyceum' || l.custom === 'schoenfeld' || l.custom === 'lunt' || l.custom === 'broadhurst' || l.custom === 'majestic' || l.custom === 'imperial' || l.custom === 'dining_front' || l.custom === 'krapp_spanish' || l.custom === 'gothic_church' || l.custom === 'gerard' || l.custom === 'concert_hall' || l.custom === 'deco_hotel' || l.custom === 'drama_1928' || l.custom === 'paramount' || l.custom === 'school_1894' || l.custom === 'loft_1928' || l.custom === 'walkups_w45');
   if (!lots.length) return;
   const std = (n, color, rough = 0.85, extra = {}) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra }));
   const lit = (n, emissive, k, color) => custom.set('@th_' + n, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: k, roughness: 0.4, metalness: 0 }));
@@ -2664,6 +2664,142 @@ export function addTheatres(G, h) {
     solid(l, l.height);
     light({ type: 'point', pos: F.P(2.2, 3.7, 0.9), color: 0xffd8a0, intensity: 45, distance: 7 });
     light({ type: 'point', pos: F.P(9.9, 3.7, 1.0), color: 0xffdca8, intensity: 60, distance: 9 });
+  }
+
+  // ---- Round 34 (L238): three narrow walk-up fronts around 121 W 45th St (lot 'walkups_w45', 19.8 m of frontage, u = 0 at the west end): a cream rendered
+  // five-storey pub front, a three-storey dark timber restaurant front with a glazed roof room set back above it, and a red-brick and limestone five-storey
+  // house under a deep bracketed cornice. Sizes are estimates from one oblique photograph; boards are blank, no names or emblems.
+  for (const l of lots.filter((o) => o.custom === 'walkups_w45')) {
+    const W = l.maxX - l.minX, dep = l.maxZ - l.minZ, F = mk(l.maxZ, +1, l.minX, l.maxX), UW = 5.6, UE = 13.6, HW = 18.2, HC = 11.8, HE = 20.5;
+    std('wk_cream', 0x9e9178, 0.93); std('wk_trim', 0x17140f, 0.75); std('wk_mahog', 0x341b17, 0.6); std('wk_mahog2', 0x26110e, 0.65); std('wk_lime', 0x99907a, 0.9);
+    std('wk_green', 0x163a2a, 0.7); std('wk_straw', 0x75592f, 0.95); std('wk_slate', 0x34383c, 0.75); std('wk_white', 0xa6a296, 0.9); std('wk_pane', 0x8d989b, 0.35, { metalness: 0.2 });
+    std('wk_flg', 0x1f6b3e, 0.85); std('wk_flo', 0xc0641e, 0.85); lit('wk_glow', 0xffb060, 0.34, 0x171210); lit('wk_roomlit', 0xffd9a0, 0.3, 0x39424a);
+    const canvasMat = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d'));
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      custom.set('@th_' + n, new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.92, metalness: 0 })); return '@th_' + n; };
+    const courses = (base, joint) => (g) => { g.fillStyle = joint; g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 16; r++) for (let i = 0; i < 6; i++) { const x = i * 25.6 + (r % 2 ? 12.8 : 0) - 12.8, sh = (((r * 7 + (i + 4) % 5 * 13) % 5) - 2) * 5;
+        g.fillStyle = `rgb(${base[0] + sh},${base[1] + sh},${base[2] + sh})`; g.fillRect(x + 0.6, r * 8 + 0.6, 24.4, 6.8); } };
+    const RED = canvasMat('wk_red', courses([138, 70, 52], '#6e564a')), YEL = canvasMat('wk_yel', courses([148, 120, 78], '#6c5c44')),
+      MAR = canvasMat('wk_maroon', courses([87, 38, 31], '#3c241e')), WB = canvasMat('wk_wbrick', courses([166, 162, 150], '#8b877c'));
+    const CR = '@th_wk_cream', TR = '@th_wk_trim', MH = '@th_wk_mahog', MH2 = '@th_wk_mahog2', LM = '@th_wk_lime', GN = '@th_wk_green', WH = '@th_wk_white', IR = '@th_iron', GL = '@th_win', LT = '@th_winlit', PUB = '@th_wk_glow', RF = '@th_mansard', DK = '@th_dark';
+    // a box with a brick texture mapped in metres (1.2 m tile)
+    const tbox = (key, u0, u1, y0, y1, d0, d1) => { const a = F.P(u0, y0, d0), z = F.P(u1, y1, d1);
+      const g = new THREE.BoxGeometry(Math.abs(z[0] - a[0]), y1 - y0, Math.abs(z[2] - a[2])).translate((a[0] + z[0]) / 2, (y0 + y1) / 2, (a[2] + z[2]) / 2), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / 1.2, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / 1.2);
+      put(key, g); };
+    const glass = (lm) => (q() < lm ? LT : GL);
+    const rod = (key, a, b2, r = 0.03, seg = 5) => { const A = new THREE.Vector3(...F.P(...a)), B = new THREE.Vector3(...F.P(...b2)), v = B.clone().sub(A);
+      const g = new THREE.CylinderGeometry(r, r, v.length(), seg, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())); g.translate(...A.add(B).multiplyScalar(0.5).toArray()); put(key, g); };
+    // the three cores, the full depth of the lot
+    F.b(CR, 0.02, UW, 0, HW - 0.1, 0, -dep); F.b(DK, UW, UE, 0, HC, 0, -dep); tbox(RED, UE, W - 0.02, 0, HE - 0.3, -dep, 0);
+    F.b(RF, 0.02, UW, HW - 0.1, HW - 0.04, -0.3, -dep); F.b(RF, UW, UE, HC, HC + 0.06, -0.2, -dep); F.b(RF, UE, W - 0.02, HE - 0.3, HE - 0.24, -0.3, -dep);
+
+    // ---- west: black timber pub front under a straw-coloured hood
+    F.b(TR, 0.02, 6.5, 0, 4.2, 0, 0.08);
+    for (const [a, z] of [[0.35, 2.0], [3.6, 5.3]]) { F.b(PUB, a, z, 0.9, 3.0, 0.08, 0.1); for (let k = 0; k <= 3; k++) { const u = a + (z - a) * k / 3; F.b(TR, u - 0.04, u + 0.04, 0.9, 3.0, 0.1, 0.14); } F.b(TR, a, z, 2.35, 2.42, 0.1, 0.14); F.b(MH, a, z, 0.2, 0.75, 0.08, 0.12);
+      F.b(DK, a, z, 0.9, 1.25, 0.1, 0.11); for (let k = 0; k < 3; k++) { const u = a + (z - a) * (k + 0.5) / 3; F.b(DK, u - 0.12, u + 0.1, 1.25, 1.55 + (k % 2) * 0.2, 0.1, 0.11); F.b(TR, u - 0.015, u + 0.015, 2.42, 3.0, 0.1, 0.13); } }
+    F.b(MH2, 2.25, 3.35, 0.05, 3.0, 0.08, 0.1); for (const u of [2.4, 2.9]) { F.b(PUB, u, u + 0.3, 1.4, 2.6, 0.1, 0.12); } F.b(TR, 2.78, 2.82, 0.05, 3.0, 0.1, 0.14);
+    for (const u of [0.02, 2.05, 3.4, 5.4]) F.b(TR, u, u + 0.2, 0, 3.3, 0.08, 0.15);
+    F.b('@th_wk_straw', 0.05, 6.45, 3.3, 3.8, 0.08, 0.14); for (let u = 0.15; u < 6.4; u += 0.22) F.b(TR, u, u + 0.035, 3.3, 3.45 + (Math.round(u * 9) % 3) * 0.06, 0.14, 0.15);
+    F.b(TR, 0.02, 6.5, 3.8, 4.2, 0, 0.15);
+    // floor 2: a wide dark glazed bay and a blank fascia
+    F.b(TR, 0.02, UW, 4.2, 7.8, 0, 0.06); F.b(glass(0), 0.4, 5.2, 4.5, 6.7, 0.06, 0.1); F.b(PUB, 0.55, 5.05, 4.6, 5.0, 0.1, 0.105);
+    for (let k = 0; k <= 5; k++) { const u = 0.4 + 4.8 * k / 5; F.b(TR, u - 0.05, u + 0.05, 4.5, 6.7, 0.1, 0.18); } F.b(TR, 0.4, 5.2, 6.0, 6.08, 0.1, 0.17);
+    F.b(MH2, 0.25, 5.35, 6.9, 7.6, 0.06, 0.16); F.b(TR, 0.02, UW, 6.75, 6.87, 0, 0.24);
+    // slate canopy with two small end gablets, then a thin wrought-iron balconette
+    F.b('@th_wk_slate', 0.02, 6.5, 7.8, 8.05, 0, 0.75); F.b('@th_wk_slate', 0.02, 6.5, 8.05, 8.25, 0, 0.5); F.b('@th_wk_slate', 0.02, 6.5, 8.25, 8.4, 0, 0.28); F.b(TR, 0.02, 6.5, 7.72, 7.82, 0.7, 0.8);
+    for (const u of [0.55, 5.95]) for (let k = 0; k < 4; k++) { const hw = 0.5 * (1 - k / 4); F.b('@th_wk_slate', u - hw, u + hw, 7.85 + k * 0.2, 8.05 + k * 0.2, 0.55, 0.8); F.b(TR, u - hw, u + hw, 8.02 + k * 0.2, 8.06 + k * 0.2, 0.8, 0.82); }
+    F.b(IR, 0.1, 6.4, 9.34, 9.4, 0.42, 0.48); F.b(IR, 0.1, 6.4, 8.55, 8.59, 0.42, 0.47);
+    for (let u = 0.12; u < 6.4; u += 0.26) F.b(IR, u, u + 0.035, 8.4, 9.36, 0.43, 0.465);
+    for (let u = 0.5; u < 6.2; u += 1.04) F.b(IR, u - 0.14, u + 0.14, 8.82, 9.08, 0.44, 0.46);
+    // floor 3: two dark openings under a flat black awning strip
+    for (const u of [1.55, 4.05]) { F.b(TR, u - 1.0, u + 1.0, 8.4, 11.0, 0, 0.07); F.b(glass(0.3), u - 0.85, u + 0.85, 8.6, 10.6, 0.07, 0.1); F.b(TR, u - 0.03, u + 0.03, 8.6, 10.6, 0.1, 0.13); }
+    F.b(TR, 0.15, 5.45, 10.6, 11.2, 0.07, 0.3); F.b(TR, 0.15, 5.45, 10.6, 10.7, 0.3, 0.55);
+    // floors 4 and 5: two sashes each in black moulded surrounds with small eared heads
+    for (const y0 of [11.95, 14.75]) for (const u of [1.55, 4.05]) {
+      F.b(glass(0.3), u - 0.55, u + 0.55, y0, y0 + 1.95, 0, 0.05); F.b(TR, u - 0.55, u + 0.55, y0 + 0.95, y0 + 1.03, 0.05, 0.09);
+      for (const s of [-1, 1]) F.b(TR, u + s * 0.55 - 0.1, u + s * 0.55 + 0.1, y0 - 0.02, y0 + 2.02, 0, 0.14);
+      F.b(TR, u - 0.82, u + 0.82, y0 + 1.95, y0 + 2.2, 0, 0.17); for (const s of [-1, 1]) F.b(TR, u + s * 0.73 - 0.09, u + s * 0.73 + 0.09, y0 + 1.75, y0 + 1.95, 0, 0.14);
+      F.b(TR, u - 0.8, u + 0.8, y0 - 0.18, y0 - 0.02, 0, 0.24);
+    }
+    // black cornice on deep consoles
+    F.b(TR, 0.02, UW, 17.4, 17.55, 0, 0.18); F.b(TR, 0.02, UW, 17.85, 18.2, -0.3, 0.62);
+    for (let i = 0; i < 5; i++) { const u = 0.3 + i * 1.25; F.b(TR, u - 0.11, u + 0.11, 17.55, 17.85, 0, 0.52); F.b(TR, u - 0.09, u + 0.09, 17.15, 17.55, 0, 0.24); }
+    tbox(YEL, UW - 0.001, UW + 0.04, HC, HW - 0.1, -dep, -1.6);
+
+    // ---- white-painted brick strip, yellow chimney pier and downpipe between the two pubs
+    tbox(WB, UW, 6.8, 8.4, HC, 0, 0.06); tbox(WB, UW, 6.8, HC, 12.8, -0.5, 0.06); tbox(WB, UW, 6.8, 4.2, 7.8, 0, 0.05);
+    tbox(YEL, UW + 0.05, 6.75, 12.8, 18.4, -1.3, -0.15); F.b(LM, UW, 6.82, 18.4, 18.6, -1.36, -0.09);
+    F.b(WH, 6.52, 6.66, 8.4, 12.8, 0.06, 0.18); F.b(WH, 6.52, 6.66, 12.8, 18.4, -0.15, -0.03); F.b(WH, 6.46, 6.72, 18.0, 18.4, -0.15, 0.04);
+
+    // ---- centre: three-bay mahogany front
+    { const a = 6.8, z = UE, bw = (z - a) / 3;
+      F.b(MH, a, z, 0, 10.6, 0, 0.07);
+      // ground: restaurant entrance with lit side windows and a flat dark-green fascia
+      for (const k of [0, 2]) { const u = a + bw * (k + 0.5); F.b(PUB, u - 0.85, u + 0.85, 0.9, 3.0, 0.07, 0.09); for (const s of [-0.85, -0.28, 0.28, 0.85]) F.b(MH2, u + s - 0.04, u + s + 0.04, 0.9, 3.0, 0.09, 0.13); F.b(MH2, u - 0.85, u + 0.85, 0.2, 0.75, 0.07, 0.11); F.b(MH2, u - 0.85, u + 0.85, 2.3, 2.38, 0.09, 0.13); F.b(DK, u - 0.85, u + 0.85, 0.9, 1.35, 0.09, 0.1); }
+      { const u = a + bw * 1.5; F.b(DK, u - 0.8, u + 0.8, 0.05, 3.0, 0.07, 0.08); for (const s of [-0.4, 0.4]) { F.b(MH, u + s - 0.35, u + s + 0.35, 0.1, 2.9, 0.08, 0.11); F.b(PUB, u + s - 0.22, u + s + 0.22, 1.2, 2.6, 0.11, 0.12); } }
+      for (let k = 0; k <= 3; k++) { const u = a + bw * k; F.b(MH2, Math.max(a, u - 0.18), Math.min(z, u + 0.18), 0, 3.2, 0.07, 0.15); }
+      F.b(GN, a, z, 3.2, 3.95, 0.07, 0.15); F.b(MH2, a, z, 3.95, 4.2, 0, 0.15);
+      // floors 2 and 3: paired casements, recessed panels and pilasters
+      for (const [y0, y1] of [[4.95, 6.85], [8.15, 10.15]]) for (let k = 0; k < 3; k++) { const u = a + bw * (k + 0.5);
+        F.b(glass(0.45), u - 0.7, u + 0.7, y0, y1, 0.07, 0.09); F.b(MH2, u - 0.05, u + 0.05, y0, y1, 0.09, 0.14); F.b(MH2, u - 0.7, u + 0.7, y1 - 0.55, y1 - 0.48, 0.09, 0.13);
+        for (const s of [-1, 1]) F.b(MH2, u + s * 0.75 - 0.07, u + s * 0.75 + 0.07, y0 - 0.05, y1 + 0.1, 0.07, 0.18);
+        F.b(MH2, u - 0.85, u + 0.85, y1 + 0.05, y1 + 0.22, 0.07, 0.24); F.b(MH2, u - 0.85, u + 0.85, y0 - 0.17, y0 - 0.03, 0.07, 0.22); }
+      for (const [y0, y1] of [[4.35, 4.65], [7.25, 7.8]]) for (let k = 0; k < 3; k++) { const u = a + bw * (k + 0.5); F.b(MH2, u - 0.8, u + 0.8, y0, y1, 0.07, 0.11); F.b(MH, u - 0.65, u + 0.65, y0 + 0.08, y1 - 0.08, 0.11, 0.13); }
+      for (let k = 0; k <= 3; k++) { const u = a + bw * k, u0 = Math.max(a, u - 0.17), u1 = Math.min(z, u + 0.17); F.b(MH, u0, u1, 4.2, 10.45, 0.07, 0.22); F.b(MH2, u0, u1, 7.0, 7.2, 0.22, 0.27); F.b(MH2, u0, u1, 10.2, 10.45, 0.22, 0.28); }
+      // blank frieze board, maroon brick parapet, eight gooseneck lamps
+      F.b(MH2, a, z, 10.45, 10.65, 0, 0.3); F.b(TR, a, z, 10.65, HC - 0.05, 0, 0.14); F.b(MH, a + 0.12, z - 0.12, 10.72, HC - 0.12, 0.14, 0.15); F.b(TR, a + 0.2, z - 0.2, 10.8, HC - 0.2, 0.15, 0.16); F.b(MH2, a, z, HC - 0.05, HC + 0.1, 0, 0.3);
+      tbox(MAR, a, z, HC + 0.1, 12.68, -0.35, 0.05); F.b(MH2, a, z, 12.68, 12.8, -0.4, 0.12);
+      for (let i = 0; i < 8; i++) { const u = a + (z - a) * (i + 0.5) / 8; rod(IR, [u, 12.3, 0.05], [u, 12.62, 0.3], 0.022); rod(IR, [u, 12.62, 0.3], [u, 12.3, 0.55], 0.022);
+        F.b(IR, u - 0.11, u + 0.11, 12.18, 12.3, 0.45, 0.67); F.b('@bulbs', u - 0.06, u + 0.06, 12.15, 12.18, 0.5, 0.62); } }
+    // roof: iron railing at the front, then the glazed room set back, with a pale pitched roof
+    F.b(IR, 6.85, UE, 13.72, 13.79, -0.35, -0.29); for (let u = 6.9; u < UE; u += 0.3) F.b(IR, u, u + 0.035, 12.8, 13.72, -0.34, -0.3);
+    { const a = 6.9, z = UE - 0.02, df = -1.6, db = -12, ye = 15.6, yr = 17.6, dr = -5.2;
+      F.b('@th_wk_roomlit', a, z, HC, ye, df, db);
+      for (let i = 0; i <= 8; i++) { const u = a + (z - a) * i / 8; F.b(TR, u - 0.05, u + 0.05, HC, ye, df, df + 0.08); }
+      for (const y of [13.0, 14.6, ye - 0.14]) F.b(TR, a, z, y, y + 0.14, df, df + 0.1);
+      const ins = F.P(10.2, 15, dr), A = F.P(a, ye, df + 0.12), B = F.P(z, ye, df + 0.12), C = F.P(z, ye, db), D = F.P(a, ye, db), R0 = F.P(a, yr, dr), R1 = F.P(z, yr, dr);
+      quad('@th_wk_pane', [A, B, R1, R0], ins); quad('@th_wk_pane', [D, C, R1, R0], ins); tri('@th_wk_pane', A, D, R0, ins); tri('@th_wk_pane', B, C, R1, ins);
+      for (let i = 0; i <= 8; i++) { const u = a + (z - a) * i / 8; rod(TR, [u, ye + 0.04, df + 0.14], [u, yr + 0.04, dr], 0.035, 4); }
+      rod(TR, [a, yr + 0.04, dr], [z, yr + 0.04, dr], 0.06, 4); }
+
+    // ---- east: red brick with limestone trim
+    { const a = UE, z = W - 0.02, c = (a + z) / 2, pit = (z - a - 0.5) / 3;
+      // ground: a plain stone-framed shopfront and door
+      F.b(LM, a, z, 0, 4.4, 0, 0.08); F.b(DK, a + 0.45, c + 1.0, 0.6, 3.4, 0.08, 0.09); F.b(PUB, a + 0.55, c + 0.9, 0.75, 3.25, 0.09, 0.1); F.b(DK, a + 0.55, c + 0.9, 0.75, 1.3, 0.1, 0.11);
+      for (const u of [a + 0.55, a + 1.2, a + 1.9, a + 2.65, a + 3.35, c + 0.9]) F.b(TR, u - 0.05, u + 0.05, 0.6, 3.4, 0.1, 0.14); F.b(TR, a + 0.45, c + 1.0, 2.6, 2.68, 0.1, 0.13);
+      F.b(TR, c + 1.4, z - 0.4, 0.05, 3.4, 0.08, 0.1); F.b(PUB, c + 1.55, z - 0.55, 1.3, 3.1, 0.1, 0.11);
+      for (const u of [a, c + 1.05, z - 0.35]) F.b(LM, u, u + 0.33, 0, 3.6, 0.08, 0.15);
+      F.b(LM, a, z, 3.6, 3.95, 0.08, 0.15); F.b(LM, a, z, 4.25, 4.5, 0, 0.15);
+      for (let r = 0; r < 4; r++) {
+        const y = 4.4 + 3.5 * r;
+        for (let k = 0; k < 3; k++) {
+          const u = a + 0.25 + pit * (k + 0.5);
+          F.b(glass(0.28), u - 0.55, u + 0.55, y + 0.7, y + 2.9, 0, 0.05); F.b(TR, u - 0.55, u + 0.55, y + 1.8, y + 1.88, 0.05, 0.09); F.b(TR, u - 0.025, u + 0.025, y + 0.7, y + 1.8, 0.05, 0.08);
+          for (const s of [-1, 1]) F.b(LM, u + s * 0.62 - 0.08, u + s * 0.62 + 0.08, y + 0.7, y + 2.9, 0, 0.12);
+          F.b(LM, u - 0.76, u + 0.76, y + 2.9, y + 3.18, 0, 0.15); F.b(LM, u - 0.14, u + 0.14, y + 2.9, y + 3.3, 0.15, 0.2); F.b(LM, u - 0.76, u + 0.76, y + 0.52, y + 0.7, 0, 0.2);
+          if (r === 1 || r === 3) for (const s of [-1, 1]) F.b(LM, u + s * 0.55 - 0.07, u + s * 0.55 + 0.07, y + 0.22, y + 0.52, 0, 0.16);
+        }
+        if (r) F.b(LM, a, z, y - 0.1, y + 0.14, 0, 0.17);
+        for (let j = 0; j < 7; j++) { const yy = y + 0.14 + j * 0.47, w = j % 2 ? 0.24 : 0.4; F.b(LM, a, a + w, yy, yy + 0.38, 0, 0.07); F.b(LM, z - w, z, yy, yy + 0.38, 0, 0.07); }
+      }
+      // big black bracketed cornice
+      F.b(LM, a, z, 18.4, 18.65, 0, 0.18); F.b(TR, a, z, 19.2, 19.45, 0, 0.14);
+      F.b(TR, a, z, 19.9, 20.25, -0.3, 0.85); F.b(TR, a, z, 20.25, HE, -0.35, 0.7); F.b(TR, a, z, 19.45, 19.9, 0, 0.14);
+      for (let i = 0; i < 6; i++) { const u = a + 0.22 + i * (z - a - 0.44) / 5; F.b(TR, u - 0.14, u + 0.14, 19.45, 19.9, 0.14, 0.7); F.b(TR, u - 0.12, u + 0.12, 18.9, 19.45, 0, 0.35); }
+      // white-painted brick on the west flank above the centre roof
+      tbox(WB, a - 0.04, a + 0.001, HC, HE - 0.3, -dep, 0); }
+
+    // ---- blank green boards (a roof board on posts and one vertical blade) and three small tricolour flags
+    F.b(GN, 10.4, 13.4, 13.0, 15.5, 0.1, 0.3); F.b(WH, 10.5, 13.3, 13.1, 13.16, 0.3, 0.31); F.b(WH, 10.5, 13.3, 15.34, 15.4, 0.3, 0.31); for (const u of [10.5, 13.24]) F.b(WH, u, u + 0.06, 13.16, 15.34, 0.3, 0.31);
+    for (const u of [10.8, 13.0]) { F.b(IR, u - 0.05, u + 0.05, HC, 15.2, 0, 0.1); rod(IR, [u, 14.8, 0.05], [u, 14.8, -1.6], 0.04); }
+    F.b(GN, 13.26, 13.52, 6.0, 12.0, 0.3, 0.9); for (const y of [6.3, 11.6]) F.b(IR, 13.35, 13.43, y, y + 0.08, 0, 0.3);
+    for (const [u, y] of [[3.6, 8.9], [8.3, 7.4], [11.6, 4.9]]) { rod(IR, [u, y - 0.3, 0.1], [u + 0.15, y + 0.55, 1.0], 0.025);
+      ['@th_wk_flg', WH, '@th_wk_flo'].forEach((key, k) => F.b(key, u + 0.18 + 0.3 * k, u + 0.48 + 0.3 * k, y - 0.15 - 0.06 * k, y + 0.45 - 0.06 * k, 0.96, 0.99)); }
+    solid(l, l.height);
+    light({ type: 'point', pos: F.P(2.8, 3.0, 1.2), color: 0xffd8a0, intensity: 50, distance: 8 });
+    light({ type: 'point', pos: F.P(10.2, 3.0, 1.2), color: 0xffd8a0, intensity: 50, distance: 8 });
   }
 
   if (sIdx.length) {

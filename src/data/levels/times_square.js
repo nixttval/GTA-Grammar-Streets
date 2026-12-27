@@ -287,6 +287,10 @@ lots[lots.length - 1].height = 19;
 // Round 33 (L230): 1928 loft and office building at 151 W 46th St, the east 16 m of lot41 next to the church's clergy house
 addLot({ id: 'loft_1928', custom: 'loft_1928', block: 'C2', minX: 101.855, maxX: 117.85501320753247, minZ: -159, maxZ: -129, fronts: ['S'], floors: 14, groundFloor: 'custom', style: 'prewar_brick', sign: null, marquee: false, outer: true });
 lots[lots.length - 1].height = 51.2;
+// Round 34 (L238): a row of three narrow walk-up pub and shop fronts around 121 W 45th St, the west 19.8 m of lot53. The lot height stays 23.2
+// (above the modelled roofs) so the neighbours' party walls do not change.
+addLot({ id: 'walkups_w45', custom: 'walkups_w45', block: 'C3', minX: 181.62750793341547, maxX: 201.4, minZ: -80, maxZ: -49, fronts: ['S'], floors: 5, groundFloor: 'custom', style: 'prewar_brick', sign: null, marquee: false, outer: true });
+lots[lots.length - 1].height = 23.200000000000003;
 // Shubert Alley stays a through passage: the two end shops were full-width and sealed it, so they are dropped here and the
 // booth builder (theatres.js) puts narrower kiosks, bollards and paving in their place (splice, so lot rng seeds do not shift)
 for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l) => l.id === id); if (i >= 0) lots.splice(i, 1); }
@@ -381,6 +385,8 @@ for (const id of ['alley_shop_s', 'alley_shop_n']) { const i = lots.findIndex((l
   nar('lot52', { custom: 'school_1894', groundFloor: 'custom', sign: null, marquee: false, floors: 5, height: 21.7, style: 'brick_commercial', tower: null, fronts: ['N'] });
   // L230: lot41 gives its east 16 m to the 'loft_1928' front (appended above); the remainder keeps its look
   nar('lot41', { maxX: 101.855 });
+  // L238: lot53 gives its west 19.8 m to the 'walkups_w45' row (appended above); the remainder is the tall tan-brick neighbour
+  nar('lot53', { minX: 201.4, groundFloor: 'lobby', sign: null, tower: T(51, 'deco', 0.8) });
 }
 // 1585 Broadway: the real base is about six storeys (the setbacks and the curved mechanical band come at floors 4-5), the glass tower rises from it to 209 m.
 { const bt = lots.find((l) => l.id === 'bank_tower'); if (bt) { bt.floors = 6; bt.height = 4.6 + 5 * 3.5 + 1.1; bt.tower = T(209, 'glass', 0); bt.signs = [{ f: 'E', y0: 6, y1: 15 }, { f: 'S', y0: 7, y1: 21, u0: -30, u1: -0.01 }]; } }

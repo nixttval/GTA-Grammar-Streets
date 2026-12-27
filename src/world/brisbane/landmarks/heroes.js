@@ -11007,7 +11007,7 @@ function clivedenMansions(L, byId) {
   const fq = (k, F, s0, s1, d, y0, y1) => M.quad(k, F.pt(s0, d, y0), F.pt(s1, d, y0), F.pt(s1, d, y1), F.pt(s0, d, y1), F.n);
   const deck = (q) => Math.max(Y(0.3), gy(q[0], q[1]) + 0.08);
   const post = (F, s, d, y0, y1, w = 0.13) => { const q = F.uv(s, d); bx(teal, q[0] - w / 2, q[0] + w / 2, q[1] - w / 2, q[1] + w / 2, y0, y1, { top: false }); };
-  const nPane = [5, 4, 6, 4, 12], LEAF = [[0.24, 0.24], [0.24, 0.24], [0.16, 0.28], [0.24, 0.24]];
+  const nPane = [5, 4, 6, 4, 12], LEAF = [[0.24, 0.24], [0.24, 0.24], [0.16, 0.28], [0.24, 0.24]], FT = 1.1;   // FT: half length of the rounded fillet on the inward fold
   segs.forEach((g, i) => {
     const F = faceOf(g.a, g.b, g.o), W = faceOf(In[i], In[i + 1], g.o), lift = 0.4 / g.d;
     // plinth face, ground floor deck and ceiling
@@ -11030,13 +11030,15 @@ function clivedenMansions(L, byId) {
     if (i < 4) ps.pop();   // the next face's first post stands on the fold
     for (const s of new Set(ps)) { const sc = Math.min(F.l - 0.07, Math.max(0.07, s)), q = F.uv(sc, -0.1); post(F, sc, -0.1, deck(q), Y(3.0)); for (const e of [-1, 1]) M.tri(teal, F.pt(sc, -0.06, Y(3.0)), F.pt(sc + e * 0.35, -0.06, Y(3.0)), F.pt(sc, -0.06, Y(2.65)), F.n); }
     // upper storey: sheeted cream band, mouldings, casements, head rail and skirt roof
-    fq(wall, F, 0, F.l, 0, Y(3.0), Y(5.0));
-    fq(wallS, F, 0, F.l, 0.012, Y(3.0), Y(3.16)); fq(wallS, F, 0, F.l, 0.012, Y(4.38), Y(4.44));
+    const sA = i === 1 ? FT : 0, sB = i === 0 ? F.l - FT : F.l;   // [L236] the flat band stops where the fillet starts: any step there drew a dark AO streak
+    fq(wall, F, sA, sB, 0, Y(3.0), Y(5.0));
+    fq(wallS, F, sA, sB, 0.012, Y(3.0), Y(3.16)); fq(wallS, F, sA, sB, 0.012, Y(4.38), Y(4.44));
     M.quad(white, F.pt(0, 0.09, Y(5.04)), F.pt(F.l, 0.09, Y(5.04)), F.pt(F.l, -0.06, Y(5.04)), F.pt(0, -0.06, Y(5.04)), up); fq(white, F, 0, F.l, 0.09, Y(4.94), Y(5.04));
     fq(teal, F, 0, F.l, -0.035, Y(5.0), Y(6.55));   // dark frame ground behind the casements
     const n = nPane[i], p = (F.l - 0.16) / n;
     for (let j = 0; j < n; j++) pane(F, 0.08 + (j + 0.5) * p, Math.min(0.85, p - 0.17), Y(5.12), Y(6.4), -0.022);
-    for (const e of i < 4 ? [0.07] : [0.07, F.l - 0.07]) post(F, e, -0.02, Y(5.0), Y(6.6), 0.14);
+    if (i === 1) { const G = faceOf(segs[0].a, segs[0].b, segs[0].o); fq(teal, G, G.l - 0.1, G.l, -0.01, Y(5.0), Y(6.6)); fq(teal, F, 0, 0.1, -0.01, Y(5.0), Y(6.6)); }   // inward fold: flush strips, a box post here smudged
+    else for (const e of i < 4 ? [0.07] : [0.07, F.l - 0.07]) post(F, e, -0.02, Y(5.0), Y(6.6), 0.14);
     if (i < 4) for (let j = 1; j < n; j += 2) { const s = 0.08 + j * p;   // a few casements standing open
       // [L236] the open leaf is its frame only: a solid leaf standing proud left a dark screen-space AO smear around it
       const [ld, lw] = LEAF[i], L2 = (t0, t1, a, b) => { const P = (t, y) => F.pt(s + lw * t, 0.02 + (ld - 0.02) * t, y); M.quad(white, P(t0, a), P(t1, a), P(t1, b), P(t0, b), F.n); };
@@ -11044,12 +11046,12 @@ function clivedenMansions(L, byId) {
     fq(white, F, 0, F.l, 0.015, Y(6.45), Y(6.66));
   });
   // rounded fillet across the inward fold of the cream band (straight front to bay), so the screen-space AO does not streak the corner
-  { const A = faceOf(segs[0].a, segs[0].b, segs[0].o), B = faceOf(segs[1].a, segs[1].b, segs[1].o), C = Ou[1], T = 1.1, N = 8, n = [A.n[0] + B.n[0], 0, A.n[2] + B.n[2]];
+  { const A = faceOf(segs[0].a, segs[0].b, segs[0].o), B = faceOf(segs[1].a, segs[1].b, segs[1].o), C = Ou[1], T = FT, N = 8, n = [A.n[0] + B.n[0], 0, A.n[2] + B.n[2]];
     const at = (k, d, y) => { const t = k / N, a = A.pt(A.l - T, d, y), c = B.pt(T, d, y), m = Wp(C[0], C[1], y), q = (j) => (1 - t) * (1 - t) * a[j] + 2 * t * (1 - t) * (m[j] + d * (A.n[j] + B.n[j]) / 2) + t * t * c[j]; return [q(0), q(1), q(2)]; };
     const strip = (k2, i, d, y0, y1) => M.quad(k2, at(i, d, Y(y0)), at(i + 1, d, Y(y0)), at(i + 1, d, Y(y1)), at(i, d, Y(y1)), n);
     for (let i = 0; i < N; i++) {
-      strip(wall, i, 0.014, 3.0, 4.93); strip(wallS, i, 0.028, 3.0, 3.16); strip(wallS, i, 0.028, 4.38, 4.44);
-      M.tri(wall, at(i, 0.014, Y(4.93)), at(i + 1, 0.014, Y(4.93)), Wp(C[0], C[1], Y(4.93)), up); M.tri(soff, at(i, 0.014, Y(3.0)), at(i + 1, 0.014, Y(3.0)), Wp(C[0], C[1], Y(3.0)), down);
+      strip(wall, i, 0, 3.0, 4.945); strip(wallS, i, 0.012, 3.0, 3.16); strip(wallS, i, 0.012, 4.38, 4.44);
+      M.tri(wall, at(i, 0, Y(4.945)), at(i + 1, 0, Y(4.945)), Wp(C[0], C[1], Y(4.945)), up); M.tri(soff, at(i, 0, Y(3.0)), at(i + 1, 0, Y(3.0)), Wp(C[0], C[1], Y(3.0)), down);
     }
   }
   // skirt roof over the verandahs: outer edge 0.35 proud at 6.5, up to the inner wall line at 7.3 (mitred)
